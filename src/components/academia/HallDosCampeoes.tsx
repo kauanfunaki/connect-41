@@ -1,5 +1,6 @@
 import { Crown, Gift, TrendingUp } from "lucide-react";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { COR_DO_TOM, Selo } from "@/components/ui/Selo";
 import { mesPorExtensoLongo } from "@/lib/academia/regras";
@@ -47,7 +48,9 @@ function CartaoTrofeu({ cartao, mes, parabens }: { cartao: CartaoDoTrofeu<Campea
       </h3>
       <span className="relative mt-3">
         <span className={`block rounded-full ring-[3px] ring-offset-2 ring-offset-surface ${anel}`}>
-          <AvatarImage src={c.fotoUrl} name={c.nome} size={72} fontSize={24} />
+          <CartaoDaPessoa usuarioId={c.userId} nome={c.nome} repete className="rounded-full">
+            <AvatarImage src={c.fotoUrl} name={c.nome} size={72} fontSize={24} />
+          </CartaoDaPessoa>
         </span>
         {/* A medalha sobre a foto (05/12/2026, MEL-1123): a tinta da medalha é
             translúcida e, direto sobre a foto, a coroa sumia. Agora ela fica
@@ -64,7 +67,9 @@ function CartaoTrofeu({ cartao, mes, parabens }: { cartao: CartaoDoTrofeu<Campea
       </span>
       <span className="mt-3 flex w-full min-w-0 items-center justify-center gap-1">
         <span className="sr-only">{evolucao ? "Maior evolução: " : `${c.posicao}º lugar: `}</span>
-        <span className={`truncate text-body text-fg ${c.eu ? "font-bold" : "font-semibold"}`}>{c.nome}</span>
+        <CartaoDaPessoa usuarioId={c.userId} nome={c.nome}>
+          <span className={`truncate text-body text-fg ${c.eu ? "font-bold" : "font-semibold"}`}>{c.nome}</span>
+        </CartaoDaPessoa>
         {c.eu && <Selo tom="marca">Você</Selo>}
       </span>
       <span className="font-display text-title font-semibold leading-tight text-fg tabular-nums">{numero}</span>
@@ -79,8 +84,10 @@ function CartaoTrofeu({ cartao, mes, parabens }: { cartao: CartaoDoTrofeu<Campea
               aria-current={d.eu ? "true" : undefined}
             >
               <span className="w-6 flex-shrink-0 font-semibold text-fg-secondary tabular-nums">{d.posicao}º</span>
-              <AvatarImage src={d.fotoUrl} name={d.nome} size={20} fontSize={9} />
-              <span className={`min-w-0 flex-1 truncate text-left text-fg ${d.eu ? "font-semibold" : ""}`}>{d.nome}</span>
+              <CartaoDaPessoa usuarioId={d.userId} nome={d.nome} className="min-w-0 flex-1">
+                <AvatarImage src={d.fotoUrl} name={d.nome} size={20} fontSize={9} />
+                <span className={`min-w-0 flex-1 truncate text-left text-fg ${d.eu ? "font-semibold" : ""}`}>{d.nome}</span>
+              </CartaoDaPessoa>
               <span className="flex-shrink-0 text-fg-muted tabular-nums">{partesDoValor(d.categoria, d.valor)[0]}</span>
               {!d.eu && <BotaoDeParabens paraUserId={d.userId} nome={d.nome} parabens={parabensDa(d, mes, parabens)} compacto />}
             </li>
@@ -139,10 +146,15 @@ function Linha({ c, mes, parabens }: { c: CampeaoNaTela; mes: string; parabens: 
         {c.categoria === CATEGORIA_DA_EVOLUCAO ? <TrendingUp size={14} aria-label="Maior evolução" /> : `${c.posicao}º`}
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2 text-ui">
-        <AvatarImage src={c.fotoUrl} name={c.nome} size={24} fontSize={10} />
+        <CartaoDaPessoa usuarioId={c.userId} nome={c.nome} repete>
+          <AvatarImage src={c.fotoUrl} name={c.nome} size={24} fontSize={10} />
+        </CartaoDaPessoa>
         <span className="min-w-0">
           <span className={`block truncate text-fg ${c.eu ? "font-semibold" : ""}`}>
-            {c.nome} {c.eu && <Selo tom="marca">Você</Selo>}
+            <CartaoDaPessoa usuarioId={c.userId} nome={c.nome}>
+              {c.nome}
+            </CartaoDaPessoa>{" "}
+            {c.eu && <Selo tom="marca">Você</Selo>}
           </span>
           <span className="block truncate text-ui text-fg-muted tabular-nums">{c.valor}</span>
         </span>

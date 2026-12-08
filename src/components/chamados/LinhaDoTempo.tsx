@@ -4,6 +4,7 @@ import { formatInstantDateTime, formatInstantTime } from "@/lib/format";
 import { Accordion } from "@/components/ui/Accordion";
 import { AnexoComPrevia } from "./AnexoComPrevia";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { agruparLinha, descreverEvento, rotuloDoBloco, tamanhoDoArquivo, type AnexoDaLinha, type EventoNaLinha, type ItemDaLinha } from "@/lib/chamados/linhaDoTempo";
 
 const data = (v: Date | string) => formatInstantDateTime(new Date(v));
@@ -43,12 +44,15 @@ const Interno = () => <span className="inline-flex items-center gap-1 text-warni
  * e a mensagem ganha a letra de leitura: a conversa é o que se lê, o histórico
  * fica um degrau abaixo. `soMensagens` esconde os eventos.
  */
-export function LinhaDoTempo({ itens, nome, foto, soMensagens = false }: { itens: ItemDaLinha[]; nome: (id: string) => string; foto?: (id: string) => string | null; soMensagens?: boolean }) {
+/** O id do usuário do escritório que abre o cartão de perfil (FUN-1193), ou nulo (a pessoa do Hub não tem cartão). */
+type UsuarioDoCartao = (id: string) => string | null;
+
+export function LinhaDoTempo({ itens, nome, foto, usuario, soMensagens = false }: { itens: ItemDaLinha[]; nome: (id: string) => string; foto?: (id: string) => string | null; usuario?: UsuarioDoCartao; soMensagens?: boolean }) {
   return <ol aria-label={soMensagens ? "Mensagens do chamado" : "Conversa e histórico do chamado"} className="space-y-3">{agruparLinha(itens, { soMensagens }).map(bloco =>
-    bloco.tipo === "eventos" ? <BlocoDeEventos key={bloco.id} eventos={bloco.eventos} nome={nome} foto={foto} /> : <ItemDaConversa key={bloco.item.id} item={bloco.item} nome={nome} foto={foto} />)}</ol>;
+    bloco.tipo === "eventos" ? <BlocoDeEventos key={bloco.id} eventos={bloco.eventos} nome={nome} foto={foto} usuario={usuario} /> : <ItemDaConversa key={bloco.item.id} item={bloco.item} nome={nome} foto={foto} usuario={usuario} />)}</ol>;
 }
 
-function BlocoDeEventos({ eventos, nome, foto }: { eventos: EventoNaLinha[]; nome: (id: string) => string; foto?: (id: string) => string | null }) {
+function BlocoDeEventos({ eventos, nome, foto, usuario }: { eventos: EventoNaLinha[]; nome: (id: string) => string; foto?: (id: string) => string | null; usuario?: UsuarioDoCartao }) {
   const resumo = eventos.map(e => descreverEvento(e.evento, nome).texto).join("; ");
   const primeiro = eventos[0].evento.createdAt, ultimo = eventos[eventos.length - 1].evento.createdAt;
   const horas = data(primeiro) === data(ultimo) ? data(primeiro) : `${data(primeiro)} a ${hora(ultimo, primeiro)}`;
@@ -56,17 +60,18 @@ function BlocoDeEventos({ eventos, nome, foto }: { eventos: EventoNaLinha[]; nom
     <Accordion classeDoCabecalho="w-full items-center gap-2 rounded-md py-1 pl-1.5 pr-2 text-helper text-fg-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-brand"
       classeDoConteudo="pt-2"
       titulo={<span className="flex min-w-0 items-baseline gap-2"><span className="shrink-0 font-semibold text-fg">{rotuloDoBloco(eventos.map(e => e.evento))}</span><span className="min-w-0 flex-1 truncate" data-dica={resumo}>{resumo}</span><span className="shrink-0 tabular-nums text-fg-muted max-sm:hidden">{horas}</span></span>}>
-      <ol className="space-y-3 border-l border-dashed border-border-strong pl-2 ml-3">{eventos.map(e => <ItemDaConversa key={e.id} item={e} nome={nome} foto={foto} />)}</ol>
+      <ol className="space-y-3 border-l border-dashed border-border-strong pl-2 ml-3">{eventos.map(e => <ItemDaConversa key={e.id} item={e} nome={nome} foto={foto} usuario={usuario} />)}</ol>
     </Accordion>
   </li>;
 }
 
-function ItemDaConversa({ item, nome, foto }: { item: ItemDaLinha; nome: (id: string) => string; foto?: (id: string) => string | null }) {
+function ItemDaConversa({ item, nome, foto, usuario }: { item: ItemDaLinha; nome: (id: string) => string; foto?: (id: string) => string | null; usuario?: UsuarioDoCartao }) {
     if (item.tipo === "mensagem") {
       const m = item.mensagem;
-      return <li key={item.id} className="flex gap-2.5"><Avatar nome={nome(m.authorId)} foto={foto?.(m.authorId)} tamanho={32} className="mt-0.5 size-8 text-helper" />
+      const doCartao = usuario?.(m.authorId) ?? null;
+      return <li key={item.id} className="flex gap-2.5"><CartaoDaPessoa usuarioId={doCartao} nome={nome(m.authorId)} repete className="self-start"><Avatar nome={nome(m.authorId)} foto={foto?.(m.authorId)} tamanho={32} className="mt-0.5 size-8 text-helper" /></CartaoDaPessoa>
         <div className={`min-w-0 flex-1 rounded-lg border p-3 ${m.internal ? "border-warning/30 bg-warning/5" : "border-border bg-surface"}`}>
-          <p className="mb-1 flex flex-wrap items-center gap-x-2 text-helper text-fg-muted"><span className="font-semibold text-fg">{nome(m.authorId)}</span><time dateTime={new Date(m.createdAt).toISOString()}>{data(m.createdAt)}</time>{m.internal && <Interno />}</p>
+          <p className="mb-1 flex flex-wrap items-center gap-x-2 text-helper text-fg-muted"><CartaoDaPessoa usuarioId={doCartao} nome={nome(m.authorId)}><span className="font-semibold text-fg">{nome(m.authorId)}</span></CartaoDaPessoa><time dateTime={new Date(m.createdAt).toISOString()}>{data(m.createdAt)}</time>{m.internal && <Interno />}</p>
           {m.body && <p className="whitespace-pre-wrap break-words text-body leading-relaxed text-fg">{m.body}</p>}
           {!!item.anexos.length && <div className={`flex flex-wrap gap-2 ${m.body ? "mt-2" : ""}`}>{item.anexos.map(a => <LinkDoAnexo key={a.id} anexo={a} nome={nome} />)}</div>}
         </div></li>;

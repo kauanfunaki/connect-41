@@ -868,6 +868,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "user.password_set": e("definiu uma senha nova para o usuário"),
   "user.agenda_update": e("mudou o próprio horário da Agenda", { comNome: false }),
   "user.paleta_update": e("mudou a própria paleta de cores", { comNome: false }),
+  // O cartão de perfil (08/12/2026, FUN-1193): quais opções mudaram, sem o conteúdo.
+  "user.perfil_visivel_update": e("mudou o que os colegas veem no próprio cartão", { comNome: false }),
   "sector.create": c("criou o setor"),
   "sector.update": e("editou o setor"),
   "sector.menu.show": e("mostrou uma tela no menu Geral do setor"),

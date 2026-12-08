@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { LinkIcon } from "lucide-react";
 import type { MentionUser } from "@/components/transferencias/MentionTextarea";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 
 // Realça "@Nome Completo" e converte "[texto](url)" em link clicável — cobre
 // menção de usuário e menção de tarefa/anexo inseridos pelo composer de
@@ -34,6 +35,7 @@ export function stripRichText(text: string): string {
 function renderMentions(text: string, users: MentionUser[], baseKey: number): React.ReactNode {
   if (!text.includes("@") || users.length === 0) return <Fragment key={baseKey}>{text}</Fragment>;
   const names = [...users].map((u) => u.name).sort((a, b) => b.length - a.length);
+  const idDoNome = new Map(users.map((u) => [u.name, u.id]));
   const parts: React.ReactNode[] = [];
   let remaining = text;
   let key = 0;
@@ -41,7 +43,12 @@ function renderMentions(text: string, users: MentionUser[], baseKey: number): Re
     for (const name of names) {
       const token = `@${name}`;
       if (remaining.indexOf(token) === 0) {
-        parts.push(<span key={`${baseKey}-${key++}`} className="text-brand font-medium">{token}</span>);
+        // A menção abre o cartão de perfil da pessoa (08/12/2026, FUN-1193).
+        parts.push(
+          <CartaoDaPessoa key={`${baseKey}-${key++}`} usuarioId={idDoNome.get(name)} nome={name}>
+            <span className="text-brand font-medium">{token}</span>
+          </CartaoDaPessoa>,
+        );
         remaining = remaining.slice(token.length);
         continue outer;
       }

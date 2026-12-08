@@ -1,5 +1,6 @@
 import { Crown, Medal } from "lucide-react";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { Selo } from "@/components/ui/Selo";
 import { BotaoDeParabens, type ParabensDaLinha } from "./BotaoDeParabens";
 
@@ -56,10 +57,14 @@ export function PodioDoRanking({ lugares, titulo, parabens }: { lugares: LugarNo
             aria-current={l.eu ? "true" : undefined}
           >
             <Medalha posicao={l.posicao} />
-            <AvatarImage src={l.fotoUrl} name={l.nome} size={36} fontSize={14} />
+            <CartaoDaPessoa usuarioId={l.userId} nome={l.nome} repete>
+              <AvatarImage src={l.fotoUrl} name={l.nome} size={36} fontSize={14} />
+            </CartaoDaPessoa>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex min-w-0 items-center gap-1">
-                <span className={`truncate text-ui text-fg ${l.eu ? "font-semibold" : "font-medium"}`}>{l.nome}</span>
+                <CartaoDaPessoa usuarioId={l.userId} nome={l.nome}>
+                  <span className={`truncate text-ui text-fg ${l.eu ? "font-semibold" : "font-medium"}`}>{l.nome}</span>
+                </CartaoDaPessoa>
                 {l.eu && <Selo tom="marca">Você</Selo>}
               </span>
               <span className="truncate text-ui text-fg-muted">

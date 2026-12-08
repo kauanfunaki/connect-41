@@ -6,6 +6,7 @@ import { BotaoDeTirarEtiqueta } from "@/components/ui/EtiquetaRemovivel";
 import { Button } from "@/components/ui/Button";
 import { Popover } from "@/components/ui/Popover";
 import { Input } from "@/components/ui/Input";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { Avatar } from "./LinhaDoTempo";
 
 type Pessoa = { id: string; name: string; photoUrl?: string | null };
@@ -20,7 +21,8 @@ export function SeletorDePessoas({ titulo, selecionados, opcoes, nome, foto, vaz
     <h3 className="text-helper font-semibold text-fg-secondary">{titulo}</h3>
     <ul className="flex flex-wrap items-center gap-1.5">
       {selecionados.map(id => <li key={id} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-surface-hover py-0.5 pl-0.5 pr-2 text-helper text-fg">
-        <Avatar nome={nome(id)} foto={foto?.(id)} tamanho={24} className="size-6 text-micro" /><span className="min-w-0 truncate" data-dica={nome(id)}>{nome(id)}</span>
+        {/* A foto e o nome abrem o cartão de perfil (FUN-1193). */}
+        <CartaoDaPessoa usuarioId={id} nome={nome(id)} className="gap-1.5 rounded-full"><Avatar nome={nome(id)} foto={foto?.(id)} tamanho={24} className="size-6 text-micro" /><span className="min-w-0 truncate" data-dica={nome(id)}>{nome(id)}</span></CartaoDaPessoa>
         {onRetirar && <span className="-mr-1 inline-flex"><BotaoDeTirarEtiqueta tom="cinza" disabled={disabled} rotulo={`Retirar ${nome(id)} de ${titulo.toLocaleLowerCase("pt-BR")}`} onClick={() => onRetirar(id)} /></span>}
       </li>)}
       {!selecionados.length && <li className="text-helper text-fg-muted">{vazio}</li>}
