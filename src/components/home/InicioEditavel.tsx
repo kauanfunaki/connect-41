@@ -1,12 +1,13 @@
 "use client";
 
 import { Fragment, useState, useTransition } from "react";
-import { Check, Eye, EyeOff, GripVertical, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Eye, EyeOff, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
+import { BlocoArrumavel, FaixaDaArrumacao, moverNaLista } from "@/components/shared/ArrumacaoDeBlocos";
 import type { HomeWidgetKey, HomeWidgetSlot } from "@/lib/homeWidgets";
 import type { ActionState } from "@/lib/actionState";
 
@@ -16,15 +17,6 @@ import type { ActionState } from "@/lib/actionState";
 const FAIXAS: HomeWidgetSlot[] = ["top", "paineis", "main", "side"];
 
 export type LayoutDoInicio = Record<HomeWidgetSlot, HomeWidgetKey[]>;
-
-/** O bloco leva para `para` dentro da mesma faixa; fora dos limites, nada muda. */
-function mover(lista: HomeWidgetKey[], de: number, para: number): HomeWidgetKey[] {
-  if (de === para || de < 0 || para < 0 || de >= lista.length || para >= lista.length) return lista;
-  const nova = [...lista];
-  const [item] = nova.splice(de, 1);
-  nova.splice(para, 0, item!);
-  return nova;
-}
 
 /**
  * O Início com o "Personalizar" na própria tela (escolha 11A dos Ajustes de
@@ -106,7 +98,7 @@ export function InicioEditavel({
   }
 
   function moverNaFaixa(faixa: HomeWidgetSlot, de: number, para: number) {
-    setRascunho((r) => ({ ...r, [faixa]: mover(r[faixa], de, para) }));
+    setRascunho((r) => ({ ...r, [faixa]: moverNaLista(r[faixa], de, para) }));
   }
 
   function esconder(key: HomeWidgetKey) {
@@ -153,66 +145,31 @@ export function InicioEditavel({
     if (!editando) return <Fragment key={key}>{nos[key]}</Fragment>;
     const lista = rascunho[faixa];
     const i = lista.indexOf(key);
+    // As peças do modo de edição são as de `shared/ArrumacaoDeBlocos` (07/12/2026),
+    // as mesmas do Meu dia.
     return (
-      <div
+      <BlocoArrumavel
         key={key}
-        draggable
-        onDragStart={(e) => {
-          e.dataTransfer.effectAllowed = "move";
-          setArrastando({ key, faixa });
-        }}
-        onDragOver={(e) => {
-          if (!arrastando || arrastando.faixa !== faixa) return;
-          e.preventDefault();
-          if (arrastando.key === key) return;
+        rotulo={rotuloDe(key)}
+        arrastando={arrastando?.key === key}
+        aceitaArraste={!!arrastando && arrastando.faixa === faixa}
+        onArrastar={() => setArrastando({ key, faixa })}
+        onPassarPorCima={() => {
+          if (!arrastando || arrastando.key === key) return;
           moverNaFaixa(faixa, rascunho[faixa].indexOf(arrastando.key), i);
         }}
-        onDrop={(e) => e.preventDefault()}
-        onDragEnd={() => setArrastando(null)}
-        className={`min-w-0 rounded-lg outline-dashed outline-2 outline-offset-2 outline-brand/40 transition-opacity ${
-          arrastando?.key === key ? "opacity-50" : ""
-        }`}
+        onSoltar={() => setArrastando(null)}
+        onMover={(passo) => {
+          const para = i + passo;
+          if (para < 0 || para >= lista.length) return;
+          moverNaFaixa(faixa, i, para);
+          setAviso(`${rotuloDe(key)}: posição ${para + 1} de ${lista.length}.`);
+        }}
+        onEsconder={() => esconder(key)}
+        vazio={key in nos ? "Sem nada para mostrar agora." : "Aparece ao concluir."}
       >
-        <div className="flex items-center gap-2 rounded-t-lg bg-brand-subtle px-2 py-1.5">
-          <button
-            type="button"
-            onKeyDown={(e) => {
-              const passo = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
-              if (!passo) return;
-              e.preventDefault();
-              const para = i + passo;
-              if (para < 0 || para >= lista.length) return;
-              moverNaFaixa(faixa, i, para);
-              setAviso(`${rotuloDe(key)}: posição ${para + 1} de ${lista.length}.`);
-              // A linha muda de lugar no DOM; o foco segue a alça dela.
-              const alvo = e.currentTarget;
-              requestAnimationFrame(() => alvo.focus());
-            }}
-            aria-label={`Mudar a ordem de ${rotuloDe(key)}: setas`}
-            className="inline-flex size-7 flex-shrink-0 cursor-grab items-center justify-center rounded-md text-fg-muted hover:bg-surface hover:text-fg active:cursor-grabbing"
-          >
-            <GripVertical size={16} />
-          </button>
-          <span className="min-w-0 flex-1 truncate text-fs-2 font-semibold text-fg">{rotuloDe(key)}</span>
-          <button
-            type="button"
-            onClick={() => esconder(key)}
-            aria-label={`Esconder ${rotuloDe(key)}`}
-            data-dica="Esconder"
-            className="inline-flex size-7 flex-shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface hover:text-fg"
-          >
-            <EyeOff size={15} />
-          </button>
-        </div>
-        {/* O conteúdo à vista, mas sem clique: na edição, o bloco é para arrumar. */}
-        <div inert className="pointer-events-none select-none">
-          {nos[key] ?? (
-            <p className="px-4 py-6 text-fs-2 text-fg-muted">
-              {key in nos ? "Sem nada para mostrar agora." : "Aparece ao concluir."}
-            </p>
-          )}
-        </div>
-      </div>
+        {nos[key]}
+      </BlocoArrumavel>
     );
   }
 
@@ -253,34 +210,15 @@ export function InicioEditavel({
           "Atividades por prazo") apareciam através dela. A faixa é a
           superfície, e a tinta vai no miolo, por cima dela. */}
       {editando && (
-        <div
-          role="region"
-          aria-label="Editando o Início"
-          className="sticky top-2 z-10 mb-4 rounded-lg bg-surface shadow-[var(--c41-shadow-sm)]"
-        >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-brand/30 bg-brand-subtle px-4 py-2.5">
-            <SlidersHorizontal size={16} className="flex-shrink-0 text-brand" aria-hidden />
-            <p className="font-semibold text-fg">Editando o Início</p>
-            <p className="min-w-0 text-fs-2 text-fg-secondary">
-              Arraste os blocos para trocar a ordem e use o olho para esconder. Nos cartões do topo, o lápis troca o número.
-              Vale só para você.
-            </p>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={pendente}>
-                <RotateCcw size={13} /> Restaurar padrão
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => setEditando(false)} disabled={pendente}>
-                Cancelar
-              </Button>
-              <Button size="sm" onClick={concluir} loading={pendente} loadingLabel="Salvando…">
-                <Check size={13} /> Concluir
-              </Button>
-            </div>
-            <p className="sr-only" aria-live="polite">
-              {aviso}
-            </p>
-          </div>
-        </div>
+        <FaixaDaArrumacao
+          titulo="Editando o Início"
+          texto="Arraste os blocos para trocar a ordem e use o olho para esconder. Nos cartões do topo, o lápis troca o número. Vale só para você."
+          pendente={pendente}
+          aviso={aviso}
+          onRestaurar={voltarAoPadrao}
+          onCancelar={() => setEditando(false)}
+          onConcluir={concluir}
+        />
       )}
 
       {/* Os cartões coringa (10/11/2026): a primeira coisa embaixo do

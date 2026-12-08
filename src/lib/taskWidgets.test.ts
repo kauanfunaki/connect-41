@@ -4,8 +4,10 @@ import {
   LEGACY_TASK_WIDGETS,
   TASK_WIDGETS,
   TODAS_AS_CHAVES,
+  blocosNasColunas,
   fixosGravados,
   lerBlocosGravados,
+  ordemGravada,
   padraoDoSetor,
   parseTaskWidgets,
   serializeTaskWidgets,
@@ -21,8 +23,9 @@ describe("catálogo do Meu dia", () => {
     expect(TASK_WIDGETS.filter((w) => w.grupo === "origem").map((w) => w.key).sort()).toEqual(
       ["cards-kanban", "pendencias", "processos", "solicitacoes", "transferencias"].sort(),
     );
+    // Os três de 10/11 e os da galeria de 07/12/2026 (MEL-1185), estes fora do padrão.
     expect(TASK_WIDGETS.filter((w) => w.grupo === "bloco" && w.slot === "side").map((w) => w.key).sort()).toEqual(
-      ["prazos-semana", "reunioes", "societario"].sort(),
+      ["prazos-semana", "reunioes", "societario", "equipe-hoje", "chamados-abertos", "aniversarios-ausencias"].sort(),
     );
     for (const w of TASK_WIDGETS) expect(w.label.length && w.description.length).toBeGreaterThan(0);
   });
@@ -50,14 +53,23 @@ describe("catálogo do Meu dia", () => {
       "recrutamento-vagas",
       "andamento",
       "fila",
+      // A galeria (07/12/2026, MEL-1185).
+      "feitos-semana",
+      "solicitacoes-atrasadas",
+      "carga-por-pessoa",
     ]);
     for (const w of TASK_WIDGETS.filter((x) => x.grupo === "bloco")) expect(w.icone).toBeTruthy();
     for (const k of ["bpo-contas-hoje", "bpo-conciliacao", "bpo-aprovacoes"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["bpo"]);
     for (const k of ["fiscal-obrigacoes", "fiscal-guias"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["fiscal"]);
-    // 2C-2 (02/12/2026): o prefixo da chave é o setor do bloco.
-    for (const w of TASK_WIDGETS.filter((x) => /^(dp|dp2|contabil|societario|recrutamento)-/.test(x.key))) {
+    // 2C-2 (02/12/2026): o prefixo da chave é o setor do bloco — menos as
+    // "Transferências a distribuir", que desde 07/12/2026 valem para os setores
+    // que a pessoa coordena e guardam a chave antiga (gravada nas pessoas).
+    for (const w of TASK_WIDGETS.filter((x) => /^(dp|dp2|contabil|societario|recrutamento)-/.test(x.key) && x.key !== "contabil-transferencias")) {
       expect(w.setores, w.key).toEqual([w.key.split("-")[0]]);
     }
+    const distribuir = TASK_WIDGETS.find((w) => w.key === "contabil-transferencias")!;
+    expect(distribuir.setores).toBeUndefined();
+    expect(distribuir.daCoordenacao).toBe(true);
   });
 
   it("o bloco fora do padrão só entra para quem liga", () => {
@@ -105,6 +117,7 @@ describe("parseTaskWidgets", () => {
       visiveis: ["processos"],
       conhecidas: ["processos"],
       fixos: [],
+      ordem: [],
     });
   });
 
@@ -198,5 +211,36 @@ describe("fixos do padrão do setor", () => {
   it("o fixo vale mesmo que a lista gravada o tenha desligado", () => {
     const raw = JSON.stringify({ visiveis: [], conhecidas: TODAS_AS_CHAVES, fixos: ["agora"] });
     expect(parseTaskWidgets(raw)).toEqual(["agora"]);
+  });
+});
+
+// O Meu dia arrumado na tela (07/12/2026, Notion 07/12, ponto 5 · A, MEL-1185).
+describe("a ordem arrumada no modo de edição", () => {
+  it("grava a ordem dos blocos junto, e a leitura devolve só blocos que existem", () => {
+    const raw = serializeTaskWidgets(["prazos-semana", "agora", "processos"], { ordem: ["prazos-semana", "fantasma" as TaskWidgetKey, "processos", "agora"] });
+    expect(JSON.parse(raw).ordem).toEqual(["prazos-semana", "agora"]);
+    expect(ordemGravada(raw)).toEqual(["prazos-semana", "agora"]);
+    // Sem ordem, o JSON fica como antes.
+    expect(JSON.parse(serializeTaskWidgets(["agora"]))).not.toHaveProperty("ordem");
+    expect(ordemGravada(null)).toEqual([]);
+    expect(ordemGravada('["reunioes"]')).toEqual([]);
+  });
+
+  it("cada coluna na ordem arrumada; o que não foi arrumado vai no fim, na do catálogo", () => {
+    const colunas = blocosNasColunas(["agora", "andamento", "fila", "reunioes", "prazos-semana", "processos"], ["fila", "agora", "prazos-semana"]);
+    expect(colunas.main).toEqual(["fila", "agora", "andamento"]);
+    expect(colunas.side).toEqual(["prazos-semana", "reunioes"]);
+  });
+
+  it("sem ordem, a do catálogo; a origem das listas não entra em coluna", () => {
+    expect(blocosNasColunas(["fila", "agora", "cards-kanban"], [])).toEqual({ main: ["agora", "fila"], side: [] });
+  });
+
+  it("os blocos da galeria nascem fora do padrão: quem já usa o Meu dia não vê nada mudar", () => {
+    for (const k of ["feitos-semana", "solicitacoes-atrasadas", "carga-por-pessoa", "equipe-hoje", "chamados-abertos", "aniversarios-ausencias"] as const) {
+      expect(TODAS_AS_CHAVES, k).toContain(k);
+      expect(DEFAULT_TASK_WIDGETS, k).not.toContain(k);
+    }
+    expect(TASK_WIDGETS.filter((w) => w.comFontes).map((w) => w.key)).toEqual(["agora", "andamento", "fila", "feitos-semana"]);
   });
 });

@@ -38,6 +38,8 @@ import type { TaskWidgetKey } from "@/lib/taskWidgets";
 import { CAMPOS_DA_EMPRESA, carteiraDoModulo, empresaDe, POR_BLOCO_DE_ACAO, rotuloDoDia, SEM_CARTEIRA, type DadosDoBlocoDeAcao } from "./blocosComuns";
 import { CONSULTAS_DO_DP } from "./blocosDoDp";
 import { CONSULTAS_DOS_SETORES } from "./blocosDosSetores";
+import { CONSULTAS_DA_PESSOA } from "./blocosDaPessoa";
+import { CONSULTAS_DA_EQUIPE } from "./blocosDaEquipe";
 
 export { POR_BLOCO_DE_ACAO };
 export type { DadosDoBlocoDeAcao, LinhaDeAcao } from "./blocosComuns";
@@ -64,6 +66,12 @@ export const BLOCOS_DE_ACAO = [
   "societario-certidoes",
   "recrutamento-candidaturas",
   "recrutamento-vagas",
+  // A galeria do Meu dia (07/12/2026, MEL-1185): blocosDaPessoa.ts e blocosDaEquipe.ts.
+  "solicitacoes-atrasadas",
+  "carga-por-pessoa",
+  "equipe-hoje",
+  "chamados-abertos",
+  "aniversarios-ausencias",
 ] as const;
 export type ChaveDeAcao = (typeof BLOCOS_DE_ACAO)[number];
 export const ehBlocoDeAcao = (k: TaskWidgetKey): k is ChaveDeAcao => (BLOCOS_DE_ACAO as readonly string[]).includes(k);
@@ -330,6 +338,8 @@ const CONSULTAS: Record<ChaveDeAcao, (ctx: AuthContext, hojeKey: string) => Prom
   "fiscal-guias": guiasAVencer,
   ...CONSULTAS_DO_DP,
   ...CONSULTAS_DOS_SETORES,
+  ...CONSULTAS_DA_PESSOA,
+  ...CONSULTAS_DA_EQUIPE,
 };
 
 /**

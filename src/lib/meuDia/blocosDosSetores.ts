@@ -10,7 +10,8 @@
 // - Revisão do fechamento: os fechamentos recentes da carteira sem análise ou
 //   com achado na última análise (sem recalcular as assinaturas: o "a análise
 //   ficou velha" é da tela do fechamento);
-// - Transferências a distribuir: as partes do Contábil sem responsável;
+// - Transferências a distribuir: as partes sem responsável dos setores que a
+//   pessoa coordena (só do Contábil até 07/12/2026);
 // - Licenças a renovar: vencidas ou vencendo em até 60 dias, da carteira;
 // - Certidões vencendo: vencidas, vencendo em até 15 dias ou positivas a ver;
 // - Candidaturas novas: as da triagem nas vagas abertas da pessoa;
@@ -171,18 +172,21 @@ async function revisaoDoFechamento(ctx: AuthContext, hojeKey: string): Promise<D
   };
 }
 
-/** Os setores do Contábil. */
-const SETORES_DO_CONTABIL = ["contabil"];
-
 async function transferenciasADistribuir(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/transferencias?aba=distribuir&setor=contabil", rotulo: "Abrir Transferências" };
-  // Só quem distribui no Contábil — a coordenação dele, ou o administrador —,
-  // a mesma regra da aba "A distribuir" (`setoresADistribuir`). Para os
-  // outros, o "Abrir" cairia em outra aba; por isso o bloco é fora do padrão
-  // e vem no modelo "Coordenação do Contábil".
-  const distribui = setoresADistribuir(quemVeAsTransferencias(ctx));
-  const setores = distribui === null ? SETORES_DO_CONTABIL : SETORES_DO_CONTABIL.filter((s) => distribui.includes(s));
-  if (setores.length === 0) return { linhas: [], total: 0, verTodas, vazio: "A distribuição das transferências é da coordenação do Contábil." };
+  // Só quem distribui — a coordenação de cada setor, ou o administrador —, a
+  // mesma regra da aba "A distribuir" (`setoresADistribuir`). Para os outros,
+  // o "Abrir" cairia em outra aba; por isso o bloco é fora do padrão e só
+  // aparece para quem coordena. Nasceu só do Contábil (02/12/2026); desde
+  // 07/12/2026 (Notion 07/12, MEL-1185) vale para os setores que a pessoa
+  // coordena — `null` é o administrador em "Todos os setores", todos.
+  const setores = setoresADistribuir(quemVeAsTransferencias(ctx));
+  const verTodas = {
+    href: setores?.length === 1 ? `/transferencias?aba=distribuir&setor=${encodeURIComponent(setores[0]!)}` : "/transferencias?aba=distribuir",
+    rotulo: "Abrir Transferências",
+  };
+  if (setores !== null && setores.length === 0) {
+    return { linhas: [], total: 0, verTodas, vazio: "A distribuição das transferências é da coordenação de cada setor." };
+  }
   const prisma = getPrisma();
   // A aba "A distribuir" (`whereDaAba`, src/lib/handoffAbas.ts): a parte com o
   // setor (nova ou resolvendo) e sem responsável — por isso nunca repete a
@@ -191,7 +195,7 @@ async function transferenciasADistribuir(ctx: AuthContext, hojeKey: string): Pro
   // (`scopedHandoffWhere`) já está dado: a parte é de um setor da pessoa.
   const where = {
     tenantId: ctx.tenantId,
-    sectorCode: { in: setores },
+    ...(setores ? { sectorCode: { in: setores } } : {}),
     status: { in: SITUACOES_COM_O_SETOR },
     assignees: { none: {} },
   };
@@ -242,7 +246,7 @@ async function transferenciasADistribuir(ctx: AuthContext, hojeKey: string): Pro
   return {
     total,
     verTodas,
-    vazio: "Nenhuma transferência do Contábil esperando quem cuide.",
+    vazio: "Nenhuma transferência dos seus setores esperando quem cuide.",
     linhas: partes.map((p) => {
       const chegou = saoPauloParts(p.createdAt).dateKey;
       return {

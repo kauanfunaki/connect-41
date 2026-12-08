@@ -1646,3 +1646,11 @@ tr.c41-linha:hover > :first-child {
 :root {
   --c41-teto-dos-comentarios: calc(100dvh - 8rem);
 }
+
+/* O Meu dia arrumável (07/12/2026, Notion 07/12, ponto 5, MEL-1185): as duas
+   colunas dele (a principal e a do lado, como no Início) e o teto dos painéis
+   da galeria e das fontes, que rolam por dentro em tela baixa. */
+:root {
+  --c41-colunas-do-dia: 1.7fr 1fr;
+  --c41-teto-do-painel: 60dvh;
+}

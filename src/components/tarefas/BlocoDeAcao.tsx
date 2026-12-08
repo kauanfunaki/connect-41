@@ -4,23 +4,29 @@ import {
   ArrowRightLeft,
   BadgeCheck,
   BriefcaseBusiness,
+  Cake,
   Calculator,
   CalendarCheck,
   CalendarDays,
+  CheckCircle2,
   ClipboardCheck,
   FileBadge,
   FileSignature,
+  Gauge,
   HandCoins,
   Landmark,
   Loader,
+  MessageSquareWarning,
   Palmtree,
   PlayCircle,
   Receipt,
   ShieldCheck,
   Stethoscope,
+  Ticket,
   UserMinus,
   UserPlus,
   UserSearch,
+  Users,
   Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -55,6 +61,13 @@ export const ICONE_DO_BLOCO: Record<IconeDoBloco, React.ReactNode> = {
   certidao: <ShieldCheck />,
   candidatura: <UserSearch />,
   vaga: <BriefcaseBusiness />,
+  // A galeria do Meu dia (07/12/2026, MEL-1185): os do Início para o mesmo assunto.
+  feito: <CheckCircle2 />,
+  solicitacao: <MessageSquareWarning />,
+  carga: <Gauge />,
+  equipe: <Users />,
+  chamado: <Ticket />,
+  aniversario: <Cake />,
 };
 
 /**
@@ -93,18 +106,24 @@ export function BlocoDeAcao({
           {dados.linhas.map((l) => (
             <li key={l.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <Link href={l.href} className="block truncate text-ui font-medium leading-snug text-fg hover:text-brand transition-colors">
-                  {l.titulo}
-                </Link>
+                {l.href ? (
+                  <Link href={l.href} className="block truncate text-ui font-medium leading-snug text-fg hover:text-brand transition-colors">
+                    {l.titulo}
+                  </Link>
+                ) : (
+                  <p className="truncate text-ui font-medium leading-snug text-fg">{l.titulo}</p>
+                )}
                 <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-fs-2 text-fg-muted">
                   <span className="min-w-0 truncate">{l.detalhe}</span>
                   {l.selo && <Selo tom={l.selo.tom}>{l.selo.texto}</Selo>}
                 </div>
               </div>
               {l.valor && <span className="shrink-0 text-fs-3 text-fg tnum">{l.valor}</span>}
-              <Button href={l.href} variant="secondary" size="xs" className="shrink-0">
-                {l.acao}
-              </Button>
+              {l.href && l.acao && (
+                <Button href={l.href} variant="secondary" size="xs" className="shrink-0">
+                  {l.acao}
+                </Button>
+              )}
             </li>
           ))}
         </ul>

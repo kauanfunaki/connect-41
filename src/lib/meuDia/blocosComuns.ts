@@ -22,8 +22,12 @@ export type LinhaDeAcao = {
   /** À direita: o valor, a data ou a quantidade. */
   valor?: string;
   selo?: { texto: string; tom: TomDoSelo };
-  href: string;
-  acao: string;
+  /**
+   * Para onde a linha leva e o botão da ação. Sem eles, a linha só informa —
+   * os aniversários e as ausências da galeria do Meu dia (07/12/2026).
+   */
+  href?: string;
+  acao?: string;
 };
 
 export type DadosDoBlocoDeAcao = {
