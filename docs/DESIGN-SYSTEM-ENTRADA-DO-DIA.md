@@ -64,12 +64,112 @@ dele usa `transform` e prenderia a camada fixa.
 
 ## 4. As ilustrações (`src/components/home/IlustracaoDoDia.tsx`)
 
-Dez cenas em SVG próprio, desenhadas para o fundo azul da abertura: as quatro
-estações (pelas datas do hemisfério sul) e as datas do escritório — Carnaval
-(do sábado à Quarta-feira de Cinzas), festa junina (12 a 30/06), véspera de
-feriado (pelos feriados do escritório), fechamento do ano (1º a 23/12), Natal
-(24 e 25/12) e Ano-novo (26/12 a 02/01). A regra de qual vale em cada dia está
-em `ocasiaoDoDia` (`src/lib/home/entradaDoDia.ts`), com teste.
+Uma cena em SVG próprio por ocasião (27 desde 07/12/2026, MEL-1188),
+desenhadas para o fundo azul da abertura: as quatro estações (pelas datas do
+hemisfério sul), as datas do escritório e do ano e duas datas da própria
+pessoa. A regra de qual vale em cada dia está em `ocasiaoDoDia`
+(`src/lib/home/ocasioes.ts`, puro e reexportado por `entradaDoDia.ts`), com
+teste.
+
+### O calendário, na ordem de prioridade
+
+A ordem de `REGRAS` (e de `IDS_DAS_OCASIOES`) **é** a prioridade: no dia, ganha
+a primeira que vale. Datas em "DD/MM"; "dia útil" é sem sábado, domingo e os
+feriados do escritório (nacionais + cadastrados).
+
+| # | id | Selo | Quando | Ícone |
+|---|---|---|---|---|
+| 1 | `aniversario` | Seu aniversário | O dia (só dia e mês) — só com a data no cadastro. Só a própria pessoa vê. | `Cake` |
+| 2 | `aniversario-de-casa` | Aniversário de casa | O dia da admissão, a partir de 1 ano — só com a ficha ligada à conta, de funcionário do escritório, vínculo ativo. | `Award` |
+| 3 | `natal` | Natal | 24 e 25/12. | `Gift` |
+| 4 | `ano-novo` | Ano-novo | 26/12 a **05/01** (até 07/12/2026 ia a 02/01). Frase de "boas festas" até 31/12 e de "feliz ano novo" depois. | `Sparkles` |
+| 5 | `black-friday` | Black Friday | A sexta depois da quarta quinta-feira de novembro. | `ShoppingBag` |
+| 6 | `dia-do-contador` | Dia do Contador | 25/04. | `Calculator` |
+| 7 | `dia-da-mulher` | Dia da Mulher | 08/03. | `Flower` |
+| 8 | `dia-do-cliente` | Dia do Cliente | 15/09. | `Handshake` |
+| 9 | `dia-das-criancas` | Dia das Crianças | 12/10. | `Balloon` |
+| 10 | `meio-ambiente` | Meio Ambiente | 05/06. | `Sprout` |
+| 11 | `dia-da-arvore` | Dia da Árvore | 21/09. | `TreeDeciduous` |
+| 12 | `folclore` | Folclore | 22/08. | `Wind` |
+| 13 | `dia-do-amigo` | Dia do Amigo | 20/07. | `Users` |
+| 14 | `dia-do-cafe` | Dia do Café | 01/10 (Dia Internacional do Café). | `Coffee` |
+| 15 | `carnaval` | Carnaval | Do sábado à Quarta-feira de Cinzas (Páscoa − 50 a − 46). | `PartyPopper` |
+| 16 | `pascoa` | Páscoa | Da Sexta-feira Santa à segunda depois (Páscoa − 2 a + 1). A quinta continua a véspera. | `Egg` |
+| 17 | `imposto-de-renda` | Imposto de Renda | Os 5 dias úteis até o último dia útil de maio (o prazo da declaração nos últimos anos; se a Receita mudar, muda aqui). | `Receipt` |
+| 18 | `decimo-terceiro` | 13º salário | Os 3 dias úteis até 30/11 (1ª parcela) e até 20/12 (2ª), antecipando quando a data não é dia útil. | `Coins` |
+| 19 | `dia-das-maes` | Dia das Mães | De segunda ao segundo domingo de maio. | `Heart` |
+| 20 | `dia-dos-pais` | Dia dos Pais | De segunda ao segundo domingo de agosto. | `HandHeart` |
+| 21 | `vespera` | Feriado amanhã | O dia antes de um feriado do escritório, quando hoje não é feriado. | `Flag` |
+| 22 | `festa-junina` | Festa junina | 12 a 30/06. | `Flame` |
+| 23 | `fechamento` | Fechamento do ano | 1º a 23/12. | `CalendarCheck` |
+| 24–27 | `verao`, `outono`, `inverno`, `primavera` | a estação | O resto do ano: 21/12, 20/03, 21/06 e 23/09. | `Sun`, `Leaf`, `Snowflake`, `Flower2` |
+
+### As regras de equilíbrio
+
+- **Data de um dia em dia sem expediente** (fim de semana ou feriado): vale no
+  próprio dia e também no **último dia útil antes**, com a frase no futuro
+  ("No domingo é o Dia do Contador."; "Amanhã é o Dia das Crianças, e
+  feriado."). Toda data aparece para quem trabalha, todo ano. Vale também para
+  as duas datas da pessoa.
+- **Data de um dia ganha das janelas de vários dias** (Carnaval, Páscoa, retas
+  de prazo, semanas): elas perdem um dia, a data perderia o ano. Por isso a
+  Mulher (08/03) ganha da segunda de Carnaval em 2038.
+- **Ninguém engole a véspera**: quando uma data curta (as de 1, 2, 5 a 14 e 17
+  a 20 da tabela) ganha da véspera de feriado, a frase leva "Amanhã é feriado: …" no
+  fim. Natal, Ano-novo, Carnaval e Páscoa não levam: o feriado é delas.
+- **Janela curta**: as datas novas ficam em até 5 dias úteis seguidos (teste).
+  Só as que já existiam (Ano-novo, Festa junina, Fechamento do ano) passam
+  disso.
+- **As estações ficam com a maior parte do ano** (mais de 60%, teste): 254
+  dias em 2027 e 259 em 2028.
+- **Nenhuma ocasião some**: o teste confere, de 2026 a 2060, que toda ocasião
+  (fora as pessoais) aparece pelo menos um dia em cada ano.
+
+### Cobertura do ano (feriados nacionais, sem as datas da pessoa)
+
+| Ocasião | 2027 | 2028 |
+|---|---|---|
+| Natal | 2 | 2 |
+| Ano-novo | 11 | 11 |
+| Black Friday | 1 | 1 |
+| Dia do Contador | 2 | 1 |
+| Dia da Mulher | 1 | 1 |
+| Dia do Cliente | 1 | 1 |
+| Dia das Crianças | 2 | 2 |
+| Meio Ambiente | 2 | 1 |
+| Dia da Árvore | 1 | 1 |
+| Folclore | 2 | 1 |
+| Dia do Amigo | 1 | 1 |
+| Dia do Café | 1 | 2 |
+| Carnaval | 5 | 5 |
+| Páscoa | 4 | 4 |
+| Imposto de Renda | 8 | 7 |
+| 13º salário | 9 | 6 |
+| Dia das Mães | 7 | 7 |
+| Dia dos Pais | 7 | 7 |
+| Feriado amanhã | 7 | 8 |
+| Festa junina | 19 | 18 |
+| Fechamento do ano | 18 | 20 |
+| Verão | 67 | 68 |
+| Outono | 58 | 61 |
+| Inverno | 71 | 72 |
+| Primavera | 58 | 58 |
+
+Contados em dias do calendário (a reta do Imposto de Renda e a do 13º
+atravessam o fim de semana).
+
+### As ocasiões da pessoa
+
+- Só com a data **que já está no cadastro**; nada é pedido no primeiro acesso.
+  O aniversário vem de **Configurações › Sua conta › Aniversário** (só dia e
+  mês, `User.birthdayMonthDay`, "MM-DD") e, sem ele, do nascimento da ficha de
+  colaborador ligada à conta (`Person.linkedUserId`). O aniversário de casa vem
+  da admissão dessa ficha.
+- **Só a própria pessoa vê**: a data é lida na entrada do dia dela e não sai
+  para lista, API, busca nem log — a auditoria registra só que o campo mudou.
+- 29/02 vira 28/02 nos anos que não são bissextos.
+- O aniversário ganha de tudo, inclusive do Natal: é uma vez por ano e é o dia
+  da pessoa.
 
 - O traço é `currentColor` (o branco do `text-on-brand`).
 - As tintas são os tokens `--c41-ilustracao-*` (amarelo, laranja, vermelho,
@@ -77,9 +177,15 @@ em `ocasiaoDoDia` (`src/lib/home/entradaDoDia.ts`), com teste.
   decorativas, nenhum texto vai em cima, e não servem como cor de situação.
 - Nada de imagem baixada da internet.
 
-**Acrescentar uma data**: um id em `IdDaOcasiao` e a regra em `ocasiaoDoDia`
-(com teste), a cena em `CENAS` e o ícone lucide em `ICONE_DA_OCASIAO`
-(`CartaoDoDia.tsx`). Meia hora a uma hora.
+- As cenas não têm texto dentro e são todas diferentes (teste em
+  `IlustracaoDoDia.test.ts`).
+
+**Acrescentar uma data**: o id em `IDS_DAS_OCASIOES` e a regra em `REGRAS`
+(`src/lib/home/ocasioes.ts`) **na posição da prioridade**, com teste das datas
+e das colisões; a cena em `CENAS` e o ícone lucide em `ICONE_DA_OCASIAO`
+(`CartaoDoDia.tsx`) — o teste de `IlustracaoDoDia` quebra se faltar um dos
+dois. Janela de 1 a 5 dias úteis; rode a cobertura de dois anos e confira que
+nenhuma ocasião some. Atualize a tabela acima.
 
 ## 5. Tokens (`src/app/globals.css`, seção "A entrada do dia")
 

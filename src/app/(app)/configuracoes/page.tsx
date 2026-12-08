@@ -19,7 +19,9 @@ import { aparenciaDoEscritorio } from "@/lib/aparencia/leitura";
 import { AZUL_DO_CONNECT } from "@/lib/aparencia/paletas";
 import { ContaGithub } from "@/components/configuracoes/ContaGithub";
 import { accountLinkView } from "@/lib/github/conta";
-import { atualizarMeuPerfil, alterarMinhaSenha, desvincularGithub } from "./actions";
+import { SeuAniversario } from "@/components/configuracoes/SeuAniversario";
+import { mesDiaDoNascimento } from "@/lib/home/ocasioes";
+import { atualizarMeuPerfil, alterarMinhaSenha, desvincularGithub, salvarMeuAniversario } from "./actions";
 
 // Configurações da conta do próprio usuário — o que antes era só um botão
 // desabilitado ("Em breve") no rodapé da sidebar pra quem não é admin. Nada
@@ -33,7 +35,15 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
   const [me, { labels: sectorLabels, colors: sectorColors }, github, params, aparencia] = await Promise.all([
     prisma.user.findFirst({
       where: { id: ctx.userId, tenantId: ctx.tenantId },
-      select: { name: true, email: true, photoUrl: true, accentColor: true },
+      select: {
+        name: true,
+        email: true,
+        photoUrl: true,
+        accentColor: true,
+        // O aniversário (FUN-1066): o daqui e, sem ele, o da ficha ligada à conta.
+        birthdayMonthDay: true,
+        linkedPerson: { select: { birthDate: true } },
+      },
     }),
     getSectorMaps(ctx.tenantId),
     // Só quem vê GitHub (o Tech e os administradores) tem a seção.
@@ -98,6 +108,10 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       <BlocosDeConfiguracao>
         <SecaoDeConfiguracao titulo="Segurança" descricao="Troque a sua senha de acesso ao Connect.">
           <AlterarSenhaForm action={alterarMinhaSenha} />
+        </SecaoDeConfiguracao>
+
+        <SecaoDeConfiguracao id="aniversario" titulo="Aniversário" descricao="Para a abertura do dia lembrar o seu aniversário. Só dia e mês, e só você vê.">
+          <SeuAniversario aniversario={me.birthdayMonthDay} daFicha={mesDiaDoNascimento(me.linkedPerson?.birthDate)} action={salvarMeuAniversario} />
         </SecaoDeConfiguracao>
 
         {github && (

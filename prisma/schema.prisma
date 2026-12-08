@@ -2329,6 +2329,11 @@ model User {
   /// A paleta da pessoa (30/10/2026): a cor de destaque, em hex. Nula usa a
   /// do escritório. Ver `src/lib/aparencia/paletas.ts`.
   accentColor  String?  @db.VarChar(7)
+  /// O aniversário da pessoa (07/12/2026, FUN-1066): "MM-DD", só dia e mês,
+  /// informado por ela em Configurações › Sua conta para a abertura do dia
+  /// lembrar. Só a própria pessoa vê; não vai para lista, API nem log.
+  /// Nulo usa a data de nascimento da ficha ligada (`Person.linkedUserId`).
+  birthdayMonthDay String? @db.VarChar(5)
   /// O setor de origem (02/12/2026, Ajustes Gerais 6D): o setor real de quem
   /// tem acesso a todos (Admin e Super Admin), gravado no que a pessoa envia —
   /// transferência, chamado, resultado da Academia — no lugar do setor em que

@@ -10,6 +10,7 @@ import { lerExpediente } from "@/lib/agendaExpediente";
 import { unlinkAccount } from "@/lib/github/conta";
 import { corCanonica } from "@/lib/aparencia/cores";
 import { motivoDaCorRecusada } from "@/lib/aparencia/paletas";
+import { lerAniversario } from "@/lib/home/ocasioes";
 
 // Conta do próprio usuário. Tudo aqui é escopado a ctx.userId — nunca a um id
 // vindo do formulário — então SECTOR_USER e READONLY também podem usar: não é
@@ -173,5 +174,41 @@ export async function salvarMinhaPaleta(cor: string | null): Promise<{ error: st
   await getPrisma().user.updateMany({ where: { id: ctx.userId, tenantId: ctx.tenantId }, data: { accentColor: valor } });
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "user.paleta_update", entityType: "User", entityId: ctx.userId, metadata: { cor: valor } });
   revalidatePath("/", "layout");
+  return { success: true };
+}
+
+export type AniversarioState = { error: string } | { success: true } | null;
+
+/**
+ * O aniversário da pessoa (07/12/2026, FUN-1066): só dia e mês, para a
+ * abertura do dia lembrar. "remover" apaga. A data não vai para o log da
+ * auditoria — só que o campo mudou.
+ */
+export async function salvarMeuAniversario(_prev: AniversarioState, form: FormData): Promise<AniversarioState> {
+  const ctx = await getAuthContext();
+  if (!ctx.userId || !ctx.tenantId) return { error: "Não autenticado" };
+
+  let valor: string | null = null;
+  if (form.get("remover") !== "1") {
+    valor = lerAniversario(form.get("dia"), form.get("mes"));
+    if (!valor) return { error: "Escolha o dia e o mês." };
+  }
+
+  try {
+    await getPrisma().user.updateMany({ where: { id: ctx.userId, tenantId: ctx.tenantId }, data: { birthdayMonthDay: valor } });
+  } catch (err) {
+    console.error("[salvarMeuAniversario]", err);
+    return { error: "Erro ao salvar o aniversário. Tente novamente." };
+  }
+
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "user.self_update",
+    entityType: "User",
+    entityId: ctx.userId,
+    metadata: { campo: "aniversário", removido: valor === null },
+  });
+  revalidatePath("/configuracoes");
   return { success: true };
 }
