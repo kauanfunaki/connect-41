@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo } from "@/components/ui/Selo";
 import { ERROS_DO_PORTAL, PRIMEIROS_PASSOS, receitas, referenciaDoPortal, type OperacaoNoPortal } from "@/lib/api-v1/portal";
@@ -53,25 +54,22 @@ export default async function DesenvolvedoresPage() {
 
   return (
     <main className="min-h-screen px-4 py-10">
-      <article className="mx-auto flex w-full max-w-[960px] flex-col gap-6">
-        <header className="flex flex-col gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-horizontal-light.svg" alt="Connect" className="block h-9 w-auto self-start dark:hidden" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-horizontal-dark.svg" alt="Connect" className="hidden h-9 w-auto self-start dark:block" />
-          <div className="flex flex-col gap-2">
-            <h1 className="text-title font-bold text-fg">API do Connect</h1>
-            <p className="max-w-[70ch] text-body leading-relaxed text-fg-secondary">
-              Para o TI do escritório ligar o Connect ao ERP, ao Power BI, ao n8n ou ao Make: empresas, documentos fiscais com o XML,
-              arquivos, chamados e tarefas, com webhooks para saber quando algo muda. Todo dado é sempre o do escritório da chave.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button href="/api/v1/openapi.json" nativo variant="secondary">OpenAPI (JSON)</Button>
-            <Button href="#primeiros-passos" nativo variant="secondary">Primeiros passos</Button>
-            <Button href="#referencia" nativo variant="secondary">Referência</Button>
-          </div>
-        </header>
+      <article className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/logo-horizontal-light.svg" alt="Connect" className="block h-9 w-auto self-start dark:hidden" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/logo-horizontal-dark.svg" alt="Connect" className="hidden h-9 w-auto self-start dark:block" />
+        <PageHeader
+          title="API do Connect"
+          subtitle="Para o TI do escritório ligar o Connect ao ERP, ao Power BI, ao n8n ou ao Make: empresas, documentos fiscais com o XML, arquivos, chamados, tarefas e DP, com webhooks para saber quando algo muda. Todo dado é sempre o do escritório da chave."
+          action={
+            <div className="flex flex-wrap gap-3">
+              <Button href="/api/v1/openapi.json" nativo variant="secondary">OpenAPI (JSON)</Button>
+              <Button href="#primeiros-passos" nativo variant="secondary">Primeiros passos</Button>
+              <Button href="#referencia" nativo variant="secondary">Referência</Button>
+            </div>
+          }
+        />
 
         <Secao id="primeiros-passos" titulo="Primeiros passos">
           <ol className="flex list-decimal flex-col gap-2 pl-5 text-body text-fg">
@@ -142,24 +140,15 @@ export default async function DesenvolvedoresPage() {
         </Secao>
 
         <Secao id="erros" titulo="Erros">
-          <div className="overflow-x-auto">
-            <table className="w-full text-ui">
-              <thead>
-                <tr className="text-left text-label text-fg-secondary">
-                  <th className="py-1.5 pr-4 font-medium">Código</th>
-                  <th className="py-1.5 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ERROS_DO_PORTAL.map((e) => (
-                  <tr key={e.codigo} className="border-t border-border-soft">
-                    <td className="py-1.5 pr-4 font-mono text-fg">{e.codigo}</td>
-                    <td className="py-1.5 tnum text-fg-secondary">{e.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <p className="text-helper text-fg-muted">O <code className="font-mono">code</code> é estável; a mensagem é em português e diz como resolver.</p>
+          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2" aria-label="Códigos de erro">
+            {ERROS_DO_PORTAL.map((e) => (
+              <li key={e.codigo} className="flex items-baseline justify-between gap-3 border-t border-border-soft py-1.5 text-ui">
+                <code className="font-mono text-fg">{e.codigo}</code>
+                <span className="tnum text-fg-secondary">{e.status}</span>
+              </li>
+            ))}
+          </ul>
         </Secao>
       </article>
     </main>
