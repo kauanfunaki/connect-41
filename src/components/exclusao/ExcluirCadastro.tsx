@@ -305,23 +305,39 @@ const ROTULO_DO_ITEM: Record<TipoDeCadastro, string> = {
  * dia — e, no celular, descia sozinha para uma linha própria. No "⋯" mesmo
  * sozinha, pela regra do `MenuDeMaisAcoes` (D3 de 15/10/2026). O diálogo fica
  * fora do menu: o menu fecha e a confirmação de sempre abre.
+ *
+ * `outros` (07/12/2026, Notion, ponto 26): as ações raras da ficha que vêm
+ * antes do "Excluir" — na empresa, marcar ou tirar a "Empresa do escritório".
  */
-export function MaisAcoesDoCadastro({ tipo, id, nome }: { tipo: TipoDeCadastro; id: string; nome: string }) {
+export function MaisAcoesDoCadastro({
+  tipo,
+  id,
+  nome,
+  outros,
+}: {
+  tipo: TipoDeCadastro;
+  id: string;
+  nome: string;
+  outros?: (close: () => void) => React.ReactNode;
+}) {
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <MenuDeMaisAcoes size="md" width={200}>
+      <MenuDeMaisAcoes size="md" width={outros ? 260 : 200}>
         {({ close }) => (
-          <ItemDoMenu
-            danger
-            icone={<Trash2 />}
-            onClick={() => {
-              close();
-              setAberto(true);
-            }}
-          >
-            {ROTULO_DO_ITEM[tipo]}
-          </ItemDoMenu>
+          <>
+            {outros?.(close)}
+            <ItemDoMenu
+              danger
+              icone={<Trash2 />}
+              onClick={() => {
+                close();
+                setAberto(true);
+              }}
+            >
+              {ROTULO_DO_ITEM[tipo]}
+            </ItemDoMenu>
+          </>
         )}
       </MenuDeMaisAcoes>
       <ExcluirCadastro tipo={tipo} id={id} nome={nome} aberto={aberto} onFechar={() => setAberto(false)} />

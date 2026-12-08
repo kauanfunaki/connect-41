@@ -7,7 +7,8 @@ import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps } from "@/lib/sectors";
 import { configDoAtendimento } from "./contexto";
 import { podeVerCiclo } from "./acesso";
-import { ROTULO_DA_SITUACAO, type Situacao } from "./regras";
+import { ROTULO_DA_SITUACAO, previa, type Situacao } from "./regras";
+import { nomesDosContatos, telefoneLegivel } from "./dados";
 
 export type AtendimentoDoCadastro = {
   id: string;
@@ -15,6 +16,12 @@ export type AtendimentoDoCadastro = {
   situacao: Situacao;
   situacaoRotulo: string;
   setor: string | null;
+  /** A cor do setor, para a marca na lista (Notion 07/12/2026, ponto 28). */
+  setorCor: string | null;
+  /** Quem escreveu: a pessoa ligada ao contato, o nome anotado ou o do WhatsApp, ou o telefone. */
+  contato: string;
+  /** O começo da última mensagem trocada com o cliente (sem as notas internas). */
+  previa: string;
   atendente: string | null;
   desfecho: string | null;
 };
@@ -52,28 +59,52 @@ export async function atendimentosDoCadastro(
     where: { tenantId: ctx.tenantId, conversa: { contatoId: { in: contatos.map((c) => c.id) } } },
     orderBy: { abertoEm: "desc" },
     take: MAXIMO,
-    select: { id: true, situacao: true, sectorCode: true, assignedToId: true, encerradoPorId: true, abertoEm: true, desfechoTexto: true },
+    select: {
+      id: true,
+      situacao: true,
+      sectorCode: true,
+      assignedToId: true,
+      encerradoPorId: true,
+      abertoEm: true,
+      desfechoTexto: true,
+      conversa: { select: { contato: { select: { waPhone: true, nomeNoWhatsapp: true, nome: true, companyId: true, personId: true } } } },
+    },
   });
   const visiveis = ciclos.filter((c) => podeVerCiclo(ctx, cfg, { sectorCode: c.sectorCode, assignedToId: c.assignedToId, situacao: c.situacao as Situacao }));
   if (visiveis.length === 0) return [];
 
   const ids = [...new Set(visiveis.map((c) => c.assignedToId ?? c.encerradoPorId).filter((x): x is string => !!x))];
-  const [usuarios, setores] = await Promise.all([
+  // A última mensagem de cada atendimento, para a prévia (uma leitura, como a caixa do Atendimento).
+  const [usuarios, setores, ultimas, nomeDe] = await Promise.all([
     ids.length ? prisma.user.findMany({ where: { tenantId: ctx.tenantId, id: { in: ids } }, select: { id: true, name: true } }) : Promise.resolve([]),
     getSectorMaps(ctx.tenantId),
+    prisma.atendimentoMensagem.findMany({
+      where: { cicloId: { in: visiveis.map((c) => c.id) }, interna: false },
+      orderBy: { createdAt: "desc" },
+      distinct: ["cicloId"],
+      select: { cicloId: true, body: true, midiaNome: true },
+    }),
+    nomesDosContatos(ctx.tenantId, visiveis.map((c) => c.conversa.contato)),
   ]);
-  const nomeDe = new Map(usuarios.map((u) => [u.id, u.name]));
+  const usuarioDe = new Map(usuarios.map((u) => [u.id, u.name]));
+  const ultimaDe = new Map(ultimas.map((m) => [m.cicloId, m]));
 
   return visiveis.map((c) => {
     const situacao = c.situacao as Situacao;
     const quem = c.assignedToId ?? c.encerradoPorId;
+    const n = nomeDe(c.conversa.contato);
+    const ultima = ultimaDe.get(c.id);
     return {
       id: c.id,
       abertoEm: c.abertoEm,
       situacao,
       situacaoRotulo: ROTULO_DA_SITUACAO[situacao],
       setor: c.sectorCode ? (setores.labels[c.sectorCode] ?? c.sectorCode) : null,
-      atendente: quem ? (nomeDe.get(quem) ?? null) : null,
+      setorCor: c.sectorCode ? (setores.colors[c.sectorCode] ?? null) : null,
+      // Na ficha da empresa o nome dela se repetiria em toda linha: vale quem falou.
+      contato: n.pessoa ?? c.conversa.contato.nome ?? c.conversa.contato.nomeNoWhatsapp ?? telefoneLegivel(c.conversa.contato.waPhone),
+      previa: ultima ? previa(ultima.body || ultima.midiaNome || "") : "",
+      atendente: quem ? (usuarioDe.get(quem) ?? null) : null,
       desfecho: c.desfechoTexto,
     };
   });

@@ -76,6 +76,22 @@ até sete.
   mais perigosa da tela o mesmo peso das outras, e no celular descia sozinho
   para uma linha própria.
 
+## Faixa de fatos da ficha da empresa
+
+Regra de 07/12/2026 (Notion 07/12, ponto 26, opção A, MEL-1203).
+
+- Na `meta` do `PageHeader` da ficha, os fatos da empresa vão em `Selo`: a
+  situação (com a bolinha no selo; `sucesso` em operação, `atencao` no
+  prospecto, `neutro` na inativa e na cancelada), o regime, "Aberta em AAAA" (só
+  PJ), a cidade (com o ícone do lugar) e, quando marcada, "Empresa do
+  escritório" (`marca`). Depois, o id curto e o documento que copia, e os
+  setores que atendem a empresa (os serviços ativos) no `SectorChip`.
+- O e-mail e o telefone saíram da linha de meta: ficam na aba Contato do
+  cartão do cadastro, onde continuam abrindo o e-mail e a ligação.
+- Marca que se liga e desliga raramente e só o administrador troca ("Empresa
+  do escritório") não é interruptor solto num cartão: é selo na faixa quando
+  ligada, e a troca é um item do "⋯" (`MaisAcoesDoCadastro` com `outros`), antes
+  do "Excluir".
 ## Voltar × trilha
 
 - Onde a hierarquia é fixa (Empresas › ficha, Pessoas › ficha, sub-páginas da
