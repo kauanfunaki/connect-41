@@ -35,7 +35,6 @@ import { Selo, tomDaVariante, type TomDoSelo } from "@/components/ui/Selo";
 import { OpsCredentialForm } from "@/components/admin/OpsCredentialForm";
 import { listarChavesOps } from "@/lib/ops/chaves";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { podeAbrirACeci } from "@/lib/ia/acessoDaCeci";
 import { MODULO_OPS } from "@/lib/ops/regras";
 import { GithubIntegration } from "@/components/admin/GithubIntegration";
 import { GITHUB_MODULE } from "@/lib/github/types";
@@ -137,9 +136,8 @@ export default async function IntegracoesPage({
   const podeGerirGithub = await podeNoModulo(ctx, GITHUB_MODULE, "gerir");
   const verGithub = ehSuperAdmin && podeGerirGithub;
   // O atalho "Abrir a Ceci" do bloco da chave de IA (08/12/2026, tema 18B): só
-  // para quem abre a tela — o módulo "Ceci" do setor, ou o Administrador e o
-  // Super Admin mesmo sem ele (provisório; ver `abreACeciSemOModulo`).
-  const abreACeci = podeConfigurar && (await podeAbrirACeci(ctx));
+  // para quem abre a tela — ela é do módulo "Ceci" do setor.
+  const abreACeci = podeConfigurar && (await podeNoModulo(ctx, "tech_ceci", "ver"));
   const github = verGithub ? await integrationView(ctx.tenantId).catch(() => null) : null;
   const [integracoes, contasOmie, empresasParaOmie, serpro, aiConfig, { labels: nomesDosSetores }, credencialOps, smtpConfig] = podeConfigurar
     ? await Promise.all([

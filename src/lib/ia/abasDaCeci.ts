@@ -52,19 +52,3 @@ export function destinoDoEnderecoAntigo(aba: string | string[] | undefined): str
 export function podeAjustarIa(role: UserRole): boolean {
   return isFullWrite(role);
 }
-
-/**
- * Quem abre a tela Ceci mesmo sem o módulo "Ceci" no setor (08/12/2026):
- * o Administrador e o Super Admin, o mesmo papel que ajusta a IA.
- *
- * PROVISÓRIO, até a decisão do Kauan. Com a IA toda na tela Ceci (módulo
- * `tech_ceci`, `defaultEnabled: false`, setor Tech), um escritório sem o setor
- * Tech — ou com o módulo desligado — ficava sem onde o Administrador
- * configurasse os agentes (antes, /admin/ia abria para qualquer admin). Os
- * outros papéis continuam pelo módulo. Para voltar a exigir o módulo de todo
- * mundo, devolva `false` aqui: a tela (`abrirTelaDaCeci`) e o atalho de
- * Configurações › Integrações leem esta regra.
- */
-export function abreACeciSemOModulo(role: UserRole): boolean {
-  return podeAjustarIa(role);
-}

@@ -1,5 +1,5 @@
 import { Activity, AlertTriangle, Bot, CircleDollarSign, CircleHelp, LineChart, MessagesSquare, ThumbsUp, Timer, CheckCircle2, Info, Users, Wallet } from "lucide-react";
-import { abrirTelaDaCeci } from "@/lib/ia/acessoDaCeci";
+import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -61,15 +61,16 @@ const PROVEDOR: Record<string, string> = { ANTHROPIC: "Anthropic", OPENAI: "Open
  * (/admin/ia, que agora redireciona para cá), os Agentes, as Respostas, as
  * Chamadas e o Quem usa. Nas Configurações fica só a chave, em Integrações.
  *
- * Quem entra é o módulo "Ceci" do setor — e, desde 08/12/2026, o
- * Administrador e o Super Admin mesmo sem ele (provisório; ver
- * `abreACeciSemOModulo`). Ligar, configurar e restaurar um
+ * Quem entra é o módulo "Ceci" do setor — só ele: a Ceci é módulo da Tech
+ * (decisão do Kauan, 08/12/2026: um escritório que contrate o Connect para
+ * usar sem a 41 por perto ainda é raro; vendê-la fora da Tech fica para
+ * depois). Ligar, configurar e restaurar um
  * agente e mudar quem vê o chat seguem do Administrador e do Super Admin
  * (`podeAjustarIa`, o mesmo `isFullWrite` das actions); para os outros, os
  * controles ficam travados e o "Configurar" vira "Ver".
  */
 export default async function CeciPage({ searchParams }: { searchParams: Promise<{ aba?: string | string[] }> }) {
-  const { ctx } = await abrirTelaDaCeci();
+  const { ctx } = await abrirTelaDoModulo("tech_ceci");
   const tenantId = ctx.tenantId!;
   const podeAjustar = podeAjustarIa(ctx.role);
   // As Respostas mostram o texto das perguntas e respostas com 👎: até 07/12 só o

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UserRole } from "@/generated/prisma/enums";
-import { abreACeciSemOModulo, destinoDoEnderecoAntigo, hrefDaAbaDaCeci, lerAbaDaCeci, podeAjustarIa } from "./abasDaCeci";
+import { destinoDoEnderecoAntigo, hrefDaAbaDaCeci, lerAbaDaCeci, podeAjustarIa } from "./abasDaCeci";
 
 describe("as abas da tela Ceci", () => {
   it("sem aba ou com aba desconhecida, o Acompanhamento", () => {
@@ -34,15 +34,5 @@ describe("quem ajusta a IA na tela Ceci", () => {
 
   it.each(["SECTOR_ADMIN", "SECTOR_USER", "READONLY"] as UserRole[])("%s da Tech só vê", (role) => {
     expect(podeAjustarIa(role)).toBe(false);
-  });
-});
-
-describe("quem abre a tela Ceci sem o módulo (provisório, 08/12/2026)", () => {
-  it.each(["ADMIN", "SUPER_ADMIN"] as UserRole[])("%s abre", (role) => {
-    expect(abreACeciSemOModulo(role)).toBe(true);
-  });
-
-  it.each(["SECTOR_ADMIN", "SECTOR_USER", "READONLY"] as UserRole[])("%s precisa do módulo", (role) => {
-    expect(abreACeciSemOModulo(role)).toBe(false);
   });
 });
