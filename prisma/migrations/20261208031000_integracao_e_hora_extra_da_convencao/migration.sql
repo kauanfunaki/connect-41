@@ -5,3 +5,13 @@
 
 -- AlterTable
 ALTER TABLE `users` ADD COLUMN `technical` BOOLEAN NOT NULL DEFAULT false;
+
+-- O percentual da hora extra pela convenção (08/12/2026, MIG-1173): o sábado e
+-- o feriado, quando diferem do dia útil e do domingo, e o excedente de N horas
+-- no dia. Colunas novas, nulas; nada muda para a convenção que já existe.
+
+-- AlterTable
+ALTER TABLE `dp2_convencoes` ADD COLUMN `heExcedente` DECIMAL(6, 2) NULL,
+    ADD COLUMN `heExcedenteHoras` DECIMAL(4, 2) NULL,
+    ADD COLUMN `heFeriado` DECIMAL(6, 2) NULL,
+    ADD COLUMN `heSabado` DECIMAL(6, 2) NULL;

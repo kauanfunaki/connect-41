@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
-import type { OvertimeState } from "@/app/(app)/pessoas/[id]/horas-extras/actions";
+import type { AtualizacaoDaHoraExtra } from "@/app/(app)/pessoas/[id]/horas-extras/actions";
 import type { DayType, OvertimeStatus } from "@/generated/prisma/enums";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
@@ -23,7 +23,7 @@ export type HoraExtraItem = {
 
 type Props = {
   entry: HoraExtraItem;
-  updateAction: (prev: OvertimeState, form: FormData) => Promise<OvertimeState>;
+  updateAction: (prev: AtualizacaoDaHoraExtra, form: FormData) => Promise<AtualizacaoDaHoraExtra>;
   /** Só para o administrador (13/10/2026): sem ela, o "⋯" de remover não aparece. */
   removeAction?: () => Promise<void>;
   canManage: boolean;
@@ -34,9 +34,9 @@ export function HoraExtraRow({ entry, updateAction, removeAction, canManage }: P
   const toast = useToast();
   const [state, formAction, isPending] = useActionState(async (anterior: Parameters<typeof updateAction>[0], form: FormData) => {
     const r = await updateAction(anterior, form);
-    if (!r?.error) toast.success("Registro atualizado.");
+    if (!r || !("error" in r)) toast.success("Registro atualizado.");
     return r;
-  }, null);
+  }, null as AtualizacaoDaHoraExtra);
   const [status, setStatus] = useState(entry.status);
 
   return (
@@ -84,7 +84,13 @@ export function HoraExtraRow({ entry, updateAction, removeAction, canManage }: P
         </form>
       )}
 
-      {state?.error && <Aviso className="mt-2">{state.error}</Aviso>}
+      {state && "error" in state && <Aviso className="mt-2">{state.error}</Aviso>}
+      {/* Aprovada, mas fora da folha (08/12/2026, MIG-1173): o percentual vem da convenção da empresa. */}
+      {state && "aviso" in state && (
+        <Aviso tom="atencao" className="mt-2">
+          Aprovada, fora da folha. {state.aviso}
+        </Aviso>
+      )}
     </div>
   );
 }

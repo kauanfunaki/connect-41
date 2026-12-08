@@ -261,9 +261,8 @@ tabelas delas também.
 - **Horas extras é a aprovação**: em DP › Horas extras cada lançamento pendente
   tem "Aprovar" e "Reprovar" (quem gere a tela). A hora extra aprovada — ali
   ou na ficha — vira lançamento (`Dp2Evento`) na competência mensal da empresa
-  do contrato, no mês da hora extra: rubrica de 100% no domingo, no feriado ou
-  com adicional de 100% ou mais; de 50% nos outros dias (o percentual é o da
-  convenção). O lançamento leva a origem "Horas extras" (`HORA_EXTRA`) e o id
+  do contrato, no mês da hora extra, com o percentual do sindicato (ver "O
+  percentual da hora extra pela convenção", abaixo). O lançamento leva a origem "Horas extras" (`HORA_EXTRA`) e o id
   da hora extra (`origemId`), e a hora extra passa a "Enviado para folha" —
   nada entra duas vezes. Competência calculada volta a aberta; fechada não
   recebe.
@@ -285,7 +284,44 @@ tabelas delas também.
   DP atual na ficha saíram. O catálogo de benefícios da empresa
   (`empresas/[id]/beneficios`) sai na etapa 5.
 - **Indicadores de RH**: as horas extras do mês passam a ser os lançamentos de
-  hora extra (50% e 100%) das competências mensais do DP.
+  hora extra (todas as rubricas de hora extra) das competências mensais do DP.
+
+### O percentual da hora extra pela convenção (08/12/2026, decisão do Kauan)
+
+"Depende do sindicato do funcionário, pode ser 50, 75, 100. É volátil." A
+regra fixa de antes (100% no domingo, no feriado ou com adicional de 100% ou
+mais; 50% no resto) saiu.
+
+- **De onde vem**: da convenção coletiva da empresa do contrato no DP
+  (`Dp2EmpresaConfig.convencaoId`, DP › Configuração da empresa) — é onde o DP
+  guarda o sindicato. O motor da folha já usava essa convenção para a HE50 e a
+  HE100. *A confirmar*: convenção por colaborador (categoria diferenciada
+  dentro da mesma empresa) seria um campo novo no contrato e no motor.
+- **Por tipo de dia** (DP › Convenções): dia útil (`he50`), sábado
+  (`heSabado`, em branco = o do dia útil), domingo (`he100`) e feriado
+  (`heFeriado`, em branco = o do domingo). Opcional, o excedente: a partir de
+  N horas no dia (dia útil e sábado), outro percentual (`heExcedenteHoras`,
+  `heExcedente`) — a hora extra do dia vira dois lançamentos, com o mesmo id de
+  origem. O tipo de dia é o que o DP marcou (feriado, domingo); o sábado sai da
+  data; folga e noturno contam como dia útil, como antes. O adicional informado
+  no lançamento não decide mais o percentual.
+- **A rubrica**: a HE50 e a HE100 do catálogo quando o percentual é 50 ou 100
+  e a convenção paga isso nelas; senão, uma rubrica de percentual fixo, papel
+  `HE_<percentual>` (código `HE75`, "Horas extras 75%", natureza 1003, com as
+  incidências e as médias da HE50 do escritório), criada na primeira vez que o
+  escritório precisa. O motor paga a de percentual fixo pelo percentual dela,
+  seja qual for a convenção, e ela entra no DSR, nas diferenças retroativas e
+  nos indicadores como a HE50. Rubrica desativada pelo escritório não volta
+  sozinha: a hora extra espera, com o aviso.
+- **Sem convenção**: não lança (não chuta 50 ou 100). A aprovação avisa — na
+  ficha, logo abaixo do "Atualizar"; em DP › Horas extras, no aviso "ainda fora
+  da folha" — e, quando a empresa ganha a convenção (salvar a Configuração da
+  empresa), as aprovadas que esperavam entram nas competências que não estão
+  fechadas (`lancarHorasExtrasDaEmpresa`).
+
+Migration `20261208031000_integracao_e_hora_extra_da_convencao` (aditiva): as
+quatro colunas novas, nulas, em `dp2_convencoes` (a mesma pasta leva a marca
+do usuário técnico da API, FUN-1217).
 - **Ceci**: as horas extras pendentes dizem também quantas aprovadas ainda não
   entraram na folha.
 - **Ajuda**: o artigo de Horas extras explica a aprovação e a ida à folha.
@@ -309,8 +345,9 @@ caminho; o que ficar de fora some com as tabelas na etapa 5.
 
 ### Riscos
 
-- **Hora extra com o percentual errado**: a regra é pelo tipo do dia e pelo
-  adicional informado. O Victor confere a primeira competência.
+- **Hora extra com o percentual errado**: desde 08/12 a regra é a convenção
+  da empresa, pelo tipo do dia; empresa sem convenção não lança. O Victor
+  confere a primeira competência.
 - **Hora extra aprovada antes desta etapa** (situação "Aprovado") entra na
   próxima vez que a competência do mês for aberta — a aberta antes do deploy
   não puxa sozinha: reprovar e aprovar de novo, ou lançar à mão.

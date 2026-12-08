@@ -110,13 +110,14 @@ export async function carregarIndicadoresRH(
     // DP atual. O recorte é pela empresa do evento.
     afastamentosDoDp(tenantId, recorte ? { companyIds: recorte.in } : {}),
     // As horas extras da folha do DP (07/12/2026, MIG-1173, etapa 3 do DP
-    // único): os lançamentos das rubricas de hora extra (50% e 100%) nas
+    // único): os lançamentos das rubricas de hora extra (50%, 100% e, desde
+    // 08/12/2026, as de percentual fixo da convenção, "HE_75") nas
     // competências mensais da janela — a aprovada em Horas extras vira um
     // deles. Antes eram os lançamentos do DP atual, pelo dia.
     prisma.dp2Evento.findMany({
       where: {
         tenantId,
-        rubrica: { papel: { in: ["HE50", "HE100"] } },
+        rubrica: { OR: [{ papel: { in: ["HE50", "HE100"] } }, { papel: { startsWith: "HE_" } }] },
         competencia: {
           tipo: "MENSAL",
           OR: [{ ano: { gt: Number(meses[0].slice(0, 4)) } }, { ano: Number(meses[0].slice(0, 4)), mes: { gte: Number(meses[0].slice(5, 7)) } }],

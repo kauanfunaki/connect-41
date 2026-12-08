@@ -119,7 +119,7 @@ import {
 } from "@/lib/dp2/esocial/buscaPorCpf";
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
-import { lancarHorasExtrasDaCompetencia } from "@/lib/dp/horasExtrasServidor";
+import { lancarHorasExtrasDaCompetencia, lancarHorasExtrasDaEmpresa } from "@/lib/dp/horasExtrasServidor";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
 import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
@@ -2880,8 +2880,13 @@ export async function salvarConfigDaEmpresaAction(_: EstadoDoDp2, fd: FormData):
     entityId: companyId,
     metadata: dados,
   });
+  // Com a convenção, as horas extras aprovadas que esperavam pelo percentual do
+  // sindicato entram nas competências abertas (08/12/2026, MIG-1173).
+  const horasExtras = convencaoId ? await lancarHorasExtrasDaEmpresa(a.tenantId, companyId, a.userId) : 0;
   revalidatePath("/dp2/configuracao");
-  return { ok: true, texto: "Configuração salva. Recalcule as competências abertas." };
+  if (horasExtras > 0) revalidatePath("/horas-extras");
+  const entraram = horasExtras === 1 ? " 1 hora extra aprovada entrou na folha." : horasExtras > 1 ? ` ${horasExtras} horas extras aprovadas entraram na folha.` : "";
+  return { ok: true, texto: `Configuração salva. Recalcule as competências abertas.${entraram}` };
 }
 
 // ─── Sócio do Societário no pró-labore (30/11/2026, funcionalidade-758) ────
@@ -3240,6 +3245,16 @@ export async function salvarConvencaoAction(_: EstadoDoDp2, fd: FormData): Promi
   const noturno = lerNumero(texto(fd, "noturno")) ?? 20;
   if (he50 < 50) return erro("Hora extra de no mínimo 50% (CF art. 7º, XVI).");
   if (noturno < 20) return erro("Adicional noturno de no mínimo 20% (CLT art. 73).");
+  // O percentual por tipo de dia e o excedente (08/12/2026, MIG-1173): em branco, o do dia útil / do domingo.
+  const heSabado = lerNumero(texto(fd, "heSabado"));
+  const heFeriado = lerNumero(texto(fd, "heFeriado"));
+  const heExcedenteHoras = lerNumero(texto(fd, "heExcedenteHoras"));
+  const heExcedente = lerNumero(texto(fd, "heExcedente"));
+  for (const v of [he100, heSabado, heFeriado, heExcedente]) {
+    if (v !== null && (v < 50 || v > 999)) return erro("Hora extra de no mínimo 50% (CF art. 7º, XVI).");
+  }
+  if ((heExcedenteHoras === null) !== (heExcedente === null)) return erro("Para o excedente, informe as horas e o percentual, ou deixe os dois em branco.");
+  if (heExcedenteHoras !== null && (heExcedenteHoras <= 0 || heExcedenteHoras >= 24)) return erro("As horas do excedente vão de 0 a 24.");
   const dataBase = lerInteiro(texto(fd, "dataBase"));
   // Contribuição sindical (funcionalidade-774): mês do desconto e percentual; vazios = março e um dia.
   const contribuicaoMes = lerInteiro(texto(fd, "contribuicaoMes"));
@@ -3263,6 +3278,10 @@ export async function salvarConvencaoAction(_: EstadoDoDp2, fd: FormData): Promi
     piso: lerNumero(texto(fd, "piso")),
     he50,
     he100,
+    heSabado,
+    heFeriado,
+    heExcedenteHoras,
+    heExcedente,
     noturno,
     observacoes: texto(fd, "observacoes") || null,
     // A caixa "Ativa" só existe na edição: sem ela (criação), nasce ativa.

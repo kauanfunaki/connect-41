@@ -6993,6 +6993,16 @@ model Dp2Convencao {
   cnpjSindicato  String?  @db.VarChar(18)
   he50           Decimal  @default(50) @db.Decimal(6, 2)
   he100          Decimal  @default(100) @db.Decimal(6, 2)
+  /// O percentual da hora extra por tipo de dia (08/12/2026, MIG-1173, decisão
+  /// do Kauan: "depende do sindicato, pode ser 50, 75, 100"): `he50` é o do dia
+  /// útil e `he100` o do domingo; nulos, o sábado vale o do dia útil e o
+  /// feriado o do domingo. Ver `src/lib/dp/horasExtras.ts`.
+  heSabado       Decimal? @db.Decimal(6, 2)
+  heFeriado      Decimal? @db.Decimal(6, 2)
+  /// A partir de quantas horas extras no dia (dia útil e sábado) o percentual
+  /// muda, e para quanto ("as 2 primeiras a 50%, as demais a 100%"). Nulos = não muda.
+  heExcedenteHoras Decimal? @db.Decimal(4, 2)
+  heExcedente      Decimal? @db.Decimal(6, 2)
   noturno        Decimal  @default(20) @db.Decimal(6, 2)
   /// Contribuição sindical do empregado (funcionalidade-774): o mês do desconto
   /// (nulo = março) e o percentual do salário (nulo = um dia de trabalho).

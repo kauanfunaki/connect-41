@@ -21,9 +21,11 @@ import { TIPO_DO_DIA, horasDoDP } from "@/components/pessoas/rotulosDoDP";
 /**
  * Horas extras: a aprovação (07/12/2026, MIG-1173, etapa 3 do DP único,
  * decisão 3). A hora extra aprovada vira lançamento da rubrica de hora extra
- * (50% ou 100%) na competência mensal do DP; a que ainda não pôde entrar (sem
- * competência aberta, sem contrato) fica em "Aprovadas, fora da folha", com o
- * motivo, e entra sozinha quando a competência do mês for aberta.
+ * na competência mensal do DP, com o percentual da convenção da empresa
+ * (08/12/2026: depende do sindicato); a que ainda não pôde entrar (sem
+ * convenção, sem competência aberta, sem contrato) fica em "Aprovadas, fora da
+ * folha", com o motivo, e entra sozinha quando a competência do mês for aberta
+ * ou a empresa ganhar a convenção.
  */
 export default async function HorasExtrasPage() {
   const { ctx, setor } = await abrirTelaDoModulo("dp_horas_extras");
