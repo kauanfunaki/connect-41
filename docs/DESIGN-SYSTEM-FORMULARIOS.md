@@ -65,6 +65,21 @@ a cumpre — tela nova usa o componente, não reescreve o desenho.
   do escritório e a da empresa). As Configurações do Atendimento estão em abas
   (6F, MEL-965) — um cartão por aba, com grupos — e o DP 2 tem o seu `Secao`;
   os dois ficam para a sua própria rodada.
+- **Configuração de módulo mora nas Configurações** (07/12/2026, Notion 07/12,
+  pontos 34 e 35, MEL-1211 e MEL-1212): em `/admin/<tela>`, com a trilha
+  "Configurações › área", o `PageHeader` só com o título e as abas por endereço
+  (`AbasDeLink`, `?aba=`), e não num endereço do próprio módulo com "Voltar ao
+  módulo". O Atendimento saiu de `/atendimento/configuracoes` para
+  `/admin/atendimento` (abas Canais, Horário, Equipe e setores, Desfechos,
+  Mensagens prontas, Modelos da Meta), e os Assuntos das solicitações viraram
+  aba do Portal do cliente (`/admin/portal?aba=assuntos`). O endereço antigo
+  redireciona, levando a aba ou o painel aberto. O módulo leva até lá pelo botão
+  "Configurar".
+- **Lista de cadastro dentro da configuração é a tabela padrão**: o
+  `CascoDaTabela` com `buscaAEsquerda` (busca, Filtros com a situação — Ativos
+  no padrão —, "+ Novo" na barra e a contagem à direita), a tabela no
+  `TabelaPadrao` e criar/editar no `PainelDeCadastro`. Exemplo: a aba Assuntos
+  das solicitações (`app/(app)/admin/portal/assuntos.tsx`).
 
 ### Lista de ajustes
 

@@ -241,7 +241,7 @@ export default async function AberturaAutomaticaPage({
               </Selo>
             )
           }
-          acao={admin ? { href: "/admin/assuntos", rotulo: "Configurar os assuntos" } : undefined}
+          acao={admin ? { href: "/admin/portal?aba=assuntos", rotulo: "Configurar os assuntos" } : undefined}
         >
           <p className="text-fs-2 text-fg-muted">
             A solicitação vira cartão conforme o assunto: cada assunto escolhe a lista dele.

@@ -205,7 +205,7 @@ const BUSCADORES: Readonly<Record<string, Buscador>> = {
     (await getPrisma().serviceRequestSubject.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, label: true } })).map((r) => ({
       id: r.id,
       nome: r.label,
-      href: `/admin/assuntos?editar=${r.id}`,
+      href: `/admin/portal?aba=assuntos&editar=${r.id}`,
       empresaId: null,
     })),
   AssessmentTemplate: async (tenantId, ids) =>
