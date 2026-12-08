@@ -36,23 +36,32 @@ internal static class ClienteEsocial
 
     public sealed record RespostaDoDownload(int CdResposta, string DescResposta, string Xml);
 
-    public static string Raiz(string cnpj)
+    /// <summary>
+    /// O nrInsc do empregador no lote e nas consultas: a raiz (8 dígitos) do
+    /// CNPJ, ou o CPF inteiro do empregador pessoa física, como o doméstico
+    /// (funcionalidade-777).
+    /// </summary>
+    public static string Raiz(string documento)
     {
-        var d = Certificados.Digitos(cnpj);
-        if (d.Length != 14) throw new ErroParaOConnect("CNPJ da empresa inválido.");
-        return d[..8];
+        var d = Certificados.Digitos(documento);
+        if (d.Length == 14) return d[..8];
+        if (d.Length == 11) return d;
+        throw new ErroParaOConnect("CNPJ ou CPF do empregador inválido.");
     }
+
+    /// <summary>O tpInsc do empregador pelo nrInsc: 2 (CPF) com 11 dígitos, 1 (CNPJ) com a raiz.</summary>
+    public static int TpInsc(string raiz) => raiz.Length == 11 ? 2 : 1;
 
     /// <summary>O XML da consulta, ainda sem assinatura (exposto para teste).</summary>
     internal static string XmlDaConsultaTrabalhador(string raiz, string cpf, DateTime dtIni, DateTime dtFim) =>
         $"<eSocial xmlns=\"{NsConsultaTrabalhador}\"><consultaIdentificadoresEvts>" +
-        $"<ideEmpregador><tpInsc>1</tpInsc><nrInsc>{raiz}</nrInsc></ideEmpregador>" +
+        $"<ideEmpregador><tpInsc>{TpInsc(raiz)}</tpInsc><nrInsc>{raiz}</nrInsc></ideEmpregador>" +
         $"<consultaEvtsTrabalhador><cpfTrab>{cpf}</cpfTrab><dtIni>{Data(dtIni)}</dtIni><dtFim>{Data(dtFim)}</dtFim></consultaEvtsTrabalhador>" +
         "</consultaIdentificadoresEvts></eSocial>";
 
     internal static string XmlDoDownloadPorId(string raiz, IEnumerable<string> ids) =>
         $"<eSocial xmlns=\"{NsDownloadPorId}\"><download>" +
-        $"<ideEmpregador><tpInsc>1</tpInsc><nrInsc>{raiz}</nrInsc></ideEmpregador>" +
+        $"<ideEmpregador><tpInsc>{TpInsc(raiz)}</tpInsc><nrInsc>{raiz}</nrInsc></ideEmpregador>" +
         $"<solicDownloadEvtsPorId>{string.Concat(ids.Select(i => $"<id>{WebUtility.HtmlEncode(i)}</id>"))}</solicDownloadEvtsPorId>" +
         "</download></eSocial>";
 

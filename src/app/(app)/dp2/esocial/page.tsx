@@ -24,6 +24,7 @@ import { FormulariosDeSst } from "@/components/dp2/FormulariosDeSst";
 import { DoencaEmAcidente } from "@/components/dp2/DoencaEmAcidente";
 import { EventosDeProcessos } from "@/components/dp2/EventosDeProcessos";
 import { EnvioAoEsocial } from "@/components/dp2/EnvioAoEsocial";
+import { documentoDoEmpregador } from "@/lib/dp2/esocial/documentos";
 import { lotesEsperandoRetorno, type RetornoGravado } from "@/lib/dp2/esocial/envio";
 import { colaboradoresDaEmpresa } from "@/lib/dp2/servidor";
 import { MOTIVOS_DE_AFASTAMENTO, TIPOS_DE_REINTEGRACAO } from "@/lib/dp2/esocial/naoPeriodicos";
@@ -114,7 +115,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
   const comContrato = pessoas.filter((p) => p.dp2Vinculo && !p.dismissalDate);
   // O envio pelo Assinador (07/12/2026, funcionalidade-668): o CNPJ e os lotes esperando retorno.
   const [empresaDoEnvio, lotesNoAguardo] = await Promise.all([
-    prisma.company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { cnpj: true } }),
+    prisma.company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { kind: true, cnpj: true, cpf: true } }),
     lotesEsperandoRetorno(tela.tenantId, tela.empresa.id),
   ]);
   // Os ambientes de trabalho cadastrados (funcionalidade-761), para o S-2240.
@@ -150,7 +151,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
         <Secao titulo="Enviar ao eSocial" apoio="O Assinador do Connect, aberto neste computador, assina cada evento pronto com o certificado ligado no CertDigital e envia o lote. O resultado de cada evento (recibo ou motivo da rejeição) vem na consulta do retorno, alguns minutos depois." className="mb-5">
           <EnvioAoEsocial
             companyId={tela.empresa.id}
-            cnpj={empresaDoEnvio?.cnpj ?? null}
+            cnpj={empresaDoEnvio ? documentoDoEmpregador(empresaDoEnvio) : null}
             prontos={{ "1": prontosNoGrupo("1"), "2": prontosNoGrupo("2"), "3": prontosNoGrupo("3") }}
             s1000Aceito={eventos.some((e) => e.tipo === "S-1000" && (e.situacao === "ACEITO" || e.situacao === "RETIFICADO"))}
             lotes={lotesNoAguardo}

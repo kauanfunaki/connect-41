@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
 import { ImportarDoEsocial } from "@/components/dp2/ImportarDoEsocial";
+import { documentoDoEmpregador } from "@/lib/dp2/esocial/documentos";
 import { getPrisma } from "@/lib/prisma";
 import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
@@ -135,7 +136,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
 
   const [pessoas, cadastroDaEmpresa, linhasDeRubrica, horarios, centrosDeCusto, ambientesDeTrabalho, niveisSalariais] = await Promise.all([
     colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
-    getPrisma().company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { cnpj: true, kind: true } }),
+    getPrisma().company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { cnpj: true, cpf: true, kind: true } }),
     listarRubricas(tela.tenantId),
     // Horários de trabalho da empresa (funcionalidade-752).
     getPrisma().dp2Horario.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } }),
@@ -155,7 +156,8 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       unidade: unidadeDoLancamento(r),
     }));
   // O CNPJ vai para o Assinador escolher o certificado e montar a consulta ao eSocial.
-  const cnpjDaEmpresa = cadastroDaEmpresa?.kind === "PESSOA_FISICA" ? null : (cadastroDaEmpresa?.cnpj ?? null);
+  // O CNPJ, ou o CPF do empregador pessoa física (doméstico, funcionalidade-777), para buscar no eSocial.
+  const cnpjDaEmpresa = cadastroDaEmpresa ? documentoDoEmpregador(cadastroDaEmpresa) : null;
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
   const v = aberta?.dp2Vinculo;
   // Intermitentes e estagiários (funcionalidade-759): as convocações e os recessos da empresa.

@@ -43,6 +43,30 @@ public class EnvioTests
         Assert.True(AssinaturaXml.Conferir(evento));
     }
 
+    [Fact]
+    public void Lote_do_empregador_pessoa_fisica_leva_o_cpf_inteiro_com_tpInsc_2()
+    {
+        // Empregador doméstico (funcionalidade-777): os eventos e o lote vão com o CPF.
+        using var cert = CertificadoDeTeste();
+        var s1000 = S1000(nrInsc: "52998224725").Replace("<tpInsc>1</tpInsc>", "<tpInsc>2</tpInsc>");
+        var lote = EnvioEsocial.MontarLote(cert, "529.982.247-25", "1", [new(Id, s1000)]);
+        Assert.Contains("<ideEmpregador><tpInsc>2</tpInsc><nrInsc>52998224725</nrInsc></ideEmpregador>", lote);
+        Assert.Contains("<ideTransmissor><tpInsc>1</tpInsc><nrInsc>31052957000105</nrInsc></ideTransmissor>", lote);
+        // O evento de outro CPF não entra.
+        Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "111.444.777-35", "1", [new(Id, s1000)]));
+    }
+
+    [Fact]
+    public void Consulta_do_empregador_pessoa_fisica_vai_com_tpInsc_2()
+    {
+        Assert.Equal("52998224725", ClienteEsocial.Raiz("529.982.247-25"));
+        Assert.Equal(2, ClienteEsocial.TpInsc("52998224725"));
+        Assert.Equal(1, ClienteEsocial.TpInsc("31052957"));
+        Assert.Contains("<ideEmpregador><tpInsc>2</tpInsc><nrInsc>52998224725</nrInsc></ideEmpregador>",
+            ClienteEsocial.XmlDoDownloadPorId("52998224725", ["ID1"]));
+        Assert.Throws<ErroParaOConnect>(() => ClienteEsocial.Raiz("123"));
+    }
+
     [Theory]
     [InlineData("1")]
     [InlineData("3")]

@@ -45,9 +45,11 @@ internal static class Certificados
             var t = validos.FirstOrDefault(c => string.Equals(c.Thumbprint, thumbprint.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
             return t ?? throw new ErroParaOConnect("O certificado escolhido não está ligado neste computador. Ligue-o no CertDigital e tente de novo.");
         }
-        var raiz = Digitos(cnpjDaEmpresa);
-        raiz = raiz.Length >= 8 ? raiz[..8] : raiz;
-        var daEmpresa = validos.FirstOrDefault(c => Documento(c) is { Length: 14 } d && d.StartsWith(raiz, StringComparison.Ordinal));
+        var doc = Digitos(cnpjDaEmpresa);
+        // Empregador pessoa física (doméstico, funcionalidade-777): o e-CPF dele, pelo CPF inteiro.
+        var daEmpresa = doc.Length == 11
+            ? validos.FirstOrDefault(c => Documento(c) == doc)
+            : validos.FirstOrDefault(c => Documento(c) is { Length: 14 } d && d.StartsWith(doc.Length >= 8 ? doc[..8] : doc, StringComparison.Ordinal));
         return daEmpresa ?? throw new ErroParaOConnect("Nenhum certificado desta empresa está ligado. Ligue o certificado da empresa no CertDigital ou escolha o do escritório.");
     }
 
