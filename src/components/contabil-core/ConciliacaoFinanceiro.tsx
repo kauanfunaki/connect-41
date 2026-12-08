@@ -5,7 +5,7 @@ import { ArrowLeft, Download, FolderOpen, Pencil, Trash2, Upload } from "lucide-
 import { Accordion } from "@/components/ui/Accordion";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
-import { CampoData } from "@/components/ui/CampoData";
+import { CampoPeriodo } from "@/components/ui/CampoPeriodo";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -384,11 +384,18 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
               <CampoForm label="Conta bancária" htmlFor={`${base}-agencia`} required>
                 <SearchableSelect id={`${base}-agencia`} name="agencia" options={agencias} defaultValue={agenciaId} onChange={setAgenciaId} placeholder="Escolha a conta" />
               </CampoForm>
-              <CampoForm label="De" htmlFor={`${base}-inicio`} required>
-                <CampoData id={`${base}-inicio`} value={inicio} onChange={setInicio} disabled={ocupado} required />
-              </CampoForm>
-              <CampoForm label="Até" htmlFor={`${base}-fim`} required>
-                <CampoData id={`${base}-fim`} value={fim} min={inicio || undefined} onChange={setFim} disabled={ocupado} required />
+              {/* O período numa caixa só, com os atalhos (08/12/2026, MEL-1214): eram "De" e "Até" soltos. */}
+              <CampoForm label="Período" required className="md:col-span-2">
+                <CampoPeriodo
+                  de={inicio}
+                  ate={fim}
+                  onChange={(p) => {
+                    setInicio(p.de);
+                    setFim(p.ate);
+                  }}
+                  disabled={ocupado}
+                  aria-label="Período"
+                />
               </CampoForm>
             </div>
             {/* "Conta e período são obrigatórios" saiu (Menos texto, MEL-978): os três campos já vêm marcados

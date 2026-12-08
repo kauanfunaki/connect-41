@@ -16,6 +16,7 @@ import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { CABECALHO, SemLinhas } from "./Tabela";
@@ -271,7 +272,8 @@ export function Notas({ empresaId, podeAgir }: Props) {
           />
         }
         filtros={
-          <FilterButton activeCount={[digitados.tipo, digitados.status, digitados.emitente, digitados.cnpj, digitados.chave, digitados.de, digitados.ate].filter(Boolean).length} width={320}>
+          <>
+          <FilterButton activeCount={[digitados.tipo, digitados.status, digitados.emitente, digitados.cnpj, digitados.chave].filter(Boolean).length} width={320}>
             <div className="space-y-3">
               <FilterButtonSection label="Tipo">
                 <Select id={`${base}-tipo`} compact aria-label="Tipo" value={filtros.tipo} onChange={(e) => mudarFiltro("tipo", e.target.value)} className="w-full">
@@ -297,12 +299,6 @@ export function Notas({ empresaId, podeAgir }: Props) {
               <FilterButtonSection label="Chave de acesso">
                 <Input id={`${base}-chave`} compact aria-label="Chave de acesso" value={digitados.chave} placeholder="Trecho da chave" inputMode="numeric" onChange={(e) => mudarFiltro("chave", e.target.value, true)} />
               </FilterButtonSection>
-              <FilterButtonSection label="Emissão">
-                <div className="flex items-center gap-2">
-                  <CampoData id={`${base}-de`} compact aria-label="Emissão de" value={filtros.de} onChange={(v) => mudarFiltro("de", v)} />
-                  <CampoData id={`${base}-ate`} compact aria-label="Emissão até" value={filtros.ate} min={filtros.de || undefined} onChange={(v) => mudarFiltro("ate", v)} />
-                </div>
-              </FilterButtonSection>
               {filtrosAtivos(digitados) && (
                 <Button type="button" size="xs" variant="ghost" onClick={limpar}>
                   Limpar filtros
@@ -310,6 +306,20 @@ export function Notas({ empresaId, podeAgir }: Props) {
               )}
             </div>
           </FilterButton>
+          {/* A emissão saiu do painel (08/12/2026, MEL-1214): a pílula de Período ao lado do Filtros, sem as duas
+              datas soltas. O filtro desta lista fica no navegador, então a escolha volta pela `aoEscolher`. */}
+          <PilulaDePeriodo
+            rotulo="Emissão"
+            de={filtros.de}
+            ate={filtros.ate}
+            vazio="Qualquer data"
+            ligada={Boolean(filtros.de || filtros.ate)}
+            aoEscolher={(de, ate) => {
+              mudarFiltro("de", de);
+              mudarFiltro("ate", ate);
+            }}
+          />
+          </>
         }
         acoes={
           podeAgir && (
