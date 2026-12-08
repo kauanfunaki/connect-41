@@ -1,0 +1,9 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 1,
+  "total_de_registros": 1,
+  "ListarContasCorrentes": [
+    { "nCodCC": 4455001, "descricao": "Banco simulado", "tipo_conta_corrente": "CC", "codigo_banco": "999", "codigo_agencia": "0001", "numero_conta_corrente": "12345-6", "inativo": "N" }
+  ]
+}

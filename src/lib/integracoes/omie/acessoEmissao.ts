@@ -12,8 +12,9 @@
 // `canManageSector`), presos ao setor que opera o módulo neste escritório — o
 // BPO, salvo transferência.
 
-import { canActOnSector, canManageSector, canViewSector } from "@/lib/auth/papeis";
+import { canViewSector } from "@/lib/auth/papeis";
 import type { AuthContext } from "@/lib/auth/context";
+import { acessoAGravarNoOmie } from "./permissaoDeGravacao";
 
 export const MODULO_EMITIR_NFSE = "bpo_emitir_nfse";
 
@@ -26,6 +27,9 @@ export type AcessoAEmissao = { ver: boolean; emitir: boolean; cancelar: boolean 
  * - leitura geral (READONLY): só vê;
  * - outro setor: nem vê;
  * - assinatura vencida: vê, mas não emite nem cancela.
+ *
+ * Emitir e cancelar são o "gravar" e o "desfazer" da regra geral de gravação
+ * no Omie (`permissaoDeGravacao.ts`, 08/12/2026, MEL-1150), que nasceu desta.
  */
 export function acessoAEmissao(
   ctx: Pick<AuthContext, "role" | "sectors" | "subscriptionReadOnly">,
@@ -33,5 +37,6 @@ export function acessoAEmissao(
   ligado: boolean
 ): AcessoAEmissao {
   if (!ligado) return { ver: false, emitir: false, cancelar: false };
-  return { ver: canViewSector(ctx, setor), emitir: canActOnSector(ctx, setor), cancelar: canManageSector(ctx, setor) };
+  const grava = acessoAGravarNoOmie(ctx, setor, ligado);
+  return { ver: canViewSector(ctx, setor), emitir: grava.gravar, cancelar: grava.desfazer };
 }

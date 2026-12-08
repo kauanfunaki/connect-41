@@ -34,6 +34,17 @@ export function falhaDoOmie(corpo: unknown): { mensagem: string; codigo: string 
   return { mensagem: o.faultstring.trim().slice(0, 300), codigo: typeof o.faultcode === "string" ? o.faultcode : null };
 }
 
+/**
+ * O Omie simulado do localhost (08/12/2026, MEL-1150 fase 1), quando a subida
+ * do servidor o ligou (`ligarOmieSimuladoSePedido`, ./simulado.ts — só fora da
+ * produção e com banco local). Fica em `globalThis` para este arquivo não
+ * puxar `node:fs`: telas do navegador importam daqui. Em produção, nunca.
+ */
+function transporteSimulado(): typeof fetch | undefined {
+  if (process.env.NODE_ENV === "production") return undefined;
+  return (globalThis as Record<string, unknown>).__connectOmieSimulado as typeof fetch | undefined;
+}
+
 export async function chamarOmie<T = unknown>(
   cred: CredencialOmie,
   modulo: string,
@@ -42,7 +53,7 @@ export async function chamarOmie<T = unknown>(
   opcoes: { fetch?: typeof fetch; timeoutMs?: number } = {}
 ): Promise<T> {
   if (!/^[a-z]+(\/[a-z]+)*$/.test(modulo)) throw new Error(`Módulo do Omie inválido: ${modulo}`);
-  const f = opcoes.fetch ?? fetch;
+  const f = opcoes.fetch ?? transporteSimulado() ?? fetch;
   const res = await f(`${BASE}/${modulo}/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

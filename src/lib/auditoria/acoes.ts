@@ -507,6 +507,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "integration.omie.virada_desfeita": o("desfez a virada do Omie da empresa"),
   "integration.omie.nfse_emitir": c("emitiu pelo Omie uma NFS-e"),
   "integration.omie.nfse_cancelar": o("cancelou no Omie uma NFS-e"),
+  // A base para gravar no Omie (08/12/2026, MEL-1150 fase 1): toda gravação de um módulo do BPO no
+  // Omie do cliente, a recusa inclusive — o que foi, o código de integração e o que o Omie respondeu nos detalhes.
+  "integration.omie.gravacao": o("gravou no Omie da empresa"),
 
   // ── DP ─────────────────────────────────────────────────────────────────────
   "termination.check": e("marcou um item da conferência do desligamento"),
@@ -1284,6 +1287,7 @@ const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]>
   ["integration.omie.financeiro", "bpo"],
   ["integration.omie.virada", "bpo"],
   ["integration.omie.nfse_", "bpo"],
+  ["integration.omie.gravacao", "bpo"],
   ["termination.", "dp"],
   ["folha.", "dp"],
   // As competências das avaliações de desempenho, desde 20/10/2026 dentro do
