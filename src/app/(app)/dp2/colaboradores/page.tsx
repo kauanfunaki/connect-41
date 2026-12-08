@@ -61,6 +61,7 @@ import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } f
 import { registrarConvocacaoAction, responderConvocacaoAction, excluirConvocacaoAction, registrarRecessoAction, contarDependentesEmDiaAction, renovarDependentesAction, unificarPessoasAction, reajusteDaHoraAulaAction, registrarResilicaoAction, excluirResilicaoAction, incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
 import { nomeExibicao } from "@/lib/companyName";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
+import { FormularioDeDownload } from "@/components/dp2/FormularioDeDownload";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
 import { hojeIso } from "@/lib/datas/calendario";
 import { expostoANocivo, GRAUS_DE_EXPOSICAO, NOME_DO_USO, saldoDaLicencaPremio, TIPOS_DE_APOSENTADORIA, type TipoDeUsoDaLicenca } from "@/lib/dp2/licencaPremio";
@@ -1008,7 +1009,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           titulo="Ficha financeira anual"
           apoio="Cada rubrica mês a mês, com o 13º, as férias e a rescisão do ano, os totais e as bases de INSS, IRRF e FGTS. Só entram as competências fechadas, os recibos de férias e a rescisão gravados (funcionalidade-861)."
         >
-          <form action="/api/dp2/ficha-financeira" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
+          <FormularioDeDownload action="/api/dp2/ficha-financeira" className="flex flex-wrap items-end gap-4">
             <CampoForm label="Colaborador" htmlFor="ficha-pessoa">
               <Select id="ficha-pessoa" name="pessoa" defaultValue="" required>
                 <option value="" disabled>
@@ -1032,7 +1033,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
             <Button type="submit" variant="ghost" name="formato" value="xlsx">
               Ficha em Excel
             </Button>
-          </form>
+          </FormularioDeDownload>
         </Secao>
       )}
 
