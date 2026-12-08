@@ -32,9 +32,15 @@ type Props = {
   /** A foto ou o logo da ficha, à esquerda do título (04/12/2026, MEL-1068:
    *  empresa e pessoa, que montavam o cabeçalho à mão por causa dele). */
   imagem?: React.ReactNode;
+  /**
+   * O conteúdo começa 16px abaixo do cabeçalho, e não 28px (07/12/2026, Notion
+   * 07/12, ponto 2): o detalhe da tarefa, em que a primeira seção (Campos) é
+   * continuação do título. Ver docs/DESIGN-SYSTEM-CABECALHO.md.
+   */
+  colado?: boolean;
 };
 
-export function PageHeader({ title, subtitle, action, meta, sobretitulo, voltar, imagem }: Props) {
+export function PageHeader({ title, subtitle, action, meta, sobretitulo, voltar, imagem, colado = false }: Props) {
   const textos = (
     <>
       {/* O traço na cor do setor é a assinatura da tela (polimento de 30/09):
@@ -69,7 +75,7 @@ export function PageHeader({ title, subtitle, action, meta, sobretitulo, voltar,
   // de baixo. Sem o `flex-wrap`, ações largas espremiam o título numa coluna
   // estreita e a página ganhava rolagem lateral (visto em /processos, 30/09).
   return (
-    <div className="flex flex-wrap items-end justify-between mb-7 gap-x-4 gap-y-3">
+    <div className={`flex flex-wrap items-end justify-between ${colado ? "mb-4" : "mb-7"} gap-x-4 gap-y-3`}>
       <div className="min-w-0 flex-1 basis-72">
         {voltar && (
           <div className="mb-3">

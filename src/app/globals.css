@@ -1626,3 +1626,11 @@ tr.c41-linha:hover > :first-child {
     color: color-mix(in srgb, var(--c41-cor-do-setor) 62%, var(--c41-fg));
   }
 }
+
+/* Detalhe da tarefa (07/12/2026, Notion 07/12, ponto 2): o teto da caixa
+   "Comentários e atividade", que acompanha a rolagem (sticky) no computador.
+   Na página, a tela menos o topo do Connect (60px) e o respiro em cima e
+   embaixo. */
+:root {
+  --c41-teto-dos-comentarios: calc(100dvh - 8rem);
+}

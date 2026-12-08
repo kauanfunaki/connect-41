@@ -69,14 +69,20 @@ type Props = {
   icone?: React.ReactNode;
   /** A dica do Connect (`data-dica`) — a frase inteira quando o selo é curto. */
   dica?: string;
+  /**
+   * `cartao` (07/12/2026, Notion 07/12, ponto 31): no cartão do Kanban, a letra
+   * dos detalhes do cartão (`text-kanban-meta`, 12px), a mesma do prazo, da
+   * prioridade e das etiquetas. Fora do cartão, o padrão (11px).
+   */
+  tamanho?: "padrao" | "cartao";
 };
 
-export function Selo({ children, tom, cor, className = "", icone, dica }: Props) {
+export function Selo({ children, tom, cor, className = "", icone, dica, tamanho = "padrao" }: Props) {
   const cores = tom === "teste" ? COR_DE_TESTE : tom ? COR_DO_TOM[tom] : (cor ?? COR_DO_TOM.neutro);
   return (
     <span
       data-dica={dica}
-      className={`inline-flex items-center${icone ? " gap-1" : ""} px-2 py-0.5 rounded-full text-micro font-medium leading-4 border whitespace-nowrap ${cores} ${className}`.trim()}
+      className={`inline-flex items-center${icone ? " gap-1" : ""} px-2 py-0.5 rounded-full ${tamanho === "cartao" ? "text-kanban-meta" : "text-micro"} font-medium leading-4 border whitespace-nowrap ${cores} ${className}`.trim()}
     >
       {icone && (
         <span aria-hidden className="inline-flex shrink-0 opacity-80 [&>svg]:size-3">
