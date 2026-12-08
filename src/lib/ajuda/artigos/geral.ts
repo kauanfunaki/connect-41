@@ -182,7 +182,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Se a pessoa já entra no portal por outra empresa, clique em “Ligar acesso existente”, busque pelo nome ou e-mail e clique em “Ligar”.",
           "Quando a empresa tem filiais, “Incluir as filiais” vem marcado: a pessoa vê também as filiais, inclusive as cadastradas depois.",
           "No “⋯” de cada linha: incluir ou tirar as filiais, desligar o acesso desta empresa (a conta continua), desativar ou excluir.",
-          "Em “Telas do portal”, embaixo dos acessos, libere ou bloqueie uma tela só para esta empresa; “Como o escritório” volta à regra de Configurações › Portal do cliente › Telas liberadas. Na matriz, vale também para as filiais que o acesso vê por ela.",
+          "Em “Configurar telas do portal”, no alto da aba, libere ou bloqueie uma tela só para esta empresa: o botão abre Configurações › Portal do cliente › Telas liberadas já nela, e “Como o escritório” volta à regra do escritório. Na matriz, vale também para as filiais que o acesso vê por ela.",
           "Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
         ],
       },
