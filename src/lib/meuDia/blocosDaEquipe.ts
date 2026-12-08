@@ -3,7 +3,8 @@
 // curta, com contagem e teto, só quando o bloco está ligado:
 //
 // - Minha equipe hoje (coordenação): quem da equipe está fora hoje (férias,
-//   afastamento, folga da escala) e quem tem atividade atrasada;
+//   afastamento, folga da escala, atestado e falta abonada lançados no DP) e
+//   quem tem atividade atrasada;
 // - Carga por pessoa (coordenação): a matriz do Meu time resumida por pessoa;
 // - Aniversários e ausências (todos): quem trabalha nos setores da pessoa,
 //   nos próximos 7 dias.
@@ -23,6 +24,7 @@ import { itensDaGestao } from "@/lib/gestao/itens";
 import { recorteDaGestao } from "@/lib/gestao/regras";
 import { matrizDoTime } from "@/lib/meuDia";
 import { afastamentosDoDp } from "@/lib/dp/cicloServidor";
+import { ausenciasDoDpDasPessoas } from "@/lib/dp2/ausenciasServidor";
 import {
   periodoDaFolgaDaEscala,
   periodoDasFeriasDoDp2,
@@ -102,8 +104,9 @@ async function pessoasDasContas(
   // começo (afastamento sem retorno vale até hoje). As férias do DP duram
   // no máximo uns 30 dias, então basta o começo dos últimos 60. DP único
   // (MIG-1173, etapa 5): férias e afastamentos são os do DP (Dp2Ferias e os
-  // S-2230); as tabelas do DP atual caíram.
-  const [feriasDoDp2, afastamentosDaPessoa, folgas] = await Promise.all([
+  // S-2230); as tabelas do DP atual caíram. O atestado e a falta abonada vêm
+  // de DP › Colaboradores › Atestados e faltas (08/12/2026, decisão do Kauan).
+  const [feriasDoDp2, afastamentosDaPessoa, folgas, doDp] = await Promise.all([
     db.dp2Ferias.findMany({
       where: { tenantId, personId: { in: personIds }, inicioGozo: { lte: fim, gte: dataDaChave(somarDias(de, -60)) } },
       select: { personId: true, inicioGozo: true, diasGozo: true },
@@ -115,6 +118,7 @@ async function pessoasDasContas(
       select: { personId: true, date: true, dayOff: true, status: true },
       take: 2000,
     }),
+    ausenciasDoDpDasPessoas(tenantId, personIds, { de, ate }),
   ]);
   const porFicha = new Map<string, AusenciaRegistrada[]>(personIds.map((id) => [id, []]));
   const juntar = (personId: string, tipo: TipoDeAusencia, periodo: AusenciaRegistrada["periodo"] | null) => {
@@ -124,6 +128,7 @@ async function pessoasDasContas(
   const afastamentos = afastamentosDaPessoa.filter((a) => a.inicio <= ate && (a.fim === null || a.fim >= de));
   for (const a of afastamentos) juntar(a.personId, "afastamento", periodoDoAfastamento(a, de));
   for (const e of folgas) juntar(e.personId, "folga", periodoDaFolgaDaEscala(e));
+  for (const a of doDp) juntar(a.personId, a.tipo === "ATESTADO" ? "atestado" : "falta", { inicio: a.inicio, fim: a.fim });
   return new Map(
     fichas.map((f) => [f.linkedUserId!, { nascimento: f.birthDate ? mesDiaDoNascimento(f.birthDate) : null, ausencias: porFicha.get(f.id) ?? [] }]),
   );

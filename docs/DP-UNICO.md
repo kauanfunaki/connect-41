@@ -544,6 +544,70 @@ no texto das telas, da auditoria, da exclusão e da ajuda (273 ocorrências; o
 4. Usuário de outro setor: nada do DP.
 5. `npx vitest run` inteiro.
 
+### Atestados e faltas (08/12/2026, decisão do Kauan)
+
+> "É feito dentro do DP, precisa ter uma forma de verificar isso por lá." —
+> Kauan, 08/12/2026, sobre a Academia e o "Minha equipe hoje".
+
+**O que havia no DP 2:** nenhum registro por dia. A falta entrava só como
+quantidade de dias na rubrica de faltas (050) e no DSR das faltas (051) da
+competência, sem data; o atestado, só como anexo da ficha (categoria
+ATESTADO, sem período); o afastamento, pelo S-2230 de DP › eSocial (que a
+Academia e o Meu dia já liam). Com o `absences` do DP atual caindo na
+`…013000`, o atestado e a falta abonada sumiam da Academia e do Meu dia.
+
+**O que foi criado (o mínimo):** a tabela `dp2_ausencias` (`Dp2Ausencia`,
+migration `20261208021000_dp_ausencias`, só cria, antes do deploy) e a seção
+**DP › Colaboradores › Atestados e faltas**, logo depois das Advertências —
+na ficha do dia a dia do colaborador, sem tela nova no menu (não precisou de
+módulo, permissão nem "Também em…" novos; a seção segue o acesso de
+Colaboradores). Escolha anotada: se o volume crescer, a seção vira tela
+própria no menu do DP.
+
+- **Atestado:** período (um dia ou mais, até 60 — passou de 15 seguidos, é
+  afastamento: S-2230), CID e arquivo opcionais. O arquivo vai para os
+  documentos da pessoa (`Document`, categoria ATESTADO), com o download pela
+  permissão de dados médicos; o CID aparece na lista só para quem tem essa
+  permissão ("Restrito" para os outros) e não vai para a Auditoria.
+- **Falta:** um dia, justificada/abonada ou não, com o motivo (obrigatório).
+- **Lista:** a do período pela pílula de Período (o mês de hoje por padrão),
+  com o tipo em selo, o período, o CID, o motivo, o arquivo e "Excluir".
+- **Auditoria:** `folha.ausencia_registrada` e `folha.ausencia_excluida`.
+  **Isolamento:** as duas actions no inventário; a pessoa precisa ser da
+  empresa e do escritório, e a empresa passa pela regra do escritório.
+- **Mesmo dia duas vezes:** recusado (evita duas faltas na folha).
+
+**Quem lê:**
+
+- **Academia** (`ausenciasDaSequencia`) e **Meu dia** (`pessoasDasContas`, os
+  blocos "Minha equipe hoje" e "Aniversários e ausências"), por
+  `ausenciasDoDpDasPessoas`: o atestado e a falta abonada contam como
+  ausência (a sequência perdoa, inclusive lançados depois do dia); a falta
+  injustificada não. No "Minha equipe hoje" (da coordenação) aparecem "De
+  atestado" e "Falta abonada"; no "Aniversários e ausências" (de todos do
+  setor), só "Ausência", sem dizer que é de saúde.
+- **Folha:** a falta injustificada vira 1 dia na rubrica de faltas da
+  competência mensal do mês (`Dp2Evento`, origem `AUSENCIA`, o id da falta em
+  `origemId`) — no lançamento, se a competência já estiver aberta (a
+  calculada volta a aberta), ou na abertura da competência (a tela e a rotina
+  automática), como a hora extra aprovada da etapa 3. Excluir a falta tira o
+  lançamento, se a competência não estiver fechada. **Fica com o DP:** o DSR
+  da falta (quantos descansos a pessoa perdeu depende da semana), lançado à
+  mão na competência.
+
+**Como testar** (perfis de um setor só):
+
+1. DP › Colaboradores da empresa do escritório: lançar um atestado de hoje
+   para uma pessoa com conta ligada (Pessoas › ficha › "Conta de acesso").
+   O "Minha equipe hoje" de quem coordena o setor dela mostra "De atestado".
+2. Lançar um atestado de um dia que passou sem o desafio da Academia: a
+   sequência da pessoa se conserta na leitura seguinte.
+3. Falta injustificada num mês com a competência aberta: entra 1 dia em
+   "Faltas" na competência; excluir a falta tira o dia. Falta abonada: nada na
+   competência.
+4. Usuário sem a permissão de dados médicos: vê "Restrito" no CID e não baixa
+   o arquivo.
+
 ---
 
 ## Ajuda e Ceci, por etapa
@@ -555,6 +619,7 @@ no texto das telas, da auditoria, da exclusão e da ajuda (273 ocorrências; o
 | 3 | Feito: Horas extras explica a aprovação e a ida à folha. | Feito: horas extras pendentes contam as aprovadas fora da folha. O VR/VA é rubrica fixa (não há ferramenta própria). |
 | 4 | Feito: a equipe do escritório no DP e o salário restrito. | Nada a mudar: a Ceci já lia a pessoa sem filtrar a equipe; salário só com a permissão. |
 | 5 | Feito: sem menções às telas que saíram; "DP 2" virou "DP" no texto. | Feito: nada cita as tabelas que caíram. A bateria (`src/lib/ia/bateria`) testa encaminhamento, não as tabelas: não precisou mudar. |
+| 08/12 | Feito: "Atestados e faltas" no artigo do DP; a sequência da Academia diz o que perdoa; Setores e módulos explica o "Ver salário". | Nada: a Ceci do DP não lê atestados e faltas (fica para depois, se pedirem). |
 
 ---
 
@@ -588,6 +653,9 @@ Tudo numa branch do compilado; migrations com `npx prisma migrate deploy`
    5. O Victor confere uma competência (critério do MIG-1173).
 
 > Se tudo for num deploy só (o compilado), a ordem vale igual: as quatro
-> migrations antes do código, e as cargas (etapas 3 e 4) logo depois. A de
+> migrations antes do código, e as cargas (etapas 3 e 4) logo depois. As duas
+> de 08/12 (`20261208020000_tambem_em_ver_salario` e
+> `20261208021000_dp_ausencias`) são aditivas e vão no mesmo
+> `migrate deploy`, antes do código. A de
 > apagar (`…013000`) apaga o que a carga do VR/VA lê: rode a carga **antes**
 > dela, ou aceite perder o VR/VA de teste.

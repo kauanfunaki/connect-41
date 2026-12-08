@@ -9,6 +9,7 @@ import {
   type RegistrosDeAusencia,
 } from "./ausencias";
 import { SEM_FATOS, codigosQueTem } from "./conquistas";
+import { periodoDaAusenciaDoDp } from "@/lib/dp2/ausencias";
 import { quadroDaSequencia, sequenciaDeDias } from "./sequencia";
 
 const d = (iso: string) => new Date(iso);
@@ -104,5 +105,65 @@ describe("registro de ausência lançado depois do dia (19.12)", () => {
 
   it("as férias gravadas depois no DP", () => {
     expect(ler({ ...SEM_REGISTRO, feriasDoDp2: [{ inicioGozo: d("2026-11-17"), diasGozo: 2 }] }, "2026-11-23").seq.atual).toBe(8);
+  });
+});
+
+// Atestados e faltas lançados em DP › Colaboradores (08/12/2026, decisão do
+// Kauan: "é feito dentro do DP"). O servidor lê `Dp2Ausencia` e passa os
+// períodos do atestado e da falta abonada (`ausenciasDoDpDasPessoas`); a
+// falta injustificada não vira período e quebra a sequência.
+describe("atestado e falta lançados no DP", () => {
+  // O mesmo novembro do bloco de cima: terça 17 e quarta 18 sem o desafio.
+  const feitos = ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-19", "2026-11-20"];
+  const SEM_REGISTRO: RegistrosDeAusencia = { feriasDoDp2: [], afastamentos: [], folgas: [] };
+  const dia = (s: string) => new Date(`${s}T00:00:00Z`);
+  /** O que o DP gravou, como a leitura do servidor entrega (só o que conta vira período). */
+  const doDp = (...linhas: { tipo: "ATESTADO" | "FALTA"; abonada: boolean; inicio: string; fim: string }[]) =>
+    linhas.flatMap((l) => {
+      const p = periodoDaAusenciaDoDp({ ...l, inicio: dia(l.inicio), fim: dia(l.fim) });
+      return p ? [p] : [];
+    });
+  const sequencia = (atestadosEFaltasAbonadas: ReturnType<typeof doDp>, hoje = "2026-11-23") =>
+    sequenciaDeDias(feitos, hoje, new Set(), ausenciasDosRegistros({ ...SEM_REGISTRO, atestadosEFaltasAbonadas }, hoje));
+
+  it("sem lançamento, a terça gastou a folga e a quarta zerou", () => {
+    expect(sequencia([])).toMatchObject({ atual: 2, maior: 6 });
+  });
+
+  it("o atestado de terça e quarta, lançado no DP na segunda seguinte, perdoa", () => {
+    expect(sequencia(doDp({ tipo: "ATESTADO", abonada: true, inicio: "2026-11-17", fim: "2026-11-18" }))).toMatchObject({ atual: 8, maior: 8, folgaUsada: false });
+  });
+
+  it("a falta abonada perdoa o dia dela", () => {
+    expect(
+      sequencia(
+        doDp(
+          { tipo: "FALTA", abonada: true, inicio: "2026-11-17", fim: "2026-11-17" },
+          { tipo: "FALTA", abonada: true, inicio: "2026-11-18", fim: "2026-11-18" },
+        ),
+      ),
+    ).toMatchObject({ atual: 8, maior: 8 });
+  });
+
+  it("a falta injustificada não perdoa: a sequência segue quebrada", () => {
+    const injustificadas = doDp(
+      { tipo: "FALTA", abonada: false, inicio: "2026-11-17", fim: "2026-11-17" },
+      { tipo: "FALTA", abonada: false, inicio: "2026-11-18", fim: "2026-11-18" },
+    );
+    expect(injustificadas).toEqual([]);
+    expect(sequencia(injustificadas)).toMatchObject({ atual: 2, maior: 6 });
+  });
+
+  it("atestado na terça e falta injustificada na quarta: a terça é ausência, a quarta não", () => {
+    const hoje = "2026-11-23";
+    const ausencias = ausenciasDosRegistros(
+      { ...SEM_REGISTRO, atestadosEFaltasAbonadas: doDp({ tipo: "ATESTADO", abonada: true, inicio: "2026-11-17", fim: "2026-11-17" }, { tipo: "FALTA", abonada: false, inicio: "2026-11-18", fim: "2026-11-18" }) },
+      hoje,
+    );
+    expect(ausencias.has("2026-11-17")).toBe(true);
+    expect(ausencias.has("2026-11-18")).toBe(false);
+    const estado = (d: string) => quadroDaSequencia(feitos, hoje, new Map(), undefined, ausencias).flatMap((x) => x.dias).find((x) => x.dia === d)?.estado;
+    expect(estado("2026-11-17")).toBe("ausencia");
+    expect(estado("2026-11-18")).not.toBe("ausencia");
   });
 });

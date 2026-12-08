@@ -120,6 +120,7 @@ import {
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
 import { lancarHorasExtrasDaCompetencia } from "@/lib/dp/horasExtrasServidor";
+import { lancarFaltasDaCompetencia } from "@/lib/dp2/ausenciasServidor";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
 import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
@@ -170,8 +171,12 @@ export async function abrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Prom
     });
   }
   // As horas extras aprovadas do mês que esperavam a competência entram nela
-  // (07/12/2026, MIG-1173, etapa 3 do DP único).
-  if (tipo === "MENSAL") await lancarHorasExtrasDaCompetencia(a.tenantId, id, a.userId);
+  // (07/12/2026, MIG-1173, etapa 3 do DP único), e as faltas injustificadas
+  // lançadas em DP › Colaboradores › Atestados e faltas (08/12/2026).
+  if (tipo === "MENSAL") {
+    await lancarHorasExtrasDaCompetencia(a.tenantId, id, a.userId);
+    await lancarFaltasDaCompetencia(a.tenantId, id, a.userId);
+  }
   revalidarCompetencia();
   redirect(`/dp2/competencia/${id}`);
 }

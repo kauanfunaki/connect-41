@@ -3055,6 +3055,7 @@ model Person {
   dp2Convocacoes Dp2Convocacao[]
   dp2DiferencasRetroativas Dp2DiferencaRetroativa[]
   dp2Ocorrencias       Dp2Ocorrencia[]
+  dp2Ausencias         Dp2Ausencia[]
   dp2AdesoesAoPlano    Dp2AdesaoAoPlano[]
   dp2SaldoInicial      Dp2SaldoInicialMedia[]
   dp2OutrasBasesInss   Dp2OutraBaseInss[]
@@ -7834,6 +7835,42 @@ model Dp2Ocorrencia {
   @@index([tenantId, companyId])
   @@index([personId])
   @@map("dp2_ocorrencias")
+}
+
+/// Atestado e falta do colaborador (08/12/2026, decisão do Kauan no DP único):
+/// "é feito dentro do DP, precisa ter uma forma de verificar isso por lá". O
+/// registro por dia que o DP 2 não tinha — o DP atual (`absences`) caiu na
+/// etapa 5. Lançado em DP › Colaboradores › Atestados e faltas. A Academia (a
+/// sequência perdoa) e o "Minha equipe hoje" do Meu dia leem daqui: o atestado
+/// e a falta abonada contam como ausência; a falta injustificada não, e vira o
+/// lançamento de 1 dia na rubrica de faltas da competência do mês (Dp2Evento,
+/// origem "AUSENCIA"). Regras em src/lib/dp2/ausencias.ts.
+model Dp2Ausencia {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  personId    String
+  /// "ATESTADO" ou "FALTA".
+  tipo        String   @db.VarChar(10)
+  /// O primeiro dia. Na falta, o dia.
+  inicio      DateTime @db.Date
+  /// O último dia (no atestado de um dia e na falta, o mesmo do início).
+  fim         DateTime @db.Date
+  /// Na falta: justificada ou abonada (não desconta). O atestado é sempre abonado.
+  abonada     Boolean  @default(false)
+  /// O CID do atestado, se veio (dado de saúde: só com a permissão de dados médicos).
+  cid         String?  @db.VarChar(8)
+  motivo      String?  @db.VarChar(300)
+  /// O arquivo do atestado, guardado na ficha da pessoa (`Document`, categoria ATESTADO).
+  documentoId String?  @db.VarChar(36)
+  criadoPorId String?
+  createdAt   DateTime @default(now())
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, companyId, inicio])
+  @@index([personId, inicio])
+  @@map("dp2_ausencias")
 }
 
 /// Horário de trabalho da empresa (25/11/2026, funcionalidade-752): dias da

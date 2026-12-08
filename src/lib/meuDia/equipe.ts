@@ -5,23 +5,26 @@
 //
 // As ausências vêm da ficha em Pessoas ligada à conta (`Person.linkedUserId`),
 // com os períodos da Academia (src/lib/academia/ausencias.ts): férias e
-// afastamentos do DP e a folga da escala. Quem não tem ficha ligada não tem
-// ausência registrada — o bloco só não sabe dela.
+// afastamentos do DP, a folga da escala e, desde 08/12/2026, o atestado e a
+// falta abonada de DP › Colaboradores › Atestados e faltas. Quem não tem ficha
+// ligada não tem ausência registrada — o bloco só não sabe dela.
 
 import { somarDias } from "@/lib/datas/calendario";
 import type { Periodo } from "@/lib/academia/ausencias";
 import type { LinhaDoTime } from "@/lib/meuDia";
 import type { LinhaDeAcao } from "./blocosComuns";
 
-export type TipoDeAusencia = "ferias" | "afastamento" | "folga";
+export type TipoDeAusencia = "ferias" | "afastamento" | "folga" | "atestado" | "falta";
 
 export type AusenciaRegistrada = { tipo: TipoDeAusencia; periodo: Periodo };
 
-/** Como a ausência se lê na linha ("De férias", "Afastado", "De folga"). */
+/** Como a ausência se lê na linha ("De férias", "Afastado", "De folga", "De atestado"). */
 export const ROTULO_DA_AUSENCIA: Record<TipoDeAusencia, string> = {
   ferias: "De férias",
   afastamento: "Afastado",
   folga: "De folga",
+  atestado: "De atestado",
+  falta: "Falta abonada",
 };
 
 /** "dd/mm" de "aaaa-mm-dd". */
@@ -145,7 +148,10 @@ export function eventosDaSemana(
   return eventos.sort((a, b) => a.dia.localeCompare(b.dia) || a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
-const ROTULO_DO_EVENTO: Record<EventoDaSemana["tipo"], string> = { aniversario: "Aniversário", ferias: "Férias", afastamento: "Afastamento", folga: "Folga" };
+// "Aniversários e ausências" é de todos do setor: o atestado e a falta abonada
+// aparecem só como "Ausência", sem dizer que é de saúde (08/12/2026). O
+// "Atestado" fica no "Minha equipe hoje", que é da coordenação.
+const ROTULO_DO_EVENTO: Record<EventoDaSemana["tipo"], string> = { aniversario: "Aniversário", ferias: "Férias", afastamento: "Afastamento", folga: "Folga", atestado: "Ausência", falta: "Ausência" };
 
 /** A linha do bloco: o nome, o que é e até quando, e o dia à direita. */
 export function linhaDoEvento(e: EventoDaSemana, rotuloDoDia: (dia: string) => string): LinhaDeAcao {

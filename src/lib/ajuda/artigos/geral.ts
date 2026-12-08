@@ -1242,6 +1242,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Uma vez por dia. Fazer o desafio conta a sua sequência de dias de trabalho; o resultado não entra no ranking do mês.",
           "Só os dias de trabalho do escritório contam: de segunda a sexta, fora os feriados cadastrados em “Feriados” (Administração). Sábado, domingo e feriado são opcionais: com o desafio feito, somam; sem ele, não quebram a sequência.",
           "Um dia de trabalho perdido por semana é perdoado (a folga da semana). O segundo dia perdido na mesma semana zera a sequência.",
+          "Os dias em que você estava fora pelo DP — férias, afastamento, atestado e falta abonada lançados em DP › Colaboradores › Atestados e faltas — e a folga da escala não contam nem quebram a sequência, mesmo lançados depois do dia. A falta injustificada conta como dia perdido.",
           "No Início, o quadro mostra as últimas três semanas, de segunda a sexta: feito, perdido, feriado do escritório e hoje. Passe o mouse num dia para ver a data e o nome do feriado.",
           "A partir de 2 dias seguidos, a chama com o número aparece embaixo do chapéu de formatura, no topo da tela.",
         ],

@@ -401,6 +401,7 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   { modelo: "Dp2PlanoDeSaude", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2PlanoDeSaude.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Funcao", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Funcao.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Ocorrencia", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Ocorrencia.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "Dp2Ausencia", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Ausencia.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Horario", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Horario.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2SaldoInicialMedia", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2SaldoInicialMedia.deleteMany({ where: daEmpresa(a) })) },
   // XML recusado pelo leitor (06/11/2026): o arquivo guarda os dados da empresa e sai com ela.

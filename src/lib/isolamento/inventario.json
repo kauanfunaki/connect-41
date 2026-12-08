@@ -370,6 +370,8 @@
   "src/app/(app)/documentos-fiscais/guias/actions.ts#registrarGuiaDoPortalAction": "generico",
   "src/app/(app)/documentos-fiscais/reinf/actions.ts#desfazerFechamentoDaReinfAction": "generico",
   "src/app/(app)/documentos-fiscais/reinf/actions.ts#registrarFechamentoDaReinfAction": "generico",
+  "src/app/(app)/dp2/acoes/ausencias.ts#excluirAusenciaAction": "generico",
+  "src/app/(app)/dp2/acoes/ausencias.ts#registrarAusenciaAction": "generico",
   "src/app/(app)/dp2/acoes/basesDeCalculo.ts#excluirBaseDeCalculoAction": "generico",
   "src/app/(app)/dp2/acoes/basesDeCalculo.ts#ligarRubricaABaseAction": "generico",
   "src/app/(app)/dp2/acoes/basesDeCalculo.ts#salvarBaseDeCalculoAction": "generico",

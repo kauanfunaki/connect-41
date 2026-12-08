@@ -32,6 +32,7 @@ import { usoPorId, type AtivosPorNivel, type Banco, type LinhaDoUso } from "./sa
 import { feriadosDoEscritorio } from "@/lib/feriados";
 import { ausenciasDosRegistros } from "./ausencias";
 import { afastamentosDoDp } from "@/lib/dp/cicloServidor";
+import { ausenciasDoDpDasPessoas } from "@/lib/dp2/ausenciasServidor";
 import { metaDaPessoa } from "./metaServidor";
 import {
   melhorDoMes, montarMediaDosTestes, montarRanking, numeroEmTexto, posicaoDe, recorteDoRanking, semQuemSaiu,
@@ -322,13 +323,15 @@ export const ausenciasDaSequencia = cache(async (tenantId: string, userId: strin
     if (!pessoa) return new Set();
     const where = { tenantId, personId: pessoa.id };
     // DP único (MIG-1173, etapa 5): as férias e os afastamentos são os do DP
-    // (Dp2Ferias e os S-2230); as tabelas do DP atual caíram.
-    const [feriasDoDp2, afastamentos, folgas] = await Promise.all([
+    // (Dp2Ferias e os S-2230); as tabelas do DP atual caíram. Os atestados e as
+    // faltas abonadas vêm de DP › Colaboradores › Atestados e faltas (08/12/2026).
+    const [feriasDoDp2, afastamentos, folgas, atestadosEFaltasAbonadas] = await Promise.all([
       db.dp2Ferias.findMany({ where, select: { inicioGozo: true, diasGozo: true }, orderBy: { inicioGozo: "desc" }, take: 200 }),
       afastamentosDoDp(tenantId, { personIds: [pessoa.id] }),
       db.scheduleEntry.findMany({ where: { ...where, dayOff: true }, select: { date: true, dayOff: true, status: true }, orderBy: { date: "desc" }, take: 1000 }),
+      ausenciasDoDpDasPessoas(tenantId, [pessoa.id]),
     ]);
-    return ausenciasDosRegistros({ feriasDoDp2, afastamentos, folgas }, hoje);
+    return ausenciasDosRegistros({ feriasDoDp2, afastamentos, folgas, atestadosEFaltasAbonadas }, hoje);
   } catch (err) {
     console.error("[academia] ausências da pessoa", err);
     return new Set();

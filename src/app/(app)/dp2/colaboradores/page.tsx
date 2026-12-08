@@ -25,6 +25,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { hojeIso as hojeIsoDoEscritorio } from "@/lib/datas/calendario";
 import { Consignados } from "@/components/dp2/Consignados";
+import { AtestadosEFaltas } from "@/components/dp2/AtestadosEFaltas";
+import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { vencimentoDoDependente, type CustoSimulado, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
 import { simularCusto } from "@/lib/dp2/simuladorServidor";
 import type { Insalubridade } from "@/lib/dp2/mensal";
@@ -145,7 +147,7 @@ function PrazoDoDependente({ situacao, vence, hoje }: { situacao: SituacaoDoVenc
 export default async function ColaboradoresDoDp2({
   searchParams,
 }: {
-  searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string; search?: string; situacao?: string } & ParametrosDoSimulador>;
+  searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string; search?: string; situacao?: string; ausDe?: string; ausAte?: string } & ParametrosDoSimulador>;
 }) {
   const params = await searchParams;
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_colaboradores", params.empresa);
@@ -211,6 +213,8 @@ export default async function ColaboradoresDoDp2({
   //    decisão 6), sem a permissão: o salário da equipe é dado sensível.
   const restrito = await salarioRestrito(tela.ctx, "dp2_colaboradores", tela.setores, tela.empresa.id);
   const escondeSalario = restrito !== null;
+  // O CID dos atestados é dado de saúde (08/12/2026): só com a permissão de dados médicos.
+  const verCid = await canViewSensitiveField(tela.ctx, "DADOS_MEDICOS");
 
   const [pessoas, cadastroDaEmpresa, linhasDeRubrica, horarios, centrosDeCusto, ambientesDeTrabalho, niveisSalariais] = await Promise.all([
     colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
@@ -1284,6 +1288,22 @@ export default async function ColaboradoresDoDp2({
             </FormularioDoDp2>
           )}
         </Secao>
+      )}
+
+      {/* Atestados e faltas (08/12/2026, decisão do Kauan no DP único): o registro
+          por dia que a Academia e o Meu dia leem. Logo depois das advertências:
+          as duas são a ficha do dia a dia do colaborador. */}
+      {pessoas.length > 0 && (
+        <AtestadosEFaltas
+          tenantId={tela.tenantId}
+          companyId={empresaId}
+          podeAgir={tela.podeAgir}
+          verCid={verCid}
+          pessoas={pessoas.filter((p) => p.dp2Vinculo && p.active && !p.dismissalDate).map((p) => ({ id: p.id, name: p.name }))}
+          hoje={hojeIsoDoEscritorio()}
+          de={params.ausDe}
+          ate={params.ausAte}
+        />
       )}
 
       {pessoas.length > 0 && (

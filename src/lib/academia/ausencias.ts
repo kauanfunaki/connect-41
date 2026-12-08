@@ -6,11 +6,13 @@
 //   - férias do DP (`Dp2Ferias`): do início do gozo pelos dias de gozo;
 //   - afastamentos do DP (os S-2230 de DP › eSocial, `afastamentosDoDp`): do
 //     início ao fim informado; sem fim, até hoje;
-//   - a folga da escala (`ScheduleEntry.dayOff`), fora a cancelada.
+//   - a folga da escala (`ScheduleEntry.dayOff`), fora a cancelada;
+//   - os atestados e as faltas abonadas lançados em DP › Colaboradores ›
+//     Atestados e faltas (`Dp2Ausencia`, 08/12/2026, decisão do Kauan: "é
+//     feito dentro do DP"). A falta injustificada não perdoa.
 //
 // Desde o DP único (MIG-1173, etapa 5) não há mais as férias e os
-// afastamentos do DP atual (`vacations`, `absences`): atestado e falta
-// abonada sem S-2230 não chegam aqui.
+// afastamentos do DP atual (`vacations`, `absences`).
 
 import { somarDias } from "@/lib/datas/calendario";
 import type { AfastamentoDoDp } from "@/lib/dp/ciclo";
@@ -58,14 +60,20 @@ export type RegistrosDeAusencia = {
   feriasDoDp2: Parameters<typeof periodoDasFeriasDoDp2>[0][];
   afastamentos: Parameters<typeof periodoDoAfastamento>[0][];
   folgas: Parameters<typeof periodoDaFolgaDaEscala>[0][];
+  /**
+   * Os atestados e as faltas abonadas do DP, já como períodos
+   * (`ausenciasDoDpDasPessoas`, src/lib/dp2/ausenciasServidor.ts — a falta
+   * injustificada fica de fora lá).
+   */
+  atestadosEFaltasAbonadas?: Periodo[];
 };
 
 /**
  * Os dias ausentes a partir dos registros de agora. A sequência não guarda
  * nada no banco: é refeita a cada leitura com os registros do momento. Por
- * isso o registro feito DEPOIS do dia (o afastamento lançado três dias depois,
- * as férias gravadas depois, a folga marcada na escala
- * retroativamente) conserta a sequência, o recorde ("maior") e as conquistas
+ * isso o registro feito DEPOIS do dia (o atestado ou a falta abonada lançados
+ * no DP três dias depois, o afastamento, as férias gravadas depois, a folga
+ * marcada na escala retroativamente) conserta a sequência, o recorde ("maior") e as conquistas
  * de sequência já na leitura seguinte (Notion 07/12, ponto 19.12, FUN-1192).
  */
 export function ausenciasDosRegistros(r: RegistrosDeAusencia, hoje: string): Set<string> {
@@ -74,6 +82,7 @@ export function ausenciasDosRegistros(r: RegistrosDeAusencia, hoje: string): Set
       ...r.feriasDoDp2.map(periodoDasFeriasDoDp2),
       ...r.afastamentos.map((a) => periodoDoAfastamento(a, hoje)),
       ...r.folgas.map(periodoDaFolgaDaEscala),
+      ...(r.atestadosEFaltasAbonadas ?? []),
     ].filter((p): p is Periodo => p !== null),
   );
 }
