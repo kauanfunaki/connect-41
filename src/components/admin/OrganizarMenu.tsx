@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowRightLeft, ArrowUp, BookOpen, CalendarDays, ChevronRight, ContactRound, Eye, EyeOff, FolderKanban, Headset, LayoutGrid } from "lucide-react";
+import { ArrowDown, ArrowRightLeft, ArrowUp, BookOpen, CalendarDays, ContactRound, Eye, EyeOff, FolderKanban, Headset, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Aviso } from "@/components/ui/Aviso";
@@ -76,12 +76,16 @@ const RECUO = ["pl-2.5", "pl-9", "pl-14"] as const;
  * esquerda — "Geral · só mostrar ou esconder" e "Telas de {setor}", com as
  * setas e o olho — e, à direita, a prévia "Como fica o menu de {setor}". Agora
  * a própria prévia é onde se decide: o menu desenhado como fica (o Geral e o
- * bloco do setor, com ícone, nome e, onde há telas dentro, o número delas e o
- * "›"), as telas de dentro logo abaixo, recuadas, e em cada linha as setas
- * (coluna "Posição") e o olho (coluna "No menu"). O Geral só tem o olho: a
- * posição dele é a do Connect. O item escondido fica no lugar, apagado e com o
- * selo "Escondida", e um clique o devolve ao menu; a linha da última mudança
- * fica em azul.
+ * bloco do setor, com ícone e nome), as telas de dentro logo abaixo, recuadas,
+ * e em cada linha as setas (coluna "Posição") e o olho (coluna "No menu"). O
+ * Geral só tem o olho: a posição dele é a do Connect. O item escondido fica no
+ * lugar, apagado e com o selo "Escondida", e um clique o devolve ao menu; a
+ * linha da última mudança fica em azul.
+ *
+ * Sem o "N ›" do menu ao lado do grupo (07/12/2026, escolha 19.1 do Kauan):
+ * aqui as telas de dentro já estão listadas logo abaixo, e o número repetia o
+ * que se vê. O grupo com uma tela escondida segue como grupo (19.2), para a
+ * escondida continuar à vista e voltar com um clique.
  */
 export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemInicial, personalizada, disponivel, salvar, restaurar }: Props) {
   const toast = useToast();
@@ -153,7 +157,7 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
   const escondido = (chave: string, mae?: string) => (mae ? ordem.ocultasDentro?.[mae] ?? [] : ordem.ocultasGeral ?? []).includes(chave);
   const quantasEscondidas = ocultas.length + (ordem.ocultasGeral?.length ?? 0) + Object.values(ordem.ocultasDentro ?? {}).reduce((n, l) => n + l.length, 0);
 
-  // O número ao lado do nome, como no menu: as telas que abrem na janela dele (só as que aparecem).
+  // Quantas telas de dentro aparecem no menu: o grupo sem nenhuma fica apagado, como some do menu.
   const abasVisiveis = (code: string) => abasNoMenu(code).filter((a) => !escondido(a.chave, code));
   const dentroDa = (e: EntradaDoMenu) => e.filhas.filter((f) => !ocultas.includes(f.code)).length + abasVisiveis(e.tela.code).length;
   const noGrupo = (entradas: EntradaDoMenu[]) => entradas.filter((e) => !ocultas.includes(e.tela.code)).reduce((n, e) => n + 1 + dentroDa(e), 0);
@@ -200,8 +204,8 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
   const semOlho = <span aria-hidden className={COLUNA_DO_OLHO} />;
 
   /**
-   * Uma linha do menu. No primeiro nível, com o ícone e o número de telas de
-   * dentro, como no menu; dentro, recuada e com o traço. Escondida pelo olho:
+   * Uma linha do menu. No primeiro nível, com o ícone, como no menu; dentro,
+   * recuada e com o traço. Escondida pelo olho:
    * apagada e com o selo "Escondida". Escondida junto com a de cima: só
    * apagada (o selo fica na de cima).
    */
@@ -211,7 +215,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
     label: string;
     nivel: 0 | 1 | 2;
     icone?: React.ReactNode;
-    n?: number;
     oculto?: boolean;
     apagada?: boolean;
     colunas: React.ReactNode;
@@ -235,12 +238,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
             <Selo tom="neutro" className="shrink-0">
               Escondida
             </Selo>
-          )}
-          {!!o.n && !o.oculto && (
-            <span aria-hidden className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-micro tabular-nums text-fg-muted">
-              {o.n}
-              <ChevronRight size={13} />
-            </span>
           )}
         </span>
         {o.colunas}
@@ -338,7 +335,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
                         label: g.label,
                         nivel: 0,
                         icone: ICONE_DO_GERAL[g.chave],
-                        n: visiveis,
                         oculto: escondido(g.chave),
                         // Grupo com todas as telas escondidas não aparece no menu.
                         apagada: filhos.length > 0 && visiveis === 0,
@@ -395,7 +391,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
                         label: t.label,
                         nivel: 0,
                         icone: <ModuleIcon code={t.code} />,
-                        n: dentroDa(b.entrada),
                         oculto: ocultas.includes(t.code),
                         colunas: (
                           <>
@@ -418,7 +413,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
                       label: b.grupo,
                       nivel: 0,
                       icone: <Icone nome={ICONE_DO_GRUPO[b.grupo]} />,
-                      n,
                       apagada: n === 0,
                       colunas: (
                         <>

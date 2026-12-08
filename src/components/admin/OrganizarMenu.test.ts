@@ -129,14 +129,30 @@ describe("OrganizarMenu — um seletor só", () => {
     expect(lista(h, "Grupo Finanças")).not.toContain("lucide-receipt");
   });
 
-  it("o número de telas de dentro, só das que aparecem", () => {
-    const n = (h: string, nome: string) => {
-      const i = h.indexOf(`>${nome}<`);
-      return h.slice(i, h.indexOf("</div>", i)).match(/tabular-nums[^>]*>(\d+)</)?.[1];
-    };
-    expect(n(html(), "Cadastros")).toBe("2");
-    expect(n(html({ grupos: [], telas: [], ocultasDentro: { cadastros: ["pessoas"] } }), "Cadastros")).toBe("1");
-    expect(n(html(), "Relatórios")).toBe("2");
-    expect(n(html({ grupos: [], telas: [], ocultas: ["bpo_painel_carteira"] }), "Relatórios")).toBe("1");
+  // Escolha 19.1 do Kauan (07/12): as telas de dentro já estão logo abaixo; o "N ›" do menu repetia.
+  it("sem o “N ›” ao lado do grupo", () => {
+    const h = html();
+    for (const parte of [lista(h, "Geral"), lista(h, "Menu de BPO")]) {
+      expect(parte).not.toContain("lucide-chevron-right");
+      expect(parte).not.toContain("tabular-nums");
+    }
+  });
+
+  // Escolha 19.2 do Kauan (07/12): no menu real o grupo com uma tela só visível vira tela solta;
+  // aqui ele segue como grupo, para a escondida ficar à vista e voltar com um clique.
+  it("grupo com uma tela escondida continua como grupo no seletor", () => {
+    const h = html({ grupos: [], telas: [], ocultas: ["bpo_painel_carteira"] });
+    expect(botao(h, "Subir o grupo Relatórios")).toBeTruthy();
+    const grupo = lista(h, "Grupo Relatórios");
+    // A tela "Relatórios" (a tabela dinâmica) e a escondida, as duas dentro do grupo.
+    expect(grupo).toContain(">Relatórios<");
+    expect(grupo).toContain("Painel da carteira");
+    expect(botao(grupo, "Mostrar Painel da carteira no menu")).toBeTruthy();
+  });
+
+  it("grupo com todas as telas escondidas fica apagado, como some do menu", () => {
+    const h = html({ grupos: [], telas: [], ocultas: ["bpo_painel_carteira", "bpo_tabela_dinamica"] });
+    const i = h.indexOf(">Relatórios<");
+    expect(h.slice(h.lastIndexOf("<span", i), i)).toContain("text-fg-muted");
   });
 });
