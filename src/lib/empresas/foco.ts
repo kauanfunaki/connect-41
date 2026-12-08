@@ -77,6 +77,8 @@ export const TELAS_DO_FOCO = [
   // `telasDoFoco.test.ts`: página que escolhe a empresa com `comFoco` ou passa
   // o foco à `FiltroDaEmpresa` está nesta lista, senão o teste cai.
   "/estoque-do-omie",
+  // A Produção do cliente (08/12/2026, FUN-1227): uma empresa por vez, como o Estoque.
+  "/producao",
   "/notas-emitidas",
   "/pedidos-de-venda",
   "/pedidos-de-compra",
@@ -127,6 +129,7 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "bpo_emitir_nfse",
   // 03/12/2026 (FUN-1001): o Estoque do Omie também é uma empresa por vez.
   "bpo_estoque_omie",
+  "bpo_producao",
   // 07/12/2026 (Notion 07/12, ponto 11): as consultas do Omie e a Prévia de
   // fechamento, que já escolhiam a empresa pela faixa.
   "bpo_notas_emitidas",

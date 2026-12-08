@@ -235,7 +235,8 @@ describe("grupos dos módulos", () => {
     const grupos = blocos.map((g) => g.grupo);
     expect(grupos.slice(0, 2)).toEqual(["Fechamento", "Finanças"]);
     expect(blocos[0].itens.map((m) => m.code)).toEqual(["bpo_previa_fechamento"]);
-    expect(ORDEM_DO_MENU_DO_SETOR.bpo).toEqual(["Fechamento", "Finanças", "Vendas e notas", "Compras", "Estoque", "Relatórios", "Cliente", "Cadastros"]);
+    // A Produção (08/12/2026, FUN-1227) logo depois do Estoque, como no Omie.
+    expect(ORDEM_DO_MENU_DO_SETOR.bpo).toEqual(["Fechamento", "Finanças", "Vendas e notas", "Compras", "Estoque", "Produção", "Relatórios", "Cliente", "Cadastros"]);
     expect(ORDEM_DO_SETOR_VENCE_AS_CORES.has("bpo")).toBe(true);
     // O Finanças do Omie num grupo só: contas, conciliação, fluxo e DRE.
     const financas = getModulesForSector("bpo").filter((m) => m.group === "Finanças").map((m) => m.code);
