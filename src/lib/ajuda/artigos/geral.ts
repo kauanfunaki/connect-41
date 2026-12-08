@@ -1331,8 +1331,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como funciona o teste da entrega",
         passos: [
-          "Ao entregar, quem atende clica em “Entregar para teste” (na situação ou no menu “…”), escolhe o prazo — 3, 5 ou 10 dias úteis, ou outra data — e, se quiser, conta o que testar. O chamado fica “Em teste” e o prazo de atendimento para.",
-          "Quem abriu o chamado vê no alto dele o bloco “Teste da entrega” e responde: “Deu tudo certo” conclui o chamado, “Encontrei um problema” volta para o atendimento, e “Não consegui testar” ou “Outro” deixam a decisão com quem atende, que prorroga o prazo ou conclui.",
+          "Ao entregar, quem atende clica em “Entregar para teste” (na situação ou no menu “…”), escolhe o prazo — 3, 5 ou 10 dias úteis, ou outra data — e, se quiser, conta o que testar, um item por linha. O chamado fica “Em teste” e o prazo de atendimento para.",
+          "Quem abriu o chamado vê no alto dele o cartão “Sua vez: teste a entrega”, com o prazo, os dias que faltam e o que testar numa lista para ir marcando. Em “Como foi?”, escolhe: “Funcionou” conclui o chamado; “Funcionou, com ressalva” também conclui e registra a ressalva; “Não funcionou” volta para o atendimento. O comentário e as imagens (anexar ou colar com Ctrl+V) vão na própria faixa.",
+          "“Não consegui testar agora”, no pé da faixa, pede o motivo e deixa a decisão com quem atende, que prorroga o prazo ou conclui.",
           "Se o prazo vence sem retorno, o chamado não conclui sozinho: fica marcado “Teste vencido” e o sino avisa. Quem atende pode prorrogar ou concluir sem retorno, e isso fica registrado.",
         ],
       },

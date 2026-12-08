@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthContext } from "@/lib/auth/context";
 import { podeResponder } from "./acesso";
 import { pausado, situacoesPermitidas, SITUACOES_MANUAIS, ROTULOS } from "./regras";
-import { EFEITO_DO_RETORNO, atalhosDoTeste, avisoDoTeste, descreverEventoDoTeste, diaDoPrazo, erroDoPrazo, esperaDecisao, estadoDoTeste, fimDoDia, podeConduzirTeste, podePedirTeste, podeResponderTeste, retornoDoTesteSchema, rotuloDoTeste, ultimoRetorno } from "./teste";
+import { EFEITO_DO_RETORNO, atalhosDoTeste, avisoDoTeste, descreverEventoDoTeste, diaDoPrazo, erroDoPrazo, esperaDecisao, estadoDoTeste, fimDoDia, itensDoQueTestar, podeConduzirTeste, quantoFaltaNoTeste, podePedirTeste, podeResponderTeste, retornoDoTesteSchema, rotuloDoTeste, ultimoRetorno } from "./teste";
 
 // O período de teste da entrega (26/11/2026, funcionalidade-853).
 const sem = "NOT_REQUIRED";
@@ -51,8 +51,12 @@ describe("período de teste: quem responde", () => {
 });
 
 describe("período de teste: os retornos", () => {
-  it("só “Deu tudo certo” dispensa o texto", () => {
+  it("só “Funcionou” dispensa o texto", () => {
     expect(retornoDoTesteSchema.safeParse({ retorno: "ok" }).success).toBe(true);
+    const ressalva = retornoDoTesteSchema.safeParse({ retorno: "ressalva", texto: "" });
+    expect(ressalva.success).toBe(false);
+    expect(ressalva.error?.issues[0]?.message).toBe("Conte qual é a ressalva.");
+    expect(retornoDoTesteSchema.safeParse({ retorno: "ressalva", texto: "O PDF sai sem o logo." }).success).toBe(true);
     const problema = retornoDoTesteSchema.safeParse({ retorno: "problema", texto: "" });
     expect(problema.success).toBe(false);
     expect(problema.error?.issues[0]?.message).toBe("Descreva o problema que encontrou.");
@@ -60,8 +64,9 @@ describe("período de teste: os retornos", () => {
     expect(retornoDoTesteSchema.safeParse({ retorno: "outro", texto: "Testei só uma parte." }).success).toBe(true);
     expect(retornoDoTesteSchema.safeParse({ retorno: "talvez", texto: "Testei só uma parte." }).success).toBe(false);
   });
-  it("deu certo conclui, problema volta ao atendimento, o resto espera quem atende", () => {
-    expect(EFEITO_DO_RETORNO).toEqual({ ok: "RESOLVIDO", problema: "EM_ANDAMENTO", nao_testou: null, outro: null });
+  it("funcionou (com ou sem ressalva) conclui, não funcionou volta ao atendimento, o resto espera quem atende", () => {
+    expect(EFEITO_DO_RETORNO).toEqual({ ok: "RESOLVIDO", ressalva: "RESOLVIDO", problema: "EM_ANDAMENTO", nao_testou: null, outro: null });
+    expect(esperaDecisao("ressalva")).toBe(false);
     expect(esperaDecisao("nao_testou")).toBe(true); expect(esperaDecisao("outro")).toBe(true);
     expect(esperaDecisao("ok")).toBe(false); expect(esperaDecisao(null)).toBe(false);
   });
@@ -119,8 +124,9 @@ describe("período de teste: o histórico e os avisos", () => {
   it("cada passo vira uma frase da linha do tempo", () => {
     expect(descreverEventoDoTeste({ acao: "pedido", ate: "2026-12-01", oQueTestar: "Gerar a guia." }, "Ana")).toEqual({ texto: "Ana entregou e pediu teste até 01/12", detalhe: "O que testar: Gerar a guia." });
     expect(descreverEventoDoTeste({ acao: "prorrogado", ate: "2026-12-05", antes: "2026-12-01" }, "Ana").texto).toBe("Ana prorrogou o teste até 05/12");
-    expect(descreverEventoDoTeste({ acao: "retorno", retorno: "ok" }, "Bruno").texto).toBe("Bruno testou: deu tudo certo, e o chamado foi concluído");
-    expect(descreverEventoDoTeste({ acao: "retorno", retorno: "problema", texto: "Valor errado." }, "Bruno")).toEqual({ texto: "Bruno testou e encontrou um problema; o chamado voltou para o atendimento", detalhe: "Valor errado." });
+    expect(descreverEventoDoTeste({ acao: "retorno", retorno: "ok" }, "Bruno").texto).toBe("Bruno testou: funcionou, e o chamado foi concluído");
+    expect(descreverEventoDoTeste({ acao: "retorno", retorno: "ressalva", texto: "O PDF sai sem o logo." }, "Bruno")).toEqual({ texto: "Bruno testou: funcionou, com ressalva, e o chamado foi concluído", detalhe: "Ressalva: O PDF sai sem o logo." });
+    expect(descreverEventoDoTeste({ acao: "retorno", retorno: "problema", texto: "Valor errado." }, "Bruno")).toEqual({ texto: "Bruno testou e não funcionou; o chamado voltou para o atendimento", detalhe: "Valor errado." });
     expect(descreverEventoDoTeste({ acao: "concluido", retorno: null }, "Ana").texto).toBe("Ana concluiu o chamado sem retorno do teste");
     expect(descreverEventoDoTeste({ acao: "concluido", retorno: "nao_testou" }, "Ana").texto).toBe("Ana concluiu o chamado depois do retorno “Não consegui testar”");
     expect(descreverEventoDoTeste({ acao: "vencido", ate: "2026-12-01" }, "O Connect").texto).toBe("O prazo do teste (01/12) venceu sem retorno");
@@ -135,5 +141,23 @@ describe("período de teste: o histórico e os avisos", () => {
     expect(avisoDoTeste({ acao: "concluido", retorno: null }, "Guia", true)?.mensagem).toBe("Chamado concluído sem retorno do teste: Guia");
     // O teste encerrado por outra troca de situação é só histórico: quem avisa é o evento "status".
     expect(avisoDoTeste({ acao: "encerrado", para: "EM_ANDAMENTO" }, "Guia", true)).toBeNull();
+  });
+});
+
+// A faixa de teste do chamado (07/12/2026, escolha A do tema 16, MEL-1215).
+describe("período de teste: a faixa de quem testa", () => {
+  it("quanto falta, em dias de Brasília", () => {
+    const prazo = fimDoDia("2026-12-10");
+    expect(quantoFaltaNoTeste(prazo, new Date("2026-12-07T15:00:00Z"))).toBe("faltam 3 dias");
+    expect(quantoFaltaNoTeste(prazo, new Date("2026-12-09T15:00:00Z"))).toBe("falta 1 dia");
+    // 23h de 10/12 em Brasília já é 11/12 em UTC: ainda vale o dia de Brasília.
+    expect(quantoFaltaNoTeste(prazo, new Date("2026-12-11T02:00:00Z"))).toBe("vence hoje");
+    expect(quantoFaltaNoTeste(prazo, new Date("2026-12-11T03:00:00Z"))).toBeNull();
+  });
+  it("o “O que testar” vira itens, um por linha, sem o marcador digitado", () => {
+    expect(itensDoQueTestar("- Gerar a guia de novembro\r\n• Conferir o valor\n\n2) Enviar ao cliente\n* Baixar o PDF")).toEqual(["Gerar a guia de novembro", "Conferir o valor", "Enviar ao cliente", "Baixar o PDF"]);
+    expect(itensDoQueTestar("Gerar a guia de um cliente e conferir os valores.")).toEqual(["Gerar a guia de um cliente e conferir os valores."]);
+    expect(itensDoQueTestar(null)).toEqual([]);
+    expect(itensDoQueTestar("  \n ")).toEqual([]);
   });
 });

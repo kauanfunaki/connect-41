@@ -370,14 +370,15 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
     const tenantId = c.ctx.tenantId;
     if (operacao === "teste_retorno") {
       // O retorno do teste (funcionalidade-853): quem abriu o chamado, ou o
-      // administrador do escritório. "Deu tudo certo" conclui; "Encontrei um
-      // problema" volta para o atendimento; os outros deixam o chamado em teste,
-      // e quem atende decide entre prorrogar e concluir.
+      // administrador do escritório. "Funcionou" e "Funcionou, com ressalva"
+      // (07/12/2026, MEL-1215) concluem; "Não funcionou" volta para o
+      // atendimento; os outros deixam o chamado em teste, e quem atende decide
+      // entre prorrogar e concluir.
       if (!emTeste(t.status)) throw new Error("O chamado não está em teste.");
       if (!podeResponderTeste({ userId: c.ctx.userId, role: c.ctx.role, somenteLeitura: c.ctx.subscriptionReadOnly }, t)) throw new Error("Só quem abriu o chamado ou o administrador responde o teste.");
       const d = lerOuRecusar(retornoDoTesteSchema.safeParse(valor));
       const para = EFEITO_DO_RETORNO[d.retorno];
-      // "Deu tudo certo" conclui: sem responsável, fica quem entregou para teste (MEL-1006).
+      // Concluiu: sem responsável, fica quem entregou para teste (MEL-1006).
       if (para === "RESOLVIDO") await responsavelSeFaltar(tx, c, t, true);
       if (para) await mudarStatus(tx, c, t, para, false);
       await tx.helpdeskTicket.update({ where: { id }, data: { testFeedback: para ? null : d.retorno } });
