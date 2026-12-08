@@ -94,6 +94,14 @@ Regra de 07/12/2026 (Notion 07/12, pontos 33, 4 e 3; escolha A do tema 12, MEL-1
 - Lista de regras curta: uma linha por regra (ícone num quadrado de tinta, título, "?" com a explicação, controle à direita) e, embaixo do título, o que a regra lista. A explicação que ficava à vista vai para o "?".
 - Link para dentro de uma aba leva a aba no endereço (`/admin/setores?aba=agenda#horario-da-agenda`).
 
+## A mesma configuração para mais de um escopo: seletor no cabeçalho
+
+Regra de 08/12/2026 (decisão 2.4 do Kauan, MEL-1211), nascida em Configurações › Atendimento, que tem um número do escritório e um do Recrutamento com configurações separadas.
+
+- Quando as mesmas abas valem para escopos diferentes (o canal), o escopo é um `SegmentedControl` com `href` e `tone="brand"` no `action` do `PageHeader` ("Escritório | Recrutamento", com ícone), e vai no endereço (`?canal=recrutamento`); o padrão não leva o parâmetro. Trocar de escopo mantém a aba; trocar de aba mantém o escopo.
+- As abas são as mesmas nos dois escopos, no mesmo desenho. A aba que não vale num escopo muda de nome para o que ela é lá, em vez de sumir (no Recrutamento, "Equipe e setores" vira "Transbordo", leitura de para quem a conversa vai). O que é igual para os dois (a aba Canais, com os dois números) não muda com o seletor.
+- Não ponha esse seletor entre as abas e o conteúdo, nem como segunda fileira de abas: ele escolhe de quem é a tela inteira, não um recorte da lista.
+
 ## Perguntas diferentes da mesma lista são abas, com a contagem no lugar dos cartões
 
 Regra de 08/12/2026 (Notion 07/12, pontos 13 e 24, escolha A do tema 3, MEL-1112), nascida na Auditoria.

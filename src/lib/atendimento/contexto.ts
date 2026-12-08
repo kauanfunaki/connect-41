@@ -18,7 +18,7 @@ export async function configDoAtendimento(tenantId: string): Promise<ConfigDeAce
   if (!enabled || !triagem) return { enabled: false, triagem: triagem ?? "" };
   const [setor, config] = await Promise.all([
     getPrisma().sector.findFirst({ where: { tenantId, code: triagem, active: true }, select: { id: true } }),
-    getPrisma().atendimentoConfig.findUnique({ where: { tenantId }, select: { veemTudo: true } }),
+    getPrisma().atendimentoConfig.findUnique({ where: { tenantId_canal: { tenantId, canal: "escritorio" } }, select: { veemTudo: true } }),
   ]);
   return { enabled: !!setor, triagem, veemTudo: lerQuemVeTudo(config?.veemTudo) };
 }

@@ -205,6 +205,7 @@
   "src/app/(app)/atendimento/actions.ts#responderAction": "generico",
   "src/app/(app)/atendimento/actions.ts#retomarConversaAction": "generico",
   "src/app/(app)/atendimento/actions.ts#salvarConfiguracaoAction": "generico",
+  "src/app/(app)/atendimento/actions.ts#salvarConfiguracaoDoRecrutamentoAction": "generico",
   "src/app/(app)/atendimento/actions.ts#salvarMensagemPadraoAction": "generico",
   "src/app/(app)/atendimento/actions.ts#salvarModeloAction": "generico",
   "src/app/(app)/atendimento/actions.ts#tirarDaConversaAction": "generico",

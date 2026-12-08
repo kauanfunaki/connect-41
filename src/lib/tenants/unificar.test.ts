@@ -5,7 +5,9 @@ import { lerEsquema } from "@/lib/exclusao/lerEsquema";
 import {
   FORMATO_DO_SLUG,
   NOME_NOVO,
+  TABELA_DOS_SLUGS_ANTERIORES,
   TIPOS_DE_TEXTO,
+  bloqueioDosSlugsAnteriores,
   checagemDeColunaSolta,
   checagensDeFora,
   conferirNovosDados,
@@ -24,6 +26,7 @@ import {
   sqlDeApagar,
   sqlDeContar,
   sqlDeProcurarTexto,
+  slugsAnterioresDaTroca,
   trechosDeLinkComOSlug,
   usuariosDoApagado,
   validarNovoCnpj,
@@ -415,8 +418,40 @@ describe("o que depende do slug (19.18)", () => {
     expect(achar(ps, "Subdomínios").acao).toBeNull();
   });
 
+  it("os links antigos do portal e do pedido redirecionam para o novo (MIG-1195)", () => {
+    const ps = dependenciasDoSlug({ ...base, env: {}, assuntosComLinkPublico: 3 });
+    expect(achar(ps, "Portal de vagas").acao).toContain("redirecionam (308)");
+    expect(achar(ps, "Portal de vagas").acao).not.toContain("deixam de abrir");
+    expect(achar(ps, "pedido").acao).toContain("redirecionam (308)");
+  });
+
   it("sem o slug novo, o texto diz que falta", () => {
     expect(achar(dependenciasDoSlug({ ...base, novo: null, env: {} }), "CARREIRAS").acao).toContain("<novo slug>");
+  });
+});
+
+// O slug antigo guardado na troca (08/12/2026, MIG-1195, decisão 2.5 do Kauan).
+describe("o slug anterior na troca", () => {
+  it("guarda o antigo para o tenant e tira o novo da lista", () => {
+    expect(slugsAnterioresDaTroca({ tenantId: ID, antigo: "escritorio-antigo", novo: "escritorio-novo" })).toEqual({
+      guardar: { slug: "escritorio-antigo", tenantId: ID },
+      liberar: "escritorio-novo",
+    });
+  });
+
+  it("sem troca de slug, nada a guardar", () => {
+    expect(slugsAnterioresDaTroca({ tenantId: ID, antigo: "mesmo", novo: "mesmo" }).guardar).toBeNull();
+  });
+
+  it("sem a tabela no banco, o --executar trava antes de apagar", () => {
+    expect(bloqueioDosSlugsAnteriores([TABELA_DOS_SLUGS_ANTERIORES, "outra"])).toContain("migrate deploy");
+    expect(bloqueioDosSlugsAnteriores(["outra"])).toBeNull();
+  });
+
+  it("a tabela é do tenant: sai com o apagado, pelo plano da exclusão", () => {
+    const esquema = lerEsquema(readFileSync(path.join(process.cwd(), "prisma", "schema.prisma"), "utf8"));
+    const plano = planoDaExclusao(grafoDoEsquema(esquema));
+    expect(plano.passos.find((p) => p.tabela === TABELA_DOS_SLUGS_ANTERIORES)?.filtro).toMatchObject({ tipo: "tenant" });
   });
 });
 

@@ -271,7 +271,7 @@ export async function lerDetalhe(c: Contexto, cicloId: string) {
       orderBy: { name: "asc" },
     }),
     contato.companyId ? prisma.portalUserCompany.count({ where: { tenantId, companyId: contato.companyId } }) : Promise.resolve(0),
-    prisma.atendimentoModelo.findMany({ where: { tenantId, ativo: true }, orderBy: { rotulo: "asc" }, select: { id: true, rotulo: true, texto: true } }),
+    prisma.atendimentoModelo.findMany({ where: { tenantId, canal: "escritorio", ativo: true }, orderBy: { rotulo: "asc" }, select: { id: true, rotulo: true, texto: true } }),
   ]);
 
   const idsDeGente = new Set<string>();

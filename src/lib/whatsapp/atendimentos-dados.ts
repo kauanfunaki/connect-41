@@ -37,7 +37,8 @@ export async function garantirAtendimentoAberto(
  */
 export async function fecharAtendimentos(
   threadId: string,
-  params: { agora: Date; porId: string | null; desfecho: Desfecho }
+  /** O código de `DESFECHOS` ou o nome de um desfecho do canal (`valorDoDesfecho`). */
+  params: { agora: Date; porId: string | null; desfecho: Desfecho | (string & {}) }
 ): Promise<number> {
   const r = await getPrisma().whatsappAtendimento.updateMany({
     where: { threadId, encerradoEm: null },

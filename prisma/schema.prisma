@@ -1956,6 +1956,22 @@ model Tenant {
   @@map("tenants")
 }
 
+/// Um slug que o escritório já teve (08/12/2026, MIG-1195, decisão 2.5 do
+/// Kauan). Gravado pelo `scripts/tenants/unificar-41.ts` ao trocar o slug:
+/// `/carreiras/<antigo>/…` e `/pedido/<antigo>/…` redirecionam (308) para o
+/// slug de agora, com o resto do caminho e a query (`src/lib/tenants/slugAnterior.ts`).
+/// O slug é a chave: um slug antigo leva a um escritório só. Sem relação com
+/// `Tenant` de propósito (como as outras tabelas com `tenantId` sem FK): sai com
+/// o tenant pelo plano da exclusão.
+model TenantSlugAnterior {
+  slug      String   @id @db.VarChar(60)
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("tenant_slugs_anteriores")
+}
+
 // ─── Meu dia (/tarefas): os blocos e as origens que a tela monta ────────────
 // O conteúdo do Meu dia não é só gosto: é o que conta como trabalho daquele
 // setor, e nem todo setor usa reuniões, transferências ou processos. Por isso
@@ -13995,10 +14011,16 @@ enum AtendimentoPedidoStatus {
   RECUSADO
 }
 
-/// O jeito de cada escritório atender. Uma linha por escritório, criada na primeira leitura.
+/// O jeito de cada escritório atender. Uma linha por escritório e canal, criada na primeira leitura.
 model AtendimentoConfig {
   id       String @id @default(uuid())
-  tenantId String @unique
+  tenantId String
+
+  /// O canal (08/12/2026, MEL-1211): "escritorio" (o Atendimento) ou
+  /// "recrutamento" (o assistente do WhatsApp do Recrutamento). As linhas de
+  /// antes são do escritório. No Recrutamento valem só o horário e as duas
+  /// mensagens (a apresentação do assistente e o aviso fora do horário).
+  canal String @default("escritorio") @db.VarChar(20)
 
   /// A conexão do número do escritório, em `TenantIntegration`. Nulo = ainda não conectado.
   integrationId String?
@@ -14042,6 +14064,7 @@ model AtendimentoConfig {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  @@unique([tenantId, canal])
   @@map("atendimento_configs")
 }
 
@@ -14280,14 +14303,16 @@ model AtendimentoPedido {
 model AtendimentoDesfecho {
   id       String  @id @default(uuid())
   tenantId String
+  /// "escritorio" ou "recrutamento" (08/12/2026, MEL-1211); os de antes são do escritório.
+  canal    String  @default("escritorio") @db.VarChar(20)
   label    String  @db.VarChar(60)
   ativo    Boolean @default(true)
   ordem    Int     @default(0)
 
   createdAt DateTime @default(now())
 
-  @@unique([tenantId, label])
-  @@index([tenantId, ativo, ordem])
+  @@unique([tenantId, canal, label])
+  @@index([tenantId, canal, ativo, ordem])
   @@map("atendimento_desfechos")
 }
 
@@ -14295,6 +14320,8 @@ model AtendimentoDesfecho {
 model AtendimentoMensagemPadrao {
   id         String  @id @default(uuid())
   tenantId   String
+  /// "escritorio" ou "recrutamento" (08/12/2026, MEL-1211); as de antes são do escritório.
+  canal      String  @default("escritorio") @db.VarChar(20)
   titulo     String  @db.VarChar(80)
   sectorCode String? @db.VarChar(40)
   texto      String  @db.Text
@@ -14303,7 +14330,7 @@ model AtendimentoMensagemPadrao {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([tenantId, ativo])
+  @@index([tenantId, canal, ativo])
   @@map("atendimento_mensagens_padrao")
 }
 
@@ -14752,6 +14779,8 @@ model FlowAttachment {
 model AtendimentoModelo {
   id         String  @id @default(uuid())
   tenantId   String
+  /// "escritorio" ou "recrutamento" (08/12/2026, MEL-1211); os de antes são do escritório.
+  canal      String  @default("escritorio") @db.VarChar(20)
   rotulo     String  @db.VarChar(80)
   /// O nome do modelo na Meta, exatamente como foi aprovado (minúsculas e _).
   nomeNaMeta String  @db.VarChar(120)
@@ -14762,7 +14791,7 @@ model AtendimentoModelo {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([tenantId, ativo])
+  @@index([tenantId, canal, ativo])
   @@map("atendimento_modelos")
 }
 

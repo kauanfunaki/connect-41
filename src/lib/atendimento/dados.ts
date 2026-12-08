@@ -3,15 +3,28 @@
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { formasLocaisDoTelefone, telefonesConferem } from "@/lib/whatsapp/vinculo";
+import { DESFECHOS_PADRAO_DO_RECRUTAMENTO } from "@/lib/whatsapp/atendimentos";
 import { DESFECHOS_PADRAO } from "./regras";
+import type { UsoDoCanal } from "./telaDeConfiguracao";
 
-/** A configuração do escritório; criada com os valores padrão na primeira leitura. */
-export async function lerConfiguracao(tenantId: string) {
+/**
+ * A configuração do canal — o escritório, por padrão; criada com os valores
+ * padrão na primeira leitura. Desde 08/12/2026 (MEL-1211) uma linha por canal:
+ * a do Recrutamento é a do assistente (horário e mensagens dele).
+ */
+export async function lerConfiguracao(tenantId: string, canal: UsoDoCanal = "escritorio") {
   const prisma = getPrisma();
-  const atual = await prisma.atendimentoConfig.findUnique({ where: { tenantId } });
+  const chave = { tenantId_canal: { tenantId, canal } };
+  const atual = await prisma.atendimentoConfig.findUnique({ where: chave });
   if (atual) return atual;
-  return prisma.atendimentoConfig.upsert({ where: { tenantId }, update: {}, create: { tenantId } });
+  return prisma.atendimentoConfig.upsert({ where: chave, update: {}, create: { tenantId, canal } });
 }
+
+/** Os desfechos com que cada canal começa. */
+const DESFECHOS_INICIAIS: Record<UsoDoCanal, readonly string[]> = {
+  escritorio: DESFECHOS_PADRAO,
+  recrutamento: DESFECHOS_PADRAO_DO_RECRUTAMENTO,
+};
 
 /** Os setores que aparecem no "Encaminhar". Vazio na configuração = todos os ativos menos a triagem. */
 export function setoresQueAtendem(configurados: unknown, ativos: readonly string[], triagem: string): string[] {
@@ -21,29 +34,44 @@ export function setoresQueAtendem(configurados: unknown, ativos: readonly string
 }
 
 /**
- * Os desfechos ativos, em ordem. O escritório que nunca mexeu ganha a lista
- * padrão na primeira leitura — sem isso o "Encerrar" abriria vazio.
+ * Os desfechos ativos do canal, em ordem. O canal que nunca mexeu ganha a
+ * lista padrão na primeira leitura — sem isso o "Encerrar" abriria vazio. O
+ * Recrutamento começa com os de sempre do WhatsApp do Recrutamento.
  */
-export async function desfechosDoEscritorio(tenantId: string, incluirInativos = false) {
+export async function desfechosDoCanal(tenantId: string, canal: UsoDoCanal, incluirInativos = false) {
   const prisma = getPrisma();
-  const total = await prisma.atendimentoDesfecho.count({ where: { tenantId } });
+  const total = await prisma.atendimentoDesfecho.count({ where: { tenantId, canal } });
   if (total === 0) {
     await prisma.atendimentoDesfecho.createMany({
-      data: DESFECHOS_PADRAO.map((label, ordem) => ({ tenantId, label, ordem })),
+      data: DESFECHOS_INICIAIS[canal].map((label, ordem) => ({ tenantId, canal, label, ordem })),
       skipDuplicates: true,
     });
   }
   return prisma.atendimentoDesfecho.findMany({
-    where: { tenantId, ...(incluirInativos ? {} : { ativo: true }) },
+    where: { tenantId, canal, ...(incluirInativos ? {} : { ativo: true }) },
     orderBy: [{ ordem: "asc" }, { label: "asc" }],
     select: { id: true, label: true, ativo: true, ordem: true },
   });
 }
 
-/** As mensagens padrão que valem para um setor (as de todos e as dele). */
+/** Os desfechos do número do escritório (o Atendimento). */
+export async function desfechosDoEscritorio(tenantId: string, incluirInativos = false) {
+  return desfechosDoCanal(tenantId, "escritorio", incluirInativos);
+}
+
+/** As mensagens prontas ligadas do canal do Recrutamento: não têm setor. */
+export async function mensagensDoRecrutamento(tenantId: string) {
+  return getPrisma().atendimentoMensagemPadrao.findMany({
+    where: { tenantId, canal: "recrutamento", ativo: true },
+    orderBy: [{ titulo: "asc" }],
+    select: { id: true, titulo: true, texto: true },
+  });
+}
+
+/** As mensagens padrão do escritório que valem para um setor (as de todos e as dele). */
 export async function mensagensPadraoPara(tenantId: string, sectorCode: string | null) {
   return getPrisma().atendimentoMensagemPadrao.findMany({
-    where: { tenantId, ativo: true, OR: [{ sectorCode: null }, ...(sectorCode ? [{ sectorCode }] : [])] },
+    where: { tenantId, canal: "escritorio", ativo: true, OR: [{ sectorCode: null }, ...(sectorCode ? [{ sectorCode }] : [])] },
     orderBy: [{ titulo: "asc" }],
     select: { id: true, titulo: true, texto: true, sectorCode: true },
   });

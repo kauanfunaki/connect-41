@@ -16,11 +16,11 @@ import { carregarLista } from "./caixa";
  * mensagens da conversa (`h-full flex flex-col`, com a caixa no resto).
  */
 export default async function WhatsappLayout({ children }: { children: ReactNode }) {
-  const { ctx, agora, conversas, conexoes, pessoas } = await carregarLista();
+  const { ctx, agora, conversas, conexoes, pessoas, desfechos, mensagensProntas, meuNome } = await carregarLista();
   return (
     <PageContainer className="relative h-full flex flex-col overflow-hidden">
       <CaixaDoWhatsapp
-        dados={{ conversas, agora, userId: ctx.userId, pessoas }}
+        dados={{ conversas, agora, userId: ctx.userId, pessoas, desfechos, mensagensProntas, meuNome }}
         cabecalho={
           <PageHeader
             title="WhatsApp do Recrutamento"

@@ -39,20 +39,41 @@ público.
 
 ## O que depende do slug
 
-O slug **não fica em nenhuma outra coluna do banco** (só em `tenants.slug`). Depende dele:
+O slug de agora **não fica em nenhuma outra coluna do banco** (só em `tenants.slug`); o
+antigo fica guardado pela troca (abaixo, "Os links com o slug antigo"). Depende dele:
 
 | Onde | O que fazer |
 |---|---|
 | `CARREIRAS_TENANT_SLUG` (o escritório do 41 Carreiras) | Definir com o **slug novo** no EasyPanel, na mesma janela. **Sem a variável, o código cai no padrão antigo** e o portal passa a mostrar "não encontrada" |
 | `HUB_CHAMADOS_ESCRITORIO` (os chamados que vão ao Hub, o histórico do Hub e o `scripts/chamados/migrar-do-hub.ts`) | Trocar para o **slug novo** no EasyPanel, na mesma janela. Com o antigo, os chamados param de ir ao Hub **em silêncio** |
-| Portal de vagas no endereço do Connect (`/carreiras/<slug>`) | Passa a ser `/carreiras/<slug novo>`. Os links já divulgados com o slug antigo deixam de abrir (não há redirecionamento); o candidato que entrou pela conta nesse caminho entra de novo (o cookie é do caminho) |
+| Portal de vagas no endereço do Connect (`/carreiras/<slug>`) | Passa a ser `/carreiras/<slug novo>`. Os links já divulgados com o slug antigo **redirecionam (308)** para o novo, com o resto do caminho e a query (08/12/2026); o candidato que entrou pela conta nesse caminho entra de novo (o cookie é do caminho) |
 | 41 Carreiras no endereço próprio (`CARREIRAS_HOSTS`) | Nada: os caminhos lá não levam o slug |
-| Link público de pedido do portal do cliente (`/pedido/<slug>/<assunto>`) | Passa a ser com o slug novo; os links já mandados aos clientes deixam de abrir — reenviar (a prévia diz quantos assuntos têm o link ligado) |
+| Link público de pedido do portal do cliente (`/pedido/<slug>/<assunto>`) | Passa a ser com o slug novo; os links já mandados aos clientes **redirecionam (308)** para o novo, com o assunto e a query. Para os próximos, use os novos (a prévia diz quantos assuntos têm o link ligado) |
 | Link de vaga do assistente do WhatsApp | Muda sozinho (sai do banco a cada mensagem); as mensagens já enviadas levam o antigo |
 | Subdomínios | Nada: os subdomínios do Connect são de setor (`bpo.`, `dp.`…), não do escritório |
 | Integrações fora do Connect (fluxos do n8n, o lado do Hub) | Conferir à mão se algum guarda o slug ou um link com ele |
 | Código e documentação | A prévia lista arquivo e linha de cada citação do slug antigo (padrão do 41 Carreiras, seed, dados de demonstração, comentários). Não é preciso para o app no ar — com as variáveis certas ele funciona —; trocar num PR à parte, depois da janela |
 | Textos gravados no banco (mensagens, instruções de agente, descrições) | Só com `--procurar-no-banco` (abaixo) |
+
+### Os links com o slug antigo (08/12/2026, decisão 2.5 do Kauan)
+
+- A troca grava o **slug antigo** do tenant que fica em `tenant_slugs_anteriores` (o slug e o
+  id do tenant), na **mesma transação** que troca nome, slug e CNPJ. Se o slug novo estava
+  lá, sai da lista: o slug de um tenant de hoje sempre vale.
+- No endereço do Connect, `/carreiras/<antigo>/…` e `/pedido/<antigo>/…` respondem **308** para
+  o mesmo caminho com o slug novo, mantendo a query (`/carreiras/<antigo>/vagas?area=x` →
+  `/carreiras/<novo>/vagas?area=x`). Quem faz é o layout de cada um
+  (`src/lib/tenants/slugAnteriorServidor.ts`); o proxy passa o caminho no cabeçalho
+  `x-caminho-publico` e apaga o que vier do navegador.
+- Não redireciona: slug que é de um tenant hoje, slug que nunca foi de ninguém, tenant
+  desligado, e o endereço próprio do 41 Carreiras (lá o caminho não leva o slug).
+- Só o slug do tenant **que fica** é guardado. Os links do tenant **que sai** abrem com o slug
+  dele só se ele for o slug novo (o caso esperado).
+- A tabela vem da migration `20261208030000_atendimento_por_canal_e_slugs_anteriores`. **Sem
+  ela no banco, o `--executar` trava antes de apagar** (senão a troca falharia depois de o
+  tenant ter saído): rode o `npx prisma migrate deploy` antes do script.
+- Os links de imagem de compartilhamento (`/api/carreiras/og/<slug>`) não redirecionam: a
+  prévia de um link antigo já compartilhado pode ficar sem imagem.
 
 ## O que depende do CNPJ
 
@@ -97,6 +118,7 @@ escritório.
   banco recusaria (RESTRICT) ou apagaria junto sem avisar (CASCADE). A prévia lista tabela,
   coluna e quantas linhas; resolva antes (reatribuir ou apagar à mão).
 - Ciclo de chaves ou autorrelação obrigatória (hoje não há nenhum).
+- Faltar a tabela `tenant_slugs_anteriores` no banco (migration `20261208030000` pendente).
 
 O acesso de um usuário do tenant apagado a outro tenant (`user_tenant_access`) não trava: sai
 junto.
@@ -198,6 +220,9 @@ SELECT COUNT(*) FROM companies WHERE tenantId = '<id apagado>';  -- 0
 - Entre no Connect: o nome do escritório no topo é "41 Contábil"; em Administração ›
   Escritório, o CNPJ novo (e, para o Super Admin, o "Código interno" com o slug novo).
 - Abra o 41 Carreiras (endereço próprio) e `/carreiras/<slug novo>`: as vagas aparecem.
+- Abra `/carreiras/<slug antigo>/vagas` e um `/pedido/<slug antigo>/<assunto>`: vão para o
+  slug novo (308). `SELECT * FROM tenant_slugs_anteriores;` mostra o antigo com o id do
+  tenant que ficou.
 - Abra um chamado de teste e confira que ele chegou ao Hub.
 - Em Configurações › Portal do cliente › Assuntos, os links públicos já saem com o slug novo.
 - Apague à mão as pastas `storage/**/<id apagado>` que a prévia listou, depois de conferir.
@@ -209,6 +234,8 @@ SELECT COUNT(*) FROM companies WHERE tenantId = '<id apagado>';  -- 0
 - O tenant saiu e a troca do mantido não foi feita (o script avisa: "O tenant … já saiu,
   mas o mantido NÃO foi renomeado"): resolva o motivo e faça a troca à mão —
   `UPDATE tenants SET name = '41 Contábil', slug = '<slug novo>', cnpj = '<CNPJ novo, só dígitos>' WHERE id = '<id do mantido>';`
+  e, para os links antigos redirecionarem,
+  `INSERT INTO tenant_slugs_anteriores (slug, tenantId) VALUES ('<slug antigo>', '<id do mantido>');`
   — e siga para a seção 5.
 - Precisa voltar tudo: restaure o backup do passo 1 (`docs/BACKUP.md`) e volte as variáveis
   do EasyPanel para os valores anotados no passo 2.
