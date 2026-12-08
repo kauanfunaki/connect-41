@@ -24,8 +24,9 @@ import { getPrisma } from "@/lib/prisma";
 import { r2 } from "@/lib/rescisao/constantes";
 import { descricaoDoDescanso, diasDoMes } from "./calendario";
 import { descansoDaJornada } from "@/lib/empresas/jornada";
-import { CONVENCAO_DA_CLT, type CalculoDaPessoa, type ConvencaoDoMotor, type EmpresaDoMotor, type Insalubridade, type ItemDoHolerite, type VinculoDoMotor } from "./mensal";
+import { CONVENCAO_DA_CLT, terceirosDa, type CalculoDaPessoa, type ConvencaoDoMotor, type EmpresaDoMotor, type Insalubridade, type ItemDoHolerite, type VinculoDoMotor } from "./mensal";
 import { calcularDecimo } from "./decimo";
+import { classificacaoTributaria, ehSimples } from "./esocial/eventos";
 import { ehRegraMovel, feriadosDaEmpresa, feriadosNoMes, rotuloDosFeriados } from "./feriados";
 import { FERIADOS_DO_BRASIL } from "./feriadosDoBrasil";
 import { aulasNoMes, decimoDasResilicoes, verbasGravadas } from "./professor";
@@ -162,6 +163,8 @@ export type ConfigDaEmpresa = {
   adiantamento: { percentual: number; dia: number } | null;
   pagadora: ContaPagadora | null;
   esocial: { fpas: string | null; codTercs: string | null; classTrib: string | null } | null;
+  /** Simples com o anexo IV e outros anexos (classTrib 03, gravada ou pelo regime): patronal e RAT pelo fator do anexo IV. */
+  concomitante: boolean;
   /**
    * Parâmetros da folha (funcionalidade-758): data de pagamento, sábado no DSR e
    * a centralizadora. `descansoDaJornada` (02/12/2026, FUN-968): os dias de
@@ -174,9 +177,11 @@ export type ConfigDaEmpresa = {
 export async function configDaEmpresa(tenantId: string, companyId: string): Promise<ConfigDaEmpresa> {
   const [c, empresa] = await Promise.all([
     getPrisma().dp2EmpresaConfig.findFirst({ where: { tenantId, companyId }, include: { convencao: true } }),
-    getPrisma().company.findFirst({ where: { tenantId, id: companyId }, select: { diasDeTrabalho: true } }),
+    getPrisma().company.findFirst({ where: { tenantId, id: companyId }, select: { diasDeTrabalho: true, taxRegimeKind: true } }),
   ]);
   const descanso = descansoDaJornada(empresa?.diasDeTrabalho);
+  // A classificação do eSocial vem do regime quando o DP não a gravou (Simples sem patronal no DAS = 03).
+  const classTrib = c ? classificacaoTributaria(empresa?.taxRegimeKind ?? null, c.patronalNoDas, c.classTrib) : null;
   if (!c) {
     return {
       empresa: { patronalNoDas: false, ratAliquota: 2, fap: 1, terceirosAliquota: 5.8 },
@@ -187,6 +192,7 @@ export async function configDaEmpresa(tenantId: string, companyId: string): Prom
       adiantamento: null,
       pagadora: null,
       esocial: null,
+      concomitante: false,
       parametros: { pagamento: null, sabadoDescanso: false, centralizadoraId: null, descansoDaJornada: descanso },
     };
   }
@@ -198,6 +204,8 @@ export async function configDaEmpresa(tenantId: string, companyId: string): Prom
       terceirosAliquota: dec(c.terceirosAliquota),
       cprbAliquota: decOuNulo(c.cprbAliquota),
       arredondamento: decOuNulo(c.arredondamento),
+      // Optante do Simples (funcionalidade-769, parte 3): sem terceiros (LC 123/2006, art. 13, § 3º).
+      simples: ehSimples(classTrib),
     },
     convencao: c.convencao
       ? {
@@ -215,6 +223,8 @@ export async function configDaEmpresa(tenantId: string, companyId: string): Prom
     pisSobreFolha: c.pisSobreFolha,
     adiantamento: c.adiantamentoPercentual != null && c.adiantamentoDia != null ? { percentual: dec(c.adiantamentoPercentual), dia: c.adiantamentoDia } : null,
     esocial: { fpas: c.fpas, codTercs: c.codTercs, classTrib: c.classTrib },
+    // Simples com anexo IV e outros anexos (classTrib 03): patronal e RAT pelo fator da receita do anexo IV.
+    concomitante: classTrib === "03",
     pagadora: { bancoCodigo: c.bancoCodigo, agencia: c.agencia, agenciaDigito: c.agenciaDigito, conta: c.conta, contaDigito: c.contaDigito, convenio: c.convenio },
     parametros: {
       pagamento: c.pagamentoForma === "QUINTO_UTIL" || c.pagamentoForma === "DIA_FIXO" || c.pagamentoForma === "ULTIMO_UTIL" ? { forma: c.pagamentoForma, dia: c.pagamentoDia } : null,
@@ -788,7 +798,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         if (p.transferencia.entrou) c.alertas.push(`Veio de outra empresa do grupo em ${br(p.transferencia.entrou)}: esta folha paga a partir do dia da transferência.`);
       }
     } else {
-      c = await calcularDecimoDaPessoa(tenantId, comp.companyId, comp.ano, comp.mes, comp.tipo === "DECIMO_1" ? 1 : 2, p, vinculo, rubricas, tab.tabelas, cfg.empresa, decimoDasResilicoes(resilicoesDe(p.id), comp.ano));
+      c = await calcularDecimoDaPessoa(tenantId, comp.companyId, comp.ano, comp.mes, comp.tipo === "DECIMO_1" ? 1 : 2, p, vinculo, rubricas, tab.tabelas, cfg.empresa, decimoDasResilicoes(resilicoesDe(p.id), comp.ano), outrasDe(p.id));
     }
     const { calculo, aplicados } = aplicarAjustes(
       c,
@@ -863,7 +873,8 @@ async function calcularDecimoDaPessoa(
   rubricas: Map<PapelDaRubrica, RubricaDoMotor>,
   tabelas: Parameters<typeof calcularDecimo>[0]["tabelas"],
   empresa: EmpresaDoMotor,
-  resilicao?: { valor: number; memoria: string | null }
+  resilicao?: { valor: number; memoria: string | null },
+  outrasBasesInss = 0
 ): Promise<CalculoDaPessoa> {
   const media = await mediaDaPessoa(tenantId, p.id, competenciaDe(ano, Math.max(1, mes - 1)), "DECIMO", mes);
   let primeira = 0;
@@ -886,6 +897,7 @@ async function calcularDecimoDaPessoa(
     rubricas,
     tabelas,
     resilicao,
+    outrasBasesInss,
   });
   const vazioInss = { base: 0, baseLimitada: 0, teto: 0, valor: 0, faixas: [], memoria: ["Sem INSS na 1ª parcela"] };
   const vazioIrrf = {
@@ -904,7 +916,7 @@ async function calcularDecimoDaPessoa(
   };
   // Desonerada (funcionalidade-758): na transição da Lei 14.973/2024 não há patronal sobre o 13º.
   const patronalDoDecimo = empresa.cprbAliquota ? patronalDoDecimoDaDesonerada(ano) : 20;
-  const encargoPct = empresa.patronalNoDas ? 0 : patronalDoDecimo + empresa.ratAliquota * empresa.fap + empresa.terceirosAliquota;
+  const encargoPct = empresa.patronalNoDas ? 0 : patronalDoDecimo + empresa.ratAliquota * empresa.fap + terceirosDa(empresa);
   const baseEncargos = parcela === 2 ? d.integral : 0;
   const patronal = r2((baseEncargos * encargoPct) / 100);
   // Aposentadoria especial (funcionalidade-763): o adicional também incide sobre o 13º.

@@ -86,6 +86,8 @@ export type EmpresaDoMotor = {
   terceirosAliquota: number;
   /** Alíquota da CPRB da empresa desonerada (funcionalidade-758): a patronal sobre a folha segue a reoneração gradual. */
   cprbAliquota?: number | null;
+  /** Optante do Simples Nacional (funcionalidade-769): dispensado dos terceiros (LC 123/2006, art. 13, § 3º). */
+  simples?: boolean;
   /** Passo do arredondamento do líquido (R$ 1, 5, 10, 50 ou 100), funcionalidade-758. */
   arredondamento?: number | null;
 };
@@ -362,9 +364,14 @@ export function baseDe(itens: readonly ItemDoHolerite[], campo: "incideInss" | "
   return r2(Math.max(0, total));
 }
 
+/** A alíquota de terceiros da empresa: zero no optante do Simples (LC 123/2006, art. 13, § 3º). */
+export function terceirosDa(empresa: EmpresaDoMotor): number {
+  return empresa.simples ? 0 : empresa.terceirosAliquota;
+}
+
 export function aliquotaPatronal(empresa: EmpresaDoMotor, ano?: number): number {
   if (empresa.patronalNoDas) return 0;
-  return patronalDaFolha(empresa, ano) + empresa.ratAliquota * empresa.fap + empresa.terceirosAliquota;
+  return patronalDaFolha(empresa, ano) + empresa.ratAliquota * empresa.fap + terceirosDa(empresa);
 }
 
 /**
@@ -408,14 +415,14 @@ export function calcularEncargos(base: number, fgts: number, empresa: EmpresaDoM
   const patronalPct = patronalDaFolha(empresa, ano);
   const inssEmpresa = r2((base * patronalPct) / 100);
   const rat = r2((base * empresa.ratAliquota * empresa.fap) / 100);
-  const terceiros = r2((base * empresa.terceirosAliquota) / 100);
+  const terceiros = r2((base * terceirosDa(empresa)) / 100);
   memoria.push(
     empresa.cprbAliquota
       ? `INSS da empresa (desonerada, Lei 14.973/2024): ${reais(base)} × ${pct(patronalPct)} = ${reais(inssEmpresa)}; a CPRB sai na apuração, sobre a receita bruta`
       : `INSS da empresa: ${reais(base)} × ${pct(INSS_EMPRESA_ALIQUOTA)} = ${reais(inssEmpresa)}`
   );
   memoria.push(`RAT ajustado: ${reais(base)} × ${pct(empresa.ratAliquota)} × FAP ${num(empresa.fap)} = ${reais(rat)}`);
-  memoria.push(`Terceiros: ${reais(base)} × ${pct(empresa.terceirosAliquota)} = ${reais(terceiros)}`);
+  memoria.push(empresa.simples ? "Terceiros: o optante do Simples é dispensado (LC 123/2006, art. 13, § 3º)" : `Terceiros: ${reais(base)} × ${pct(empresa.terceirosAliquota)} = ${reais(terceiros)}`);
   // Aposentadoria especial (funcionalidade-763): o adicional do GILRAT de quem é exposto a agente nocivo.
   const especial = adicionalDaAposentadoriaEspecial(base, grauExposicao);
   if (especial.valor > 0) memoria.push(`Adicional da aposentadoria especial: ${reais(base)} × ${pct(especial.aliquota)} = ${reais(especial.valor)} (Lei 8.212/1991, art. 22, II; Lei 8.213/1991, art. 57, § 6º)`);

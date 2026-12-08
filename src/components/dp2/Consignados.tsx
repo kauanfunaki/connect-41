@@ -22,11 +22,14 @@ import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 const mesBr = (m: string) => m.split("-").reverse().join("/");
 
 export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje }: { tenantId: string; companyId: string; podeAgir: boolean; pessoas: { id: string; name: string }[]; hoje: string }) {
-  const contratos = await getPrisma().dp2Consignado.findMany({
-    where: { tenantId, companyId },
-    include: { person: { select: { name: true } } },
-    orderBy: [{ encerrado: "asc" }, { createdAt: "desc" }],
-  });
+  const [contratos, empresa] = await Promise.all([
+    getPrisma().dp2Consignado.findMany({
+      where: { tenantId, companyId },
+      include: { person: { select: { name: true } } },
+      orderBy: [{ encerrado: "asc" }, { createdAt: "desc" }],
+    }),
+    getPrisma().company.findFirst({ where: { id: companyId, tenantId }, select: { cnpj: true } }),
+  ]);
   const ano = Number(hoje.slice(0, 4));
   const mes = Number(hoje.slice(5, 7));
   const mesAtual = hoje.slice(0, 7);
@@ -34,7 +37,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
   return (
     <Secao
       titulo="Empréstimo consignado"
-      apoio="Os contratos do Crédito do Trabalhador (eConsignado), cadastrados à mão ou importados do arquivo da competência no Emprega Brasil. A parcela desconta sozinha na folha de cada mês, até 35% da remuneração disponível; vai no S-1200 com o banco e o contrato, e o valor entra na guia do FGTS Digital. Na rescisão, o saldo desconta até 35% do líquido das verbas."
+      apoio="Os contratos do Crédito do Trabalhador (eConsignado), cadastrados à mão, importados do arquivo da competência no Emprega Brasil ou consultados na Dataprev. A parcela desconta sozinha na folha de cada mês, até 35% da remuneração disponível; vai no S-1200 com o banco e o contrato, e o valor entra na guia do FGTS Digital. Na rescisão, o saldo desconta até 35% do líquido das verbas."
     >
       {contratos.length === 0 ? (
         <VazioDeSecao>Nenhum contrato cadastrado nesta empresa.</VazioDeSecao>
@@ -165,7 +168,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
       </div>
       {podeAgir && (
         <div className="mt-6 border-t border-border pt-5">
-          <ImportarConsignados companyId={companyId} mesAtual={mesAtual} />
+          <ImportarConsignados companyId={companyId} cnpj={empresa?.cnpj ?? null} mesAtual={mesAtual} />
         </div>
       )}
     </Secao>

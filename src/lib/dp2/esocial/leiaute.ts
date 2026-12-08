@@ -31,7 +31,7 @@ export function lotacaoDoTomador(cnpj: string): string {
   return `TOM${cnpj.replace(/\D/g, "")}`;
 }
 
-export type TipoDeEvento = "S-1000" | "S-1005" | "S-1010" | "S-1020" | "S-1200" | "S-1210" | "S-1298" | "S-1299" | "S-2200" | "S-2206" | "S-2210" | "S-2220" | "S-2230" | "S-2240" | "S-2298" | "S-2299" | "S-2300" | "S-2306" | "S-2399" | "S-3000"
+export type TipoDeEvento = "S-1000" | "S-1005" | "S-1010" | "S-1020" | "S-1200" | "S-1210" | "S-1280" | "S-1298" | "S-1299" | "S-2200" | "S-2206" | "S-2210" | "S-2220" | "S-2230" | "S-2240" | "S-2298" | "S-2299" | "S-2300" | "S-2306" | "S-2399" | "S-3000"
   // Processos, registro preliminar e cessão (01/12/2026, funcionalidade-756).
   | "S-1070"
   | "S-2190"
@@ -46,6 +46,7 @@ export const NOME_DO_EVENTO: Record<TipoDeEvento, string> = {
   "S-1020": "Lotação tributária",
   "S-1200": "Remuneração do trabalhador",
   "S-1210": "Pagamentos",
+  "S-1280": "Informações complementares (desoneração e Simples com anexo IV)",
   "S-1299": "Fechamento dos periódicos",
   "S-2200": "Admissão",
   "S-2206": "Alteração contratual",
@@ -75,6 +76,7 @@ export const TAG_DO_EVENTO: Record<TipoDeEvento, string> = {
   "S-1020": "evtTabLotacao",
   "S-1200": "evtRemun",
   "S-1210": "evtPgtos",
+  "S-1280": "evtInfoComplPer",
   "S-1299": "evtFechaEvPer",
   "S-2200": "evtAdmissao",
   "S-2206": "evtAltContratual",
@@ -104,6 +106,7 @@ export const GRUPO_DO_EVENTO: Record<TipoDeEvento, "1" | "2" | "3"> = {
   "S-1020": "1",
   "S-1200": "3",
   "S-1210": "3",
+  "S-1280": "3",
   "S-1299": "3",
   "S-2200": "2",
   "S-2206": "2",

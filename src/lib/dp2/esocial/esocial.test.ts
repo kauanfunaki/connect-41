@@ -11,6 +11,7 @@ import {
   eventoS1020,
   eventoS1200,
   eventoS1210,
+  eventoS1280,
   eventoS1299,
   geradorDeId,
   incidencias,
@@ -280,5 +281,28 @@ describe("documento do empregador no envio (funcionalidade-777)", () => {
     ] as Parameters<typeof certificadoDaEmpresa>[0];
     expect(certificadoDaEmpresa(certs, "52998224725")?.thumbprint).toBe("B");
     expect(certificadoDaEmpresa(certs, "31052957000105")?.thumbprint).toBe("A");
+  });
+});
+
+describe("S-1280 e S-1000 desonerado (funcionalidade-769, parte 3)", () => {
+  it("desonerada: infoSubstPatr com indSubstPatr 1 e percRedContrib 0; S-1000 com indDesFolha 1", () => {
+    const e = { ...empregador, classTrib: "99", desonerada: true };
+    const ev = eventoS1280(e, "2026-11", { desonerada: true, concomitante: null }, geradorDeId(e.cnpj, quando));
+    expect(ev.xml).toContain("<evtInfoComplPer");
+    expect(ev.xml).toContain("<indRetif>1</indRetif><indApuracao>1</indApuracao><perApur>2026-11</perApur>");
+    expect(ev.xml).toContain("<infoSubstPatr><indSubstPatr>1</indSubstPatr><percRedContrib>0.00</percRedContrib></infoSubstPatr>");
+    expect(ev.xml).not.toContain("infoAtivConcom");
+    expect(ev.pendencias.filter((p) => p.bloqueia)).toEqual([]);
+    expect(eventoS1000(e, geradorDeId(e.cnpj, quando)).xml).toContain("<indDesFolha>1</indDesFolha>");
+    // Desonerada com classTrib 01 não pode.
+    expect(eventoS1280({ ...e, classTrib: "01" }, "2026-11", { desonerada: true, concomitante: null }, geradorDeId(e.cnpj, quando)).pendencias.some((p) => p.bloqueia)).toBe(true);
+  });
+
+  it("concomitante: infoAtivConcom com os fatores; retificação leva o recibo; S-1299 avisa", () => {
+    const e = { ...empregador, classTrib: "03" };
+    const ev = eventoS1280(e, "2026", { desonerada: false, concomitante: { fatorMes: 40, fator13: 37.5 } }, geradorDeId(e.cnpj, quando), "1.2.0000000000000000001");
+    expect(ev.xml).toContain("<indRetif>2</indRetif><nrRecibo>1.2.0000000000000000001</nrRecibo><indApuracao>2</indApuracao><perApur>2026</perApur>");
+    expect(ev.xml).toContain("<infoAtivConcom><fatorMes>40.00</fatorMes><fator13>37.50</fator13></infoAtivConcom>");
+    expect(eventoS1299(e, "2026-11", true, geradorDeId(e.cnpj, quando), false, true).xml).toContain("<evtInfoComplPer>S</evtInfoComplPer>");
   });
 });

@@ -5,8 +5,15 @@
 // o conteúdo colado, a prévia do que casou e do que ficou de fora, e o "Gravar"
 // só depois de conferir. O envio é por onSubmit, como o da planilha do DP 2,
 // para o arquivo escolhido ficar no campo entre a prévia e a gravação.
+//
+// Consulta na Dataprev (08/12/2026, funcionalidade-1105): o Assinador do
+// Connect, neste computador, busca os contratos da competência na API da
+// Dataprev com o certificado ligado; o JSON entra no campo de texto e segue
+// para a mesma prévia do arquivo.
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { Select } from "@/components/ui/Select";
+import { certificadoDaEmpresa, consultarConsignadosNaDataprev, dataprevEmHomologacao, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoMes } from "@/components/ui/CampoMes";
@@ -30,8 +37,60 @@ const brl = (v: number) => Number(v).toLocaleString("pt-BR", { style: "currency"
 const mesBr = (m: string) => m.split("-").reverse().join("/");
 const cpfBr = (c: string) => (c.length === 11 ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") : c);
 
-export function ImportarConsignados({ companyId, mesAtual }: { companyId: string; mesAtual: string }) {
+export function ImportarConsignados({ companyId, cnpj, mesAtual }: { companyId: string; cnpj: string | null; mesAtual: string }) {
   const [estado, enviar, enviando] = useActionState(importarConsignadosAction, null);
+  const formulario = useRef<HTMLFormElement>(null);
+  const campoDeTexto = useRef<HTMLTextAreaElement>(null);
+  const [certs, setCerts] = useState<CertificadoNoWindows[] | null>(null);
+  const [thumbprint, setThumbprint] = useState("");
+  const [consultando, setConsultando] = useState(false);
+  const [avisoDaDataprev, setAvisoDaDataprev] = useState<{ ok: boolean; texto: string } | null>(null);
+  const comCnpj = (cnpj ?? "").replace(/\D/g, "").length === 14;
+
+  useEffect(() => {
+    if (!comCnpj) return;
+    let vivo = true;
+    void statusDoAssinador().then((s) => {
+      if (!vivo) return;
+      const ligados = s.ok ? s.certificados.filter((c) => c.chaveAcessivel) : [];
+      setCerts(ligados);
+      setThumbprint((t) => t || certificadoDaEmpresa(ligados, cnpj)?.thumbprint || ligados[0]?.thumbprint || "");
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [cnpj, comCnpj]);
+
+  const consultarNaDataprev = async () => {
+    const form = formulario.current;
+    if (!form || !cnpj) return;
+    const competencia = String(new FormData(form).get("competencia") ?? "");
+    if (!/^\d{4}-\d{2}$/.test(competencia)) {
+      setAvisoDaDataprev({ ok: false, texto: "Escolha a competência." });
+      return;
+    }
+    setConsultando(true);
+    setAvisoDaDataprev(null);
+    const homologacao = dataprevEmHomologacao(window.location.hostname);
+    const r = await consultarConsignadosNaDataprev({ cnpj, competencia, thumbprint, homologacao });
+    setConsultando(false);
+    if (!r.ok) {
+      setAvisoDaDataprev({ ok: false, texto: r.erro });
+      return;
+    }
+    const onde = r.ambiente === "homologacao" ? " (homologação da Dataprev: dados simulados)" : "";
+    if (r.semContratos) {
+      setAvisoDaDataprev({ ok: true, texto: `A Dataprev não tem contratos para descontar em ${mesBr(competencia)}${onde}.` });
+      return;
+    }
+    if (campoDeTexto.current) campoDeTexto.current.value = r.json;
+    setAvisoDaDataprev({ ok: true, texto: `Consultado na Dataprev com ${r.certificado}${onde}.` });
+    const fd = new FormData(form);
+    fd.delete("arquivo");
+    fd.set("texto", r.json);
+    fd.set("modo", "previa");
+    startTransition(() => enviar(fd));
+  };
 
   const aoEnviar = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -48,10 +107,10 @@ export function ImportarConsignados({ companyId, mesAtual }: { companyId: string
   const encerraAusentes = temAusentes && previa.regras.encerrarQuemNaoVeio;
 
   return (
-    <form onSubmit={aoEnviar} className="flex flex-col gap-3">
+    <form ref={formulario} onSubmit={aoEnviar} className="flex flex-col gap-3">
       <SubtituloComDica
         titulo="Importar do Crédito do Trabalhador"
-        dica="O arquivo da competência que o Portal Emprega Brasil gera (Crédito do Trabalhador › Arquivos de Empréstimos), em JSON ou CSV. Casa pelo CPF e pelo número do contrato: importar de novo atualiza, não duplica."
+        dica="O arquivo da competência que o Portal Emprega Brasil gera (Crédito do Trabalhador › Arquivos de Empréstimos), em JSON ou CSV, ou a consulta na Dataprev pelo Assinador do Connect, com o e-CNPJ da empresa ou um certificado com procuração dela no e-CAC. Os dados de uma competência saem entre os dias 21 e 25. Casa pelo CPF e pelo número do contrato: importar de novo atualiza, não duplica."
       />
       <input type="hidden" name="companyId" value={companyId} />
       <div className="flex flex-wrap items-end gap-3">
@@ -60,15 +119,36 @@ export function ImportarConsignados({ companyId, mesAtual }: { companyId: string
           <CampoMes id="cons-import-comp" name="competencia" defaultValue={mesAtual} />
         </CampoForm>
       </div>
-      <Textarea name="texto" rows={2} className="font-mono text-fs-2" placeholder="Ou cole o conteúdo do arquivo (JSON ou CSV com cabeçalho)" aria-label="Ou cole o conteúdo do arquivo" />
+      <Textarea ref={campoDeTexto} name="texto" rows={2} className="font-mono text-fs-2" placeholder="Ou cole o conteúdo do arquivo (JSON ou CSV com cabeçalho)" aria-label="Ou cole o conteúdo do arquivo" />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" value="previa" variant="secondary" size="sm" disabled={enviando}>
           {enviando ? "Lendo…" : "Ver a prévia"}
         </Button>
+        {comCnpj && certs && certs.length > 0 && (
+          <>
+            {certs.length > 1 && (
+              <Select value={thumbprint} onChange={(e) => setThumbprint(e.target.value)} aria-label="Certificado para a Dataprev" className="w-64">
+                {certs.map((c) => (
+                  <option key={c.thumbprint} value={c.thumbprint}>
+                    {c.nome}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Button type="button" variant="secondary" size="sm" disabled={enviando || consultando || !thumbprint} onClick={() => void consultarNaDataprev()}>
+              {consultando ? "Consultando…" : "Consultar na Dataprev"}
+            </Button>
+          </>
+        )}
         {previa && (aGravar > 0 || encerraAusentes) && (
           <Button type="submit" value="gravar" size="sm" disabled={enviando}>
             Gravar
           </Button>
+        )}
+        {avisoDaDataprev && (
+          <span role={avisoDaDataprev.ok ? "status" : "alert"} className={`text-fs-2 ${avisoDaDataprev.ok ? "text-fg-muted" : "text-danger"}`}>
+            {avisoDaDataprev.texto}
+          </span>
         )}
         {estado && (
           <span role="status" className={`text-fs-2 ${estado.ok ? "text-success-fg" : "text-danger"}`}>

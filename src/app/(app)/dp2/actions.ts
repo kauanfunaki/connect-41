@@ -625,7 +625,8 @@ async function competenciaMensalAberta(a: Acesso, competenciaId: string) {
   const r0 = await competenciaEditavel(a, competenciaId);
   if ("erro" in r0) return r0;
   if (r0.comp.situacao === "FECHADA") return { erro: "Competência fechada: reabra para mexer nas outras bases de INSS." } as const;
-  if (r0.comp.tipo !== "MENSAL") return { erro: "Outras bases de INSS são da folha mensal." } as const;
+  // A 2ª parcela do 13º também (funcionalidade-769): o 13º pago na outra empresa entra no teto do 13º daqui.
+  if (r0.comp.tipo !== "MENSAL" && r0.comp.tipo !== "DECIMO_2") return { erro: "Outras bases de INSS são da folha mensal e da 2ª parcela do 13º." } as const;
   return r0;
 }
 
@@ -648,8 +649,10 @@ export async function incluirOutraBaseInssAction(_: EstadoDoDp2, fd: FormData): 
   const prisma = getPrisma();
   const pessoa = (await colaboradoresDaCompetencia(a.tenantId, comp.companyId, comp.ano, comp.mes, comp.tipo)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
   if (!pessoa) return erro("Escolha um colaborador desta folha.");
-  // Por enquanto, só empregado (CLT): estagiário não tem INSS, e sócio/autônomo têm outra regra.
-  if (regimeDaCategoria(pessoa.dp2Vinculo?.categoria) !== "CLT") return erro(`${pessoa.name} não é empregado (CLT): outras bases de INSS valem só para empregados por enquanto.`);
+  // Estagiário não tem INSS; sócio e autônomo (contribuinte individual) entram na folha mensal, não no 13º.
+  const regime = regimeDaCategoria(pessoa.dp2Vinculo?.categoria);
+  if (regime === "ESTAGIARIO") return erro(`${pessoa.name} é estagiário: a bolsa não tem INSS.`);
+  if (comp.tipo !== "MENSAL" && regime !== "CLT") return erro(`${pessoa.name} não recebe 13º: informe a outra base na folha mensal.`);
   const empresa = await prisma.company.findFirst({ where: { id: comp.companyId, tenantId: a.tenantId }, select: { cnpj: true } });
   const lido = lerOutraBase(texto(fd, "documento"), texto(fd, "codCateg"), texto(fd, "remuneracao"), empresa?.cnpj);
   if (!lido.ok) return erro(lido.erro);
@@ -703,6 +706,7 @@ export async function copiarOutrasBasesInssAction(_: EstadoDoDp2, fd: FormData):
   if ("erro" in r0) return erro(r0.erro!);
   const comp = r0.comp;
   const prisma = getPrisma();
+  if (comp.tipo !== "MENSAL") return erro("Copiar do mês anterior vale só na folha mensal.");
   const { ano, mes } = mesAnterior(comp.ano, comp.mes);
   const anterior = await prisma.dp2Competencia.findFirst({ where: { tenantId: a.tenantId, companyId: comp.companyId, ano, mes, tipo: "MENSAL" }, select: { id: true } });
   if (!anterior) return erro("Não há folha mensal do mês anterior para copiar.");
