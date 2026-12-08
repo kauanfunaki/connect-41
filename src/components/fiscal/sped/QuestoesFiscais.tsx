@@ -16,6 +16,7 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Selo } from "@/components/ui/Selo";
 import { useConfirm } from "@/components/ui/useConfirm";
@@ -90,10 +91,16 @@ function FormularioDaQuestao({ raiz, competencia, estabelecimentos, companyIdDoF
     </CampoForm>
     <div className="grid gap-4 sm:grid-cols-2">
       <CampoForm label="Empresa" htmlFor="questao-empresa" error={erro?.campos?.companyId}>
-        <Select id="questao-empresa" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
-          <option value="">Toda a raiz</option>
-          {estabelecimentos.map((e) => <option key={e.companyId} value={e.companyId}>{e.rotulo}</option>)}
-        </Select>
+        {/* O campo de empresa de todo formulário (escolha 19.4, 08/12/2026). */}
+        <CampoDeEmpresa
+          id="questao-empresa"
+          opcoes={estabelecimentos.map((e) => ({ value: e.companyId, label: e.rotulo }))}
+          value={companyId}
+          onChange={setCompanyId}
+          vazioLabel="Toda a raiz"
+          placeholder="Toda a raiz"
+          lembrarRecentes={false}
+        />
       </CampoForm>
       <CampoForm label="Competência" htmlFor="questao-competencia" error={erro?.campos?.competencia}>
         <Select id="questao-competencia" value={daCompetencia} onChange={(e) => setDaCompetencia(e.target.value)}>

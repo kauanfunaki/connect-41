@@ -17,7 +17,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { useToast } from "@/components/ui/Toast";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import type { DetalheDoAtendimento } from "@/lib/atendimento/consultas";
 import { DESFECHO_OUTRO } from "@/lib/atendimento/regras";
@@ -313,14 +313,12 @@ export function PainelDoContato({ d, aberto, aoFechar }: { d: DetalheDoAtendimen
               ) : empresas.length === 0 ? (
                 <p className="text-ui text-fg-muted">Não deu para carregar as empresas. Feche e abra de novo.</p>
               ) : (
-                <SearchableSelect
+                <CampoDeEmpresa
                   id="atd-empresa"
                   name="companyId"
-                  options={opcoes}
+                  opcoes={opcoes}
                   defaultValue={escolhida}
                   onChange={setEscolhida}
-                  avatar
-                  placeholder="Digite o nome ou o CNPJ…"
                 />
               )}
             </CampoForm>

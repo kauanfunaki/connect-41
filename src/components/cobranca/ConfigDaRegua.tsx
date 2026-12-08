@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { Switch } from "@/components/ui/Switch";
 import { CampoForm, AlinhadoAoCampo } from "@/components/ui/CampoForm";
@@ -117,15 +117,11 @@ export function EmpresaNaRegua({
       {empresas && (
         // A lista de empresas com busca, logo, CNPJ e recentes (15/10/2026):
         // era um <select> com todas as empresas ativas.
-        <SearchableSelect
+        <CampoDeEmpresa
           key={versao}
           name="companyId"
-          options={opcoesDeEmpresa(empresas)}
+          opcoes={opcoesDeEmpresa(empresas)}
           compact
-          avatar
-          lembrarRecentes="empresas"
-          placeholder="Buscar empresa…"
-          textoSemValor="Escolha a empresa…"
           onChange={setEscolhida}
           className="w-72 max-w-full"
           aria-label="Empresa"

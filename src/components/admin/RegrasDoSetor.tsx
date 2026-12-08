@@ -15,6 +15,8 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
 import { ModuleIcon } from "@/components/shared/ModuleIcon";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
+import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { ROTULO_DA_TELA_QUE_TROCA, TELAS_QUE_TROCAM, type TelaQueTroca } from "@/lib/setores/regrasDoSetor";
 import { EXPLICACAO_DAS_EMPRESAS_DO_RH, ROTULO_DAS_EMPRESAS_DO_RH, type EmpresasDoRh } from "@/lib/setores/empresasDoRh";
 import type { ActionState } from "@/lib/actionState";
@@ -42,7 +44,7 @@ type Props = {
   /** As empresas marcadas como do escritório (valem para o escritório inteiro). */
   empresasDoEscritorio: { id: string; nome: string }[];
   /** As empresas ativas que ainda não são do escritório, para marcar. */
-  empresasParaMarcar: { id: string; nome: string }[];
+  empresasParaMarcar: (EmpresaParaEscolher & { nome: string })[];
   definirEmpresasDoRh: (escolha: EmpresasDoRh) => Promise<ActionState>;
   marcarEmpresa: (companyId: string, marcar: boolean) => Promise<ActionState>;
 };
@@ -417,11 +419,12 @@ function JanelaDaEmpresaDoEscritorio({
   fechar,
   salvar,
 }: {
-  empresas: { id: string; nome: string }[];
+  empresas: EmpresaParaEscolher[];
   fechar: () => void;
   salvar: (companyId: string) => Promise<ActionState>;
 }) {
-  const [id, setId] = useState(empresas[0]?.id ?? "");
+  // Começa sem escolha: com o campo que se digita (escolha 19.4), a primeira da lista já marcada parecia uma sugestão.
+  const [id, setId] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -438,13 +441,7 @@ function JanelaDaEmpresaDoEscritorio({
       }}
     >
       <CampoForm label="Empresa" htmlFor="empresa-do-escritorio" dica="A empresa do próprio escritório, e não uma cliente. A equipe é o quadro dela.">
-        <Select id="empresa-do-escritorio" value={id} onChange={(e) => setId(e.target.value)}>
-          {empresas.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.nome}
-            </option>
-          ))}
-        </Select>
+        <CampoDeEmpresa id="empresa-do-escritorio" opcoes={opcoesDeEmpresa(empresas)} value={id} onChange={setId} required />
       </CampoForm>
       <FormFooter pending={isPending} submitLabel="Marcar empresa" onCancel={fechar} erro={erro} submitDisabled={!id} />
     </form>

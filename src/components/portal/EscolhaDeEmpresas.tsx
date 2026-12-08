@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Building2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { formatCnpj } from "@/lib/format";
 
 /** Uma empresa que pode ser ligada ao acesso. */
@@ -115,12 +116,11 @@ export function EscolhaDeEmpresas({ id, empresas, valor, onChange }: Props) {
           })}
         </ul>
       )}
-      <SearchableSelect
+      <CampoDeEmpresa
         key={rodada}
         id={id}
         name={`${id}-busca`}
-        options={opcoes}
-        avatar
+        opcoes={opcoes}
         placeholder="Adicionar empresa: busque por nome ou CNPJ…"
         onChange={adicionar}
       />

@@ -20,7 +20,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { useToast } from "@/components/ui/Toast";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { AssigneeToggleList } from "@/components/kanban/AssigneeToggleList";
 import { TagToggleList } from "@/components/kanban/TagToggleList";
 import { SeletorDeCapa } from "@/components/kanban/SeletorDeCapa";
@@ -551,17 +552,16 @@ function NovaTarefaModal({
             <div className="flex min-h-9 items-center gap-3 py-1">
               <label htmlFor={`${uid}-entidade`} className="w-32 flex-shrink-0 text-fs-3 text-fg-muted">{rotuloDaEntidade}</label>
               <div className="min-w-0 flex-1 sm:max-w-[320px]">
-                <SearchableSelect
+                <EscolhaComBusca
                   id={`${uid}-entidade`}
                   compact
                   name="entidadeId"
-                  options={[]}
+                  opcoes={[]}
                   buscar={(termo, incluir) => acoes.buscarEntidades(contexto.entityType, termo, incluir)}
                   onChange={(v) => setEntidadeId(v)}
                   avatar
                   vazioLabel="Nenhuma"
-                  textoSemValor="Selecionar…"
-                  placeholder={contexto.entityType === "COMPANY" ? "Buscar empresa…" : "Buscar pessoa…"}
+                  placeholder={contexto.entityType === "COMPANY" ? "Digite o nome ou o CNPJ…" : "Digite o nome…"}
                   lembrarRecentes={contexto.entityType === "COMPANY" ? "empresas" : undefined}
                 />
               </div>

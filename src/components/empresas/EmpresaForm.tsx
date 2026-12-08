@@ -16,7 +16,8 @@ import { formatCnpj, formatCpf, formatPhone, formatCep } from "@/lib/format";
 import { OPCOES_DE_REGIME } from "@/lib/taxRegime";
 import { ATIVIDADES, DICAS_SPED, PERFIS, atividadePeloCnae, formatarCnae } from "@/lib/empresas/camposSped";
 import { NATUREZA_JURIDICA_MAX, naturezaJuridicaDaConsulta } from "@/lib/empresas/naturezaJuridica";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { Aviso } from "@/components/ui/Aviso";
 import { DIAS_DA_SEMANA, descreverJornada, lerJornada } from "@/lib/empresas/jornada";
 import { ContatosNovosDaEmpresa, contatosNovosParaEnvio, contatosPreenchidos, type ContatoNovo } from "@/components/contatos/ContatosNovosDaEmpresa";
@@ -486,15 +487,14 @@ export function EmpresaForm({
                 {/* Busca em vez de <select>: depois da importação do Acessórias
                     são 396 opções, e a lista nativa obrigava a adivinhar a
                     inicial e rolar até achar. */}
-                <SearchableSelect
+                <CampoDeEmpresa
                   id="parentCompanyId"
                   name="parentCompanyId"
-                  options={matrizOptions}
-                  avatar
+                  opcoes={matrizOptions}
                   defaultValue={values.parentCompanyId}
                   vazioLabel="Nenhuma — é matriz"
-                  placeholder="Buscar por nome ou CNPJ…"
                   onChange={(v) => setValues((prev) => ({ ...prev, parentCompanyId: v }))}
+                  lembrarRecentes={false}
                 />
               </CampoForm>
             </FieldGrid>

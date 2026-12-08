@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import type { PipelineState } from "@/app/(app)/kanban/actions";
 import { FormFooter } from "@/components/ui/FormFooter";
 
@@ -47,15 +48,16 @@ export function DuplicarQuadroModal({ action, entityType, buscar, entityLabel, d
           <Input id="dup-name" name="name" required defaultValue={defaultName} />
         </CampoForm>
         <CampoForm label={entityLabel} htmlFor="dup-entity" required>
-          <SearchableSelect
+          <EscolhaComBusca
             id="dup-entity"
             name="entityId"
-            options={[]}
+            opcoes={[]}
             buscar={(termo, incluir) => buscar(entityType, termo, incluir)}
             onChange={setEntityId}
             avatar
-            textoSemValor="Selecione…"
-            placeholder={entityType === "COMPANY" ? "Buscar empresa…" : "Buscar pessoa…"}
+            required
+            mensagemObrigatoria="Escolha na lista."
+            placeholder={entityType === "COMPANY" ? "Digite o nome ou o CNPJ…" : "Digite o nome…"}
             lembrarRecentes={entityType === "COMPANY" ? "empresas" : undefined}
           />
         </CampoForm>

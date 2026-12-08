@@ -18,7 +18,8 @@ import { Stepper, type StepDef } from "@/components/ui/Stepper";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { useConfirm } from "@/components/ui/useConfirm";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { MentionTextarea, type MentionUser } from "@/components/transferencias/MentionTextarea";
 import { SectorAssigneePicker } from "@/components/transferencias/SectorAssigneePicker";
 import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_OPTIONS } from "@/lib/handoffs";
@@ -387,17 +388,16 @@ export function HandoffForm({
                     error={erroDe("entidade")}
                   >
                     {/* A chave remonta o campo ao trocar de tipo, que zera a escolha. */}
-                    <SearchableSelect
+                    <EscolhaComBusca
                       key={entityType}
                       id="entityId-busca"
                       name="entityId-busca"
-                      options={[]}
+                      opcoes={[]}
                       buscar={buscarDoTipo}
                       defaultValue={entityId}
                       onChange={trocarEntidade}
                       avatar
-                      textoSemValor="Selecionar…"
-                      placeholder={entityType === "COMPANY" ? "Buscar empresa…" : "Buscar pessoa…"}
+                      placeholder={entityType === "COMPANY" ? "Digite o nome ou o CNPJ…" : "Digite o nome…"}
                       lembrarRecentes={entityType === "COMPANY" ? "empresas" : undefined}
                     />
                   </CampoForm>
