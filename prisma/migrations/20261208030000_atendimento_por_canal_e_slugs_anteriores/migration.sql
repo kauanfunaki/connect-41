@@ -4,7 +4,8 @@
 -- WhatsApp do Recrutamento). Aditiva: as linhas de hoje ficam como
 -- "escritorio" pelo DEFAULT, e nada muda no comportamento até alguém editar o
 -- canal do Recrutamento. As chaves únicas passam a incluir o canal; as novas
--- são criadas antes de as antigas caírem.
+-- são criadas antes de as antigas caírem. Cada DROP INDEX só roda se o índice
+-- existir (information_schema), para não travar se a produção tiver outro nome.
 
 -- AlterTable
 ALTER TABLE `atendimento_configs` ADD COLUMN `canal` VARCHAR(20) NOT NULL DEFAULT 'escritorio';
@@ -34,19 +35,34 @@ CREATE INDEX `atendimento_mensagens_padrao_tenantId_canal_ativo_idx` ON `atendim
 CREATE INDEX `atendimento_modelos_tenantId_canal_ativo_idx` ON `atendimento_modelos`(`tenantId`, `canal`, `ativo`);
 
 -- DropIndex
-DROP INDEX `atendimento_configs_tenantId_key` ON `atendimento_configs`;
+SET @c41_sql := (SELECT IF(COUNT(*) > 0, 'DROP INDEX `atendimento_configs_tenantId_key` ON `atendimento_configs`', 'DO 0') FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'atendimento_configs' AND INDEX_NAME = 'atendimento_configs_tenantId_key');
+PREPARE c41_stmt FROM @c41_sql;
+EXECUTE c41_stmt;
+DEALLOCATE PREPARE c41_stmt;
 
 -- DropIndex
-DROP INDEX `atendimento_desfechos_tenantId_ativo_ordem_idx` ON `atendimento_desfechos`;
+SET @c41_sql := (SELECT IF(COUNT(*) > 0, 'DROP INDEX `atendimento_desfechos_tenantId_ativo_ordem_idx` ON `atendimento_desfechos`', 'DO 0') FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'atendimento_desfechos' AND INDEX_NAME = 'atendimento_desfechos_tenantId_ativo_ordem_idx');
+PREPARE c41_stmt FROM @c41_sql;
+EXECUTE c41_stmt;
+DEALLOCATE PREPARE c41_stmt;
 
 -- DropIndex
-DROP INDEX `atendimento_desfechos_tenantId_label_key` ON `atendimento_desfechos`;
+SET @c41_sql := (SELECT IF(COUNT(*) > 0, 'DROP INDEX `atendimento_desfechos_tenantId_label_key` ON `atendimento_desfechos`', 'DO 0') FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'atendimento_desfechos' AND INDEX_NAME = 'atendimento_desfechos_tenantId_label_key');
+PREPARE c41_stmt FROM @c41_sql;
+EXECUTE c41_stmt;
+DEALLOCATE PREPARE c41_stmt;
 
 -- DropIndex
-DROP INDEX `atendimento_mensagens_padrao_tenantId_ativo_idx` ON `atendimento_mensagens_padrao`;
+SET @c41_sql := (SELECT IF(COUNT(*) > 0, 'DROP INDEX `atendimento_mensagens_padrao_tenantId_ativo_idx` ON `atendimento_mensagens_padrao`', 'DO 0') FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'atendimento_mensagens_padrao' AND INDEX_NAME = 'atendimento_mensagens_padrao_tenantId_ativo_idx');
+PREPARE c41_stmt FROM @c41_sql;
+EXECUTE c41_stmt;
+DEALLOCATE PREPARE c41_stmt;
 
 -- DropIndex
-DROP INDEX `atendimento_modelos_tenantId_ativo_idx` ON `atendimento_modelos`;
+SET @c41_sql := (SELECT IF(COUNT(*) > 0, 'DROP INDEX `atendimento_modelos_tenantId_ativo_idx` ON `atendimento_modelos`', 'DO 0') FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'atendimento_modelos' AND INDEX_NAME = 'atendimento_modelos_tenantId_ativo_idx');
+PREPARE c41_stmt FROM @c41_sql;
+EXECUTE c41_stmt;
+DEALLOCATE PREPARE c41_stmt;
 
 -- Links antigos do slug do tenant (08/12/2026, MIG-1195, decisão 2.5 do
 -- Kauan): o slug que o escritório tinha antes do `scripts/tenants/unificar-41.ts`

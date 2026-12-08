@@ -38,4 +38,9 @@ DROP TABLE IF EXISTS `exames_admissionais`;
 DROP TABLE IF EXISTS `tenant_rescisao_configs`;
 DROP TABLE IF EXISTS `company_rescisao_configs`;
 
-ALTER TABLE `dp2_rescisoes` DROP COLUMN IF EXISTS `terminationId`;
+-- O MySQL não aceita DROP COLUMN IF EXISTS (só o MariaDB): a coluna sai pelo
+-- information_schema, só se existir (corrigido em 08/12, depois do P3018 no deploy).
+SET @c41_sql := (SELECT IF(COUNT(*) > 0, 'ALTER TABLE `dp2_rescisoes` DROP COLUMN `terminationId`', 'DO 0') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dp2_rescisoes' AND COLUMN_NAME = 'terminationId');
+PREPARE c41_stmt FROM @c41_sql;
+EXECUTE c41_stmt;
+DEALLOCATE PREPARE c41_stmt;

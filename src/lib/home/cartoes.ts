@@ -836,11 +836,12 @@ export function trocarNaPosicao(
   chave: MetricaDaHome,
   mostrados: readonly (MetricaDaHome | null)[]
 ): (MetricaDaHome | null)[] {
-  const novas = Array.from({ length: QUANTOS_CARTOES }, (_, i) => escolhas?.[i] ?? null);
+  const atuais = Array.from({ length: QUANTOS_CARTOES }, (_, i) => escolhas?.[i] ?? null);
+  // A posição vem do pedido: a lista nova é montada posição a posição, sem gravar
+  // numa propriedade escolhida por quem pede (posição fora dos cartões não muda nada).
   const outra = mostrados.findIndex((c, i) => c === chave && i !== posicao);
-  if (outra >= 0) novas[outra] = mostrados[posicao] ?? null;
-  novas[posicao] = chave;
-  return novas;
+  const quemSai = mostrados[posicao] ?? null;
+  return atuais.map((atual, i) => (i === posicao ? chave : i === outra ? quemSai : atual));
 }
 
 /** Quem pode gravar o padrão do setor ativo: quem o coordena (SECTOR_ADMIN dele), o admin e o super admin. */
