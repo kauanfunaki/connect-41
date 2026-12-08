@@ -45,7 +45,7 @@ export function ImportarConsignados({ companyId, cnpj, mesAtual }: { companyId: 
   const [thumbprint, setThumbprint] = useState("");
   const [consultando, setConsultando] = useState(false);
   const [avisoDaDataprev, setAvisoDaDataprev] = useState<{ ok: boolean; texto: string } | null>(null);
-  const comCnpj = (cnpj ?? "").replace(/D/g, "").length === 14;
+  const comCnpj = (cnpj ?? "").replace(/\D/g, "").length === 14;
 
   useEffect(() => {
     if (!comCnpj) return;
@@ -65,7 +65,7 @@ export function ImportarConsignados({ companyId, cnpj, mesAtual }: { companyId: 
     const form = formulario.current;
     if (!form || !cnpj) return;
     const competencia = String(new FormData(form).get("competencia") ?? "");
-    if (!/^d{4}-d{2}$/.test(competencia)) {
+    if (!/^\d{4}-\d{2}$/.test(competencia)) {
       setAvisoDaDataprev({ ok: false, texto: "Escolha a competência." });
       return;
     }
