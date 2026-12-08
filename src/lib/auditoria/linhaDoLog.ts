@@ -11,6 +11,7 @@ import { AREAS_DA_AUDITORIA } from "./acoes";
 import { diaEmSaoPaulo } from "./dias";
 import type { PedacoDaFrase } from "./frase";
 import type { Fato, LinhaDoRegistro, Mudanca } from "./metadados";
+import type { MomentoDoAcesso } from "./acessos";
 import { navegadorCurto } from "./origem";
 import { COR_DO_TIPO_DE_EVENTO, ROTULO_DO_TIPO_DE_EVENTO, type TipoDeEvento } from "./tiposDeEvento";
 
@@ -40,6 +41,8 @@ export type LinhaDoLog = {
   /** O cadastro existe e tem tela. */
   abrir: string | null;
   registro: LinhaDoRegistro[];
+  /** Na aba Acessos: entrou, saiu ou foi recusada (`acessos.ts`); sem isso, a frase. */
+  acesso?: MomentoDoAcesso | null;
 };
 
 /** A frase sem o nome de quem agiu (o primeiro pedaço) e sem a nota "(excluído)" logo depois. */

@@ -79,8 +79,10 @@ describe("menu das configurações por papel", () => {
     // E menos Campos customizados (saíram das telas) e Tags (foram para o
     // Quadro de tarefas do setor), também em 02/12/2026 (MEL-945).
     // E o WhatsApp, os números por uso com o custo (02/12/2026, FUN-966).
-    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2 + 1);
-    expect(telasDoMenu(ADMIN)["Integrações e IA"]).toEqual(["Integrações", "WhatsApp", "Inteligência artificial"]);
+    // E menos a Inteligência artificial, que foi para a tela Ceci da Tech
+    // (08/12/2026, tema 18B, MEL-1194).
+    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2 + 1 - 1);
+    expect(telasDoMenu(ADMIN)["Integrações e IA"]).toEqual(["Integrações", "WhatsApp"]);
     // O Horário da Agenda mora em Setores e módulos desde 02/12/2026 (MEL-944).
     // Os Chamados internos, desde 04/12/2026 (MEL-1058).
     expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Horário da Agenda", "Chamados internos"]);
@@ -157,7 +159,9 @@ describe("toda tela de configuração cai numa área", () => {
   // MEL-945): o destino depende do banco, não cabe no next.config.
   // /admin/permissoes-sensiveis vai para Permissões › Dados sensíveis (6C-2).
   // Os assuntos viraram aba do Portal e o Atendimento foi para /admin/atendimento
-  // em 07/12/2026 (MEL-1212, MEL-1211): os endereços antigos só redirecionam.
+  // em 07/12/2026 (MEL-1212, MEL-1211); /admin/ia vai para a aba correspondente
+  // da Ceci, da Tech (08/12/2026, tema 18B, MEL-1194): os endereços antigos só
+  // redirecionam.
   const SO_REDIRECIONAM = [
     "/admin/tags",
     "/admin/permissoes-sensiveis",
@@ -165,6 +169,7 @@ describe("toda tela de configuração cai numa área", () => {
     "/admin/assuntos/novo",
     "/admin/assuntos/x1/editar",
     "/admin/modulos/atendimento",
+    "/admin/ia",
   ];
 
   it("cada página de /admin (fora o início) tem área — tela nova sem área quebra este teste", () => {

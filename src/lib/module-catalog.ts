@@ -353,7 +353,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     // Acompanhar a Ceci (lote C dos ajustes de 03/11/2026): avaliações, processamento e o que pede atenção.
     // Avulsa no menu do Tech desde 09/11/2026: saiu do grupo Desenvolvimento.
     code: "tech_ceci", label: "Ceci", sectorCode: "tech",
-    description: "Como a Ceci está indo: respostas boas e ruins por semana, tempo, erros e custo das chamadas, e o que pede atenção",
+    description: "A IA do Connect: como a Ceci está indo, os agentes e os tetos, as respostas avaliadas, as chamadas e quem usa o chat",
     defaultEnabled: false, icon: "Bot", group: "Inteligência artificial", menuDireto: true, fixedSector: true,
   },
 

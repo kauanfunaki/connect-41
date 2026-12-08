@@ -9,7 +9,8 @@ import { getSectorMaps } from "@/lib/sectors";
 import { ACOES, AREAS_DA_AUDITORIA, areaDaAcao, codigosDaArea, codigosQueBatemComABusca, descricaoDaAcao, tiposQueBatemComABusca } from "./acoes";
 import { chaveDoAlvo, resolverReferencias } from "./alvos";
 import { fimDoDia, inicioDoDia } from "./dias";
-import { ondeDaPessoa, type FiltrosDaAuditoria } from "./filtros";
+import { ondeDaPessoa, type AbaDaAuditoria, type FiltrosDaAuditoria } from "./filtros";
+import { contagemDasAbas, momentoDoAcesso } from "./acessos";
 import { fraseDoEvento } from "./frase";
 import { agentesQueBatemComABusca, fraseSemAtor, linhaDaChamadaDeIa, momentos, origemNaLinha, tipoNaLinha, type ChamadaDeIa, type LinhaDoLog } from "./linhaDoLog";
 import { empresaNosDetalhes, fatosDoRegistro, mudancasDoRegistro, nomeNosDetalhes, registroCompleto } from "./metadados";
@@ -100,7 +101,14 @@ export async function montarConsulta(tenantId: string, f: FiltrosDaAuditoria): P
   const porAcaoTodas = porAcaoBruto.map((g) => ({ acao: g.action, total: g._count._all }));
   const codigos = porAcaoTodas.map((p) => p.acao);
   const daArea: OndeDaAuditoria = f.area ? { action: { in: codigosDaArea(codigos, f.area) } } : {};
-  const doTipo: OndeDaAuditoria = f.tipo ? { action: { in: codigosDoTipoDeEvento(codigos, f.tipo) } } : {};
+  // A aba Atividade é tudo o que não é acesso (08/12/2026, tema 3A): sem o
+  // filtro de tipo, tira os códigos de acesso. Os Acessos e as Exclusões
+  // chegam com o tipo da aba.
+  const doTipo: OndeDaAuditoria = f.tipo
+    ? { action: { in: codigosDoTipoDeEvento(codigos, f.tipo) } }
+    : f.aba === "atividade"
+      ? { action: { notIn: codigosDoTipoDeEvento(codigos, "acesso") } }
+      : {};
 
   // A IA entra quando o recorte pode tê-la: tipo e área vazios ou "IA", e pessoa
   // com conta (ou as rotinas, no "sistema"). A busca acha pelo nome do agente.
@@ -225,11 +233,23 @@ export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: nu
       fatos: fatosDoRegistro(l.metadata, resolvidos.nomes, descricao.chaveDoNome ?? null),
       abrir: alvo?.href && !nomeNaFrase ? alvo.href : null,
       registro: [...linhasDaOrigem(l), ...registroCompleto(l.metadata)],
+      acesso: momentoDoAcesso(l.action, l.ok),
     };
   });
 }
 
-export type NumerosDoLog = { eventos: number; recusadas: number; exclusoes: number; pessoas: number };
+export type NumerosDoLog = {
+  eventos: number;
+  recusadas: number;
+  exclusoes: number;
+  pessoas: number;
+  /**
+   * A contagem de cada aba (08/12/2026, tema 3A): o período, a pessoa e a busca
+   * de agora, sem o tipo, o resultado e a área, que são de cada aba — o número
+   * é o que a aba mostra ao abrir.
+   */
+  abas: Record<AbaDaAuditoria, number>;
+};
 export type OpcoesDosFiltros = {
   pessoas: OpcaoDePessoa[];
   areas: OpcaoDeArea[];
@@ -282,6 +302,7 @@ export async function numerosEOpcoes(c: ConsultaDoLog, total: number, pessoaEsco
       exclusoes: exclusoesNoRecorte,
       // Robô, agendador e o "Sistema" não contam como pessoa.
       pessoas: quantasPessoasAgiram(pessoas, pessoaEscolhida),
+      abas: contagemDasAbas(porTipo),
     },
     opcoes: {
       pessoas,

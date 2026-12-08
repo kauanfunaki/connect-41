@@ -83,3 +83,20 @@ Regra de 07/12/2026 (Notion 07/12, pontos 33, 4 e 3; escolha A do tema 12, MEL-1
 - Dentro da aba, a seção é cartão aberto, não recolhível. Duas seções independentes (a Agenda do setor e o Horário da Agenda) ficam lado a lado a partir de `xl`, com `items-start`.
 - Lista de regras curta: uma linha por regra (ícone num quadrado de tinta, título, "?" com a explicação, controle à direita) e, embaixo do título, o que a regra lista. A explicação que ficava à vista vai para o "?".
 - Link para dentro de uma aba leva a aba no endereço (`/admin/setores?aba=agenda#horario-da-agenda`).
+
+## Perguntas diferentes da mesma lista são abas, com a contagem no lugar dos cartões
+
+Regra de 08/12/2026 (Notion 07/12, pontos 13 e 24, escolha A do tema 3, MEL-1112), nascida na Auditoria.
+
+- Quando uma lista responde a perguntas diferentes ("o que foi feito?" e "quem entrou e de onde?"), cada pergunta é uma aba (`AbasDeLink` com `?aba=`), e cada aba tem as colunas que importam para ela. Na Auditoria: Atividade (Quando, Pessoa com o avatar, "O que fez" com o selo do tipo), Acessos (Quando, Pessoa, Entrou/Saiu/Recusada, IP, Navegador) e Exclusões, um recorte da Atividade.
+- Os cartões de número do topo que só contavam essas partes viram a `contagem` das abas. A contagem é o que a aba mostra ao abrir: o período, a pessoa e a busca de agora, sem os filtros de cada aba. O número que não é de aba vai para o filtro que o mostra ("Só recusadas · 6" nos Acessos).
+- Trocar de aba leva o que vale para todas (pessoa, período, busca) e deixa os filtros que são de uma aba só (tipo, resultado, área). O painel de Filtros de cada aba só tem os seletores que fazem sentido nela; o tipo que virou aba sai do filtro "Tipo de evento".
+- O detalhe técnico (IP, navegador, origem, o registro completo) sai das colunas da aba que não é técnica e fica no painel ao lado, que a linha inteira abre.
+- Link antigo para o recorte (`?tipo=acesso`) abre a aba dele.
+
+## Tela que todos do módulo veem e só quem pode ajusta
+
+Regra de 08/12/2026 (Notion 07/12, ponto 17, escolha B do tema 18, MEL-1194), nascida na Ceci, que juntou o acompanhamento da IA e a antiga Configurações › Inteligência artificial em abas.
+
+- Quem abre a tela é o módulo do setor. Os ajustes seguem com o papel que já tinham (a action confere; a tela só esconde): para quem não ajusta, o interruptor fica travado na situação de agora, o "Configurar" vira "Ver" e abre o painel sem o formulário, e a caixa de marcar fica travada com a frase de quem muda ("Só o Administrador ou o Super Admin…").
+- O que sai das Configurações deixa lá só o que é configuração rara (a chave, em Integrações), com o atalho para a tela nova ("Abrir a Ceci"), e o endereço antigo redireciona para a aba correspondente.

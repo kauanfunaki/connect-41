@@ -9,8 +9,12 @@ import { definirPublicoDoChat } from "@/app/(app)/ia/chat-actions";
  * Quem vê o chat de IA do canto da tela. Começa só com coordenadores (piloto
  * de duas semanas, decidido em 25/09) — o custo real sai dele antes de abrir
  * para todo mundo.
+ *
+ * Na aba "Quem usa" da Ceci desde 08/12/2026 (tema 18B): sem `podeAjustar`
+ * (quem não é Administrador nem Super Admin), a caixa fica travada e a linha
+ * de baixo diz quem muda.
  */
-export function PublicoDoChat({ todos, disponivel }: { todos: boolean; disponivel: boolean }) {
+export function PublicoDoChat({ todos, disponivel, podeAjustar = true }: { todos: boolean; disponivel: boolean; podeAjustar?: boolean }) {
   const [valor, setValor] = useState(todos);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
@@ -25,7 +29,7 @@ export function PublicoDoChat({ todos, disponivel }: { todos: boolean; disponive
           id="chat-para-todos"
           label="Liberar para todos"
           checked={valor}
-          disabled={pendente || !disponivel}
+          disabled={pendente || !disponivel || !podeAjustar}
           onChange={(e) => {
             const novo = e.target.checked;
             setErro(null);
@@ -40,6 +44,7 @@ export function PublicoDoChat({ todos, disponivel }: { todos: boolean; disponive
       <p className="text-fs-2 text-fg-muted">
         {valor ? "Todos os usuários veem o chat." : "Piloto: só coordenadores, administradores e a Diretoria veem o chat."}
       </p>
+      {!podeAjustar && <p className="text-fs-2 text-fg-muted">Só o Administrador ou o Super Admin muda quem vê o chat.</p>}
       {!disponivel && (
         <p className="text-fs-2 text-warning-fg">A configuração do chat ainda não está no banco — falta rodar a migration.</p>
       )}

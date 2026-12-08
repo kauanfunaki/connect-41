@@ -298,14 +298,10 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         rota: "/admin/whatsapp",
         acesso: "admin",
       },
-      {
-        chave: "ia",
-        rotulo: "Inteligência artificial",
-        descricao: "Os agentes do chat: o que fizeram no mês, quanto custou e os limites.",
-        href: "/admin/ia",
-        rota: "/admin/ia",
-        acesso: "admin",
-      },
+      // A "Inteligência artificial" (/admin/ia) saiu em 08/12/2026 (Notion
+      // 07/12, ponto 17, tema 18B, MEL-1194): os agentes, as respostas, as
+      // chamadas e quem usa moram na tela Ceci da Tech. Aqui fica a chave, no
+      // bloco dela em Integrações, com o atalho "Abrir a Ceci".
     ],
   },
   {
