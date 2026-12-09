@@ -31,7 +31,7 @@ import { historicoPareceLinhaCrua, motivoValorNaoConfiavel } from "../motor/valo
 import { corta } from "@/lib/revisao-contabil/motor/py";
 import { dataDoDia, decDoBanco, dia, empresaDoTenant, falha, NAO_ENCONTRADA, ok, paraBanco, type Resultado } from "./base";
 import { cancelarLancamento } from "./neo";
-import { descricaoDaAgencia } from "./cadastros";
+import { rotuloDaAgencia } from "../tela";
 
 /** O maior extrato aceito. O OFX de um ano inteiro de uma conta movimentada fica bem abaixo disto. */
 export const MB_POR_EXTRATO = 10;
@@ -121,7 +121,7 @@ export async function importarExtrato(
     return {
       ok: false,
       erro:
-        `Este arquivo já foi importado em ${formatInstantDate(anterior.createdAt)} na conta ${anterior.agencia.bancoSigla} ag. ${anterior.agencia.agencia} c/c ${anterior.agencia.numero} ` +
+        `Este arquivo já foi importado em ${formatInstantDate(anterior.createdAt)} na conta ${rotuloDaAgencia(anterior.agencia)} ` +
         `(${anterior.nomeArquivo}, ${anterior._count.transacoes} transações no sistema). Para importá-lo de novo, desfaça aquela importação na aba Importações.`,
     };
   }
@@ -165,7 +165,7 @@ export async function importarExtrato(
       precisaConfirmar: true,
       // O motivo da dúvida vem da conferência (07/12/2026): dígito ou agência diferentes, dado que
       // falta, formato de número desconhecido.
-      erro: `${conferencia.mensagens.join(" ") || "O arquivo não diz todos os dados da conta."} Confira se ele é mesmo de ${descricaoDaAgencia(agencia)} e confirme para importar.`,
+      erro: `${conferencia.mensagens.join(" ") || "O arquivo não diz todos os dados da conta."} Confira se ele é mesmo de ${rotuloDaAgencia(agencia)} e confirme para importar.`,
     };
   }
 

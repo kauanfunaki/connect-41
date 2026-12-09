@@ -17,7 +17,7 @@ import { hashDoArquivo } from "../motor/dedup";
 import { lerRelatorioRegras, ErroDoModeloDeRegras, type LinhaRegra } from "../cadastro/relatorioRegras";
 import { ErroDeRelatorio } from "../planilha/excel";
 import { empresaDoTenant, ehDuplicado, falha, NAO_ENCONTRADA, ok, type Resultado } from "./base";
-import { descricaoDaAgencia } from "./cadastros";
+import { rotuloDaAgencia } from "../tela";
 import { conferirComprovante, emitirComprovante, FRASE_DA_PREVIA, hashDaAnalise } from "./previa";
 
 export type StatusDaLinha = "pronta" | "duplicada" | "conflito" | "invalida";
@@ -105,7 +105,7 @@ async function analisar(
       linha: linha.linha, status: "pronta", motivo: null, contaNumero: linha.contaNumero,
       contaId: conta?.id ?? null, contaDescricao: conta?.descricao ?? null, dc: linha.dc,
       descricao: linha.descricao, historico: linha.historico, manterHistorico: linha.manterHistorico,
-      agenciaId: agencia?.id ?? null, banco: agencia ? descricaoDaAgencia(agencia) : "Todos os bancos",
+      agenciaId: agencia?.id ?? null, banco: agencia ? rotuloDaAgencia(agencia) : "Todos os bancos",
     };
     if (linha.erro) {
       item.status = "invalida";
