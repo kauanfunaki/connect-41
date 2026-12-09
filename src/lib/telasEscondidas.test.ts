@@ -59,7 +59,8 @@ afterAll(() => {
 });
 
 const agora = new Date("2026-12-09T12:00:00Z");
-const BLOQUEIO = { moduleCode: "fiscal_documentos", modo: "bloqueio" as const, previsao: null };
+type Manutencao = { moduleCode: string; modo: "bloqueio" | "teste"; previsao: Date | null };
+const BLOQUEIO: Manutencao = { moduleCode: "fiscal_documentos", modo: "bloqueio", previsao: null };
 
 /** Os estados de duas telas do Fiscal e da tela nova, com os setores dela neste escritório. */
 function estados(setoresDaTelaNova: string[]) {
@@ -71,7 +72,7 @@ function estados(setoresDaTelaNova: string[]) {
 }
 
 /** O menu do setor que a pessoa vê, pela regra do layout. */
-function menu(quem: Perfil, setor: string, setoresDaTelaNova: string[], manutencoes = [BLOQUEIO]) {
+function menu(quem: Perfil, setor: string, setoresDaTelaNova: string[], manutencoes: Manutencao[] = [BLOQUEIO]) {
   const lista = estados(setoresDaTelaNova);
   const escondidas = telasEscondidasDaPessoa({ quem, estados: lista, manutencoes, agora });
   const opcoes = { chamadosNoSetor: false, solicitacoesLigadas: false, semMenu: MODULOS_FORA_DO_MENU };
