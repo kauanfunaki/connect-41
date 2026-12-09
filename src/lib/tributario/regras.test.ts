@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  atividadeDoCnae,
   cnpjDaAvaliacao,
   colunasDaAvaliacao,
   mensagemDoProblema,
@@ -30,6 +31,18 @@ describe("avaliação nova a partir do cadastro", () => {
     expect(e.start).toBe("2026-01-01");
     expect(e.end).toBe("2026-12-31");
     expect(Object.keys(e.values)).toHaveLength(0);
+  });
+
+  it("atividade e anexo sugeridos pelo CNAE do cadastro (09/12/2026)", () => {
+    const padaria = novaAvaliacao("rapida", 2026, { empresa: { ...empresa, cnaePrincipal: "4721-1/02" } });
+    expect([padaria.activity, padaria.base.annex]).toEqual(["commerce", "I"]);
+    const fabrica = novaAvaliacao("rapida", 2026, { empresa: { ...empresa, cnaePrincipal: "1091101" } });
+    expect([fabrica.activity, fabrica.base.annex]).toEqual(["industry", "II"]);
+    // Serviço, ou sem CNAE: como no original.
+    const escritorio = novaAvaliacao("rapida", 2026, { empresa: { ...empresa, cnaePrincipal: "6920-6/01" } });
+    expect([escritorio.activity, escritorio.base.annex]).toEqual(["services", "III"]);
+    expect(atividadeDoCnae(null)).toBeNull();
+    expect(atividadeDoCnae("")).toBeNull();
   });
 
   it("prospecto sem cadastro leva só o nome digitado e nasce sem CNPJ", () => {
