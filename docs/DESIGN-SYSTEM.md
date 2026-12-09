@@ -40,7 +40,8 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `CartaoComAbas` (as `AbasDeLink` no topo do cartão da lista),
   `FilterButton`, `SegmentedControl`,
   `EmptyState`, `VazioDeSecao`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
-  `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
+  `FaixaDeTotais`, `MetricCard`, `TiraDeDias` (os últimos dias de uma rotina
+  diária, 09/12/2026, FUN-1296), `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
   `EtiquetaRemovivel`,
   `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `BarraDeProgresso`
   (quanto de um todo já foi feito; trilha na cor da borda, 06/12/2026,
@@ -93,6 +94,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, as exceções de planilha e a linha inteira que abre a ficha (05/12); coluna de prazo com selo só no que pede ação, `PrazoDaLinha` (06/12, D4, MEL-1083); o espaço entre colunas vem do casco, sem `px-3` em cada célula (07/12, Notion 07/12); a empresa numa coluna de outra lista em `EmpresaNaCelula` (logo + nome em texto, sublinha no passar do mouse) e categoria em selo neutro com ponto de cor (`Selo ponto=`), 08/12, tema 10A. |
 | [DESIGN-SYSTEM-CARTAO-DE-PERFIL.md](./DESIGN-SYSTEM-CARTAO-DE-PERFIL.md) | Todo nome ou foto de colega abre o cartão de perfil (`CartaoDaPessoa`, 08/12/2026, FUN-1193): um ponto de parada por pessoa (a foto com `repete`), gatilho sem caixa, nunca dentro de link ou botão, só usuário do escritório e só no app interno; o cartão no painel do `FilterButton` (foto, nome, setores, os campos ligados em caixa alta e as 3 conquistas mais raras); Sua conta › "O que os colegas veem", tudo desligado por padrão, opção sem dado travada com o caminho e a prévia ao lado. |
 | [DESIGN-SYSTEM-RECOLHIVEL.md](./DESIGN-SYSTEM-RECOLHIVEL.md) | O fundo do `BlocoRecolhivel`: cartão na página, tom de apoio dentro de cartão; nunca sem fundo (05/12, Ajustes Connect). Fechado, não deixa área em branco no fim da página: o `Accordion` recorta também o que é `absolute` (07/12, Notion 07/12). |
+| [DESIGN-SYSTEM-TIRA-DE-DIAS.md](./DESIGN-SYSTEM-TIRA-DE-DIAS.md) | A tira dos últimos dias de uma rotina diária (`TiraDeDias`, 09/12/2026, FUN-1296): um quadradinho por dia — cheio verde certo, cheio vermelho falhou, tracejado vermelho não rodou, tracejado cinza hoje antes da hora —, abaixo do resumo e acima das abas, com o texto de cada dia e o resumo ao lado (backup da plataforma). |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 

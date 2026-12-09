@@ -35,6 +35,7 @@ export type IconeDeModulo =
   | "CheckCheck"
   | "ClipboardList"
   | "Clock"
+  | "DatabaseBackup"
   | "FileSpreadsheet"
   | "Factory"
   | "FolderOpen"
@@ -1305,9 +1306,21 @@ export function getModulesForSector(sectorCode: string): ModuleDef[] {
   return MODULE_CATALOG.filter((m) => m.sectorCode === sectorCode);
 }
 
-/** Grupo de um módulo pelo código. Código fora do catálogo cai em "Apoio". */
+/**
+ * Atalhos de plataforma no menu de um setor (09/12/2026, FUN-1296, escolha
+ * 4.1): uma tela que não é módulo de escritório — mora nas Configurações, área
+ * Plataforma — e ganha um item no menu do setor que cuida dela, só para quem
+ * pode abrir. Não é módulo: não liga nem desliga por escritório, não entra em
+ * plano nem no "Organizar menu". O Backup, no grupo Operação da Tech, só para o
+ * Super Admin (ver `comAtalhosDaPlataforma` em menuDoSetor.ts).
+ */
+export const ATALHOS_DA_PLATAFORMA: Readonly<Record<string, { label: string; href: string; setor: string; group: GrupoDeModulo; icon: IconeDeModulo; papel: "SUPER_ADMIN" }>> = {
+  plataforma_backup: { label: "Backup", href: "/admin/backup", setor: "tech", group: "Operação", icon: "DatabaseBackup", papel: "SUPER_ADMIN" },
+};
+
+/** Grupo de um módulo pelo código. Código fora do catálogo cai em "Apoio" (o atalho de plataforma, no grupo dele). */
 export function grupoDoModulo(code: string): GrupoDeModulo {
-  return getModuleDef(code)?.group ?? "Apoio";
+  return getModuleDef(code)?.group ?? ATALHOS_DA_PLATAFORMA[code]?.group ?? "Apoio";
 }
 
 /**

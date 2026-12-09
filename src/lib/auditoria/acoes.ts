@@ -1058,6 +1058,12 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   SerproTermo: "termo de autorização do Serpro",
   AgentConversation: "conversa com a Ceci",
   AgentProposal: "proposta da IA",
+  // O backup da plataforma (09/12/2026, FUN-1296).
+  BackupRodada: "rodada do backup",
+  BackupPedido: "pedido ao serviço de backup",
+  BackupManual: "backup manual",
+  BackupPassoFeito: "passo à mão do backup",
+  BackupChaveDoServico: "chave do serviço de backup",
   AssessmentTemplate: "modelo de teste",
   BankAccount: "conta bancária",
   BankStatementImport: "extrato importado",
@@ -1247,7 +1253,8 @@ export const AREAS_DA_AUDITORIA: Readonly<Record<ChaveDaAreaDaAuditoria, { rotul
   conversas: { rotulo: "Conversas e agenda", cor: "#B8327A" },
   ia: { rotulo: "IA", cor: "#9333EA" },
   configuracoes: { rotulo: "Configurações", cor: "#586577" },
-  planos: { rotulo: "Clientes e planos", cor: "#475569" },
+  // "Clientes e planos" até 09/12/2026 (FUN-1296): o backup entrou junto, como na área das Configurações.
+  planos: { rotulo: "Plataforma", cor: "#475569" },
   financeiro: { rotulo: "Financeiro", cor: "#3E8F1F" },
   // Entrada, saída, senha e troca de escritório (05/12/2026, FUN-1111).
   acesso: { rotulo: "Acesso", cor: "#0F766E" },
@@ -1353,6 +1360,8 @@ const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]>
   ["subscription.", "planos"],
   ["subscription_plan.", "planos"],
   ["site.", "planos"],
+  // O backup da plataforma (09/12/2026, FUN-1296).
+  ["backup.", "planos"],
 ];
 
 export function areaDaAcao(codigo: string): ChaveDaAreaDaAuditoria {

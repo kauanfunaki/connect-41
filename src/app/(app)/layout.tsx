@@ -33,7 +33,7 @@ import { configDoHelpdesk } from "@/lib/chamados/contexto";
 import { contarChamadosDoMenu, temAcessoAoModulo } from "@/lib/chamados/consultas";
 import { contextoDaTela } from "@/lib/atendimento/contexto";
 import { contarParaMenu } from "@/lib/atendimento/consultas";
-import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
+import { comAtalhosDaPlataforma, telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 import { aparenciaDoEscritorio } from "@/lib/aparencia/leitura";
 import { EstiloDaAparencia, EstiloDaPaleta } from "@/components/aparencia/EstiloDaAparencia";
@@ -309,7 +309,10 @@ export default async function AppLayout({
   );
   // As telas do setor, pela mesma regra da tela "Organizar menu" (`telasDoMenuDoSetor`),
   // e a ordem que o super admin escolheu para ele (05/11/2026).
-  const activeSectorModules = activeSector ? telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu, geralNoSetor }) : [];
+  // Mais os atalhos de plataforma do setor (09/12/2026, FUN-1296): o Backup na Tech, só para o Super Admin.
+  const activeSectorModules = activeSector
+    ? comAtalhosDaPlataforma(telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu, geralNoSetor }), activeSector.code, role)
+    : [];
   // Os avisos da Junta pendentes (06/12/2026, MEL-1148): o número do item no
   // menu do Societário. Só com a tela no menu do setor aberto; uma contagem pelo índice.
   const avisosDaJuntaNovos = activeSectorModules.some((m) => m.code === "societario_avisos")
