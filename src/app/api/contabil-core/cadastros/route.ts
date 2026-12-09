@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
     if (tipo === "plano" && acao === "importar") {
       const r = await importarPlano(ctx.tenantId, empresaId, bytes, nome);
       if (!r.ok) return NextResponse.json({ error: r.erro }, { status: 400 });
-      const { importadas, atualizadas, duplicadas, erros, mudancas } = r.valor;
+      const { importadas, atualizadas, duplicadas, erros, avisos, mudancas } = r.valor;
       if (importadas || atualizadas) {
         await logAudit({
           tenantId: ctx.tenantId, userId: ctx.userId, action: "contabil.core.plano.importado", entityType: "CoreEmpresa", entityId: empresaId,
@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
           },
         });
       }
-      return NextResponse.json({ ok: true, plano: { importadas, atualizadas, duplicadas, erros } });
+      return NextResponse.json({ ok: true, plano: { importadas, atualizadas, duplicadas, erros, avisos } });
     }
     return NextResponse.json({ error: "Importação desconhecida." }, { status: 400 });
   } catch (err) {

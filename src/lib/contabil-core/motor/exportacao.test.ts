@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { dec } from "./decimal";
-import { linhasDoDominio, type PartidaParaExportar } from "./exportacao";
+import { linhasDoDominio, reduzidosRepetidos, type PartidaParaExportar } from "./exportacao";
 import { linhasParaTxt } from "./dominio";
 
 const contas = new Map([
@@ -46,5 +46,17 @@ describe("arquivo de lançamentos do Domínio", () => {
   test("lançamento sem as duas pernas não cabe no layout e é contado", () => {
     const r = linhasDoDominio([par("l1", "t1", "X")[0]], contas, new Map([["t1", "D"]]), false);
     expect(r).toMatchObject({ linhas: [], lancamentosSemPar: 1 });
+  });
+
+  test("código reduzido repetido entre as contas do arquivo entra no aviso (09/12/2026)", () => {
+    const comRepetido = new Map([
+      ["despesa", { contaNumero: 1026, codigo: "3.4.2.05.0009", descricao: "Tarifas" }],
+      ["banco", { contaNumero: 1026, codigo: "1.1.1.02", descricao: "Banco Teste" }],
+    ]);
+    expect(linhasDoDominio(par("l1", "t1", "TARIFA"), comRepetido, new Map([["t1", "D"]]), false).reduzidosRepetidos).toEqual([
+      "1026: 1.1.1.02 (Banco Teste), 3.4.2.05.0009 (Tarifas)",
+    ]);
+    expect(linhasDoDominio(par("l1", "t1", "TARIFA"), contas, new Map([["t1", "D"]]), false).reduzidosRepetidos).toEqual([]);
+    expect(reduzidosRepetidos([{ contaNumero: null, codigo: "1", descricao: "a" }, { contaNumero: null, codigo: "2", descricao: "b" }])).toEqual([]);
   });
 });
