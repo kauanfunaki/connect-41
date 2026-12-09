@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { SELETOR_DOS_ALVOS, devolverTitulo, posicaoDaDica, suspenderTitulo, textoDaDica, type PosicaoDaDica, type TituloGuardado } from "./dicaDoTitulo";
+import { SELETOR_DOS_ALVOS, cortaNaAltura, devolverTitulo, posicaoDaDica, suspenderTitulo, textoDaDica, type PosicaoDaDica, type TituloGuardado } from "./dicaDoTitulo";
 
 type Dica = PosicaoDaDica & { texto: string };
 
@@ -10,7 +10,9 @@ const ATRASO_MS = 300;
 /** Gráfico (`data-dica-rapida`): quem passa o mouse numa barra está lendo, não passando. */
 const ATRASO_RAPIDO_MS = 60;
 
+// O texto em até duas linhas (BUG-1286) corta embaixo; o `.truncate`, do lado.
 function cortado(el: HTMLElement): boolean {
+  if (cortaNaAltura(el)) return el.scrollHeight > el.clientHeight + 1;
   return el.scrollWidth > el.clientWidth + 1;
 }
 

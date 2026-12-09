@@ -29,7 +29,7 @@ import type { ContaOmieNaTela } from "@/lib/integracoes/omie/contas";
 import type { Saude } from "@/lib/integracoes/execucao";
 import type { PreviaDeChamada } from "@/lib/integracoes/omie/contas";
 import { FormFooter } from "@/components/ui/FormFooter";
-import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Previa = { nfe: PreviaDeChamada; nfse: PreviaDeChamada } | { erro: string };
@@ -464,8 +464,8 @@ export function ContasOmie({
                     </tr>
                   ) : (
                     <LinhaFiltravel key={c.companyId} id={c.companyId} className="border-b border-border-soft align-top">
-                      <td className="py-2.5 pr-3 font-medium">{c.empresa}</td>
-                      <td className="py-2.5 pr-3 text-fg-secondary tnum">{c.appKey || "—"}</td>
+                      <td className="py-2.5 pr-3 font-medium"><TextoDaCelula linhas={2}>{c.empresa}</TextoDaCelula></td>
+                      <td className="py-2.5 pr-3 text-fg-secondary tnum">{c.appKey ? <TextoDaCelula largura="max-w-48">{c.appKey}</TextoDaCelula> : "—"}</td>
                       <td className="py-2.5 pr-3">
                         <Selo tom={tomDaVariante(SAUDE[c.saude].variante)}>{SAUDE[c.saude].rotulo}</Selo>
                         {viradaDe(c)}

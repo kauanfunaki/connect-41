@@ -287,7 +287,11 @@ function Row({
         className={`c41-linha group hover:bg-surface-hover transition-colors [&>td]:border-b [&>td]:border-border/50 ${dragging ? "opacity-40" : ""} ${canAct ? "cursor-grab active:cursor-grabbing" : ""}`}
       >
         <td colSpan={2} className="py-2 pl-4 pr-2 min-w-0">
-          <div className="flex items-center min-w-0">
+          {/* A segunda trilha é `minmax(0,1fr)` (09/12/2026, BUG-1286): a coluna
+              não se mede mais pelo título inteiro. Com o `flex` de antes, o
+              título cortado (`truncate`) ainda contava inteiro na largura mínima
+              da coluna, e um título longo sem espaço esticava a tabela. */}
+          <div className="grid items-center" style={{ gridTemplateColumns: "auto minmax(0, 1fr)" }}>
             <div
               className="flex items-center gap-1 flex-shrink-0"
               style={{ width: `${CALCO + recuo}px`, paddingLeft: `${ITEM_INDENT + recuo}px` }}
