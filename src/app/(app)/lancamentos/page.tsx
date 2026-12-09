@@ -242,7 +242,8 @@ async function FormularioDaEmpresa({
   const [contrapartes, categorias, centros, projetos, agentes, contasBancarias] = await Promise.all([
     prisma.financeCounterparty.findMany({
       where: { tenantId, companyId, active: true },
-      select: { id: true, name: true, document: true, defaultCategoryId: true, defaultCostCenterId: true },
+      // Numa empresa lida do Omie, o cadastro inteiro de lá (BUG-1294, 09/12/2026).
+      select: { id: true, name: true, document: true, defaultCategoryId: true, defaultCostCenterId: true, omieCode: true },
       orderBy: { name: "asc" },
     }),
     prisma.financeCategory.findMany({
@@ -270,6 +271,7 @@ async function FormularioDaEmpresa({
         documento: c.document,
         defaultCategoryId: c.defaultCategoryId,
         defaultCostCenterId: c.defaultCostCenterId,
+        doOmie: Boolean(c.omieCode),
       }))}
       centros={centros}
       projetos={projetos}

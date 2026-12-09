@@ -30,6 +30,7 @@ import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { PreviaNoOmie } from "@/components/omie/PreviaNoOmie";
 import { formatarReaisDeCentavos } from "@/lib/format";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
+import { opcaoDaContraparte } from "@/lib/financeiro/opcaoDaContraparte";
 import {
   confirmarAlteracaoNoOmie,
   confirmarInclusaoNoOmie,
@@ -466,11 +467,11 @@ function FormularioDaInclusao({
         label={contraparte}
         htmlFor={`${id}-contraparte`}
         required
-        dica={`Só os com CNPJ ou CPF: é por ele que o Connect acha o ${contraparte.toLowerCase()} no Omie.`}
+        dica={`Os do cadastro do Omie desta empresa e os com CNPJ ou CPF (é por ele que o Connect acha o ${contraparte.toLowerCase()} no Omie). Busque pelo nome ou pelo CNPJ.`}
       >
         <EscolhaComBusca
           id={`${id}-contraparte`}
-          opcoes={o.contrapartes.map((c) => ({ value: c.id, label: c.nome, busca: c.documento }))}
+          opcoes={o.contrapartes.map(opcaoDaContraparte)}
           value={contraparteId}
           onChange={setContraparteId}
           required
