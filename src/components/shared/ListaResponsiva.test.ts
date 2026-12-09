@@ -67,7 +67,7 @@ describe("valor longo na tabela", () => {
     const linha = el(
       "tr",
       null,
-      el("td", null, el(TextoDaCelula, { linhas: 2 }, `nome${SEM_ESPACO}`)),
+      el("td", null, el(TextoDaCelula, { linhas: 2, children: `nome${SEM_ESPACO}` })),
       el("td", null, el(TextoDaCelula, null, `senha${SEM_ESPACO}`)),
       el("td", { className: COLUNA_PELO_CONTEUDO }, "09/12/2026"),
     );
@@ -85,8 +85,8 @@ describe("valor longo na tabela", () => {
 
   it("as constantes do corte são as que o TextoDaCelula usa, e a largura troca o teto", () => {
     expect(renderToStaticMarkup(el(TextoDaCelula, null, "a"))).toContain(CORTE_NUMA_LINHA);
-    expect(renderToStaticMarkup(el(TextoDaCelula, { linhas: 2 }, "a"))).toContain(CORTE_EM_DUAS_LINHAS);
-    const estreito = renderToStaticMarkup(el(TextoDaCelula, { largura: "max-w-40" }, "a"));
+    expect(renderToStaticMarkup(el(TextoDaCelula, { linhas: 2, children: "a" }))).toContain(CORTE_EM_DUAS_LINHAS);
+    const estreito = renderToStaticMarkup(el(TextoDaCelula, { largura: "max-w-40", children: "a" }));
     expect(estreito).toContain("max-w-40");
     expect(estreito).not.toContain("max-w-64");
   });
