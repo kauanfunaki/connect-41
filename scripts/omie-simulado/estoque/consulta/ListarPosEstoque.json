@@ -1,0 +1,36 @@
+{
+  "casos": [
+    {
+      "quando": { "codigo_local_estoque": 4400001 },
+      "resposta": {
+        "nPagina": 1,
+        "nTotPaginas": 1,
+        "nRegistros": 5,
+        "nTotRegistros": 5,
+        "dDataPosicao": "09/12/2026",
+        "produtos": [
+          { "nCodProd": 9200101, "cCodigo": "CH-3MM", "cDescricao": "Chapa de aço 3 mm (simulado)", "nSaldo": 120, "reservado": 10, "fisico": 130, "nCMC": 238.4, "estoque_minimo": 50, "nPendente": 20, "codigo_local_estoque": 4400001 },
+          { "nCodProd": 9200102, "cCodigo": "TB-20", "cDescricao": "Tubo quadrado 20 mm (simulado)", "nSaldo": 8, "reservado": 0, "fisico": 8, "nCMC": 36.98, "estoque_minimo": 40, "nPendente": 0, "codigo_local_estoque": 4400001 },
+          { "nCodProd": 9200103, "cCodigo": "TN-PT", "cDescricao": "Tinta preta 18 L (simulado)", "nSaldo": 14, "reservado": 0, "fisico": 14, "nCMC": 300, "estoque_minimo": 5, "nPendente": 0, "codigo_local_estoque": 4400001 },
+          { "nCodProd": 9200104, "cCodigo": "LX-80", "cDescricao": "Lixa grão 80 (simulado)", "nSaldo": -6, "reservado": 0, "fisico": -6, "nCMC": 1.9, "estoque_minimo": 100, "nPendente": 0, "codigo_local_estoque": 4400001 },
+          { "nCodProd": 9200105, "cCodigo": "PF-M8", "cDescricao": "Parafuso M8 (simulado)", "nSaldo": 0, "reservado": 0, "fisico": 0, "nCMC": 0.45, "estoque_minimo": 0, "nPendente": 0, "codigo_local_estoque": 4400001 }
+        ]
+      }
+    },
+    {
+      "quando": { "codigo_local_estoque": 4400002 },
+      "resposta": {
+        "nPagina": 1,
+        "nTotPaginas": 1,
+        "nRegistros": 2,
+        "nTotRegistros": 2,
+        "dDataPosicao": "09/12/2026",
+        "produtos": [
+          { "nCodProd": 9200101, "cCodigo": "CH-3MM", "cDescricao": "Chapa de aço 3 mm (simulado)", "nSaldo": 30, "reservado": 0, "fisico": 30, "nCMC": 245.5, "estoque_minimo": 10, "nPendente": 0, "codigo_local_estoque": 4400002 },
+          { "nCodProd": 9200103, "cCodigo": "TN-PT", "cDescricao": "Tinta preta 18 L (simulado)", "nSaldo": 2, "reservado": 0, "fisico": 2, "nCMC": 300, "estoque_minimo": 4, "nPendente": 0, "codigo_local_estoque": 4400002 }
+        ]
+      }
+    }
+  ],
+  "padrao": { "faultstring": "ERROR: Não existem registros para a página [1]!", "faultcode": "SOAP-ENV:Client-5113" }
+}

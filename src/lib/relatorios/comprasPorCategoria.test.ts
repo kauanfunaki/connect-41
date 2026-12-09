@@ -116,20 +116,23 @@ describe("os itens de compra", () => {
 });
 
 describe("os filtros", () => {
-  it("sem período, o ano até o mês de hoje; meses trocados se arrumam; categoria só com caracteres de código", () => {
-    expect(lerFiltrosDasCompras({}, "2026-12-08")).toEqual({ de: "2026-01", ate: "2026-12", categoria: null });
-    expect(lerFiltrosDasCompras({ de: "2026-11", ate: "2026-03", categoria: "2.04.01" }, "2026-12-08")).toEqual({ de: "2026-03", ate: "2026-11", categoria: "2.04.01" });
-    expect(lerFiltrosDasCompras({ de: "2025-05" }, "2026-12-08")).toEqual({ de: "2025-05", ate: "2025-05", categoria: null });
-    expect(lerFiltrosDasCompras({ ate: "2024-02", categoria: "x' or 1" }, "2026-12-08")).toEqual({ de: "2024-02", ate: "2024-02", categoria: null });
-    expect(paramsDasCompras({ de: "2026-01", ate: "2026-12", categoria: SEM_CATEGORIA }, "e1").toString()).toBe("empresa=e1&categoria=sem&de=2026-01&ate=2026-12");
-    expect(diasDoPeriodo({ de: "2026-01", ate: "2026-02" })).toEqual({ deKey: "2026-01-01", ateKey: "2026-02-28" });
+  it("sem período, este ano em dias; o endereço antigo por mês abre os meses inteiros; categoria só com caracteres de código (MEL-1291)", () => {
+    expect(lerFiltrosDasCompras({}, "2026-12-08")).toEqual({ de: "2026-01-01", ate: "2026-12-31", categoria: null });
+    expect(lerFiltrosDasCompras({ de: "2026-11", ate: "2026-03", categoria: "2.04.01" }, "2026-12-08")).toEqual({ de: "2026-03-01", ate: "2026-11-30", categoria: "2.04.01" });
+    expect(lerFiltrosDasCompras({ de: "2025-05" }, "2026-12-08")).toEqual({ de: "2025-05-01", ate: "2025-05-31", categoria: null });
+    expect(lerFiltrosDasCompras({ ate: "2024-02", categoria: "x' or 1" }, "2026-12-08")).toEqual({ de: "2024-02-01", ate: "2024-02-29", categoria: null });
+    expect(lerFiltrosDasCompras({ de: "2026-11-15", ate: "2026-11-20" }, "2026-12-08")).toEqual({ de: "2026-11-15", ate: "2026-11-20", categoria: null });
+    expect(paramsDasCompras({ de: "2026-01-01", ate: "2026-12-31", categoria: SEM_CATEGORIA }, "e1").toString()).toBe("empresa=e1&categoria=sem&de=2026-01-01&ate=2026-12-31");
+    expect(diasDoPeriodo({ de: "2026-01-01", ate: "2026-02-28" })).toEqual({ deKey: "2026-01-01", ateKey: "2026-02-28" });
   });
 
-  it("o recorte por mês da emissão e por categoria (e o sem categoria)", () => {
+  it("o recorte pelo dia da emissão e por categoria (e o sem categoria)", () => {
     const itens = itensDeCompra(notas, NOMES);
-    expect(filtrarCompras(itens, { de: "2026-11", ate: "2026-11", categoria: null }).map((i) => i.chave)).toEqual(["N2:1", "N2:2", "N3:1"]);
-    expect(filtrarCompras(itens, { de: "2026-01", ate: "2026-12", categoria: "2.04.01" }).map((i) => i.chave)).toEqual(["N1:1"]);
-    expect(filtrarCompras(itens, { de: "2026-01", ate: "2026-12", categoria: SEM_CATEGORIA }).map((i) => i.chave)).toEqual(["N3:1"]);
+    expect(filtrarCompras(itens, { de: "2026-11-01", ate: "2026-11-30", categoria: null }).map((i) => i.chave)).toEqual(["N2:1", "N2:2", "N3:1"]);
+    expect(filtrarCompras(itens, { de: "2026-01-01", ate: "2026-12-31", categoria: "2.04.01" }).map((i) => i.chave)).toEqual(["N1:1"]);
+    expect(filtrarCompras(itens, { de: "2026-01-01", ate: "2026-12-31", categoria: SEM_CATEGORIA }).map((i) => i.chave)).toEqual(["N3:1"]);
+    // Por dia: só a nota de 20/11.
+    expect(filtrarCompras(itens, { de: "2026-11-20", ate: "2026-11-20", categoria: null }).map((i) => i.chave)).toEqual(["N2:1", "N2:2"]);
   });
 
   it("a ordem do modelo: emissão, fornecedor, nota e item", () => {

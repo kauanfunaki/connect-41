@@ -6,7 +6,7 @@ import { formatInstantDateTime } from "@/lib/format";
 import { gerarPlanilhaDeTabelas, TIPO_DO_XLSX } from "@/lib/planilha/tabelaDoExcel";
 import { csvDaTabela } from "@/lib/societario/relatoriosNaTela";
 import { pdfDeBlocos } from "@/lib/dp2/tabelaPdf";
-import { periodoPorExtenso } from "@/lib/relatorios/prontosDoBpo";
+import { periodoDoRelatorioPorExtenso, periodoNoArquivo } from "@/lib/relatorios/periodoDosProntos";
 import {
   SEM_CATEGORIA,
   abaDoQuadroDasCompras,
@@ -52,13 +52,13 @@ export async function GET(req: NextRequest) {
   const cabecalho: [string, string][] = [
     ["Relatório", "Compras por categoria"],
     ["Empresa", empresa.nome],
-    ["Competência (emissão)", periodoPorExtenso(filtros.de, filtros.ate, "")],
+    ["Período (emissão)", periodoDoRelatorioPorExtenso(filtros)],
     ["Categoria", filtros.categoria ? nomeDaCategoria(filtros.categoria === SEM_CATEGORIA ? null : filtros.categoria, dados.categorias) : "Todas"],
     ["Notas", `${r.total.notas} recebidas (concluídas) no Omie; ${dados.aConferir} ainda a conferir ficam de fora`],
     ["Lido do Omie em", dados.leitura?.lidaEm ? formatInstantDateTime(dados.leitura.lidaEm) : "ainda não lido"],
     ["Gerado em", formatInstantDateTime(agora)],
   ];
-  const nome = ["compras-por-categoria", filtros.de, ...(filtros.ate !== filtros.de ? [filtros.ate] : [])].join("-");
+  const nome = `compras-por-categoria-${periodoNoArquivo(filtros)}`;
   await logAudit({
     tenantId,
     userId: ctx.userId,
