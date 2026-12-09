@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { consultarCnpjDaContraparte, type ResultadoDaConsultaDeCnpj } from "@/lib/financeiro/consultaCnpj";
+import { cpfValido } from "@/lib/dp2/esocial/documentos";
 
 // A busca da contraparte pelo CNPJ, para os três lugares que cadastram uma:
 // Fornecedores e sacados, o lançamento manual e a conciliação (pedido 2 do
@@ -16,7 +17,10 @@ export type EstadoDaBusca =
   | { tipo: "ocioso" }
   | { tipo: "buscando" }
   | { tipo: "achou"; achado: AchadoNaReceita }
-  | { tipo: "erro"; erro: string };
+  | { tipo: "erro"; erro: string }
+  // CPF (09/12/2026, MEL-1295): não há consulta pública de pessoa física; a
+  // tela só confere o dígito e pede os dados como a pessoa informar.
+  | { tipo: "cpf"; valido: boolean };
 
 export function useBuscaDoCnpj(companyId: string | null, aoAchar: (achado: AchadoNaReceita) => void) {
   const [estado, setEstado] = useState<EstadoDaBusca>({ tipo: "ocioso" });
@@ -40,6 +44,11 @@ export function useBuscaDoCnpj(companyId: string | null, aoAchar: (achado: Achad
   /** Chamar no `onChange` do campo de documento. */
   function aoDigitar(valor: string) {
     const d = valor.replace(/\D/g, "");
+    if (d.length === 11) {
+      pedido.current = null;
+      setEstado({ tipo: "cpf", valido: cpfValido(d) });
+      return;
+    }
     if (d.length !== 14) {
       pedido.current = null;
       if (estado.tipo !== "ocioso") setEstado({ tipo: "ocioso" });
@@ -79,6 +88,11 @@ export function ajudaDaBusca(
 ): { helper?: string; error?: string } {
   if (estado.tipo === "buscando") return { helper: "Buscando na Receita…" };
   if (estado.tipo === "erro") return { error: estado.erro };
+  if (estado.tipo === "cpf") {
+    return estado.valido
+      ? { helper: "CPF não tem consulta pública: preencha os dados como a pessoa informar." }
+      : { error: "CPF com dígito verificador inválido — confira os números." };
+  }
   if (estado.tipo === "achou") {
     const existente = estado.achado.existente?.id === proprioId ? null : estado.achado.existente;
     if (existente && escolheExistente) return { helper: `Já cadastrado nesta empresa como "${existente.nome}" — o lançamento usa essa ficha.` };

@@ -11,6 +11,7 @@
 //   contraparte nova criada no meio de um lançamento ou da conciliação.
 
 import { lerEmail } from "./cobranca/regua";
+import { validarDadosFiscais } from "./inscricaoEstadual";
 
 /** O que a Receita diz de um CNPJ, já no tamanho das colunas da ficha. */
 export type FichaDaReceita = {
@@ -31,6 +32,12 @@ export type FichaDaReceita = {
   situacao: string | null;
   /** Só "ATIVA" é ativa: o resto a tela avisa antes de alguém pagar a empresa. */
   ativa: boolean;
+  /**
+   * Optante do Simples Nacional (`opcao_pelo_simples` da BrasilAPI), ou `null`
+   * quando a resposta não diz (09/12/2026, MEL-1295). A inscrição estadual não
+   * vem: a consulta pública do CNPJ não a traz.
+   */
+  simplesNacional: boolean | null;
 };
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -93,6 +100,7 @@ export function lerFichaDaReceita(corpo: unknown): FichaDaReceita | null {
     // Sem situação na resposta não é motivo de alarme: o aviso é para o que a
     // Receita diz que não está ativo, não para o que ela não disse.
     ativa: situacao === null || situacao === "ATIVA",
+    simplesNacional: typeof d.opcao_pelo_simples === "boolean" ? d.opcao_pelo_simples : null,
   };
 }
 
@@ -113,6 +121,10 @@ export const CAMPOS_DA_FICHA = [
   "bankAgency",
   "bankAccount",
   "pixKey",
+  // Fiscais (09/12/2026, MEL-1295) — ver `inscricaoEstadual.ts`.
+  "stateRegistration",
+  "icmsTaxpayer",
+  "simplesNacional",
 ] as const;
 
 export type CampoDaFicha = (typeof CAMPOS_DA_FICHA)[number];
@@ -133,6 +145,9 @@ const TAMANHO: Record<CampoDaFicha, number> = {
   bankAgency: 10,
   bankAccount: 30,
   pixKey: 140,
+  stateRegistration: 20,
+  icmsTaxpayer: 1,
+  simplesNacional: 1,
 };
 
 const ROTULO: Record<CampoDaFicha, string> = {
@@ -149,6 +164,9 @@ const ROTULO: Record<CampoDaFicha, string> = {
   bankAgency: "Agência",
   bankAccount: "Conta",
   pixKey: "Chave PIX",
+  stateRegistration: "Inscrição estadual",
+  icmsTaxpayer: "Contribuinte do ICMS",
+  simplesNacional: "Optante do Simples",
 };
 
 export const FICHA_VAZIA: DadosDaFicha = Object.fromEntries(CAMPOS_DA_FICHA.map((c) => [c, null])) as DadosDaFicha;
@@ -179,6 +197,10 @@ export function validarFicha(ler: (campo: CampoDaFicha) => string): { ok: true; 
     if (!/^[A-Z]{2}$/.test(uf)) return { ok: false, erro: "UF com duas letras, ex.: PR." };
     dados.stateCode = uf;
   }
+  // IE, contribuinte e Simples, juntos e na UF já normalizada (MEL-1295).
+  const fiscais = validarDadosFiscais(dados, dados.stateCode);
+  if (!fiscais.ok) return fiscais;
+  Object.assign(dados, fiscais.dados);
   if (dados.bankCode) {
     if (!/^\d{1,3}$/.test(dados.bankCode)) return { ok: false, erro: "Banco é o código de três dígitos (ex.: 001, 341)." };
     dados.bankCode = dados.bankCode.padStart(3, "0");
@@ -240,5 +262,6 @@ export function fichaDaReceitaNosCampos(f: FichaDaReceita): Partial<Record<Campo
   por("neighborhood", f.bairro);
   por("city", f.cidade);
   por("stateCode", f.uf);
+  por("simplesNacional", f.simplesNacional === null ? null : f.simplesNacional ? "S" : "N");
   return campos;
 }

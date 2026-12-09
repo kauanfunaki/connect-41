@@ -313,6 +313,9 @@ export default async function CadastrosFinanceirosPage({
         bankAgency: true,
         bankAccount: true,
         pixKey: true,
+        stateRegistration: true,
+        icmsTaxpayer: true,
+        simplesNacional: true,
         lateFinePercent: true,
         lateInterestPercent: true,
         earlyDiscountPercent: true,
@@ -380,6 +383,9 @@ export default async function CadastrosFinanceirosPage({
     bankAgency: c.bankAgency,
     bankAccount: c.bankAccount,
     pixKey: c.pixKey,
+    stateRegistration: c.stateRegistration,
+    icmsTaxpayer: c.icmsTaxpayer,
+    simplesNacional: c.simplesNacional,
     encargos: regraNoCampo(c),
   });
 

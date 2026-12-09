@@ -15,6 +15,7 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { useBuscaDoCnpj, ajudaDaBusca, AvisoDaSituacao, type AchadoNaReceita } from "./BuscaDoCnpj";
 import { completarComReceita, fichaNoFormulario, type CampoDaFicha } from "@/lib/financeiro/fichaDaContraparte";
 import { CamposDosEncargos, resumoDosEncargos, type EncargosNoCampo } from "./FormEncargos";
+import { INDICADORES_DO_ICMS, ROTULO_DO_INDICADOR, resumoFiscal, ufRecusaIsento } from "@/lib/financeiro/inscricaoEstadual";
 
 type Categoria = { id: string; nome: string };
 /** Centros ativos da empresa — o que se pode escolher como padrão. */
@@ -106,6 +107,11 @@ function FormularioDaContraparte({
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setFicha((f) => ({ ...f, [c]: e.target.value })),
   });
 
+  // Isento numa UF cuja SEFAZ recusa a NF-e para ele (rejeição 805): aviso, não recusa.
+  const ufDaFicha = ficha.stateCode.trim().toUpperCase();
+  const avisoDoIsento =
+    ficha.icmsTaxpayer === "2" && ufRecusaIsento(ufDaFicha) ? `A SEFAZ de ${ufDaFicha} recusa NF-e para contribuinte isento (rejeição 805).` : null;
+
   // Documento só se preenche: trocar o CNPJ de ficha com histórico desfaria o
   // casamento com as notas — ver `atualizarContraparte`.
   const pedeDocumento = !contraparte?.documento;
@@ -129,7 +135,7 @@ function FormularioDaContraparte({
 
       <FieldGrid columns={pedeDocumento ? "sm:grid-cols-[200px_minmax(0,1fr)]" : "sm:grid-cols-1"}>
         {pedeDocumento && (
-          <CampoForm label="CPF ou CNPJ" htmlFor={`${id}-documento`} {...ajudaDaBusca(busca.estado, { padrao: "Com CNPJ, a Receita preenche o resto." })}>
+          <CampoForm label="CPF ou CNPJ" htmlFor={`${id}-documento`} {...ajudaDaBusca(busca.estado, { padrao: "Com CNPJ, a Receita preenche o resto, menos a inscrição estadual." })}>
             <Input
               id={`${id}-documento`}
               name="documento"
@@ -208,6 +214,64 @@ function FormularioDaContraparte({
               <Input {...campo("stateCode")} maxLength={2} />
             </CampoForm>
           </FieldGrid>
+        </div>
+      </BlocoRecolhivel>
+
+      {/* Dados fiscais (09/12/2026, MEL-1295): o que o Omie e a NF-e pedem do
+          destinatário. A IE é sempre à mão — a consulta do CNPJ não a traz —;
+          o Simples vem da Receita quando ela diz. */}
+      <BlocoRecolhivel titulo="Dados fiscais" resumo={resumoFiscal(ficha)}>
+        <div className="flex flex-col gap-4 pt-1">
+          <FieldGrid columns="sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <CampoForm
+              label="Contribuinte do ICMS"
+              htmlFor={`${id}-icmsTaxpayer`}
+              dica="O indicador do destinatário da NF-e: 1 contribuinte (com IE), 2 contribuinte isento de inscrição, 9 não contribuinte."
+              helper={avisoDoIsento ?? undefined}
+            >
+              <Select
+                id={`${id}-icmsTaxpayer`}
+                name="icmsTaxpayer"
+                value={ficha.icmsTaxpayer}
+                // Isento não tem IE: a escolha limpa o campo, que fica travado.
+                onChange={(e) => {
+                  const icmsTaxpayer = e.target.value;
+                  setFicha((f) => ({ ...f, icmsTaxpayer, ...(icmsTaxpayer === "2" ? { stateRegistration: "" } : {}) }));
+                }}
+              >
+                <option value="">Não informado</option>
+                {INDICADORES_DO_ICMS.map((i) => (
+                  <option key={i} value={i}>
+                    {i} · {ROTULO_DO_INDICADOR[i]}
+                  </option>
+                ))}
+              </Select>
+            </CampoForm>
+            <CampoForm
+              label="Inscrição estadual"
+              htmlFor={`${id}-stateRegistration`}
+              dica="Como no cadastro do estado (SINTEGRA), com ou sem pontos: o Connect guarda só os números e confere a quantidade de dígitos da UF do endereço. Contribuinte isento fica sem IE."
+            >
+              <Input
+                {...campo("stateRegistration")}
+                maxLength={20}
+                disabled={ficha.icmsTaxpayer === "2"}
+                placeholder={ficha.icmsTaxpayer === "2" ? "Isento" : undefined}
+              />
+            </CampoForm>
+          </FieldGrid>
+          <CampoForm label="Optante do Simples Nacional" htmlFor={`${id}-simplesNacional`} dica="A busca pelo CNPJ preenche com o que a Receita diz.">
+            <Select
+              id={`${id}-simplesNacional`}
+              name="simplesNacional"
+              value={ficha.simplesNacional}
+              onChange={(e) => setFicha((f) => ({ ...f, simplesNacional: e.target.value }))}
+            >
+              <option value="">Não informado</option>
+              <option value="S">Sim</option>
+              <option value="N">Não</option>
+            </Select>
+          </CampoForm>
         </div>
       </BlocoRecolhivel>
 
