@@ -1304,6 +1304,7 @@
   "src/app/api/mcp/route.ts#DELETE": "revisado: o servidor MCP não guarda sessão; responde 405 sem ler nada",
   "src/app/api/mcp/route.ts#GET": "revisado: o servidor MCP não guarda sessão; responde 405 sem ler nada",
   "src/app/api/mcp/route.ts#POST": "explicito",
+  "src/app/api/notas-emitidas/[id]/route.ts#GET": "generico",
   "src/app/api/notificacoes/novas/route.ts#GET": "generico",
   "src/app/api/ops/apps/[id]/route.ts#PATCH": "explicito",
   "src/app/api/ops/apps/route.ts#POST": "explicito",

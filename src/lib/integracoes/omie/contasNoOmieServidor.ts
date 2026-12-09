@@ -231,8 +231,8 @@ export const dadosDoBanco: DadosDasContasNoOmie = {
   },
 
   async contraparte(tenantId, companyId, id) {
-    const c = await getPrisma().financeCounterparty.findFirst({ where: { id, tenantId, companyId }, select: { name: true, document: true } });
-    return c ? { nome: c.name, documento: c.document } : null;
+    const c = await getPrisma().financeCounterparty.findFirst({ where: { id, tenantId, companyId }, select: { name: true, document: true, omieCode: true } });
+    return c ? { nome: c.name, documento: c.document, omieCode: c.omieCode } : null;
   },
 
   async empresa(tenantId, companyId) {

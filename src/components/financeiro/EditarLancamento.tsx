@@ -18,6 +18,8 @@ import { CampoDeProjeto } from "./CampoDeProjeto";
 import { CamposDoRateio } from "./CamposDoRateio";
 import { CamposDasRetencoes, totalRetido, type ValoresDasRetencoes } from "./CamposDasRetencoes";
 import { formatarReaisDeCentavos } from "@/lib/format";
+import { opcaoDaContraparte } from "@/lib/financeiro/opcaoDaContraparte";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
 import { TRIBUTO } from "@/lib/financeiro/retencoes";
 import { AnexosDaConta, CAMPO_DO_ANEXO_DA_CONTA } from "./AnexosDaConta";
@@ -243,14 +245,29 @@ function Formulario({
 
       <FieldGrid>
         <CampoForm label={aPagar ? "Fornecedor" : "Cliente (sacado)"} htmlFor={`${id}-contraparte`} required travado={tCont.travado}>
-          <Select id={`${id}-contraparte`} name="counterpartyId" defaultValue={conta.contraparteId} disabled={tCont.disabled} required>
-            {opcoes.contrapartes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-                {c.documento ? ` · ${c.documento}` : ""}
-              </option>
-            ))}
-          </Select>
+          {tCont.disabled ? (
+            // Travado: só a de hoje — o campo desabilitado não vai no formulário.
+            <Select id={`${id}-contraparte`} name="counterpartyId" defaultValue={conta.contraparteId} disabled required>
+              {opcoes.contrapartes
+                .filter((c) => c.id === conta.contraparteId)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+            </Select>
+          ) : (
+            // Com busca (09/12/2026, BUG-1294): a empresa lida do Omie tem o cadastro inteiro de lá.
+            <EscolhaComBusca
+              id={`${id}-contraparte`}
+              name="counterpartyId"
+              opcoes={opcoes.contrapartes.map(opcaoDaContraparte)}
+              defaultValue={conta.contraparteId}
+              placeholder="Busque pelo nome ou pelo CNPJ…"
+              required
+              mensagemObrigatoria={aPagar ? "Escolha o fornecedor." : "Escolha o cliente."}
+            />
+          )}
         </CampoForm>
         {podeRatear && <input type="hidden" name="comRateio" value={rateando ? "1" : "0"} />}
         {rateando ? (
