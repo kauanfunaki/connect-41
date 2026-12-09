@@ -34,3 +34,21 @@ export async function avisoDeContaDoBanco(tenantId: string, empresaId: string, c
     `(a despesa, a receita, o fornecedor ou o cliente), ou confirme se é isso mesmo.`
   );
 }
+
+/**
+ * Código reduzido repetido (09/12/2026). O reduzido é o código que o Domínio usa: duas contas com o mesmo
+ * número caem na mesma conta lá. O original deixava repetir sem dizer nada; aqui avisa e pede confirmação.
+ * `contaId` é a conta em edição, que não conta contra ela mesma.
+ */
+export async function avisoDeReduzidoRepetido(tenantId: string, empresaId: string, contaNumero: number | null, contaId: string | null): Promise<string | null> {
+  if (contaNumero === null) return null;
+  const outras = await getPrisma().corePlanoConta.findMany({
+    where: { tenantId, empresaId, contaNumero, deletedAt: null, ...(contaId ? { id: { not: contaId } } : {}) },
+    select: { codigo: true, descricao: true },
+    orderBy: { codigo: "asc" },
+    take: 3,
+  });
+  if (!outras.length) return null;
+  const quais = outras.map((c) => `${c.codigo} · ${c.descricao}`).join("; ");
+  return `O código reduzido ${contaNumero} já é usado por ${outras.length > 1 ? "estas contas" : "esta conta"}: ${quais}. No Domínio, os lançamentos das duas caem na mesma conta. Confira o número no plano do Domínio.`;
+}

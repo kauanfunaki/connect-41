@@ -30,7 +30,7 @@ import {
 } from "@/lib/contabil-core/servidor/cadastros";
 import { desfazerImportacao } from "@/lib/contabil-core/servidor/importacao";
 import { avisoConfirmado, avisoDeRegraCurta, type ComAviso } from "@/lib/contabil-core/avisos";
-import { avisoDeContaDoBanco } from "@/lib/contabil-core/servidor/avisos";
+import { avisoDeContaDoBanco, avisoDeReduzidoRepetido } from "@/lib/contabil-core/servidor/avisos";
 import { cancelarClassificacao, classificarManual, liberarParaAutomatico, processarNeo, type ResultadoDoNeo, type ResultadoManual } from "@/lib/contabil-core/servidor/neo";
 import {
   alterarComposicao,
@@ -85,14 +85,17 @@ export async function ligarEmpresaAction(form: unknown): Promise<Retorno<{ id: s
   return { ok: true, id: r.valor.id };
 }
 
-export async function salvarContaAction(empresaId: unknown, contaId: unknown, form: unknown): Promise<Retorno> {
+export async function salvarContaAction(empresaId: unknown, contaId: unknown, form: unknown): Promise<Retorno | ComAviso> {
   const c = await contexto("gerir");
   if (!c) return { error: SEM_ACESSO };
   const e = id(empresaId);
   if (!e) return { error: "Empresa não informada." };
-  const v = contaSchema.safeParse(objeto(form));
+  const f = objeto(form);
+  const v = contaSchema.safeParse(f);
   if (!v.success) return { error: primeiroErro(v.error) };
   const conta = contaId ? id(contaId) : null;
+  const aviso = avisoConfirmado(f) ? null : await avisoDeReduzidoRepetido(c.tenantId, e, v.data.contaNumero ?? null, conta);
+  if (aviso) return { aviso };
   const r = conta ? await editarConta(c.tenantId, e, conta, v.data) : await criarConta(c.tenantId, e, v.data);
   if (!r.ok) return { error: r.erro };
   await logAudit({

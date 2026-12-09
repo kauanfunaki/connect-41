@@ -28,7 +28,8 @@ type Previa = {
   colunas: string[];
   itens: { linha: number; status: string; motivo: string | null; valores: string[] }[];
 };
-type ResultadoDoPlano = { importadas: number; atualizadas: number; duplicadas: number; erros: { linha: number; codigo: string | null; erro: string }[] };
+type LinhaDoResultado = { linha: number; codigo: string | null; erro: string };
+type ResultadoDoPlano = { importadas: number; atualizadas: number; duplicadas: number; erros: LinhaDoResultado[]; avisos?: LinhaDoResultado[] };
 
 const STATUS: Record<string, { rotulo: string; variante: VarianteDoBadge }> = {
   pronta: { rotulo: "Pronta", variante: "success" },
@@ -201,17 +202,24 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
 
           {plano && (
             <>
-              <Aviso tom={plano.erros.length ? "atencao" : "sucesso"}>
+              <Aviso tom={plano.erros.length || plano.avisos?.length ? "atencao" : "sucesso"}>
                 <p>
-                  {plano.importadas} conta(s) criada(s), {plano.atualizadas} atualizada(s), {plano.duplicadas} já existia(m), {plano.erros.length} linha(s) recusada(s).
+                  {plano.importadas} conta(s) criada(s), {plano.atualizadas} atualizada(s), {plano.duplicadas} já existia(m), {plano.erros.length} linha(s) recusada(s)
+                  {plano.avisos?.length ? `, ${plano.avisos.length} importada(s) com aviso` : ""}.
                 </p>
               </Aviso>
-              {plano.erros.length > 0 && (
+              {plano.erros.length + (plano.avisos?.length ?? 0) > 0 && (
                 <ul className="max-h-[40vh] overflow-auto text-ui">
                   {plano.erros.map((e, k) => (
-                    <li key={k} className="border-b border-border/60 py-1">
+                    <li key={`e${k}`} className="border-b border-border/60 py-1">
                       Linha {e.linha}
                       {e.codigo ? ` (${e.codigo})` : ""}: {e.erro}
+                    </li>
+                  ))}
+                  {plano.avisos?.map((e, k) => (
+                    <li key={`a${k}`} className="border-b border-border/60 py-1">
+                      Linha {e.linha}
+                      {e.codigo ? ` (${e.codigo})` : ""}, importada com aviso: {e.erro}
                     </li>
                   ))}
                 </ul>

@@ -93,4 +93,21 @@ describe("peças do lote", () => {
       conta: { contaNumero: null, codigo: "1.1", descricao: "Caixa", tipo: "patrimonio_liquido", tipoSa: "S" },
     });
   });
+
+  it("código reduzido repetido: importa e avisa na linha, fora dos erros (09/12/2026)", () => {
+    const plano = planejarLote({
+      linhas: [
+        { linha: 2, codigo: "1", descricao: "Ativo", tipo: "ativo", tipo_sa: "S", conta_numero: "1" },
+        { linha: 3, codigo: "1.1", descricao: "Caixa", tipo: "ativo", tipo_sa: "A", conta_numero: "500" },
+      ],
+      faixas: [],
+      existentes: [{ id: "e0", contaNumero: 500, codigo: "2", descricao: "Passivo", tipo: "passivo", tipoSa: "S" }],
+      movimentadas: new Set(),
+      proximoNumero: 1000,
+    });
+    expect(plano.erros).toEqual([]);
+    expect(plano.importadas).toBe(2);
+    expect(plano.avisos).toEqual([{ linha: 3, codigo: "1.1", erro: expect.stringContaining("500 também é usado por 2") }]);
+  });
 });
+
