@@ -77,7 +77,7 @@ Regra de 04/12/2026 (MEL-1050, alternativa C dos Ajustes Gerais 2), nascida na l
 
 ## O botão "Configurar"
 
-Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`ConfigurarTarefasButton`). Vale para o Controle interno (`ConfigurarControle`) e para o Configurar do Kanban das tarefas.
+Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`ConfigurarTarefasButton`, que saiu em 09/12/2026, MEL-1282: o Meu dia ficou só com o "Personalizar"). Vale para o Controle interno (`ConfigurarControle`, hoje o modelo do desenho) e para o Configurar do Kanban das tarefas.
 
 - O que configura a tela e não filtra a lista (a visão Lista/Kanban, a ligação com a IA, editar estágios) fica num botão "Configurar" no topo, e não na barra da lista. A barra fica com a busca, os filtros, o Exportar e a contagem.
 - Gatilho: `Button` secundário, ícone `SlidersHorizontal` e o texto "Configurar", com `aria-expanded`. Painel: `Popover` (`align="right"`, 300 px, `folhaNoCelular`).

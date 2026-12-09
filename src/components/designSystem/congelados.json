@@ -407,7 +407,6 @@
     "components/societario/RoteiroDoProcesso.tsx": 2,
     "components/societario/TaxasDoProcesso.tsx": 1,
     "components/societario/ia/RevisarContrato.tsx": 1,
-    "components/tarefas/ConfigurarTarefasButton.tsx": 1,
     "components/tarefas/MatrizDoTime.tsx": 1,
     "components/tech-interno/CriterioDeAceite.tsx": 1,
     "components/tech-interno/FiltrosSalvos.tsx": 2,

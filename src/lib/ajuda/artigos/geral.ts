@@ -99,19 +99,12 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como escolher o que o Meu dia mostra",
         passos: [
-          "Clique em “Personalizar”, no topo da tela. Os blocos ganham um contorno tracejado e aparece a faixa “Editando o Meu dia”.",
+          "Clique em “Personalizar”, no topo da tela, ao lado de “Meu dia / Meu time”. Os blocos ganham um contorno tracejado e aparece a faixa “Editando o Meu dia”.",
           "Arraste um bloco pela alça (os pontinhos à esquerda do nome) para trocar a ordem dentro da coluna. Pelo teclado: foque a alça e use as setas.",
-          "Clique no olho de um bloco para escondê-lo. O bloco com cadeado foi fixado pelo seu setor e não sai.",
+          "Clique no olho de um bloco para escondê-lo.",
           "Na engrenagem das listas, ligue ou desligue o que entra nelas: atividades do Quadro de tarefas, processos, pendências com o cliente, solicitações e transferências.",
           "Clique em “Adicionar bloco”, no fim da coluna, para abrir a galeria: lá estão os blocos escondidos e os outros, como “Feitos na semana”, “Chamados que abri” e “Aniversários e ausências”. Se o seu setor tem modelos por função, escolha um em “Modelo”.",
-          "Clique em “Concluir” para salvar. “Restaurar padrão” volta ao que o seu setor usa.",
-        ],
-      },
-      {
-        titulo: "Como configurar o Meu dia da equipe",
-        passos: [
-          "Quem coordena um setor clica em “Configurar”, no topo da tela.",
-          "Em “Para quem”, escolha alguém da equipe ou o padrão do setor, e ligue ou desligue os blocos. No padrão do setor, o cadeado fixa o bloco para todos.",
+          "Clique em “Concluir” para salvar. “Restaurar padrão” volta ao Meu dia de fábrica dos seus setores.",
         ],
       },
       {
@@ -128,8 +121,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     dicas: [
       "A opção “Meu time” só aparece para quem coordena setor ou administra o escritório.",
       "Com um setor escolhido no menu, as duas visões mostram só aquele setor.",
-      "O que você escolhe vale mais que o padrão do setor. Quem está em mais de um setor vê a soma do que os setores mostram.",
-      "No setor que não faz reuniões, “Próximas reuniões” começa desligado. Se você tem reuniões mesmo assim, ligue o bloco em “Configurar”.",
+      "O Meu dia é só seu: ninguém o configura por você, e o que você arruma não muda o de ninguém. Quem está em mais de um setor começa com a soma do que os setores mostram.",
+      "No setor que não faz reuniões, “Próximas reuniões” começa desligado. Se você tem reuniões mesmo assim, traga o bloco em “Personalizar”, pelo “Adicionar bloco”.",
     ],
   },
 
