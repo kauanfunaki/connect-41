@@ -182,7 +182,8 @@ async function main() {
     confere("a nota paga e a parcial: 1 pendente, 1 parcial", porCodigo["9101"].qtdNfsPendentes === 1 && porCodigo["9101"].qtdNfsParciais === 1);
     confere("o adiantamento abate a compra seguinte: 0 pendentes", porCodigo["9102"].qtdNfsPendentes === 0);
     confere("a divergência entre o total declarado e os lançamentos", porCodigo["9105"].divergenciaCalculo === true && porCodigo["9101"].divergenciaCalculo === false);
-    confere("o último fornecedor do arquivo não é conciliado (como no original: 0 pendentes)", porCodigo["9105"].qtdNfsPendentes === 0);
+    // 09/12/2026: o último fornecedor do arquivo também é conciliado (o original o deixava com 0 pendentes).
+    confere("o último fornecedor do arquivo é conciliado: a NF 5001 sem pagamento fica pendente", porCodigo["9105"].qtdNfsPendentes === 1);
     const soAberto = valor(await listarFornecedores(c, { arquivoId: planilhaId, status: "EM_ABERTO", skip: 0, limit: 500 }));
     confere("o filtro de status", soAberto.length === 2 && soAberto.every((f) => f.statusPagamento === "EM_ABERTO"));
     confere("skip e limit", valor(await listarFornecedores(c, { arquivoId: planilhaId, skip: 1, limit: 2 })).map((f) => f.id).join() === forn.slice(1, 3).map((f) => f.id).join());

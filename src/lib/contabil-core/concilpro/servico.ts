@@ -15,10 +15,11 @@
 //   as linhas das duas exportações (`/export/excel/{id}` e `/export/lancamentos/{id}`).
 // Quem lê e grava no banco é `servidor/concilpro.ts`.
 //
-// Achado reproduzido de propósito (ver "Fase D3b" em docs/CONTABIL-CORE.md): a sessão síncrona do original
-// tem `autoflush=False`, e os lançamentos do ÚLTIMO fornecedor do arquivo ainda não estão no banco quando a
-// conciliação FIFO os procura. Esse fornecedor nunca é conciliado: 0 notas pendentes e parciais, e as
-// compras dele ficam sem status, com o saldo igual ao valor e nada pago.
+// Achado do original (ver "Fase D3b" em docs/CONTABIL-CORE.md): a sessão síncrona tem `autoflush=False`, e os
+// lançamentos do ÚLTIMO fornecedor do arquivo ainda não estão no banco quando a conciliação FIFO os procura.
+// Esse fornecedor nunca era conciliado: 0 notas pendentes e parciais, e as compras dele sem status, com o saldo
+// igual ao valor e nada pago. Corrigido em 09/12/2026 (decisão do Angelo): todos são conciliados. O
+// comportamento do original fica atrás de `comoOriginal`, para o gabarito.
 
 import { corta, len, strip } from "@/lib/revisao-contabil/motor/py";
 import { centavosDoBanco, compara, deCentavos, dec, ehZero, fixo, modulo, oposto, reescala, soma, somaTodos, subtrai, texto as textoDec, type Dec } from "../motor/decimal";
@@ -248,7 +249,7 @@ function lancamentoGravado(l: LancamentoDoRazao, ordem: number): LancamentoGrava
  * original os atribui; quem grava arredonda para a coluna (`paraBanco`). Lança `RecusaDoBanco` quando o
  * PostgreSQL recusaria a gravação.
  */
-export function gravacaoDoRazao(razao: RazaoDeFornecedores): Gravacao {
+export function gravacaoDoRazao(razao: RazaoDeFornecedores, opcoes: { comoOriginal?: boolean } = {}): Gravacao {
   let ordemDoLancamento = 0;
   const fornecedores = razao.fornecedores.map((f, i): FornecedorGravado => {
     const calcDebito = somaDe(f.lancamentos, "valorDebito");
@@ -279,8 +280,9 @@ export function gravacaoDoRazao(razao: RazaoDeFornecedores): Gravacao {
     };
   });
 
-  conciliarTodosFornecedores(fornecedores);
-  recalcularPosicoes(fornecedores, razao.fornecedores);
+  const comoOriginal = opcoes.comoOriginal ?? false;
+  conciliarTodosFornecedores(fornecedores, comoOriginal);
+  recalcularPosicoes(fornecedores, razao.fornecedores, comoOriginal);
 
   const gravacao: Gravacao = {
     arquivo: {
@@ -444,12 +446,13 @@ export function conciliarFornecedor(lancamentos: readonly LancamentoDaFifo[]): [
 
 /**
  * `conciliar_todos_fornecedores_inteligente` dentro do processamento: concilia cada fornecedor com crédito ou
- * débito e grava as contagens. Como no original (o `autoflush=False` da sessão síncrona), a conciliação do
- * ÚLTIMO fornecedor não vê os lançamentos dele, que ainda não foram gravados: ele fica sem conciliação.
+ * débito e grava as contagens. `comoOriginal` (o gabarito): como o `autoflush=False` da sessão síncrona, a
+ * conciliação do ÚLTIMO fornecedor não vê os lançamentos dele, que ainda não foram gravados, e ele fica sem
+ * conciliação. Sem ele (09/12/2026), o último é tratado como os outros.
  */
-export function conciliarTodosFornecedores(fornecedores: FornecedorGravado[]): void {
+export function conciliarTodosFornecedores(fornecedores: FornecedorGravado[], comoOriginal = false): void {
   fornecedores.forEach((f, i) => {
-    const ultimo = i === fornecedores.length - 1;
+    const ultimo = comoOriginal && i === fornecedores.length - 1;
     // Os outros fornecedores e os lançamentos deles a conciliação lê do banco (os objetos da gravação já foram
     // soltos pela sessão): os valores são os da coluna, arredondados meio para longe do zero.
     const total = (d: Dec) => (ultimo ? d : valorDaColuna(d));
@@ -472,9 +475,9 @@ export function conciliarTodosFornecedores(fornecedores: FornecedorGravado[]): v
  * valores como vieram da leitura; os outros voltam com os valores da coluna (arredondados meio para longe do
  * zero, onde a primeira conta arredondava meio para par).
  */
-function recalcularPosicoes(fornecedores: FornecedorGravado[], lidos: readonly FornecedorDoRazao[]): void {
+function recalcularPosicoes(fornecedores: FornecedorGravado[], lidos: readonly FornecedorDoRazao[], comoOriginal: boolean): void {
   fornecedores.forEach((f, i) => {
-    const ultimo = i === fornecedores.length - 1;
+    const ultimo = comoOriginal && i === fornecedores.length - 1;
     const v = (d: Dec) => (ultimo ? d : valorDaColuna(d));
     const p = calcularPosicaoFornecedor(v(f.saldoAnterior), f.saldoAnteriorTipo, v(f.totalDebito), v(f.totalCredito), lidos[i].lancamentos.length > 0);
     f.saldoFinal = p.saldo;

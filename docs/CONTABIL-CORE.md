@@ -1554,7 +1554,7 @@ Divergências da D3b (contadas no teste quando mudam a saída):
 
 **Precisam de decisão:**
 
-- **Corrigir o último fornecedor sem conciliação?** É claramente um defeito (a compra dele não mostra o que foi pago). Corrigir é uma linha no porte (conciliar todos) e mudaria a saída de quase todo processamento do gabarito no último fornecedor.
+- ~~**Corrigir o último fornecedor sem conciliação?**~~ **Resolvido em 09/12/2026 (Angelo: "a maneira mais viável que funcione"):** todos os fornecedores são conciliados. O comportamento do original fica em `gravacaoDoRazao(razao, { comoOriginal: true })`, que só o gabarito usa. Arquivos processados antes continuam como foram gravados; reprocessar (reenviar depois de excluir) concilia o último.
 - **Gravar as divergências?** O original lê `cp_divergencia` mas nunca a grava; a aba "Divergências" fica vazia. Opções: deixar como está (porte fiel), esconder a aba, ou gravar uma divergência por fornecedor com `divergencia_calculo` (o total declarado que não fecha).
 - **Preencher o CNPJ do fornecedor** (o leitor acha o CNPJ do histórico, `cnpj_historico`), para a coluna da planilha não sair vazia?
 
