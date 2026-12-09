@@ -7,7 +7,7 @@ import { previaDasNotasOmie, salvarContaOmie, testarContaOmie } from "@/lib/inte
 import { mensagemDaImportacao } from "@/lib/integracoes/omie/notas";
 import { sincronizarNotasDaEmpresa } from "@/lib/integracoes/omie/sincronizacao";
 import { sincronizarFinanceiroDaEmpresa } from "@/lib/integracoes/omie/sincronizacaoFinanceiro";
-import { mensagemDoFinanceiro } from "@/lib/integracoes/omie/financeiro";
+import { resumoDoFinanceiro, type ResumoDaLeituraDasContas } from "@/lib/integracoes/omie/financeiro";
 import { instanciaDoFinanceiro } from "@/lib/integracoes/omie/contas";
 import { podeVirar } from "@/lib/integracoes/omie/virada";
 import { getPrisma } from "@/lib/prisma";
@@ -73,8 +73,15 @@ export async function importarNotasOmieAction(companyId: string): Promise<Result
  * Contas a pagar e a receber do Omie da empresa. Com `gravar: false` é a
  * prévia: lê tudo e só conta o que entraria — nada é gravado. A primeira
  * gravação é sempre daqui; depois o cron mantém atualizado.
+ *
+ * Desde 09/12/2026 (MEL-1287) volta também a `leitura`, com os números
+ * separados — a tela do Omie por empresa os mostra em cartões; a `mensagem`
+ * segue com a frase de sempre.
  */
-export async function contasDoOmieAction(companyId: string, gravar: boolean): Promise<Resultado> {
+export async function contasDoOmieAction(
+  companyId: string,
+  gravar: boolean
+): Promise<{ error: string } | { ok: true; mensagem: string; leitura: ResumoDaLeituraDasContas }> {
   const ctx = await contexto();
   if (!ctx) return { error: "Sem permissão para configurar integrações." };
   const r = await sincronizarFinanceiroDaEmpresa(ctx.tenantId!, companyId, "MANUAL", { gravar });
@@ -90,7 +97,8 @@ export async function contasDoOmieAction(companyId: string, gravar: boolean): Pr
     });
     for (const p of ["/admin/integracoes", "/pagar", "/receber", "/dre", "/dre/economica", "/fluxo-de-caixa", "/fornecedores-e-sacados"]) revalidatePath(p);
   }
-  return { ok: true, mensagem: mensagemDoFinanceiro(r.counters, r.gravou) };
+  const leitura = resumoDoFinanceiro(r.counters, r.gravou);
+  return { ok: true, mensagem: leitura.frase, leitura };
 }
 
 const TELAS_DO_FINANCEIRO = ["/admin/integracoes", "/pagar", "/receber", "/lancamentos", "/conciliacao", "/dre", "/dre/economica", "/fluxo-de-caixa"];

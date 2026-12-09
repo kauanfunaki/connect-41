@@ -247,3 +247,44 @@ O mesmo caminho da prévia, para a cobrança da conta a receber que vem do Omie
 - **Baixa na mesma tela:** o formulário GET que gera um PDF ou Excel é o `FormularioDeDownload` (`src/components/dp2/FormularioDeDownload.tsx`), não um `<form target="_blank">`. O arquivo vem por `fetch` e é salvo com o nome que a rota manda; o botão clicado vai junto (`name="formato"`).
 - **A recusa aparece ao lado dos botões:** quando a rota responde com erro (`{ error }`), a frase fica na mesma linha dos botões, como nos formulários do DP. Com a aba nova, a pessoa via o JSON cru do erro.
 - Os demais formulários de download do DP com `target="_blank"` passam para ele quando forem mexidos.
+
+## Registro com passo a passo na janela da configuração (09/12/2026, MEL-1287)
+
+Escolha **B** do Kauan na página de opções de 09/12 (Decisão 2), nascida no
+Omie por empresa (Configurações › Integrações › Omie,
+`src/components/admin/ContasOmie.tsx`). O que voltava de Testar, das prévias e
+de Importar aparecia em texto dentro da coluna Situação, a linha crescia com a
+prévia das contas, e a prévia das notas caía no fim da tabela, longe da
+empresa.
+
+- **A lista fica limpa:** uma linha da mesma altura por registro — o nome, o
+  dado curto (App Key), **um selo** de situação e "Abrir". Nada de texto de
+  resultado dentro da linha; o detalhe que cabe numa frase (o erro, a data da
+  virada) vai na `dica` do selo. A lista é a tabela padrão (`CascoDaTabela`,
+  contagem e "+ Adicionar" na barra, a situação no Filtros).
+- **Abrir troca o conteúdo da mesma janela:** sem painel por cima da janela
+  (uma camada só). No alto, "‹ Todas as empresas" (`Button variant="link"`), o
+  nome com o selo e o "⋯" do registro; o foco vai para o nome ao abrir.
+- **As etapas no `Stepper`, no centro** (a "outra ideia" do Kauan): 1 Testar →
+  2 Prévia → 3 Importar, embaixo a etapa atual, com o rodapé padrão
+  (`FormFooter` com `onSubmit`, o próximo passo como principal e o refazer em
+  `secundaria`). No celular, a fileira compacta do `Stepper` (só os números e
+  o nome da atual) e os botões do rodapé descem um embaixo do outro.
+- **A etapa que ainda não abre fica à vista, desabilitada, com o motivo:** o
+  `Stepper` ganhou a `dica` na etapa (`StepDef.dica`): com ela a etapa fica
+  `aria-disabled`, recebe o foco e mostra o motivo na dica do app, como a aba
+  desabilitada com dica. No Omie, o Importar espera a prévia ("Veja a prévia
+  antes…"), e a regra é pura e testada (`lib/integracoes/omie/etapasDaEmpresa`).
+- **Resultado em números, não em frase:** a prévia das contas vem do servidor
+  com os números separados (`resumoDoFinanceiro`: `numeros`, `pontos`,
+  `conciliacao` e a `frase` de sempre). Na tela, os quatro na `FaixaDeTotais
+  compacta`, o que pede um olhar numa lista curta ("Para conferir") e a
+  conciliação num `BlocoRecolhivel` fechado.
+- **O técnico fica num bloco fechado:** a prévia das notas (a estrutura que o
+  Omie devolve) é um `BlocoRecolhivel` fechado no fim da empresa, lido só
+  quando se abre.
+- **As ações raras no "⋯" do registro:** trocar a chave (numa janela, não mais
+  na linha), importar notas, prévia das notas, virar para o Connect e desfazer
+  a virada.
+- Vale para a próxima configuração em que cada registro tem um fluxo de
+  conferir antes de gravar (outra integração por empresa, por exemplo).
