@@ -8,8 +8,10 @@
 //   financas/pix: GerarPix, ObterPix, CancelarPix.
 //
 // Como o Omie (o que se sabe dele): a conta corrente do título precisa emitir
-// boleto — a "Banco simulado" (4455001) emite; sem conta, ou outra conta, o
-// GerarBoleto recusa. Gerar de novo com o boleto valendo devolve o mesmo. O
+// boleto — a "Banco simulado" (4455001) emite; sem conta, ou outra conta (a do
+// SIM-108), o GerarBoleto recusa com o erro, e é por ele que o Connect fica
+// sabendo (não há consulta da conta antes: o `bol_sn` não diz se ela emite,
+// medição de 09/12/2026). Gerar de novo com o boleto valendo devolve o mesmo. O
 // mesmo `cCodIntPix` de novo responde "já cadastrado". CancelarPix sem
 // `lDel: false` cancela a conta junto, como o padrão do Omie.
 //

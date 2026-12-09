@@ -222,7 +222,9 @@ O mesmo caminho da prévia, para a cobrança da conta a receber que vem do Omie
   lugar.
 - **A situação da remessa é selo:** "Esperando remessa" (âmbar, com a dica do
   que fazer no Omie) até alguém marcar; depois, "Foi na remessa em dd/mm".
-  O boleto achado na leitura leva o selo "Gerado no Omie".
+  O boleto gerado direto no Omie leva só o selo "Gerado no Omie" (com a dica
+  de que a remessa dele é feita lá) e não entra em "Esperando remessa"; se o
+  Connect o prorrogar, volta a esperar a marca (09/12/2026, FUN-1263).
 - **"Esperando remessa" é aba de Contas a receber**, só na empresa lida do
   Omie, com a contagem na aba: um `ListaComTitulo` por conta corrente (é por
   conta que o Omie gera o arquivo), com a seleção e "Foram na remessa (N)" na

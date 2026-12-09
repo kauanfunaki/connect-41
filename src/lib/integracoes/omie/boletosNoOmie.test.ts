@@ -4,15 +4,14 @@ import {
   boletoDaResposta,
   boletoNaConsulta,
   boletoNoMovimento,
-  cobrancaDaConta,
   destinatarios,
   linhaDigitavel,
   modulo11DoBoleto,
+  mudancaDaLeitura,
   paramDaProrrogacao,
   paramDoCancelarPix,
   paramDoPix,
   pixDaResposta,
-  recusaDaConta,
   type BoletoEsperandoRemessa,
 } from "./boletosNoOmie";
 import { codigoDeBarrasSimulado } from "./simuladoDosBoletos";
@@ -54,18 +53,59 @@ describe("as respostas do Omie", () => {
     expect(boletoNoMovimento({ detalhes: { cNumBoleto: "77", cCodigoBarras: "0019 3373" } })).toEqual({ presente: true, numero: "77", codigoBarras: "00193373" });
   });
 
-  it("a estrutura boleto do ConsultarContaReceber e a cobrança da conta corrente", () => {
+  it("a estrutura boleto do ConsultarContaReceber", () => {
     expect(boletoNaConsulta({ boleto: { cGerado: "S", cNumBoleto: "5", cNumBancario: "6", dDtEmBol: "01/12/2026" } })).toEqual({ gerado: true, numero: "5", numeroBancario: "6", emissaoKey: "2026-12-01" });
     expect(boletoNaConsulta({}).gerado).toBeNull();
-    const semCobranca = cobrancaDaConta({ bol_sn: "N", cobr_sn: "S", codigo_banco: "341" });
-    expect(recusaDaConta("Itaú 1234", semCobranca)).toMatch(/não emite boleto no Omie/);
-    expect(recusaDaConta("Itaú 1234", cobrancaDaConta({ bol_sn: "S", cobr_sn: "S" }))).toBeNull();
-    expect(recusaDaConta("Itaú 1234", cobrancaDaConta({}))).toBeNull();
   });
 
   it("o PIX: id, copia e cola, link e a situação", () => {
     expect(pixDaResposta({ nIdPix: 9, cCodIntPix: "C41X", cCopiaCola: "000201", cUrlPix: "https://p", cStatus: "LIQUIDADO" })).toEqual({ id: "9", codigoDeIntegracao: "C41X", copiaCola: "000201", link: "https://p", situacao: "LIQUIDADO" });
     expect(pixDaResposta({ cCodStatus: "1" })).toBeNull();
+  });
+});
+
+// Medição de 09/12/2026, decisão D3: o boleto que a leitura traz e o Connect
+// não gerou nasceu no Omie e já foi na remessa de lá.
+describe("o boleto que a leitura traz do Omie", () => {
+  const AGORA = new Date("2026-12-09T12:00:00Z");
+  const lido = (numero: string | null, codigoBarras: string | null = null) => ({ numero, codigoBarras });
+  const noEspelho = (c: { status?: string; number?: string | null; barcode?: string | null; origin?: string }) => ({ status: "GERADO", number: null, barcode: null, origin: "CONNECT", ...c });
+
+  it("o título sem boleto no Connect: entra com origem OMIE e já na remessa, na data da leitura", () => {
+    const m = mudancaDaLeitura(null, lido("00000106", "00193373700000001000500940144816060680935031"), AGORA);
+    expect(m).toEqual({
+      tipo: "criar",
+      campos: {
+        status: "GERADO",
+        number: "00000106",
+        barcode: "00193373700000001000500940144816060680935031",
+        digitableLine: "00190.50095 40144.816069 06809.350314 3 37370000000100",
+        origin: "OMIE",
+        remittanceMarkedAt: AGORA,
+        remittanceMarkedById: null,
+      },
+    });
+  });
+
+  it("o mesmo boleto não muda nada; o número completado no gerado pelo Connect mantém a remessa como estava", () => {
+    expect(mudancaDaLeitura(noEspelho({ number: "77" }), lido("77"), AGORA)).toEqual({ tipo: "nada" });
+    expect(mudancaDaLeitura(noEspelho({ number: "77", barcode: "123" }), lido("77", "123"), AGORA)).toEqual({ tipo: "nada" });
+    // Gerado pelo Connect sem o número na resposta: a leitura completa, e ele continua esperando a marca.
+    expect(mudancaDaLeitura(noEspelho({ number: null }), lido("77"), AGORA)).toEqual({ tipo: "atualizar", campos: { status: "GERADO", number: "77" } });
+  });
+
+  it("número novo, ou boleto novo depois do cancelado, nasceu no Omie: origem OMIE, já na remessa, sem o envio e o PDF do de antes", () => {
+    const novo = { status: "GERADO", number: "88", origin: "OMIE", remittanceMarkedAt: AGORA, remittanceMarkedById: null, sentAt: null, sentTo: null, sentById: null, pdfUrl: null, pdfUrlExpiresAt: null };
+    expect(mudancaDaLeitura(noEspelho({ number: "77" }), lido("88"), AGORA)).toEqual({ tipo: "atualizar", campos: novo });
+    expect(mudancaDaLeitura(noEspelho({ status: "CANCELADO", number: "77" }), lido("88"), AGORA)).toEqual({ tipo: "atualizar", campos: novo });
+    // Cancelado pelo Connect e o Omie ainda mostra o mesmo número: vale o cancelamento.
+    expect(mudancaDaLeitura(noEspelho({ status: "CANCELADO", number: "77" }), lido("77"), AGORA)).toEqual({ tipo: "nada" });
+  });
+
+  it("campo vazio: só o boleto que veio da leitura sai; o gerado pelo Connect fica", () => {
+    expect(mudancaDaLeitura(noEspelho({ number: "77", origin: "OMIE" }), lido(null), AGORA)).toEqual({ tipo: "cancelar" });
+    expect(mudancaDaLeitura(noEspelho({ number: "77", origin: "CONNECT" }), lido(null), AGORA)).toEqual({ tipo: "nada" });
+    expect(mudancaDaLeitura(null, lido(null), AGORA)).toEqual({ tipo: "nada" });
   });
 });
 
