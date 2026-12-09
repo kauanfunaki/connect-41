@@ -143,15 +143,15 @@ export function Compor({ empresaId, transacaoId, contas }: { empresaId: string; 
             {linhas.map((l, i) => (
               <div key={i} className="grid gap-2 sm:grid-cols-[1.4fr_1.4fr_0.8fr_auto] sm:items-end">
                 <CampoForm label={i === 0 ? "Conta" : ""} htmlFor={`${base}-c${i}`}>
-                  <SearchableSelect id={`${base}-c${i}`} name={`conta${i}`} options={contas} defaultValue={l.contaId} onChange={(v) => muda(i, "contaId", v)} placeholder="Conta" />
+                  <SearchableSelect id={`${base}-c${i}`} name={`conta${i}`} options={contas} defaultValue={l.contaId} onChange={(v) => muda(i, "contaId", v)} placeholder="Conta" aria-label={i === 0 ? undefined : `Conta do componente ${i + 1}`} />
                 </CampoForm>
                 <CampoForm label={i === 0 ? "Histórico" : ""} htmlFor={`${base}-h${i}`}>
-                  <Input id={`${base}-h${i}`} value={l.historico} onChange={(e) => muda(i, "historico", e.target.value)} maxLength={500} autoComplete="off" />
+                  <Input id={`${base}-h${i}`} aria-label={i === 0 ? undefined : `Histórico do componente ${i + 1}`} value={l.historico} onChange={(e) => muda(i, "historico", e.target.value)} maxLength={500} autoComplete="off" />
                 </CampoForm>
                 <CampoForm label={i === 0 ? "Valor" : ""} htmlFor={`${base}-v${i}`}>
-                  <Input id={`${base}-v${i}`} value={l.valor} onChange={(e) => muda(i, "valor", e.target.value)} inputMode="decimal" autoComplete="off" />
+                  <Input id={`${base}-v${i}`} aria-label={i === 0 ? undefined : `Valor do componente ${i + 1}`} value={l.valor} onChange={(e) => muda(i, "valor", e.target.value)} inputMode="decimal" autoComplete="off" />
                 </CampoForm>
-                <Button type="button" size="icon" variant="ghost" aria-label="Tirar componente" disabled={linhas.length === 1} onClick={() => setLinhas((ls) => ls.filter((_, j) => j !== i))}>
+                <Button type="button" size="icon" variant="ghost" aria-label={`Tirar o componente ${i + 1}`} disabled={linhas.length === 1} onClick={() => setLinhas((ls) => ls.filter((_, j) => j !== i))}>
                   <Trash2 size={14} aria-hidden />
                 </Button>
               </div>

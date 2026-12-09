@@ -471,7 +471,9 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
                   <td className={`py-2 pr-3 text-right tabular-nums whitespace-nowrap ${d.transacao.dc === "D" ? "text-danger" : "text-success-fg"}`}>{moedaComSinal(d.transacao.valor, d.transacao.dc)}</td>
                   {vista === "classificadas" ? (
                     <>
-                      <td className="py-2 pr-3">{d.contaAplicada ? rotuloDaConta(d.contaAplicada) : "—"}</td>
+                      <td className="py-2 pr-3">
+                        {d.contaAplicada ? rotuloDaConta(d.contaAplicada) : d.lancamentosDaComposicao ? `Composição (${d.lancamentosDaComposicao} lançamentos)` : "—"}
+                      </td>
                       <td className="py-2 pr-3">
                         {ROTULO_DA_ESTRATEGIA[d.estrategia ?? ""] ?? d.estrategia ?? "—"}
                         {d.regra && <span className="block text-helper text-fg-muted">{d.regra.descricao}</span>}
@@ -602,7 +604,7 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
                   <td className="py-2 pr-3 font-medium">{r.historico}</td>
                   <td className="py-2 pr-3">{r.dc === "D" ? "Débito" : "Crédito"}</td>
                   <td className="py-2 pr-3">{rotuloDaConta(r.conta)}</td>
-                  <td className="py-2 pr-3">{r.manterHistorico ? <span className="text-fg-muted">o do banco</span> : r.descricao}</td>
+                  <td className="py-2 pr-3">{r.manterHistorico ? <span className="text-fg-muted">Usa o histórico do banco</span> : r.descricao}</td>
                   <td className="py-2 pr-3 whitespace-nowrap">{r.agencia ? rotuloDaAgencia(r.agencia) : "Todos"}</td>
                   <td className="py-2 whitespace-nowrap">
                     {!r.ativa && <Selo tom="neutro">Inativa</Selo>}
