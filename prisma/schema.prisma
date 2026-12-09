@@ -4988,6 +4988,18 @@ model FinanceCounterparty {
   bankAccount       String? @db.VarChar(30)
   pixKey            String? @db.VarChar(140)
 
+  /// Dados fiscais (09/12/2026, MEL-1295), como o cadastro de cliente do Omie
+  /// e o destinatário da NF-e pedem. Preenchidos à mão: a consulta pública do
+  /// CNPJ não traz a IE. Ver `src/lib/financeiro/inscricaoEstadual.ts`.
+  /// Inscrição estadual, só dígitos ("P" + 12 dígitos no produtor rural de SP).
+  stateRegistration String? @db.VarChar(20)
+  /// Indicador da IE do destinatário da NF-e (`indIEDest`): "1" contribuinte,
+  /// "2" contribuinte isento de inscrição, "9" não contribuinte. Nulo: não informado.
+  icmsTaxpayer      String? @db.VarChar(1)
+  /// Optante do Simples Nacional: "S", "N" ou nulo (não informado). A busca
+  /// pelo CNPJ preenche com a `opcao_pelo_simples` da Receita.
+  simplesNacional   String? @db.VarChar(1)
+
   /// Categoria que a próxima nota deste fornecedor herda.
   ///
   /// É a regra "categoria herdada do fornecedor da 2ª nota em diante": a

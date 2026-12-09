@@ -47,7 +47,14 @@ describe("lerFichaDaReceita", () => {
       uf: "PR",
       situacao: "ATIVA",
       ativa: true,
+      simplesNacional: null,
     });
+  });
+
+  it("lê a opção pelo Simples quando a Receita diz (MEL-1295)", () => {
+    expect(lerFichaDaReceita({ ...RESPOSTA, opcao_pelo_simples: true })?.simplesNacional).toBe(true);
+    expect(lerFichaDaReceita({ ...RESPOSTA, opcao_pelo_simples: false })?.simplesNacional).toBe(false);
+    expect(lerFichaDaReceita({ ...RESPOSTA, opcao_pelo_simples: null })?.simplesNacional).toBeNull();
   });
 
   it("não repete o tipo quando o logradouro já começa com ele", () => {
@@ -105,6 +112,15 @@ describe("validarFicha", () => {
   it("recusa o que passa da coluna em vez de cortar", () => {
     expect(validarFicha(ler({ tradeName: "x".repeat(181) }))).toMatchObject({ ok: false, erro: expect.stringMatching(/Nome fantasia/) });
   });
+
+  it("grava IE, contribuinte e Simples, com a IE conferida na UF da ficha (MEL-1295)", () => {
+    expect(validarFicha(ler({ stateCode: "pr", stateRegistration: "90.123.456-78", icmsTaxpayer: "1", simplesNacional: "s" }))).toMatchObject({
+      ok: true,
+      dados: { stateCode: "PR", stateRegistration: "9012345678", icmsTaxpayer: "1", simplesNacional: "S" },
+    });
+    expect(validarFicha(ler({ stateCode: "PR", stateRegistration: "123456789" }))).toMatchObject({ ok: false, erro: expect.stringMatching(/PR tem 10 dígitos/) });
+    expect(validarFicha(ler({ stateRegistration: "isento" }))).toMatchObject({ ok: true, dados: { stateRegistration: null, icmsTaxpayer: "2" } });
+  });
 });
 
 describe("fichaOpcional", () => {
@@ -124,6 +140,14 @@ describe("completarComReceita", () => {
     expect(novo.tradeName).toBe("GAS FORTE");
     // Banco e PIX a Receita não tem.
     expect(novo.pixKey).toBe("");
+    // Nem a inscrição estadual (MEL-1295).
+    expect(novo.stateRegistration).toBe("");
+  });
+
+  it("o Simples da Receita entra como S ou N, e o que a pessoa escolheu fica", () => {
+    const ficha = lerFichaDaReceita({ ...RESPOSTA, opcao_pelo_simples: true })!;
+    expect(completarComReceita(fichaNoFormulario({}), ficha).simplesNacional).toBe("S");
+    expect(completarComReceita(fichaNoFormulario({ simplesNacional: "N" }), ficha).simplesNacional).toBe("N");
   });
 });
 
