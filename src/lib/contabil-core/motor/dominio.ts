@@ -62,11 +62,25 @@ export function linhasParaTxt(linhas: readonly Linha[], colunas: readonly string
   return BOM + out;
 }
 
-/** CSV com cabeçalho, separador vírgula e BOM UTF-8. */
+/** CSV com cabeçalho, separador vírgula e BOM UTF-8: o do original (o gabarito compara). A tela usa `linhasParaCsvBr`. */
 export function linhasParaCsv(linhas: readonly Linha[], colunas: readonly string[] = COLUNAS_LANCAMENTOS_IMPORTACAO): string {
   let out = colunas.map((c) => campoCsv(c, ",")).join(",") + "\r\n";
   for (const linha of linhas) {
     out += colunas.map((coluna) => campoCsv(celulaSegura(linha[coluna] ?? ""), ",")).join(",") + "\r\n";
+  }
+  return BOM + out;
+}
+
+/**
+ * CSV para o Excel em português (09/12/2026): `;` entre as colunas e vírgula decimal, com cabeçalho e BOM.
+ * O CSV do original (vírgula e ponto, `linhasParaCsv`) abria tudo numa coluna só no Excel do escritório,
+ * e o valor 1500.10 virava texto. O número sai com as casas que tem (15,90), sem separador de milhar.
+ */
+export function linhasParaCsvBr(linhas: readonly Linha[], colunas: readonly string[] = COLUNAS_LANCAMENTOS_IMPORTACAO): string {
+  const celula = (v: Celula): string => (ehDec(v) ? decTexto(v).replace(".", ",") : celulaSegura(v));
+  let out = colunas.map((c) => campoCsv(c, ";")).join(";") + "\r\n";
+  for (const linha of linhas) {
+    out += colunas.map((coluna) => campoCsv(celula(linha[coluna] ?? ""), ";")).join(";") + "\r\n";
   }
   return BOM + out;
 }

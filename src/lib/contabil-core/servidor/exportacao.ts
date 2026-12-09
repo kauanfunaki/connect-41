@@ -9,7 +9,7 @@ import "server-only";
 // filtros, a ordem e as colunas são os de `exportacao/arquivos.ts`, conferidos pelo gabarito.
 
 import { getPrisma } from "@/lib/prisma";
-import { linhasParaCsv, linhasParaTxt } from "../motor/dominio";
+import { linhasParaCsvBr, linhasParaTxt } from "../motor/dominio";
 import type { ContaParaExportar } from "../motor/exportacao";
 import { dec } from "../motor/decimal";
 import {
@@ -125,7 +125,7 @@ export async function gerarExportacao(
       ? await planilhaDasLinhas(v.linhas, v.colunas, v.folha)
       : formato === "txt"
         ? linhasParaTxt(v.linhas, v.colunas)
-        : linhasParaCsv(v.linhas, v.colunas);
+        : linhasParaCsvBr(v.linhas, v.colunas);
 
   const avisos: string[] = [];
   if (v.contasSemCodigoAbreviado.length) {
