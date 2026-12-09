@@ -352,6 +352,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.core.regra.editada": e("editou a regra do NEO"),
   "contabil.core.regra.desativada": e("desativou a regra do NEO"),
   "contabil.core.regra.reativada": e("reativou a regra do NEO"),
+  "contabil.core.regra.excluida": x("excluiu a regra do NEO"),
   "contabil.core.regras.importadas": c("importou por planilha regras do NEO na empresa"),
   "contabil.core.contrapartes.importadas": c("importou da relação fiscal contrapartes na empresa"),
   "contabil.core.plano.importado": c("importou por planilha o plano de contas da empresa"),

@@ -8,6 +8,7 @@
 import { XMLValidator } from "fast-xml-parser";
 import { decimal, NAO_FINITO, type Dec } from "./decimal";
 import { casefold, findall, primeiroGrupo, rePy, strip } from "./unicodePy";
+import { ehLinhaDeSaldo } from "./valorConfiavel";
 
 export type TransacaoOfx = {
   /** Identidade da transação no banco. */
@@ -32,6 +33,8 @@ export type ResultadoOfx = {
   /** Saldo de fechamento do período (`<LEDGERBAL>`), âncora da conferência entre arquivos. */
   saldoDeclarado: Dec | null;
   dataSaldo: string | null;
+  /** Linhas de saldo descartadas (`ehLinhaDeSaldo`), que têm a forma de lançamento e não são. */
+  linhasDeSaldo: number;
 };
 
 export class ErroOfx extends Error {
@@ -106,16 +109,25 @@ function escaparTexto(c: string): string {
 function montar(conteudo: string, blocos: string[]): ResultadoOfx {
   const transacoes: TransacaoOfx[] = [];
   const erros: string[] = [];
+  let linhasDeSaldo = 0;
   blocos.forEach((bloco, i) => {
+    let t: TransacaoOfx;
     try {
-      transacoes.push(lerBloco(bloco, i + 1));
+      t = lerBloco(bloco, i + 1);
     } catch (e) {
       if (!(e instanceof ErroOfx)) throw e;
       erros.push(`Transação ${i + 1}: ${e.message}`);
+      return;
     }
+    // O Itaú manda os saldos do dia e da aplicação automática como lançamentos (07/12/2026).
+    if (ehLinhaDeSaldo(t.historico)) {
+      linhasDeSaldo += 1;
+      return;
+    }
+    transacoes.push(t);
   });
   const { saldo, data } = saldoDeclarado(conteudo);
-  return { transacoes, totalBlocos: blocos.length, erros, saldoDeclarado: saldo, dataSaldo: data };
+  return { transacoes, totalBlocos: blocos.length, erros, saldoDeclarado: saldo, dataSaldo: data, linhasDeSaldo };
 }
 
 /**

@@ -170,6 +170,7 @@ export type ArquivoMontado = {
   total: number;
   contasSemCodigoAbreviado: string[];
   lancamentosSemPar: number;
+  reduzidosRepetidos: string[];
 };
 
 // ─── Ordem ────────────────────────────────────────────────────────────────
@@ -299,7 +300,7 @@ export function transacoesDaConferencia(d: DadosDaExportacao, p: PedidoDeExporta
 export type Montagem = { ok: true; valor: ArquivoMontado } | { ok: false; erro: string; detalhes?: Record<string, string> };
 
 function montado(tipo: TipoDeExportacao, colunas: readonly string[], linhas: Linha[], total: number, extra: Partial<ArquivoMontado> = {}): Montagem {
-  return { ok: true, valor: { tipo, colunas, linhas, folha: FOLHA_DO_TIPO[tipo], total, contasSemCodigoAbreviado: [], lancamentosSemPar: 0, ...extra } };
+  return { ok: true, valor: { tipo, colunas, linhas, folha: FOLHA_DO_TIPO[tipo], total, contasSemCodigoAbreviado: [], lancamentosSemPar: 0, reduzidosRepetidos: [], ...extra } };
 }
 
 function lancamentos(d: DadosDaExportacao, p: PedidoDeExportacao): Montagem {
@@ -333,6 +334,7 @@ function dominio(d: DadosDaExportacao, p: PedidoDeExportacao): Montagem {
   return montado("lancamentos_importacao", COLUNAS_LANCAMENTOS_IMPORTACAO, arquivo.linhas, arquivo.linhas.length, {
     contasSemCodigoAbreviado: arquivo.contasSemCodigoAbreviado,
     lancamentosSemPar: arquivo.lancamentosSemPar,
+    reduzidosRepetidos: arquivo.reduzidosRepetidos,
   });
 }
 
