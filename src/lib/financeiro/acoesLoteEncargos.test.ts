@@ -150,7 +150,7 @@ describe("baixa em lote com juros e multa", () => {
     expect(estado.auditorias[0]!.metadata).not.toHaveProperty("juros");
   });
 
-  it("a conta presa ao Omie continua de fora", async () => {
+  it("a conta presa ao Omie não se baixa por aqui: vai pelo Omie, com prévia (08/12/2026)", async () => {
     estado.linhas = [
       linha("a"),
       linha("omie", { extra: { omieTitleId: "123", company: { name: "Padaria", displayName: null, omieCutoverAt: null, ...empresaComRegra } } }),
@@ -159,7 +159,7 @@ describe("baixa em lote com juros e multa", () => {
     const r = await registrarPagamentosEmLote(formulario(["a", "omie"], true));
     if (!("ok" in r)) throw new Error(r.error);
     expect(r.baixadas).toBe(1);
-    expect(r.recusadas.map((f) => f.id)).toEqual(["omie"]);
+    expect(r.recusadas).toEqual([expect.objectContaining({ id: "omie", motivo: expect.stringMatching(/vai pelo Omie/) })]);
     expect(estado.quitadas.map((q) => q.entryId)).toEqual(["a"]);
   });
 });

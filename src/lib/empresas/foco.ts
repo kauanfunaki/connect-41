@@ -77,9 +77,15 @@ export const TELAS_DO_FOCO = [
   // `telasDoFoco.test.ts`: página que escolhe a empresa com `comFoco` ou passa
   // o foco à `FiltroDaEmpresa` está nesta lista, senão o teste cai.
   "/estoque-do-omie",
+  // A Produção do cliente (08/12/2026, FUN-1227): uma empresa por vez, como o Estoque.
+  "/producao",
   "/notas-emitidas",
   "/pedidos-de-venda",
+  // Os Contratos de serviço do cliente (08/12/2026, FUN-1262): uma empresa por vez.
+  "/contratos-de-servico",
   "/pedidos-de-compra",
+  // As Notas a receber (08/12/2026, módulo 5 do plano do BPO): uma empresa por vez.
+  "/notas-a-receber",
   "/previa-de-fechamento",
   // DP 2 (11/11/2026): as telas de uma empresa, uma a uma. `/dp2` inteiro não
   // pode entrar — a regra casa pelo começo do endereço, e o painel e os
@@ -127,11 +133,14 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "bpo_emitir_nfse",
   // 03/12/2026 (FUN-1001): o Estoque do Omie também é uma empresa por vez.
   "bpo_estoque_omie",
+  "bpo_producao",
   // 07/12/2026 (Notion 07/12, ponto 11): as consultas do Omie e a Prévia de
   // fechamento, que já escolhiam a empresa pela faixa.
   "bpo_notas_emitidas",
   "bpo_pedidos_venda",
+  "bpo_contratos",
   "bpo_pedidos_compra",
+  "bpo_notas_a_receber",
   "bpo_previa_fechamento",
   "bpo_fluxo_caixa",
   "bpo_tabela_dinamica",

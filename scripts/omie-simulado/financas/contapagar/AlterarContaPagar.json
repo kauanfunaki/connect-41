@@ -1,0 +1,8 @@
+{
+  "casos": [
+    {
+      "quando": { "valor_documento": 999.99 },
+      "resposta": { "faultstring": "ERROR: O valor do documento não confere com o rateio por departamento! (Omie simulado: valor 999,99)", "faultcode": "SOAP-ENV:Client-8" }
+    }
+  ]
+}

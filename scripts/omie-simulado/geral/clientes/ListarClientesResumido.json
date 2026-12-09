@@ -1,0 +1,11 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 3,
+  "total_de_registros": 3,
+  "clientes_cadastro_resumido": [
+    { "codigo_cliente": 9001, "razao_social": "FORNECEDOR EXEMPLO ALFA LTDA", "nome_fantasia": "Alfa", "cnpj_cpf": "11.222.333/0001-81" },
+    { "codigo_cliente": 9002, "razao_social": "FORNECEDOR EXEMPLO BETA LTDA", "nome_fantasia": "Beta", "cnpj_cpf": "22.333.444/0001-90" },
+    { "codigo_cliente": 9003, "razao_social": "CLIENTE EXEMPLO GAMA LTDA", "nome_fantasia": "Gama", "cnpj_cpf": "33.444.555/0001-00" }
+  ]
+}

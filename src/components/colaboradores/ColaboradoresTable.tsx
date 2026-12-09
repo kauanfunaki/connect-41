@@ -40,7 +40,12 @@ type Props = {
   canCreate: boolean;
   /** A coluna Empresa — na busca em todas as empresas; na lista de uma empresa, ela é o seletor. */
   mostrarEmpresa?: boolean;
-  definirAtivoPessoasEmMassa: (ids: string[], ativo: boolean) => Promise<void>;
+  definirAtivoPessoasEmMassa: (ids: string[], ativo: boolean) => Promise<{ error: string } | void>;
+  /**
+   * Quem vê a lista só pelo "Também em…" (08/12/2026, BUG-1273): o inativar e
+   * o reativar aparecem desabilitados, com este motivo.
+   */
+  semFolha?: string | null;
 };
 
 const MOLDURA = "bg-surface border border-border rounded-lg overflow-hidden shadow-[var(--c41-shadow-xs)]";
@@ -57,7 +62,7 @@ const TH = "px-4 py-3 text-micro font-semibold uppercase tracking-wide text-fg-m
  * linha seguem como eram na tabela de Pessoas (`PessoasTable`), que continua
  * servindo /pessoas com as colunas de cadastro.
  */
-export function ColaboradoresTable({ linhas, canCreate, mostrarEmpresa = false, definirAtivoPessoasEmMassa }: Props) {
+export function ColaboradoresTable({ linhas, canCreate, mostrarEmpresa = false, definirAtivoPessoasEmMassa, semFolha = null }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [selected, setSelected] = useSelecaoDasLinhas(linhas.map((linha) => linha.id));
@@ -84,10 +89,11 @@ export function ColaboradoresTable({ linhas, canCreate, mostrarEmpresa = false, 
     const ids = confirmAlvo.tipo === "massa" ? Array.from(selected) : [confirmAlvo.linha.id];
     const aviso = confirmAlvo.tipo === "massa" ? `${ids.length} pessoa(s) inativada(s).` : `${confirmAlvo.linha.name} inativado(a).`;
     startTransition(async () => {
-      await definirAtivoPessoasEmMassa(ids, false);
+      const r = await definirAtivoPessoasEmMassa(ids, false);
       setSelected(new Set());
       setConfirmAlvo(null);
-      toast.success(aviso);
+      if (r && "error" in r) toast.error(r.error);
+      else toast.success(aviso);
       // A action revalida /pessoas; esta tela é outra rota.
       router.refresh();
     });
@@ -100,8 +106,9 @@ export function ColaboradoresTable({ linhas, canCreate, mostrarEmpresa = false, 
       return;
     }
     startTransition(async () => {
-      await definirAtivoPessoasEmMassa([linha.id], true);
-      toast.success(`${linha.name} reativado(a).`);
+      const r = await definirAtivoPessoasEmMassa([linha.id], true);
+      if (r && "error" in r) toast.error(r.error);
+      else toast.success(`${linha.name} reativado(a).`);
       router.refresh();
     });
   }
@@ -133,8 +140,12 @@ export function ColaboradoresTable({ linhas, canCreate, mostrarEmpresa = false, 
   }
 
   function acoes(p: LinhaDaTabelaDeColaboradores) {
-    return canCreate ? (
-      <AcoesDeLinha foraDeOperacao={!p.active} onToggle={() => toggleAtivo(p)} editarHref={`${enderecoDe("pessoa", p)}/editar`} />
+    if (canCreate) return <AcoesDeLinha foraDeOperacao={!p.active} onToggle={() => toggleAtivo(p)} editarHref={`${enderecoDe("pessoa", p)}/editar`} />;
+    // Só pelo "Também em…": o botão aparece desabilitado, com o motivo (BUG-1273).
+    return semFolha ? (
+      <Button variant="ghost" size="xs" disabled title={semFolha}>
+        {p.active ? "Inativar" : "Reativar"}
+      </Button>
     ) : null;
   }
 

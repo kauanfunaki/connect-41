@@ -5,6 +5,7 @@
 // Puro, sem banco (o PDF sai em memória, com o pdf-lib, como o holerite).
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { soWinAnsi } from "./tabelaPdf";
 
 export type DadosDoDocumento = {
   empresa: string;
@@ -37,7 +38,7 @@ export type DadosDoDocumento = {
 
 const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const br = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
-const limpo = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+const limpo = soWinAnsi;
 const DIA = 86_400_000;
 
 /** Os dias do contrato de experiência, da admissão ao término, contando os dois (máximo 90, CLT art. 445). */

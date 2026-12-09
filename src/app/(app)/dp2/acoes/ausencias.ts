@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
-import { acesso, empresaDoEscritorio, erro, marcado, SEM_PERMISSAO, texto } from "@/lib/dp2/acoesComuns";
+import { acesso, empresaDoEscritorio, erro, marcado, semAcesso, texto } from "@/lib/dp2/acoesComuns";
 import { lerAusencia, periodoPorExtensoDaAusencia, rotuloDaAusencia } from "@/lib/dp2/ausencias";
 import { guardarAnexoDoAtestado, lancarFaltaNaFolha, recusaDoAnexo, tirarFaltaDaFolha } from "@/lib/dp2/ausenciasServidor";
 
@@ -17,7 +17,7 @@ const mesAno = (d: Date) => `${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d
 /** Lança um atestado (período, CID e arquivo opcionais) ou uma falta (dia, abonada ou não, motivo). */
 export async function registrarAusenciaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_colaboradores", "agir");
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
@@ -76,7 +76,7 @@ export async function registrarAusenciaAction(_: EstadoDoDp2, fd: FormData): Pro
 /** Exclui o atestado ou a falta; a falta injustificada sai da folha, se a competência não estiver fechada. */
 export async function excluirAusenciaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_colaboradores", "agir");
   const prisma = getPrisma();
   const au = await prisma.dp2Ausencia.findFirst({ where: { id: texto(fd, "ausenciaId"), tenantId: a.tenantId }, select: { id: true, companyId: true, personId: true, tipo: true, abonada: true, inicio: true, fim: true } });
   if (!au) return erro("Lançamento não encontrado.");

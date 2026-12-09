@@ -36,6 +36,7 @@ export type IconeDeModulo =
   | "ClipboardList"
   | "Clock"
   | "FileSpreadsheet"
+  | "Factory"
   | "FolderOpen"
   | "Funnel"
   | "GraduationCap"
@@ -87,6 +88,7 @@ export type GrupoDeModulo =
   | "Desenvolvimento"
   | "Relatórios"
   | "Estoque"
+  | "Produção"
   | "Automação"
   | "Inteligência artificial"
   | "Cadastros"
@@ -133,6 +135,10 @@ export const ORDEM_DOS_GRUPOS: readonly GrupoDeModulo[] = [
   // do BPO, com um grupo só dela. Logo depois de Relatórios para, com as cores
   // juntas, ficar ao lado de Emitir NFS-e (a área fiscal vem depois da financeira).
   "Estoque",
+  // A Produção do BPO (08/12/2026, FUN-1227): o lado da produção do módulo
+  // "Compras, Estoque e Produção" do Omie, um grupo só dela, logo depois do
+  // Estoque, como no Omie.
+  "Produção",
   "Automação",
   "Inteligência artificial",
   "Cadastros",
@@ -161,6 +167,7 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
   Desenvolvimento: "GraduationCap",
   Relatórios: "ChartPie",
   Estoque: "Package",
+  Produção: "Factory",
   Automação: "Workflow",
   "Inteligência artificial": "Bot",
   Cadastros: "Building2",
@@ -185,7 +192,7 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
  *   antes dos grupos, como o "Financeiro" do SPED Generator. Desde 06/12/2026
  *   (MEL-1150, menu A do paralelo com o Omie) os grupos são os módulos do
  *   Omie, nesta ordem: Finanças, Vendas e notas, Estoque do cliente,
- *   Relatórios e Cadastros. O "Cliente" (Pendências, Conversa e Aprovações)
+ *   Produção (08/12/2026, FUN-1227), Relatórios e Cadastros. O "Cliente" (Pendências, Conversa e Aprovações)
  *   só aparece com Solicitações desligada, e fica antes de Cadastros. A
  *   ordem do BPO vence as cores juntas (`ORDEM_DO_SETOR_VENCE_AS_CORES`).
  * - Gestão (05/12/2026, MEL-1126): o Painel de Gestão no alto, solto (as abas
@@ -195,7 +202,7 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
 export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeModulo[]>> = {
   tech: ["Operação", "Relatórios", "Inteligência artificial", "Atendimento", "Documentos"],
   societario: ["Operação", "Regularização", "Prazos", "Relatórios", "Automação"],
-  bpo: ["Fechamento", "Finanças", "Vendas e notas", "Compras", "Estoque", "Relatórios", "Cliente", "Cadastros"],
+  bpo: ["Fechamento", "Finanças", "Vendas e notas", "Compras", "Estoque", "Produção", "Relatórios", "Cliente", "Cadastros"],
   gestao: ["Relatórios", "Pessoas"],
 };
 
@@ -235,6 +242,7 @@ export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]
     "bpo_emitir_nfse",
     "bpo_notas_emitidas",
     "bpo_pedidos_venda",
+    "bpo_contratos",
     "bpo_tabela_dinamica",
     "bpo_painel_carteira",
   ],
@@ -1188,6 +1196,35 @@ export const MODULE_CATALOG: ModuleDef[] = [
     group: "Vendas e notas",
   },
   {
+    // Fase 5 do plano do BPO no jeito do Omie (08/12/2026, FUN-1262, módulo 8
+    // do MEL-1150): os Contratos de Serviço do Omie — a mensalidade que o Omie
+    // fatura sozinho (NFS-e, conta a receber e boleto). O Connect cadastra e
+    // acompanha; faturar pelo Connect espera a NFS-e sair da pausa (C5).
+    // Desligado por padrão: nenhum cliente do BPO usa contrato hoje. Não é o
+    // "Contratos" do escritório (`/contratos`, MEL-1149).
+    code: "bpo_contratos",
+    label: "Contratos de serviço",
+    sectorCode: "bpo",
+    description: "Os contratos de serviço do Omie da empresa (faturamento recorrente): a lista por situação com o próximo faturamento, o cadastro e a alteração com a prévia no Omie, e os títulos que cada contrato gerou",
+    defaultEnabled: false,
+    icon: "CalendarClock",
+    group: "Vendas e notas",
+  },
+  {
+    // Fase 2 do plano do BPO no jeito do Omie (08/12/2026, módulo 5 do
+    // MEL-1150, FUN-1019), a parte de leitura: o "Recebimento de NF-e" do
+    // Omie — as notas de entrada por etapa, com os itens, o pedido de compra e
+    // o aviso de conta em dobro com a nota do SPED. Desligado por padrão, como
+    // a Produção. Conferir e concluir no Omie esperam o fluxo da Amanda.
+    code: "bpo_notas_a_receber",
+    label: "Notas a receber",
+    sectorCode: "bpo",
+    description: "As notas de entrada da empresa no Omie (o recebimento de NF-e), só para consulta: por etapa, com os itens, o pedido de compra e o aviso de conta em dobro",
+    defaultEnabled: false,
+    icon: "Inbox",
+    group: "Compras",
+  },
+  {
     code: "bpo_pedidos_compra",
     label: "Pedidos de compra",
     sectorCode: "bpo",
@@ -1211,6 +1248,20 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false,
     icon: "Package",
     group: "Estoque",
+  },
+  {
+    // Fase 4 do plano do BPO no jeito do Omie (08/12/2026, FUN-1227, módulo 7
+    // do MEL-1150), a parte de leitura: as ordens de produção e as estruturas
+    // do produto do cliente que fabrica, e o que falta comprar para as ordens
+    // em aberto. Desligado por padrão, como o Estoque do cliente: liga o
+    // escritório que tem cliente que fabrica. Gravar no Omie vem depois.
+    code: "bpo_producao",
+    label: "Produção",
+    sectorCode: "bpo",
+    description: "A produção da empresa no Omie, só para consulta: as ordens de produção por etapa, a estrutura de cada produto e a matéria-prima que falta para as ordens em aberto",
+    defaultEnabled: false,
+    icon: "Factory",
+    group: "Produção",
   },
   {
     code: "dre_economica", telaMae: "bpo_dre",
@@ -1370,9 +1421,12 @@ export const MODULE_ROUTES: Record<string, string> = {
   bpo_cobranca:            "/cobranca",
   bpo_emitir_nfse:         "/emitir-nfse",
   bpo_estoque_omie:        "/estoque-do-omie",
+  bpo_producao:            "/producao",
   bpo_notas_emitidas:      "/notas-emitidas",
   bpo_pedidos_venda:       "/pedidos-de-venda",
+  bpo_contratos:           "/contratos-de-servico",
   bpo_pedidos_compra:      "/pedidos-de-compra",
+  bpo_notas_a_receber:     "/notas-a-receber",
   bpo_painel_carteira:     "/carteira-bpo",
   dre_economica:           "/dre/economica",
   dre_analises:            "/dre/analises",

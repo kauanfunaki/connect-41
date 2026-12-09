@@ -39,11 +39,17 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   // Produção" do Omie, numa cor que não é a de Finanças.
   bpo_estoque_omie: "compras",
   bpo_pedidos_compra: "compras",
+  // As Notas a receber (08/12/2026, módulo 5 do plano do BPO): o recebimento de NF-e do mesmo módulo do Omie.
+  bpo_notas_a_receber: "compras",
+  // A Produção (08/12/2026, FUN-1227): o lado da produção do mesmo módulo do Omie.
+  bpo_producao: "compras",
   // Fiscal e notas: a emissão do BPO e as telas do Fiscal.
   bpo_emitir_nfse: "fiscal",
   // Vendas e notas do BPO (06/12/2026, MEL-1150).
   bpo_notas_emitidas: "fiscal",
   bpo_pedidos_venda: "fiscal",
+  // Os Contratos de serviço (08/12/2026, FUN-1262): também de Vendas e notas.
+  bpo_contratos: "fiscal",
   fiscal_documentos: "fiscal",
   fiscal_autorizacoes: "fiscal",
   fiscal_calculadora: "fiscal",

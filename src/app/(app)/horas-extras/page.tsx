@@ -10,6 +10,7 @@ import { motivosDaEspera } from "@/lib/dp/horasExtrasServidor";
 import { aprovarHoraExtra, reprovarHoraExtra } from "./actions";
 import { getPrisma } from "@/lib/prisma";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { mexeNaFolha, TEXTO_DA_FOLHA_SO_DO_DONO } from "@/lib/dp2/folhaPeloTambemEm";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { formatCalendarDate } from "@/lib/format";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -30,6 +31,9 @@ import { TIPO_DO_DIA, horasDoDP } from "@/components/pessoas/rotulosDoDP";
 export default async function HorasExtrasPage() {
   const { ctx, setor } = await abrirTelaDoModulo("dp_horas_extras");
   const podeGerir = canManageSector(ctx, setor);
+  // Aprovar e reprovar mexem na folha: quem entra só pelo "Também em…" vê os
+  // botões desabilitados, com o motivo (08/12/2026, BUG-1273).
+  const semFolha = podeGerir && !mexeNaFolha(ctx, setor) ? TEXTO_DA_FOLHA_SO_DO_DONO : null;
   const prisma = getPrisma();
 
   const [entries, aprovadas] = await Promise.all([
@@ -144,13 +148,13 @@ export default async function HorasExtrasPage() {
                           {podeGerir && (
                             <>
                               <form action={aprovarHoraExtra.bind(null, o.id)}>
-                                <Button type="submit" variant="success" size="xs">
+                                <Button type="submit" variant="success" size="xs" disabled={!!semFolha} title={semFolha ?? undefined}>
                                   <Check size={11} aria-hidden="true" />
                                   Aprovar
                                 </Button>
                               </form>
                               <form action={reprovarHoraExtra.bind(null, o.id)}>
-                                <Button type="submit" variant="secondary" size="xs">
+                                <Button type="submit" variant="secondary" size="xs" disabled={!!semFolha} title={semFolha ?? undefined}>
                                   Reprovar
                                 </Button>
                               </form>

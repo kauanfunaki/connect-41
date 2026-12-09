@@ -7,7 +7,7 @@
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { formatCpf } from "@/lib/format";
-import { acesso, competenciaEditavel, empresaDoEscritorio, erro, revalidarCompetencia, SEM_PERMISSAO, texto } from "@/lib/dp2/acoesComuns";
+import { acesso, competenciaEditavel, empresaDoEscritorio, erro, revalidarCompetencia, semAcesso, texto } from "@/lib/dp2/acoesComuns";
 import { tabelaDoArquivo } from "@/lib/dp2/importacaoPorPlanilhaArquivo";
 import { preverCadastros, preverLancamentos, tabelaDoTexto, type LinhaDaPrevia, type LinhaDeCadastro, type Tabela } from "@/lib/dp2/importacaoPorPlanilha";
 import type { LancamentoDaRubrica, PapelDaRubrica, TipoDaRubrica } from "@/lib/dp2/rubricas";
@@ -39,7 +39,7 @@ const ehModo = (fd: FormData) => (texto(fd, "modo") === "gravar" ? "gravar" : "p
 
 export async function importarLancamentosAction(_: EstadoDaImportacao, fd: FormData): Promise<EstadoDaImportacao> {
   const a = await acesso("dp2_competencia", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_competencia", "agir");
   const competenciaId = texto(fd, "competenciaId");
   const r0 = await competenciaEditavel(a, competenciaId);
   if ("erro" in r0) return erro(r0.erro!);
@@ -99,7 +99,7 @@ export async function importarLancamentosAction(_: EstadoDaImportacao, fd: FormD
 
 export async function importarCadastrosAction(_: EstadoDaImportacao, fd: FormData): Promise<EstadoDaImportacao> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_colaboradores", "agir");
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);

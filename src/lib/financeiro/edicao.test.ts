@@ -44,11 +44,12 @@ describe("travasDaEdicao", () => {
 
   it("veio do Omie: o que a leitura reescreve fica travado, e o motivo é o Omie mesmo depois de paga", () => {
     const t = travas({ doOmie: true, status: "PAGO", paidAt: new Date(), conciliada: true });
-    expect(Object.keys(t).sort()).toEqual(["categoria", "competencia", "conta", "emissao", "numeroDocumento", "previsao", "retencoes", "valor", "vencimento"]);
+    expect(Object.keys(t).sort()).toEqual(["categoria", "competencia", "conta", "emissao", "numeroDocumento", "previsao", "projeto", "retencoes", "valor", "vencimento"]);
     expect(t.valor).toMatch(/Omie/);
     expect(t.previsao).toMatch(/Omie/);
+    // O projeto vem do título desde 08/12/2026 (MEL-1150): trava como a categoria.
+    expect(t.projeto).toMatch(/Vem do Omie/);
     expect(t.centro).toBeUndefined();
-    expect(t.projeto).toBeUndefined();
     expect(t.contraparte).toBeUndefined();
   });
 

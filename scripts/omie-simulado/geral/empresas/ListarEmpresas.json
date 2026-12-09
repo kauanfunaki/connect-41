@@ -1,0 +1,9 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 1,
+  "total_de_registros": 1,
+  "empresas_cadastro": [
+    { "codigo_empresa": 1, "cnpj": "12.345.678/0001-90", "razao_social": "EMPRESA DE TESTE DO OMIE SIMULADO LTDA", "nome_fantasia": "Omie simulado" }
+  ]
+}

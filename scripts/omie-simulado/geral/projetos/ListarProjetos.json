@@ -1,0 +1,10 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 2,
+  "total_de_registros": 2,
+  "cadastro": [
+    { "codigo": 7001, "codInt": "", "nome": "Obra Centro (simulado)", "inativo": "N" },
+    { "codigo": 7002, "codInt": "", "nome": "Contrato Manutenção (simulado)", "inativo": "N" }
+  ]
+}

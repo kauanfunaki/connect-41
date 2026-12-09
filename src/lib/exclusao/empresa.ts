@@ -255,6 +255,8 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   // As baixas antes das contas: os vínculos com o extrato já saíram acima, e a
   // baixa só se apaga sem vínculo (Restrict).
   { modelo: "FinanceEntryPayment", acao: "apagar", executar: (tx, a) => n(tx.financeEntryPayment.deleteMany({ where: daEmpresa(a) })) },
+  // O boleto e o PIX do Omie (08/12/2026, FUN-1263): iriam em cascata com a conta; saem antes, contados.
+  { modelo: "OmieBoleto", acao: "apagar", executar: (tx, a) => n(tx.omieBoleto.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "FinanceEntry", acao: "apagar", executar: (tx, a) => n(tx.financeEntry.deleteMany({ where: daEmpresa(a) })) },
   {
     modelo: "CollectionReminderOptOut",
@@ -311,6 +313,14 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   { modelo: "OmieStockLocation", acao: "apagar", executar: (tx, a) => n(tx.omieStockLocation.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "OmieStockProduct", acao: "apagar", executar: (tx, a) => n(tx.omieStockProduct.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "OmieStockRead", acao: "apagar", executar: (tx, a) => n(tx.omieStockRead.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieProductionOrder", acao: "apagar", executar: (tx, a) => n(tx.omieProductionOrder.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieProductStructureItem", acao: "apagar", executar: (tx, a) => n(tx.omieProductStructureItem.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieProductionRead", acao: "apagar", executar: (tx, a) => n(tx.omieProductionRead.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieGoodsReceiptItem", acao: "apagar", executar: (tx, a) => n(tx.omieGoodsReceiptItem.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieGoodsReceipt", acao: "apagar", executar: (tx, a) => n(tx.omieGoodsReceipt.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieGoodsReceiptRead", acao: "apagar", executar: (tx, a) => n(tx.omieGoodsReceiptRead.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieServiceContract", acao: "apagar", executar: (tx, a) => n(tx.omieServiceContract.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieServiceContractRead", acao: "apagar", executar: (tx, a) => n(tx.omieServiceContractRead.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "CashFlowAssumption", acao: "apagar", executar: (tx, a) => n(tx.cashFlowAssumption.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "FinanceCategory", acao: "apagar", executar: (tx, a) => n(tx.financeCategory.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "BankAccount", acao: "apagar", executar: (tx, a) => n(tx.bankAccount.deleteMany({ where: daEmpresa(a) })) },

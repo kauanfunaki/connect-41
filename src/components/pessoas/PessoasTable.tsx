@@ -39,7 +39,7 @@ type Props = {
   people: Row[];
   canCreate: boolean;
   showLinkedUser?: boolean;
-  definirAtivoPessoasEmMassa: (ids: string[], ativo: boolean) => Promise<void>;
+  definirAtivoPessoasEmMassa: (ids: string[], ativo: boolean) => Promise<{ error: string } | void>;
   /**
    * Dentro do `CascoDaTabela` (Colaboradores de clientes, 07/10/2026): no
    * computador quem desenha a moldura é o casco, junto com a barra; no celular
@@ -80,10 +80,11 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
         ? `${ids.length} pessoa(s) inativada(s).`
         : `${confirmAlvo.row.name} inativado(a).`;
     startTransition(async () => {
-      await definirAtivoPessoasEmMassa(ids, false);
+      const r = await definirAtivoPessoasEmMassa(ids, false);
       setSelected(new Set());
       setConfirmAlvo(null);
-      toast.success(aviso);
+      if (r && "error" in r) toast.error(r.error);
+      else toast.success(aviso);
     });
   }
 
@@ -100,8 +101,9 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
       return;
     }
     startTransition(async () => {
-      await definirAtivoPessoasEmMassa([row.id], true);
-      toast.success(`${row.name} reativado(a).`);
+      const r = await definirAtivoPessoasEmMassa([row.id], true);
+      if (r && "error" in r) toast.error(r.error);
+      else toast.success(`${row.name} reativado(a).`);
     });
   }
 

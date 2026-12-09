@@ -31,8 +31,9 @@ import { nomeExibicao } from "@/lib/companyName";
 import { chavesLegiveis, linkDaTela, situacaoLegivel } from "@/lib/ia/legivel";
 import { DIAS_DO_AVISO_DAS_FERIAS } from "@/lib/ferias/regras";
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
-import { afastamentoAbertoNoDia, emGozoNoDia, enderecoNoDp, nomeDoMotivo, prazoDaRescisao, rescisaoEmAndamento, retornoDoGozo } from "@/lib/dp/ciclo";
-import { afastamentosDoDp, feriasDoDp, feriasEmAbertoDoDp, rescisoesDoDp } from "@/lib/dp/cicloServidor";
+import { afastamentoAbertoNoDia, emGozoNoDia, enderecoNoDp, nomeDoMotivo, prazoDaRescisao, rescisaoEmAndamento, retornoDoGozo, situacaoDoDia } from "@/lib/dp/ciclo";
+import { afastamentosDoDp, feriasDoDp, feriasEmAbertoDoDp, rescisoesDoDp, situacoesNoDiaDoDp } from "@/lib/dp/cicloServidor";
+import type { PersonEmploymentStatus } from "@/generated/prisma/enums";
 
 /** A situação do colaborador como a ficha escreve (`PersonHeader`). */
 const SITUACAO_DO_COLABORADOR: Readonly<Record<string, string>> = {
@@ -130,8 +131,8 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
       const where = recorteDeColaborador(ctx, empresa.id);
       const salario = podeVerSensivel(ctx, "SALARIO");
       const prisma = getPrisma();
-      const [grupos, pessoas] = await Promise.all([
-        prisma.person.groupBy({ by: ["employmentStatus"], where, _count: { _all: true } }),
+      const [todas, pessoas] = await Promise.all([
+        prisma.person.findMany({ where, select: { id: true, employmentStatus: true }, take: 5000 }),
         prisma.person.findMany({
           where: { ...where, ...(args.incluirDesligados === true ? {} : { employmentStatus: { not: "DESLIGADO" } }) },
           orderBy: { name: "asc" },
@@ -147,9 +148,15 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
           },
         }),
       ]);
+      // "Em férias" e "Afastado" vêm do DP no dia, não do campo gravado, que o
+      // DP único não mantém (08/12/2026, BUG-1273; a regra em src/lib/dp/ciclo.ts).
+      const noDp = await situacoesNoDiaDoDp(ctx.tenantId, todas.filter((p) => p.employmentStatus !== "DESLIGADO").map((p) => p.id), hojeIso());
+      const situacaoDe = (p: { id: string; employmentStatus: PersonEmploymentStatus }) => situacaoDoDia(p.employmentStatus, noDp.get(p.id));
+      const porSituacao: Record<string, number> = {};
+      for (const p of todas) porSituacao[situacaoDe(p)] = (porSituacao[situacaoDe(p)] ?? 0) + 1;
       return {
         empresa: nomeExibicao(empresa),
-        porSituacao: chavesLegiveis(Object.fromEntries(grupos.map((g) => [g.employmentStatus, g._count._all])), SITUACAO_DO_COLABORADOR),
+        porSituacao: chavesLegiveis(porSituacao, SITUACAO_DO_COLABORADOR),
         comContratoNoDp: pessoas.filter((p) => p.dp2Vinculo).length,
         link: linkDaTela("Abrir os colaboradores da empresa", `/dp2/colaboradores?empresa=${empresa.id}`),
         mostrando: Math.min(pessoas.length, LINHAS),
@@ -159,7 +166,7 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
           return {
             nome: p.name,
             cargo: p.cargo?.name ?? null,
-            situacao: situacaoLegivel(p.employmentStatus, SITUACAO_DO_COLABORADOR),
+            situacao: situacaoLegivel(situacaoDe(p), SITUACAO_DO_COLABORADOR),
             admissao: data(p.admissionDate),
             contratoNoDp: p.dp2Vinculo ? "sim" : "não (fora do cálculo da folha)",
             ...(salario ? { salario: valor, ...(p.dp2Vinculo && p.dp2Vinculo.tipoSalario !== "MENSAL" ? { salarioPor: p.dp2Vinculo.tipoSalario === "HORISTA" ? "hora" : "hora-aula" } : {}) } : {}),

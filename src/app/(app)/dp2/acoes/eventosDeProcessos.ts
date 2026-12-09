@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
-import { acesso, empresaDoEscritorio, erro, marcado, SEM_PERMISSAO, texto, type Acesso } from "@/lib/dp2/acoesComuns";
+import { acesso, type Acesso, empresaDoEscritorio, erro, marcado, semAcesso, texto } from "@/lib/dp2/acoesComuns";
 import { lerNumero } from "@/lib/dp2/entrada";
 import { lerCalculos, lerPeriodos, lerSuspensoes } from "@/lib/dp2/esocial/processosECessao";
 import { gerarS1070, gerarS2190, gerarS2231, gerarS2500, gerarS2501 } from "@/lib/dp2/esocial/processosServidor";
@@ -36,7 +36,7 @@ function resposta(evento: string, quem: string, r: { ok: true; prontos: number; 
 /** S-1070: processo administrativo ou judicial da empresa. */
 export async function gerarProcessoS1070Action(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_esocial", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_esocial", "agir");
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
@@ -70,7 +70,7 @@ export async function gerarProcessoS1070Action(_: EstadoDoDp2, fd: FormData): Pr
 /** S-2190: registro preliminar, antes do S-2200. */
 export async function gerarRegistroPreliminarAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_esocial", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_esocial", "agir");
   const p = await pessoa(a, texto(fd, "personId"));
   if (typeof p === "string") return erro(p);
   const r = await gerarS2190(a.tenantId, p.id, a.userId);
@@ -81,7 +81,7 @@ export async function gerarRegistroPreliminarAction(_: EstadoDoDp2, fd: FormData
 /** S-2231: início ou fim da cessão. */
 export async function gerarCessaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_esocial", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_esocial", "agir");
   const p = await pessoa(a, texto(fd, "personId"));
   if (typeof p === "string") return erro(p);
   const data = ehData(texto(fd, "data"));
@@ -100,7 +100,7 @@ export async function gerarCessaoAction(_: EstadoDoDp2, fd: FormData): Promise<E
 /** S-2500: processo trabalhista do trabalhador (vínculo no eSocial, sem mudar as datas). */
 export async function gerarProcessoTrabalhistaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_esocial", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_esocial", "agir");
   const p = await pessoa(a, texto(fd, "personId"));
   if (typeof p === "string") return erro(p);
   const per = lerPeriodos(texto(fd, "periodos"));
@@ -132,7 +132,7 @@ export async function gerarProcessoTrabalhistaAction(_: EstadoDoDp2, fd: FormDat
 /** S-2501: os tributos do processo trabalhista no mês do pagamento. */
 export async function gerarTributosDoProcessoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_esocial", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_esocial", "agir");
   const p = await pessoa(a, texto(fd, "personId"));
   if (typeof p === "string") return erro(p);
   const calc = lerCalculos(texto(fd, "calculos"));

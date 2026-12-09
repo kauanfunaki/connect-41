@@ -13,7 +13,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { formatarNumero } from "@/lib/format";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
-import { empresaNaUrl, idDaEscolha } from "@/lib/empresas/escolhaDaEmpresa";
+import { TODAS_AS_EMPRESAS, empresaNaUrl, idDaEscolha } from "@/lib/empresas/escolhaDaEmpresa";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import {
   DIMENSOES,
@@ -29,6 +29,7 @@ import {
 import { fatosDaBase, LIMITE_DE_FATOS } from "@/lib/relatorios/tabelaDinamicaServidor";
 import { modelosDaTela } from "@/lib/relatorios/modelosDaTabelaServidor";
 import { configuracaoDoModelo } from "@/lib/relatorios/modelosDaTabela";
+import { RELATORIOS_DO_BPO } from "@/lib/relatorios/prontosDoBpo";
 import { AbasDosRelatorios, MeusRelatorios, RelatoriosProntos, type AbaDosRelatorios } from "@/components/relatorios/AbasDosRelatorios";
 import { TabelaDinamica } from "@/components/relatorios/TabelaDinamica";
 import { ConfiguracaoDaTabela } from "@/components/relatorios/ConfiguracaoDaTabela";
@@ -95,7 +96,11 @@ export default async function TabelaDinamicaPage({ searchParams }: { searchParam
         {filtroDaEmpresa}
         <AbasDosRelatorios ativa={aba} href={hrefDaAba} meus={modelos.meus.length + modelos.doSetor.length} />
         {aba === "prontos" ? (
-          <RelatoriosProntos visoes={VISOES_PRONTAS} hrefDaVisao={(v) => comEmpresa(new URLSearchParams({ ...v.params, visao: v.id }))} />
+          <RelatoriosProntos
+            doBpo={RELATORIOS_DO_BPO.map((r) => ({ ...r, href: `${r.caminho}${empresaUrl && empresaUrl !== TODAS_AS_EMPRESAS ? `?empresa=${encodeURIComponent(empresaUrl)}` : ""}` }))}
+            visoes={VISOES_PRONTAS}
+            hrefDaVisao={(v) => comEmpresa(new URLSearchParams({ ...v.params, visao: v.id }))}
+          />
         ) : (
           <MeusRelatorios
             meus={modelos.meus}

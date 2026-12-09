@@ -13,6 +13,7 @@
 // Puro, sem banco (o PDF sai em memória).
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { soWinAnsi } from "./tabelaPdf";
 import { TIPOS_DE_EXAME } from "./esocial/sst";
 
 export type EventoDeSst = { tipo: string; xml: string; situacao: string; createdAt: Date };
@@ -79,7 +80,7 @@ export function historicoDoPpp(eventos: readonly EventoDeSst[], desligamento: st
 
 const EPC_EPI: Record<string, string> = { "0": "Não se aplica", "1": "Não utiliza", "2": "Utiliza" };
 const SITUACAO: Record<string, string> = { PENDENCIA: "Com pendência", PRONTO: "Não enviado", ENVIADO: "Enviado", ACEITO: "Aceito", REJEITADO: "Rejeitado", REABERTO: "Reaberto" };
-const limpo = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+const limpo = soWinAnsi;
 
 export type DadosDoPpp = {
   empresa: string;

@@ -104,6 +104,17 @@ const EMPRESA: Ligacao[] = [
   { modelo: "OmieStockLocation", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["local de estoque lido do Omie", "locais de estoque lidos do Omie"] },
   { modelo: "OmieStockProduct", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["produto lido do Omie", "produtos lidos do Omie"] },
   { modelo: "OmieStockRead", campo: "company", fk: "companyId", tratamento: "apagar" },
+  // Espelho da Produção do Omie (08/12/2026, FUN-1227): também cópia da última leitura — sai com a empresa.
+  { modelo: "OmieProductionOrder", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["ordem de produção lida do Omie", "ordens de produção lidas do Omie"] },
+  { modelo: "OmieProductStructureItem", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["item de estrutura lido do Omie", "itens de estrutura lidos do Omie"] },
+  { modelo: "OmieProductionRead", campo: "company", fk: "companyId", tratamento: "apagar" },
+  // Espelho dos recebimentos de NF-e do Omie (08/12/2026, módulo 5 do plano do BPO): cópia da última leitura — sai com a empresa.
+  { modelo: "OmieGoodsReceiptItem", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["item de nota de entrada lido do Omie", "itens de notas de entrada lidos do Omie"] },
+  { modelo: "OmieGoodsReceipt", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["nota de entrada lida do Omie", "notas de entrada lidas do Omie"] },
+  { modelo: "OmieGoodsReceiptRead", campo: "company", fk: "companyId", tratamento: "apagar" },
+  // Espelho dos Contratos de serviço do Omie (08/12/2026, FUN-1262): cópia da última leitura — sai com a empresa.
+  { modelo: "OmieServiceContract", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["contrato de serviço lido do Omie", "contratos de serviço lidos do Omie"] },
+  { modelo: "OmieServiceContractRead", campo: "company", fk: "companyId", tratamento: "apagar" },
   { modelo: "CashFlowAssumption", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["premissa do cenário", "premissas do cenário"], historico: true },
   { modelo: "DrePublicacao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mês da DRE publicado no portal", "meses da DRE publicados no portal"], historico: true },
   { modelo: "DrePublicacaoEmpresa", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["marca da foto inicial da DRE", "marcas da foto inicial da DRE"], historico: true },
@@ -221,6 +232,8 @@ const EMPRESA_SOLTAS: ColunaSolta[] = [
   // A fila do robô do Societário (30/10/2026): o PDF que a tarefa guardou
   // mora nos Arquivos da empresa, que vão junto.
   { modelo: "RobotTask", coluna: "companyId", tratamento: "apagar" },
+  // O boleto e o PIX do título no Omie (08/12/2026, FUN-1263): saem antes das contas (e iriam com elas, em cascata).
+  { modelo: "OmieBoleto", coluna: "companyId", tratamento: "apagar" },
   // A lista de CPFs e os acessos do dia da busca no eSocial: trabalho em andamento, sem valor depois que a empresa sai.
   { modelo: "Dp2BuscaEsocial", coluna: "companyId", tratamento: "apagar" },
   { modelo: "Dp2TotalizadorEsocial", coluna: "companyId", tratamento: "apagar" },
@@ -494,6 +507,10 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   // "Avisar a diretoria" (02/12/2026, funcionalidade-989): o aviso fica, como o comentário.
   { modelo: "AvisoParaDiretoria", coluna: "autorId", tratamento: "manter", motivo: "quem marcou o comentário para a diretoria; o comentário guarda o autor" },
   { modelo: "Dp2Evento", coluna: "criadoPorId", tratamento: "manter", motivo: "quem lançou o evento; a auditoria guarda o nome" },
+  // Boleto do Omie (08/12/2026, FUN-1263): quem gerou, marcou a remessa ou mandou ao cliente; a auditoria guarda o nome.
+  { modelo: "OmieBoleto", coluna: "createdById", tratamento: "manter", motivo: "quem gerou o boleto pelo Connect; a auditoria guarda o nome" },
+  { modelo: "OmieBoleto", coluna: "remittanceMarkedById", tratamento: "manter", motivo: "quem marcou o boleto como enviado na remessa; a auditoria guarda o nome" },
+  { modelo: "OmieBoleto", coluna: "sentById", tratamento: "manter", motivo: "quem mandou o boleto ao cliente; a auditoria guarda o nome" },
   { modelo: "Dp2RubricaFixa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem cadastrou a rubrica fixa; a auditoria guarda o nome" },
   // Modelo de tarefa do Quadro (02/12/2026, funcionalidade-954): fica para o setor.
   { modelo: "ModeloDeTarefa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem salvou o modelo de tarefa; o modelo é do setor e a auditoria guarda o nome" },

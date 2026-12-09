@@ -1,0 +1,13 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 5,
+  "total_de_registros": 5,
+  "cadastros": [
+    { "cCodigo": "01", "cDescricao": "Mensal" },
+    { "cCodigo": "02", "cDescricao": "Bimestral" },
+    { "cCodigo": "03", "cDescricao": "Trimestral" },
+    { "cCodigo": "06", "cDescricao": "Semestral" },
+    { "cCodigo": "12", "cDescricao": "Anual" }
+  ]
+}

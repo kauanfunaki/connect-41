@@ -9,14 +9,16 @@ import { SkeletonLine } from "@/components/shared/SkeletonParts";
  *
  * Também no `loading.tsx` da rota, abaixo do esqueleto do cabeçalho, sem a
  * frase (`semFrase`): ali a empresa ainda não foi escolhida.
+ *
+ * A Produção (08/12/2026, FUN-1227) usa o mesmo, com a frase dela (`frase`).
  */
-export function EsqueletoDoEstoque({ semFrase = false }: { semFrase?: boolean }) {
+export function EsqueletoDoEstoque({ semFrase = false, frase }: { semFrase?: boolean; frase?: string }) {
   return (
     <div>
       {!semFrase && (
         <p role="status" aria-live="polite" className="flex items-center gap-2 mb-3 text-ui text-fg-secondary">
           <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-          <span>Primeira leitura do estoque desta empresa no Omie. Com muitos produtos, pode levar alguns minutos; a tela se atualiza sozinha.</span>
+          <span>{frase ?? "Primeira leitura do estoque desta empresa no Omie. Com muitos produtos, pode levar alguns minutos; a tela se atualiza sozinha."}</span>
         </p>
       )}
       <div aria-hidden className="bg-surface border border-border rounded-lg shadow-xs overflow-hidden">

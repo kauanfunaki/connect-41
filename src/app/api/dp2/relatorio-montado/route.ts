@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { dadosDoRelatorioMontado, empresaParaOPainel } from "@/lib/dp2/indicadoresServidor";
-import { descreverFiltros, lerPedido, montarRelatorio, planilhaDoRelatorio } from "@/lib/dp2/relatorioMontado";
+import { descreverFiltros, lerPedido, montarRelatorio, pedidoSemValores, planilhaDoRelatorio } from "@/lib/dp2/relatorioMontado";
 import { hojeIso } from "@/lib/datas/calendario";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +11,11 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const acesso = await empresaParaOPainel(url.searchParams.get("empresa"));
   if ("erro" in acesso) return NextResponse.json({ error: acesso.erro }, { status: acesso.status });
-  const parametros: Record<string, string[]> = {};
-  url.searchParams.forEach((v, k) => (parametros[k] = [...(parametros[k] ?? []), v]));
-  const pedido = lerPedido(parametros);
+  // Cada nome do endereço com todos os seus valores. Montado por Object.fromEntries:
+  // um parâmetro "__proto__" vira chave comum, sem mexer no protótipo (MEL-1270).
+  const parametros: Record<string, string[]> = Object.fromEntries([...new Set(url.searchParams.keys())].map((k) => [k, url.searchParams.getAll(k)]));
+  // Com o salário restrito, as colunas de valor saem (08/12/2026, BUG-1273; a regra em src/lib/dp2/salarioRestrito.ts).
+  const pedido = acesso.restrito ? pedidoSemValores(lerPedido(parametros)) : lerPedido(parametros);
   const d = await dadosDoRelatorioMontado(acesso.ctx.tenantId!, acesso.empresa.id, pedido, hojeIso());
   const relatorio = montarRelatorio(d.pessoas, { ...pedido, competencia: d.competencia }, new Map(d.rubricas.map((r) => [r.codigo, r.nome])));
   const filtros = descreverFiltros(pedido, {

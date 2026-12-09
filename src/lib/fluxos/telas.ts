@@ -4,6 +4,7 @@
 // etapa só guarda um endereço que existe, e nunca um link para fora.
 
 import { MODULE_CATALOG, getModuleRoute } from "@/lib/module-catalog";
+import { telaAtual } from "./telasAposentadas";
 
 export type TelaDoConnect = { href: string; rotulo: string; modulo: string | null };
 
@@ -36,11 +37,12 @@ export const TELAS_DO_CONNECT: readonly TelaDoConnect[] = montar();
 
 const POR_ENDERECO = new Map(TELAS_DO_CONNECT.map((t) => [t.href, t]));
 
+/** A tela do endereço; a que saiu do Connect responde com a que ficou no lugar (src/lib/fluxos/telasAposentadas.ts). */
 export function telaDoConnect(href: string | null | undefined): TelaDoConnect | null {
-  return href ? (POR_ENDERECO.get(href) ?? null) : null;
+  return href ? (POR_ENDERECO.get(telaAtual(href)) ?? null) : null;
 }
 
-export const ehTelaDoConnect = (href: string) => POR_ENDERECO.has(href);
+export const ehTelaDoConnect = (href: string) => POR_ENDERECO.has(telaAtual(href));
 
 /**
  * As telas que o editor oferece: as gerais e as dos módulos ligados no

@@ -5,6 +5,7 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
+import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
 import { nomeExibicao } from "@/lib/companyName";
 import { indicadoresDoMes, MESES_DO_PAINEL, type IndicadoresDoMes, type ItemDoIndicador, type TotaisGravados } from "./indicadores";
 import type { PedidoDoRelatorio, PessoaDoRelatorio } from "./relatorioMontado";
@@ -15,7 +16,12 @@ const iso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : 
 const mesDe = (d: Date) => d.toISOString().slice(0, 7);
 const chaveDoMes = (ano: number, mes: number) => `${ano}-${String(mes).padStart(2, "0")}`;
 
-/** A empresa para uma rota de planilha: escritório, módulo do painel e faixa conferidos. */
+/**
+ * A empresa para uma rota de planilha: escritório, módulo do painel e faixa
+ * conferidos. `restrito` diz se o salário fica restrito no painel (a regra em
+ * src/lib/dp2/salarioRestrito.ts; 08/12/2026, BUG-1273): a rota tira os
+ * valores ou recusa.
+ */
 export async function empresaParaOPainel(companyId: string | null) {
   const ctx = await getAuthContext();
   if (!ctx.userId || !ctx.tenantId) return { erro: "Não autenticado", status: 401 } as const;
@@ -25,7 +31,8 @@ export async function empresaParaOPainel(companyId: string | null) {
   if (!empresa) return { erro: "Empresa não encontrada.", status: 404 } as const;
   const foraDoFoco = await recusaDoDp2(ctx, [empresa.id]);
   if (foraDoFoco) return { erro: foraDoFoco, status: 403 } as const;
-  return { ctx, empresa: { id: empresa.id, nome: nomeExibicao(empresa) } } as const;
+  const restrito = await salarioRestritoNoModulo(ctx, "dp2_painel", empresa.id);
+  return { ctx, empresa: { id: empresa.id, nome: nomeExibicao(empresa) }, restrito } as const;
 }
 
 // ─── Indicadores ─────────────────────────────────────────────────────────────

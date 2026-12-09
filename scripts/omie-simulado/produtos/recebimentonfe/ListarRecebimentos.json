@@ -1,0 +1,93 @@
+{
+  "nPagina": 1,
+  "nTotalPaginas": 1,
+  "nRegistros": 8,
+  "nTotalRegistros": 8,
+  "recebimentos": [
+    {
+      "cabec": { "nIdReceb": 6100001, "nIdFornecedor": 7700001, "cRazaoSocial": "Aços Exemplo Ltda (simulado)", "cNome": "Aços Exemplo", "cCNPJ_CPF": "99.999.999/0001-00", "cChaveNfe": "35261299999999000100550010000041011000000000", "cEtapa": "40", "cNumeroNFe": "4101", "cSerieNFe": "1", "cModeloNFe": "55", "dEmissaoNFe": "05/12/2026", "nValorNFe": 3870.5, "cNaturezaOperacao": "Venda de mercadoria" },
+      "itensRecebimento": [
+        { "itensCabec": { "nIdItem": 1, "nSequencia": 1, "nIdProduto": 0, "nIdPedido": 8801, "cCodigoProduto": "CH-3MM", "cDescricaoProduto": "Chapa de aço 3 mm", "cIgnorarItem": "N", "cNCM": "72085200", "cCFOP": "5102", "nQtdeNFe": 12, "cUnidadeNfe": "UN", "nPrecoUnit": 245.5, "vTotalItem": 2946 }, "itensAjustes": { "cCFOPEntrada": "" }, "itensInfoAdic": { "cCategoriaItem": "2.04.01", "nNumPedCompra": "PC-0315" } },
+        { "itensCabec": { "nIdItem": 2, "nSequencia": 2, "nIdProduto": 9200101, "cCodigoProduto": "TB-20", "cDescricaoProduto": "Tubo quadrado 20 mm", "cIgnorarItem": "N", "cNCM": "73066100", "cCFOP": "5102", "nQtdeNFe": 25, "cUnidadeNfe": "M", "nPrecoUnit": 36.98, "vTotalItem": 924.5 }, "itensAjustes": { "cCFOPEntrada": "1102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.01" } }
+      ],
+      "infoAdicionais": { "cCategCompra": "2.04.01" },
+      "totais": { "vTotalProdutos": 3870.5, "vTotalNFe": 3870.5 },
+      "parcelas": { "parcelasLista": [ { "dVencimento": "05/01/2027", "nValorParcela": 1935.25 }, { "dVencimento": "05/02/2027", "nValorParcela": 1935.25 } ] },
+      "infoCadastro": { "dInc": "06/12/2026", "cRecebido": "N", "cCancelada": "N", "cDenegado": "N", "cDevolvido": "N" }
+    },
+    {
+      "cabec": { "nIdReceb": 6100002, "nIdFornecedor": 7700002, "cRazaoSocial": "Tintas Modelo S.A. (simulado)", "cCNPJ_CPF": "99.999.999/0002-00", "cChaveNfe": "35261199999999000100550010000041021000000000", "cEtapa": "50", "cNumeroNFe": "4102", "cSerieNFe": "1", "cModeloNFe": "55", "dEmissaoNFe": "20/11/2026", "nValorNFe": 1280, "cNaturezaOperacao": "Venda de mercadoria" },
+      "itensRecebimento": [
+        { "itensCabec": { "nIdItem": 1, "nSequencia": 1, "nIdProduto": 9200201, "cCodigoProduto": "TN-PRETO", "cDescricaoProduto": "Tinta esmalte preto 18 L", "cIgnorarItem": "N", "cNCM": "32089010", "cCFOP": "6102", "nQtdeNFe": 4, "cUnidadeNfe": "GL", "nPrecoUnit": 320, "vTotalItem": 1280 }, "itensAjustes": { "cCFOPEntrada": "2102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.02" } }
+      ],
+      "infoAdicionais": { "cCategCompra": "2.04.02" },
+      "totais": { "vTotalProdutos": 1280, "vTotalNFe": 1280 },
+      "parcelas": { "parcelasLista": [ { "dVencimento": "20/12/2026", "nValorParcela": 1280 } ] },
+      "infoCadastro": { "dInc": "21/11/2026", "cRecebido": "N", "cCancelada": "N", "cDenegado": "N", "cDevolvido": "N" }
+    },
+    {
+      "cabec": { "nIdReceb": 6100003, "nIdFornecedor": 7700001, "cRazaoSocial": "Aços Exemplo Ltda (simulado)", "cCNPJ_CPF": "99.999.999/0001-00", "cChaveNfe": "35261199999999000100550010000041031000000000", "cEtapa": "80", "cNumeroNFe": "4103", "cSerieNFe": "1", "cModeloNFe": "55", "dEmissaoNFe": "10/11/2026", "nValorNFe": 5410, "cNaturezaOperacao": "Venda de mercadoria" },
+      "itensRecebimento": [
+        { "itensCabec": { "nIdItem": 1, "nSequencia": 1, "nIdProduto": 9200100, "cCodigoProduto": "CH-3MM", "cDescricaoProduto": "Chapa de aço 3 mm", "cIgnorarItem": "N", "cCFOP": "5102", "nQtdeNFe": 15, "cUnidadeNfe": "UN", "nPrecoUnit": 240, "vTotalItem": 3600 }, "itensAjustes": { "cCFOPEntrada": "1102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.01" } },
+        { "itensCabec": { "nIdItem": 2, "nSequencia": 2, "nIdProduto": 9200101, "cCodigoProduto": "TB-20", "cDescricaoProduto": "Tubo quadrado 20 mm", "cIgnorarItem": "N", "cCFOP": "5102", "nQtdeNFe": 40, "cUnidadeNfe": "M", "nPrecoUnit": 35, "vTotalItem": 1400 }, "itensAjustes": { "cCFOPEntrada": "1102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.01" } },
+        { "itensCabec": { "nIdItem": 3, "nSequencia": 3, "nIdProduto": 9200301, "cCodigoProduto": "DS-115", "cDescricaoProduto": "Disco de corte 115 mm", "cIgnorarItem": "N", "cCFOP": "5102", "nQtdeNFe": 50, "cUnidadeNfe": "UN", "nPrecoUnit": 8.2, "vTotalItem": 410 }, "itensAjustes": { "cCFOPEntrada": "1102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.03" } }
+      ],
+      "infoAdicionais": { "cCategCompra": "2.04.01" },
+      "totais": { "vTotalProdutos": 5410, "vTotalNFe": 5410 },
+      "parcelas": { "parcelasLista": [ { "dVencimento": "10/12/2026", "nValorParcela": 5410 } ] },
+      "infoCadastro": { "dInc": "11/11/2026", "dRec": "12/11/2026", "cRecebido": "S", "cCancelada": "N", "cDenegado": "N", "cDevolvido": "N" }
+    },
+    {
+      "cabec": { "nIdReceb": 6100004, "nIdFornecedor": 7700002, "cRazaoSocial": "Tintas Modelo S.A. (simulado)", "cCNPJ_CPF": "99.999.999/0002-00", "cChaveNfe": "35261099999999000200550010000041041000000000", "cEtapa": "80", "cNumeroNFe": "4104", "cSerieNFe": "2", "cModeloNFe": "55", "dEmissaoNFe": "03/10/2026", "nValorNFe": 2140, "cNaturezaOperacao": "Venda de mercadoria" },
+      "itensRecebimento": [
+        { "itensCabec": { "nIdItem": 1, "nSequencia": 1, "nIdProduto": 9200201, "cCodigoProduto": "TN-PRETO", "cDescricaoProduto": "Tinta esmalte preto 18 L", "cIgnorarItem": "N", "cCFOP": "6102", "nQtdeNFe": 5, "cUnidadeNfe": "GL", "nPrecoUnit": 310, "vTotalItem": 1550 }, "itensAjustes": { "cCFOPEntrada": "2102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.02" } },
+        { "itensCabec": { "nIdItem": 2, "nSequencia": 2, "nIdProduto": 9200202, "cCodigoProduto": "TH-5L", "cDescricaoProduto": "Thinner 5 L", "cIgnorarItem": "N", "cCFOP": "6102", "nQtdeNFe": 10, "cUnidadeNfe": "GL", "nPrecoUnit": 59, "vTotalItem": 590 }, "itensAjustes": { "cCFOPEntrada": "2102" }, "itensInfoAdic": { "cCategoriaItem": "" } }
+      ],
+      "infoAdicionais": { "cCategCompra": "2.04.02" },
+      "totais": { "vTotalProdutos": 2140, "vTotalNFe": 2140 },
+      "parcelas": { "parcelasLista": [ { "dVencimento": "02/11/2026", "nValorParcela": 2140 } ] },
+      "infoCadastro": { "dInc": "04/10/2026", "dRec": "06/10/2026", "cRecebido": "S", "cCancelada": "N", "cDenegado": "N", "cDevolvido": "N" }
+    },
+    {
+      "cabec": { "nIdReceb": 6100005, "nIdFornecedor": 7700003, "cRazaoSocial": "Ferragens Fictícias ME (simulado)", "cCNPJ_CPF": "99.999.999/0003-00", "cChaveNfe": "35250899999999000200550010000041051000000000", "cEtapa": "80", "cNumeroNFe": "4105", "cSerieNFe": "1", "cModeloNFe": "55", "dEmissaoNFe": "15/08/2025", "nValorNFe": 960, "cNaturezaOperacao": "Venda de mercadoria" },
+      "itensRecebimento": [
+        { "itensCabec": { "nIdItem": 1, "nSequencia": 1, "nIdProduto": 9200301, "cCodigoProduto": "DS-115", "cDescricaoProduto": "Disco de corte 115 mm", "cIgnorarItem": "N", "cCFOP": "5102", "nQtdeNFe": 120, "cUnidadeNfe": "UN", "nPrecoUnit": 8, "vTotalItem": 960 }, "itensAjustes": { "cCFOPEntrada": "1102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.03" } }
+      ],
+      "infoAdicionais": { "cCategCompra": "2.04.03" },
+      "totais": { "vTotalProdutos": 960, "vTotalNFe": 960 },
+      "parcelas": { "parcelasLista": [ { "dVencimento": "15/09/2025", "nValorParcela": 960 } ] },
+      "infoCadastro": { "dInc": "16/08/2025", "dRec": "18/08/2025", "cRecebido": "S", "cCancelada": "N", "cDenegado": "N", "cDevolvido": "N" }
+    },
+    {
+      "cabec": { "nIdReceb": 6100006, "nIdFornecedor": 7700003, "cRazaoSocial": "Ferragens Fictícias ME (simulado)", "cCNPJ_CPF": "99.999.999/0003-00", "cChaveNfe": "35261199999999000300550010000041061000000000", "cEtapa": "40", "cNumeroNFe": "4106", "cSerieNFe": "1", "cModeloNFe": "55", "dEmissaoNFe": "25/11/2026", "nValorNFe": 300, "cNaturezaOperacao": "Venda de mercadoria" },
+      "itensRecebimento": [
+        { "itensCabec": { "nIdItem": 1, "nSequencia": 1, "nIdProduto": 0, "cCodigoProduto": "LX-80", "cDescricaoProduto": "Lixa grão 80", "cIgnorarItem": "N", "cCFOP": "5102", "nQtdeNFe": 100, "cUnidadeNfe": "UN", "nPrecoUnit": 3, "vTotalItem": 300 }, "itensAjustes": {}, "itensInfoAdic": { "cCategoriaItem": "2.04.03" } }
+      ],
+      "infoAdicionais": { "cCategCompra": "2.04.03" },
+      "totais": { "vTotalProdutos": 300, "vTotalNFe": 300 },
+      "parcelas": { "parcelasLista": [] },
+      "infoCadastro": { "dInc": "26/11/2026", "dCanc": "27/11/2026", "cRecebido": "N", "cCancelada": "S", "cDenegado": "N", "cDevolvido": "N" }
+    },
+    {
+      "cabec": { "nIdReceb": 6100007, "nIdFornecedor": 7700001, "cRazaoSocial": "Aços Exemplo Ltda (simulado)", "cCNPJ_CPF": "99.999.999/0001-00", "cChaveNfe": "35260999999999000100550010000041071000000000", "cEtapa": "80", "cNumeroNFe": "4107", "cSerieNFe": "1", "cModeloNFe": "55", "dEmissaoNFe": "18/09/2026", "nValorNFe": 2480, "cNaturezaOperacao": "Venda de mercadoria" },
+      "itensRecebimento": [
+        { "itensCabec": { "nIdItem": 1, "nSequencia": 1, "nIdProduto": 9200100, "cCodigoProduto": "CH-3MM", "cDescricaoProduto": "Chapa de aço 3 mm", "cIgnorarItem": "N", "cCFOP": "5102", "nQtdeNFe": 10, "cUnidadeNfe": "UN", "nPrecoUnit": 238, "vTotalItem": 2380 }, "itensAjustes": { "cCFOPEntrada": "1102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.01" } },
+        { "itensCabec": { "nIdItem": 2, "nSequencia": 2, "nIdProduto": 0, "cCodigoProduto": "FRETE", "cDescricaoProduto": "Frete destacado no item", "cIgnorarItem": "S", "cCFOP": "5102", "nQtdeNFe": 1, "cUnidadeNfe": "UN", "nPrecoUnit": 100, "vTotalItem": 100 }, "itensAjustes": {}, "itensInfoAdic": {} }
+      ],
+      "infoAdicionais": { "cCategCompra": "2.04.01" },
+      "totais": { "vTotalProdutos": 2480, "vTotalNFe": 2480 },
+      "parcelas": { "parcelasLista": [ { "dVencimento": "18/10/2026", "nValorParcela": 2480 } ] },
+      "infoCadastro": { "dInc": "19/09/2026", "dRec": "22/09/2026", "cRecebido": "S", "cCancelada": "N", "cDenegado": "N", "cDevolvido": "N" }
+    },
+    {
+      "cabec": { "nIdReceb": 6100008, "nIdFornecedor": 7700003, "cRazaoSocial": "Ferragens Fictícias ME (simulado)", "cCNPJ_CPF": "99.999.999/0003-00", "cChaveNfe": "35260899999999000300550010000041081000000000", "cEtapa": "60", "cNumeroNFe": "4108", "cSerieNFe": "1", "cModeloNFe": "55", "dEmissaoNFe": "12/08/2026", "nValorNFe": 450, "cNaturezaOperacao": "Venda de mercadoria" },
+      "itensRecebimento": [
+        { "itensCabec": { "nIdItem": 1, "nSequencia": 1, "nIdProduto": 9200301, "cCodigoProduto": "DS-115", "cDescricaoProduto": "Disco de corte 115 mm", "cIgnorarItem": "N", "cCFOP": "5102", "nQtdeNFe": 50, "cUnidadeNfe": "UN", "nPrecoUnit": 9, "vTotalItem": 450 }, "itensAjustes": { "cCFOPEntrada": "1102" }, "itensInfoAdic": { "cCategoriaItem": "2.04.03" } }
+      ],
+      "infoAdicionais": { "cCategCompra": "2.04.03" },
+      "totais": { "vTotalProdutos": 450, "vTotalNFe": 450 },
+      "parcelas": { "parcelasLista": [ { "dVencimento": "12/09/2026", "nValorParcela": 450 } ] },
+      "infoCadastro": { "dInc": "13/08/2026", "dDev": "20/08/2026", "cRecebido": "N", "cCancelada": "N", "cDenegado": "N", "cDevolvido": "S" }
+    }
+  ]
+}
