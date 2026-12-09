@@ -130,7 +130,7 @@ export function conteudoDoCampo(valor: string | null): ConteudoDoCampo | null {
   const v = (valor ?? "").trim();
   if (!v) return null;
   if (v.startsWith("<")) return { tipo: "bytes", bytes: new TextEncoder().encode(v) };
-  const data = /^data:[\w.+/-]*(?:;[\w=.-]+)*;base64,(.*)$/is.exec(v);
+  const data = /^data:[\w.+/-]*(?:;[\w=.-]+)*;base64,([\s\S]*)$/i.exec(v);
   if (data) {
     const bytes = deBase64(data[1]!);
     return bytes && bytes.length > 0 ? { tipo: "bytes", bytes } : null;
