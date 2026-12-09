@@ -23,7 +23,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
-import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
+import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { ListaDoFaturamento } from "@/components/relatorios/ProntosDoBpo";
 
@@ -83,9 +83,10 @@ export default async function FaturamentoDoMesPage({ searchParams }: { searchPar
   const barra = (
     <>
       <FiltrosDaTela campos={campos} naBarra />
-      {/* O período pela competência da nota (a pílula de Competência,
-          MEL-1214): o padrão é o mês passado, sempre à vista. */}
-      <PilulaDeCompetencia de={filtros.de} ate={filtros.ate} nomeDe="de" nomeAte="ate" ligada />
+      {/* O período pela emissão da nota, por dia (a pílula de Período com os
+          atalhos de mês e ano, 09/12/2026, MEL-1291): o padrão é o mês
+          passado, sempre à vista. */}
+      <PilulaDePeriodo rotulo="Emissão" de={filtros.de} ate={filtros.ate} ligada comMeses />
     </>
   );
 
@@ -124,8 +125,8 @@ export default async function FaturamentoDoMesPage({ searchParams }: { searchPar
 
       <ListaDoFaturamento faturamento={f} filtros={barra} />
       <NotaDeFonte>
-        As notas autorizadas em que a empresa é a emitente, do acervo do Fiscal (lidas do Omie e do SPED), pela competência. A nota de entrada que a própria empresa
-        emite (CFOP começando por 1, 2 ou 3, como a devolução) entra subtraindo. O CFOP aparece quando a nota chegou com o XML.
+        As notas autorizadas em que a empresa é a emitente, do acervo do Fiscal (lidas do Omie e do SPED). A nota de entrada que a própria empresa
+        emite (CFOP começando por 1, 2 ou 3, como a devolução) entra subtraindo. O período é o da data de emissão. O CFOP aparece quando a nota chegou com o XML.
       </NotaDeFonte>
     </PageContainer>
   );

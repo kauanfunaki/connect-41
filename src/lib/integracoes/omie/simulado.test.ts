@@ -5,6 +5,7 @@ import { CHAVE_DO_OMIE_SIMULADO, fetchDoOmieSimulado, ligarOmieSimuladoSePedido 
 import { motivoParaNaoSimular, respostaDaMemoria, respostaDoArquivo } from "./simuladoRegras";
 import { mapearMovimento, paginaDeMovimentos, type TituloDoOmie } from "./financeiro";
 import { ehPaginaVazia } from "./emissao";
+import { lerPaginaDeLocais, lerPaginaDeProdutos, lerPaginaDoEstoque } from "./estoque";
 
 // O Omie simulado do localhost (08/12/2026, MEL-1150 fase 1): nada sai para o
 // Omie de verdade; as respostas vêm de scripts/omie-simulado.
@@ -182,5 +183,23 @@ describe("os contratos de serviço no Omie de bolso (08/12/2026, FUN-1262)", () 
     // Erro de exemplo: número "ERRO".
     const erro = await chamarOmie(CRED, "servicos/contrato", "AlterarContrato", { cabecalho: { nCodCtr: 610001, cNumCtr: "ERRO" } }, { fetch: f }).catch((e: unknown) => e);
     expect((erro as Error).message).toMatch(/número do contrato \[ERRO\] é inválido/);
+  });
+});
+
+describe("o estoque de exemplo (09/12/2026, MEL-1291, relatório Produtos e estoque)", () => {
+  it("dois locais, a posição de cada um e o cadastro com a família", async () => {
+    const f = fetchDoOmieSimulado(PASTA);
+    const locais = lerPaginaDeLocais(await chamarOmie(CRED, "estoque/local", "ListarLocaisEstoque", { nPagina: 1 }, { fetch: f }));
+    expect(locais.locais.map((l) => l.id)).toEqual(["4400001", "4400002"]);
+    const deposito = lerPaginaDoEstoque(await chamarOmie(CRED, "estoque/consulta", "ListarPosEstoque", { nPagina: 1, codigo_local_estoque: 4400001 }, { fetch: f }));
+    expect(deposito.itens).toHaveLength(5);
+    expect(deposito.dataDaPosicao).toBe("2026-12-09");
+    const loja = lerPaginaDoEstoque(await chamarOmie(CRED, "estoque/consulta", "ListarPosEstoque", { nPagina: 1, codigo_local_estoque: 4400002 }, { fetch: f }));
+    expect(loja.itens.map((i) => i.local)).toEqual(["4400002", "4400002"]);
+    // Local sem produto: a página vazia do Omie.
+    const outro = await chamarOmie(CRED, "estoque/consulta", "ListarPosEstoque", { nPagina: 1, codigo_local_estoque: 1 }, { fetch: f }).catch((e: unknown) => e);
+    expect(ehPaginaVazia(outro)).toBe(true);
+    const produtos = lerPaginaDeProdutos(await chamarOmie(CRED, "geral/produtos", "ListarProdutos", { pagina: 1 }, { fetch: f }));
+    expect(produtos.produtos.find((p) => p.codigo === "CH-3MM")?.familia).toBe("Matéria-prima - aço");
   });
 });

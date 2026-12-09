@@ -27,7 +27,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
-import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
+import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { ListaDasParcelas, QuadroDosPedidos } from "@/components/relatorios/ProntosDoBpo";
 
@@ -107,9 +107,10 @@ export default async function PedidosAFaturarPage({ searchParams }: { searchPara
   const barra = (
     <>
       <FiltrosDaTela campos={campos} naBarra />
-      {/* A previsão de faturamento por mês (a pílula de Competência, MEL-1214):
-          sem mês, todos os pedidos em aberto, como os modelos do BPO. */}
-      <PilulaDeCompetencia rotulo="Previsão" de={filtros.de ?? ""} ate={filtros.ate ?? ""} nomeDe="de" nomeAte="ate" vazio="Todos os meses" />
+      {/* A previsão de faturamento por dia (a pílula de Período com os
+          atalhos de mês e ano, 09/12/2026, MEL-1291): sem data, todos os
+          pedidos em aberto, como os modelos do BPO. */}
+      <PilulaDePeriodo rotulo="Previsão" de={filtros.de ?? ""} ate={filtros.ate ?? ""} vazio="Qualquer data" comMeses />
     </>
   );
   const nuncaLidos = dados.lidosEm === null && dados.pedidos.length === 0;
@@ -157,7 +158,7 @@ export default async function PedidosAFaturarPage({ searchParams }: { searchPara
             vazio={
               todas.length === 0
                 ? { titulo: "Nenhum pedido a faturar", descricao: "A última leitura do Omie não trouxe pedido de venda em aberto." }
-                : { titulo: "Nada neste recorte", descricao: "Mude a etapa, a situação ou o mês da previsão." }
+                : { titulo: "Nada neste recorte", descricao: "Mude a etapa, a situação ou a data da previsão." }
             }
           />
           <NotaDeFonte>
