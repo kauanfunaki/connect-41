@@ -44,12 +44,21 @@ O script só lê a produção:
 A senha sai do `.env` para um arquivo temporário, apagado no fim, e nunca
 aparece na tela. Tem que terminar em **"BACKUP OK"**.
 
+O script grava ao lado do arquivo um `.json` com o nome, o SHA-256, o tamanho,
+as contagens e o resultado final (`BACKUP OK`, `FALHOU`, `SEM RESTAURACAO` ou,
+se parou no meio, `INCOMPLETO`). Registre o backup na tela do Connect
+(Configurações › Plataforma › Backup › aba **Backup manual** › "Registrar
+backup manual"), arrastando esse `.json`: só os metadados sobem, nunca o dump.
+
 Depois:
 - cifre e guarde fora do notebook e fora da VPS, num drive da empresa com acesso
   restrito:
   `& "C:\Program Files\7-Zip\7z.exe" a -t7z -mhe=on -p <drive>\connect41_<data>.7z <arquivo>.sql.gz`
   (o `-p` sem valor pede a senha na hora; ela vai para o gerenciador de senhas);
 - crie um snapshot no hPanel (botão "Criar snapshot").
+
+Os dois passos ficam na aba **Passos à mão** da tela, com a data da última vez
+e o aviso de atrasado: marque "Feito hoje" depois de cada um.
 
 Até a rotina abaixo estar no ar, repita o manual toda semana e antes de cada
 `migrate deploy`.
@@ -64,7 +73,9 @@ Até a rotina abaixo estar no ar, repita o manual toda semana e antes de cada
 | Criptografia | AES-256 do restic, senha do repositório | sempre | senha também fora da VPS |
 | Integridade | `restic check` com 5% dos dados | domingos | — |
 | **Teste de restauração** | restaura o último dump num MySQL temporário dentro do serviço e confere as contagens com o manifesto da rodada | dia 1 de cada mês | — |
-| Alerta | ping no estilo Healthchecks/Uptime Kuma: início, ok, falha, e o **silêncio** também vira alerta | a cada rodada | — |
+| Alerta | ping no estilo Healthchecks/Uptime Kuma: início, ok, falha, e o **silêncio** também vira alerta; o Healthchecks avisa no Slack | a cada rodada | — |
+| Tela no Connect | relatório JSON ao Connect no fim de cada backup e de cada teste; falha vira aviso no sino dos Super Admins | a cada rodada | — |
+| Pedidos da tela | o agendador pergunta ao Connect a cada 5 minutos se há "cópia agora" ou "teste agora" | a cada 5 min | — |
 
 ### Onde roda: um serviço no EasyPanel da app (recomendado)
 
@@ -138,9 +149,14 @@ ninguém. **Não rode `migrate deploy` durante o backup** (03:15), porque um
    RESTIC_PASSWORD=<senha do passo 2>
    AWS_ACCESS_KEY_ID=<do passo 1>
    AWS_SECRET_ACCESS_KEY=<do passo 1>
-   VOLUMES=/volumes/storage /volumes/avatars /volumes/companies /volumes/workspaces /volumes/manual-covers
+   VOLUMES=/volumes/storage /volumes/documents /volumes/avatars /volumes/companies /volumes/workspaces /volumes/manual-covers
    PING_URL=<URL do monitor, passo 5>
+   CONNECT_URL=<endereço do Connect, passo 7>
+   CONNECT_TOKEN=<chave bkp_… do passo 7>
    ```
+   As seis pastas: `/volumes/documents` (o volume `documents-uploads`) ficou
+   fora da lista até 09/12/2026 (FUN-1296); a tela de backup marca em vermelho
+   a pasta que faltar.
    Montagens: os volumes do serviço do Connect, **só leitura**, nos caminhos de
    `VOLUMES`. A imagem roda com o usuário `mysql`, sem root, e os arquivos do
    Connect nascem legíveis por todos (644/755). No provisório, mais um volume
@@ -151,13 +167,71 @@ ninguém. **Não rode `migrate deploy` durante o backup** (03:15), porque um
    ([Healthchecks.io](https://healthchecks.io), período de 1 dia e tolerância de
    2 h, ou o push monitor do Uptime Kuma). O script chama `PING_URL/start`,
    `PING_URL` no fim e `PING_URL/fail` na falha.
+   **Ligar ao Slack** (configuração do Healthchecks, fora do código): no
+   Healthchecks, "Integrations" › "Slack" › "Add Integration"; o Slack pede o
+   canal (o de alertas da Tech). Depois, no monitor do backup, aba
+   "Integrations", deixe o Slack ligado e use "Test!" para mandar uma mensagem
+   de exemplo. A aba **Como está configurado** da tela repete estes passos e
+   mostra se o serviço tem `PING_URL`.
 6. **Primeira rodada**, no console do serviço: `/opt/backup/agendar.sh backup`,
    depois `/opt/backup/agendar.sh teste` e `/opt/backup/agendar.sh lista`.
+7. **A tela do Connect** (opcional, mas é ela que mostra as cópias): em
+   Configurações › Plataforma › Backup › aba **Como está configurado**, um
+   Super Admin clica em "Criar chave". A chave (`bkp_…`) aparece uma vez só:
+   cole em `CONNECT_TOKEN`. Em `CONNECT_URL`, o endereço do Connect — pela rede
+   interna do EasyPanel (`http://<nome-do-serviço-do-connect>:3000`) ou o
+   público (`https://app.<domínio>`). Reinicie o serviço de backup e confira,
+   na mesma aba, o "Último contato do serviço" (ele pergunta por pedidos a cada
+   5 minutos). Sem as duas variáveis, o serviço funciona como antes.
 
 Restaurar exige também a `SECRETS_ENCRYPTION_KEY` e a
 `OAUTH_TOKENS_ENCRYPTION_KEY` da produção (sem elas, as integrações e os tokens
 cifrados no banco não abrem). As duas ficam no gerenciador de senhas, junto com
 a senha do restic, e o gerenciador não pode depender de uma pessoa só.
+
+## A tela de backup no Connect (FUN-1296)
+
+`/admin/backup`, em Configurações › **Plataforma** (a área que se chamava
+"Clientes e planos"), só para o Super Admin, com um atalho "Backup" no menu da
+Tech que também só o Super Admin vê. O backup é do Connect inteiro, de todos
+os escritórios: a tela é de plataforma, os dados dela não têm escritório, e a
+página, as ações e a leitura conferem o Super Admin no servidor.
+
+- **No alto:** a situação numa frase ("Tudo em dia" ou o problema), a última
+  cópia boa, o tamanho no R2 com o custo estimado, a próxima cópia, o último
+  teste de restauração e a tira dos últimos 14 dias.
+- **Abas:** Cópias (com o que entrou e os comandos para baixar pelo notebook),
+  Testes, Backup manual, Passos à mão e Como está configurado (só leitura,
+  mais a chave do serviço e a ligação Healthchecks → Slack).
+- **Ações (só Super Admin):** "Fazer cópia agora" e "Teste de restauração
+  agora" deixam um **pedido**; o serviço o busca em até 5 minutos. Um pedido
+  aberto por tipo. Baixar e restaurar **não** acontecem pela tela: o Connect
+  nunca tem a senha do restic nem a chave do R2; a tela mostra o comando pronto
+  e o roteiro do incidente.
+- **Avisos:** a falha de uma cópia ou de um teste vira aviso no sino dos Super
+  Admins. O silêncio (o serviço parou) continua com o Healthchecks.
+
+### A conversa entre o serviço e o Connect
+
+| Rota | Quem chama | O que faz |
+|---|---|---|
+| `POST /api/plataforma/backup/relatorio` | o serviço, no fim de cada backup e de cada teste | grava a rodada, atualiza a lista de cópias e fecha o pedido que ela atendeu. Até 512 KiB. |
+| `POST /api/plataforma/backup/pedidos` | o agendador, a cada 5 minutos | devolve `{ "pedido": { "id", "tipo" } }` ou `{ "pedido": null }` |
+
+As duas pedem `Authorization: Bearer bkp_<64 hex>` — a chave criada na tela,
+guardada no Connect só pelo SHA-256 — e passam pelo proxy sem sessão (só estes
+dois POSTs). Chave errada: 401. Relatório repetido (a mesma rodada) não grava
+de novo. O relatório leva datas, tamanhos, códigos de cópia, pastas, nomes de
+tabela e contagens (`restic backup --json`, `restic snapshots --json`,
+`restic stats --json` e o manifesto); o motivo da falha vai cortado em 500
+letras. Nada de dado de cliente, senha ou chave.
+
+Para simular o serviço (teste no localhost), com a chave criada na tela:
+
+```
+curl -X POST http://localhost:3000/api/plataforma/backup/pedidos -H "Authorization: Bearer bkp_…"
+curl -X POST http://localhost:3000/api/plataforma/backup/relatorio -H "Authorization: Bearer bkp_…" -H "Content-Type: application/json" --data-binary @relatorio.json
+```
 
 ## Teste trimestral de "dia ruim"
 
@@ -169,13 +243,16 @@ a senha do restic, e o gerenciador não pode depender de uma pessoa só.
    fiscal e Arquivos.
 4. Restaurar um arquivo dos volumes:
    `restic restore latest --tag volumes --include <caminho> --target <pasta>`.
-5. Anotar a data e o tempo total no Controle interno.
+5. Anotar a data e o tempo total no Controle interno, e marcar "Feito hoje" no
+   passo da aba **Passos à mão** da tela de backup.
 
 ## Restaurar de verdade (incidente)
 
 1. Parar o serviço do Connect, para não haver escrita no banco que vai ser
    substituído.
-2. Escolher o snapshot: `/opt/backup/agendar.sh lista`.
+2. Escolher o snapshot: `/opt/backup/agendar.sh lista`, ou na aba Cópias da
+   tela de backup ("Ver o que entrou" traz o código e os comandos prontos para
+   o notebook).
 3. Restaurar num banco **novo** (`connect41_restaurado`), conferir, e só então
    trocar a `DATABASE_URL`. Nunca por cima do banco atual sem antes copiá-lo.
 4. Volumes: `restic restore <id> --target /`, com o serviço do Connect parado.
@@ -196,4 +273,5 @@ um adicional pago (a página de ajuda cita US$ 6/mês) e não substitui este.
 3. Existe SSH na VPS da Hostinger? (Muda o túnel do `migrate deploy` em
    `docs/BANCO-REDE.md`.)
 4. Qual alerta: Healthchecks.io, Uptime Kuma ou n8n?
-5. Quem guarda a senha do restic além do Kauan?
+5. Quem guarda a senha do restic além do Kauan? (Na tela: o passo à mão "A
+   senha do restic com duas pessoas", a cada 6 meses.)

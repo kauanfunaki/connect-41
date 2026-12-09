@@ -114,11 +114,15 @@ try {
   if (-not ($fim -match "Dump completed")) { throw "O dump não terminou: falta a linha 'Dump completed'. Rode de novo." }
   $hash = (Get-FileHash $caminho -Algorithm SHA256).Hash.ToLower()
   "$hash  $arquivo" | Set-Content -Encoding ascii "$caminho.sha256"
-  $manifesto = [ordered]@{ arquivo = $arquivo; sha256 = $hash; mysql = $versao; ultima_migration = $ultimaMigration; contagens_producao = $producao; feito_em = (Get-Date).ToString("s") }
-  $manifesto | ConvertTo-Json | Set-Content -Encoding utf8 "$caminho.json"
+  # O .json ao lado do arquivo é o que se registra na tela Configurações › Plataforma › Backup
+  # (09/12/2026, FUN-1296): o nome, o SHA-256, o tamanho, as contagens e o resultado final.
+  # Nasce "INCOMPLETO" e é regravado no fim com "BACKUP OK", "FALHOU" ou "SEM RESTAURACAO".
+  $manifesto = [ordered]@{ arquivo = $arquivo; sha256 = $hash; tamanho_bytes = $tamanho; mysql = $versao; ultima_migration = $ultimaMigration; contagens_producao = $producao; feito_em = (Get-Date).ToString("s"); resultado = "INCOMPLETO" }
+  $gravarManifesto = { param($resultado) $manifesto.resultado = $resultado; $manifesto | ConvertTo-Json | Set-Content -Encoding utf8 "$caminho.json" }
+  & $gravarManifesto "INCOMPLETO"
   Write-Host "   'Dump completed' presente; SHA-256 em $arquivo.sha256"
 
-  if ($SemRestauracao) { Write-Host "`nRestauração pulada (-SemRestauracao)."; return }
+  if ($SemRestauracao) { & $gravarManifesto "SEM RESTAURACAO"; Write-Host "`nRestauração pulada (-SemRestauracao)."; return }
 
   # --- 5. Restauração num MySQL descartável ----------------------------------
   Write-Host "`n[4/4] Restaurando num MySQL descartável para conferir (connect41_verificacao)..."
@@ -149,8 +153,15 @@ try {
   $temMigration = Invoke-Docker @("exec", $restauracao, "bash", "-c", "mysql -uroot -p$senhaLocal -N connect41_verificacao < /cnf/migration.sql")
   if ("$temMigration".Trim() -ne "1") { $ok = $false; Write-Host "   CONFERIR: a última migration não está no banco restaurado" }
   }
-  if ($ok) { Write-Host "`nBACKUP OK: o dump abre e as contagens batem. Arquivo: $caminho" -ForegroundColor Green }
-  else { Write-Host "`nATENÇÃO: alguma conferência falhou. Não conte com este arquivo; rode de novo." -ForegroundColor Yellow }
+  if ($ok) {
+    & $gravarManifesto "BACKUP OK"
+    Write-Host "`nBACKUP OK: o dump abre e as contagens batem. Arquivo: $caminho" -ForegroundColor Green
+  }
+  else {
+    & $gravarManifesto "FALHOU"
+    Write-Host "`nATENÇÃO: alguma conferência falhou. Não conte com este arquivo; rode de novo." -ForegroundColor Yellow
+  }
+  Write-Host "Registre o backup em Configurações › Plataforma › Backup › Backup manual, com o arquivo $arquivo.json."
 }
 finally {
   if ($restauracaoSubiu) { Invoke-DockerQuieto @("stop", $restauracao) | Out-Null }
