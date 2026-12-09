@@ -23,6 +23,27 @@ valem para toda tela de blocos que a pessoa arruma:
   (MEL-1282), com o padrão do setor do Meu dia.
 - **`moverNaLista`** — a troca de lugar dentro da coluna.
 
+### A moldura do bloco (09/12/2026, BUG-1285)
+
+Na edição do Início, o contorno de um bloco encostava e se sobrepunha ao do
+vizinho, e o cabeçalho do bloco ficava colado ao cartão, com o topo colorido
+dos painéis cortado. A regra, em `MOLDURA_DO_BLOCO`:
+
+- **O contorno é borda por dentro da caixa** (`border-2 border-dashed
+  border-brand/40`, raio `lg`), nunca `outline` com `outline-offset`, que
+  desenha para fora e invade o espaço do vizinho.
+- **O respiro entre dois contornos é o `gap` da grade** (o `gap-4` do Início e
+  do Meu dia), o mesmo de fora da edição. A moldura não soma margem.
+- **Dentro, `p-2` e `gap-2`**: o cabeçalho (faixa `rounded-md` com o
+  `brand-subtle`) fica separado do cartão, e o cartão do contorno. O cartão
+  aparece inteiro, com o filete e o topo tingido dos painéis.
+- **O conteúdo cresce** (`flex-col` e `*:flex-1`): na grade de painéis
+  (`items-stretch`), os cartões de uma fileira ficam da mesma altura, como
+  fora da edição.
+- **Bloco não traz margem própria.** O respiro é de quem monta a faixa: a
+  "Próxima reunião" perdeu o `mb-4`, e a faixa do topo do Início é uma coluna
+  com `gap-4` e `mb-4`, que nem entra quando não há bloco com o que mostrar.
+
 A coluna (ou a faixa) é do bloco: a arrumação ordena dentro dela, nunca leva
 um bloco para a outra coluna.
 

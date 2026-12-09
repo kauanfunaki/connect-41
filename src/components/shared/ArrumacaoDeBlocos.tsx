@@ -76,6 +76,19 @@ export const BOTAO_DO_BLOCO =
   "inline-flex size-7 flex-shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface hover:text-fg";
 
 /**
+ * As classes da moldura do bloco na edição (09/12/2026, BUG-1285). O
+ * contorno é borda tracejada DENTRO da caixa, e não mais `outline` com
+ * `outline-offset`, que desenhava 4 px para fora: na grade, os contornos de
+ * blocos vizinhos se encostavam e se sobrepunham. Com a borda por dentro, o
+ * respiro entre dois contornos é o `gap` da própria grade, o mesmo de fora da
+ * edição. O `p-2` e o `gap-2` afastam o cabeçalho do cartão e o cartão do
+ * contorno, e o topo colorido dos painéis aparece inteiro. Em `flex-col`, e o
+ * conteúdo cresce (`*:flex-1`): na grade de painéis (`items-stretch`) os
+ * cartões de uma fileira ficam da mesma altura, como fora da edição.
+ */
+export const MOLDURA_DO_BLOCO = "flex min-w-0 flex-col gap-2 rounded-lg border-2 border-dashed border-brand/40 p-2";
+
+/**
  * Um bloco no modo de edição: o contorno tracejado, o cabeçalho com a alça, o
  * nome, a engrenagem (quando o bloco tem ajuste) e o olho. O conteúdo fica à
  * vista, sem clique (`inert`): na edição, o bloco é para arrumar. Sem o
@@ -126,9 +139,9 @@ export function BlocoArrumavel({
       }}
       onDrop={(e) => e.preventDefault()}
       onDragEnd={onSoltar}
-      className={`min-w-0 rounded-lg outline-dashed outline-2 outline-offset-2 outline-brand/40 transition-opacity ${arrastando ? "opacity-50" : ""}`}
+      className={`${MOLDURA_DO_BLOCO} transition-opacity ${arrastando ? "opacity-50" : ""}`}
     >
-      <div className="flex items-center gap-2 rounded-t-lg bg-brand-subtle px-2 py-1.5">
+      <div className="flex items-center gap-2 rounded-md bg-brand-subtle px-2 py-1.5">
         <button
           type="button"
           onKeyDown={(e) => {
@@ -153,7 +166,7 @@ export function BlocoArrumavel({
           </button>
         )}
       </div>
-      <div inert className="pointer-events-none select-none">
+      <div inert className="pointer-events-none flex flex-1 select-none flex-col *:flex-1">
         {children ?? <p className="px-4 py-6 text-fs-2 text-fg-muted">{vazio}</p>}
       </div>
     </div>
