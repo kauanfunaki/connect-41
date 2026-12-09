@@ -10,6 +10,7 @@ O recorte da lista pelo `FiltrosDaTela` (as etiquetas do filtro ligado, o que n�
 - A `dica` usa a dica do app (`data-dica`: mouse, foco e toque). Serve também para dizer o que a aba mostra, quando o rótulo não basta (as abas das Notificações).
 - O nome da fileira para o leitor de tela: `aria-label` na `Tabs` (03/12/2026, melhoria-995) e na `AbasDeLink`. Use quando não há um título logo acima dizendo o que as abas escolhem ("Tipo de mensagem" na caixa de escrever do Atendimento).
 - Não monte uma fileira de abas com as peças do `desenhoDaAba` só para ter uma aba desabilitada: use o componente.
+- A etapa do `Stepper` segue a mesma regra (09/12/2026, MEL-1287): a que ainda não abre fica à vista, desabilitada, com o motivo na `dica` do `StepDef` — o Importar do Omie por empresa até a prévia. Ver [formulários](./DESIGN-SYSTEM-FORMULARIOS.md).
 
 ## Aba no celular
 

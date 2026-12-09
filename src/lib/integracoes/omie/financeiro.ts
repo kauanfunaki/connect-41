@@ -423,35 +423,81 @@ export function mapearBaixasDoTitulo(corpo: unknown, omieTitleId: string): { cha
   return [...porChave.values()].sort((a, b) => a.paidAt.getTime() - b.paidAt.getTime());
 }
 
-/** O resumo de uma leitura, para gente — como o das notas. */
-export function mensagemDoFinanceiro(c: Record<string, number>, gravou: boolean): string {
+/**
+ * Os números de uma leitura das contas, separados para a tela (09/12/2026,
+ * MEL-1287): a prévia do Omie por empresa mostra os quatro em cartões, e não
+ * mais numa frase só.
+ */
+export type NumerosDaLeituraDasContas = {
+  /** Movimentos lidos no Omie. */
+  lidos: number;
+  /** Contas que entrariam (prévia) ou que entraram (gravação). */
+  novas: number;
+  atualizadas: number;
+  semMudanca: number;
+  /** Categorias do Omie a criar (ou criadas) no plano da empresa. */
+  categoriasNovas: number;
+};
+
+/** O resumo de uma leitura das contas: os números, o que pede um olhar e a frase de sempre. */
+export type ResumoDaLeituraDasContas = {
+  gravou: boolean;
+  numeros: NumerosDaLeituraDasContas;
+  /** O que pede um olhar antes de importar, uma frase por ponto ("7 sem categoria"). */
+  pontos: string[];
+  /** As contas bancárias e a conciliação, quando a leitura chegou lá. */
+  conciliacao: string[];
+  /** A frase inteira, a mesma de antes — para quem lê texto (a auditoria, o cron). */
+  frase: string;
+};
+
+/** As chaves que viram número na tela; o resto vira ponto da lista. */
+const CHAVES_DOS_NUMEROS = new Set(["novos", "atualizados", "iguais", "categorias_novas"]);
+
+/**
+ * O resumo de uma leitura, para gente — como o das notas. Desde 09/12/2026
+ * (MEL-1287) devolve os números separados, com a frase de sempre junto.
+ */
+export function resumoDoFinanceiro(c: Record<string, number>, gravou: boolean): ResumoDaLeituraDasContas {
   const n = (k: string) => c[k] ?? 0;
-  const partes = [
-    gravou ? `${n("novos")} contas novas` : `${n("novos")} contas entrariam`,
-    n("atualizados") ? `${n("atualizados")} ${gravou ? "atualizadas" : "seriam atualizadas"}` : null,
-    n("iguais") ? `${n("iguais")} sem mudança` : null,
-    n("parciais") ? `${n("parciais")} com pagamento parcial (em aberto, com o que já foi pago)` : null,
-    n("parciais_sem_data") ? `${n("parciais_sem_data")} parciais sem data de pagamento no Omie (ficam em aberto sem a parte paga)` : null,
-    n("parciais_numa_baixa") ? `${n("parciais_numa_baixa")} parciais com o pago numa baixa só (as baixas de lá não fecharam com o total)` : null,
-    n("sem_categoria") ? `${n("sem_categoria")} sem categoria` : null,
-    n("rateados") ? `${n("rateados")} rateadas no Omie (as linhas do rateio vêm junto)` : null,
-    n("rateio_linhas_sem_categoria") ? `${n("rateio_linhas_sem_categoria")} linhas de rateio sem categoria` : null,
-    n("rateio_departamento_sem_centro")
-      ? `${n("rateio_departamento_sem_centro")} linhas de rateio com departamento do Omie sem centro de custo de mesmo nome ou código no Connect (ficam sem centro)`
-      : null,
-    n("rateio_ilegivel") ? `${n("rateio_ilegivel")} com rateio sem valor nem percentual no Omie (ficam numa categoria só)` : null,
-    n("departamento_sem_centro")
-      ? `${n("departamento_sem_centro")} com departamento do Omie sem centro de custo de mesmo nome ou código no Connect (ficam sem centro)`
-      : null,
-    n("conta_prevista_sem_par")
-      ? `${n("conta_prevista_sem_par")} com conta corrente do Omie sem conta bancária ligada no Connect (ficam sem conta prevista)`
-      : null,
-    n("categorias_novas") ? `${n("categorias_novas")} categorias do Omie ${gravou ? "criadas" : "a criar"} no plano da empresa` : null,
-    n("preservados") ? `${n("preservados")} não mexidas (em acordo ou baixadas por perda no Connect)` : null,
+  // Na ordem da frase: a chave diz se a parte é número ou ponto da lista.
+  const marcadas: [string, string | null][] = [
+    ["novos", gravou ? `${n("novos")} contas novas` : `${n("novos")} contas entrariam`],
+    ["atualizados", n("atualizados") ? `${n("atualizados")} ${gravou ? "atualizadas" : "seriam atualizadas"}` : null],
+    ["iguais", n("iguais") ? `${n("iguais")} sem mudança` : null],
+    ["parciais", n("parciais") ? `${n("parciais")} com pagamento parcial (em aberto, com o que já foi pago)` : null],
+    ["parciais_sem_data", n("parciais_sem_data") ? `${n("parciais_sem_data")} parciais sem data de pagamento no Omie (ficam em aberto sem a parte paga)` : null],
+    ["parciais_numa_baixa", n("parciais_numa_baixa") ? `${n("parciais_numa_baixa")} parciais com o pago numa baixa só (as baixas de lá não fecharam com o total)` : null],
+    ["sem_categoria", n("sem_categoria") ? `${n("sem_categoria")} sem categoria` : null],
+    ["rateados", n("rateados") ? `${n("rateados")} rateadas no Omie (as linhas do rateio vêm junto)` : null],
+    ["rateio_linhas_sem_categoria", n("rateio_linhas_sem_categoria") ? `${n("rateio_linhas_sem_categoria")} linhas de rateio sem categoria` : null],
+    [
+      "rateio_departamento_sem_centro",
+      n("rateio_departamento_sem_centro")
+        ? `${n("rateio_departamento_sem_centro")} linhas de rateio com departamento do Omie sem centro de custo de mesmo nome ou código no Connect (ficam sem centro)`
+        : null,
+    ],
+    ["rateio_ilegivel", n("rateio_ilegivel") ? `${n("rateio_ilegivel")} com rateio sem valor nem percentual no Omie (ficam numa categoria só)` : null],
+    [
+      "departamento_sem_centro",
+      n("departamento_sem_centro")
+        ? `${n("departamento_sem_centro")} com departamento do Omie sem centro de custo de mesmo nome ou código no Connect (ficam sem centro)`
+        : null,
+    ],
+    [
+      "conta_prevista_sem_par",
+      n("conta_prevista_sem_par")
+        ? `${n("conta_prevista_sem_par")} com conta corrente do Omie sem conta bancária ligada no Connect (ficam sem conta prevista)`
+        : null,
+    ],
+    ["categorias_novas", n("categorias_novas") ? `${n("categorias_novas")} categorias do Omie ${gravou ? "criadas" : "a criar"} no plano da empresa` : null],
+    ["preservados", n("preservados") ? `${n("preservados")} não mexidas (em acordo ou baixadas por perda no Connect)` : null],
     ...(Object.keys(MOTIVO_DO_TITULO) as MotivoDoTituloFora[])
       .filter((m) => n(`fora_${m}`) > 0)
-      .map((m) => `${n(`fora_${m}`)} ${MOTIVO_DO_TITULO[m]}`),
-  ].filter(Boolean);
+      .map((m): [string, string] => [`fora_${m}`, `${n(`fora_${m}`)} ${MOTIVO_DO_TITULO[m]}`]),
+  ];
+  const partes = marcadas.map(([, texto]) => texto).filter((t): t is string => Boolean(t));
+  const pontos = marcadas.filter(([chave, texto]) => texto && !CHAVES_DOS_NUMEROS.has(chave)).map(([, texto]) => texto as string);
 
   // Conciliação: só aparece quando a leitura chegou às linhas de conta.
   const conciliacao = [
@@ -485,10 +531,26 @@ export function mensagemDoFinanceiro(c: Record<string, number>, gravou: boolean)
     ...(Object.keys(MOTIVO_DA_LINHA) as MotivoDaLinhaFora[])
       .filter((m) => n(`conta_fora_${m}`) > 0)
       .map((m) => `${n(`conta_fora_${m}`)} ${MOTIVO_DA_LINHA[m]}`),
-  ].filter(Boolean);
+  ].filter((t): t is string => Boolean(t));
 
-  return (
-    `${n("lidos")} movimentos lidos em ${n("paginas")} página(s): ${partes.join(", ")}.` +
-    (conciliacao.length ? ` Conciliação: ${conciliacao.join(", ")}.` : "")
-  );
+  return {
+    gravou,
+    numeros: {
+      lidos: n("lidos"),
+      novas: n("novos"),
+      atualizadas: n("atualizados"),
+      semMudanca: n("iguais"),
+      categoriasNovas: n("categorias_novas"),
+    },
+    pontos,
+    conciliacao,
+    frase:
+      `${n("lidos")} movimentos lidos em ${n("paginas")} página(s): ${partes.join(", ")}.` +
+      (conciliacao.length ? ` Conciliação: ${conciliacao.join(", ")}.` : ""),
+  };
+}
+
+/** A frase de sempre de uma leitura das contas (`resumoDoFinanceiro(...).frase`). */
+export function mensagemDoFinanceiro(c: Record<string, number>, gravou: boolean): string {
+  return resumoDoFinanceiro(c, gravou).frase;
 }
