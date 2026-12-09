@@ -1,14 +1,19 @@
-// Porte do caminho OFX de `src/domain/extrato/identidade.py` do Contábil Core: o extrato enviado é
-// mesmo da conta escolhida? Arquivo trocado é erro comum de escritório, e importar o extrato de uma
-// conta na outra contamina as duas.
+// Porte de `src/domain/extrato/identidade.py` do Contábil Core: o extrato enviado é mesmo da conta
+// escolhida? Arquivo trocado é erro comum de escritório, e importar o extrato de uma conta na outra
+// contamina as duas.
 //
-// Três estados:
-// - DIVERGENTE: o arquivo diz outro banco, outra agência ou outra conta (ou traz mais de uma conta). Recusa.
-// - CONFIRMAR: o arquivo não diz tudo (ou o dígito não pôde ser conferido). Só importa com a
-//   confirmação explícita de quem envia.
-// - COMPATIVEL: banco, agência e conta conferem.
+// Três estados (regra do original desde 07/12/2026, `0b29725`, chamado "Extrato Itau - 41 Core"):
+// - DIVERGENTE: só quando o arquivo PROVA que é outra conta — banco diferente (os dois conhecidos),
+//   número de conta sem relação com o cadastrado ou mais de uma conta no arquivo. Recusa, e a
+//   confirmação não libera.
+// - COMPATIVEL: o número da conta confere e há pelo menos duas confirmações entre banco, agência e
+//   dígito.
+// - CONFIRMAR: todo o resto (dado que falta, agência ou dígito diferentes com a conta batendo,
+//   formato de número desconhecido, banco não mapeado). Importa só com a confirmação de quem envia,
+//   e as mensagens dizem o motivo da dúvida.
 //
-// O PDF e a planilha (cabeçalho do documento) entram com os leitores da Fase 4.
+// Formatos de número reconhecidos: só a conta, conta + dígito e agência + conta + dígito, com ou sem
+// zeros no meio (Sicredi: cooperativa + zeros + conta; Itaú: agência + conta + dígito colados).
 
 import { combinante, split } from "./unicodePy";
 
@@ -156,31 +161,131 @@ function particao(t: string): [string, string] {
 
 export type Conferencia = { estado: EstadoIdentidade; identidade: Identidade; mensagens: string[] };
 
-/** Confronta a identidade do arquivo com a conta cadastrada. */
+function bancoConhecido(valor: string): boolean {
+  return bancoCanonico(valor) in SIGLAS_DOS_BANCOS;
+}
+
+/**
+ * A conta (com dígito) de um número que traz a agência na frente, ou nulo (`_conta_apos_agencia`).
+ *
+ * Alguns OFX não têm `<BRANCHID>`: a agência vem dentro do `<ACCTID>`. Dois formatos medidos:
+ * - Sicredi (maio/2026): cooperativa, zeros de preenchimento, conta e dígito — cooperativa 730,
+ *   conta 91236 vinha como `7300000000912363`;
+ * - Itaú (dez/2026): agência, conta e dígito colados, sem zeros — agência 8488, conta 16428-9 vinha
+ *   como `8488164289`.
+ *
+ * Com zeros, basta a agência cadastrada no começo. Sem zeros, só com agência de 4 posições: uma
+ * agência curta ("4", "50") casaria por acaso com o começo de outra conta.
+ */
+export function contaAposAgencia(valor: string, agenciaCadastrada: string | null): string | null {
+  const agencia = (agenciaCadastrada ?? "").split("-")[0];
+  const prefixo = numero(agencia);
+  if (prefixo === "0") return null;
+  const n = numero(valor);
+  const esc = prefixo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const comZeros = new RegExp(`^${esc}0+(\\d+)$`).exec(n);
+  if (comZeros) return comZeros[1];
+  if (agencia.replace(/\D/g, "").length >= 4) {
+    const colado = new RegExp(`^${esc}(\\d+)$`).exec(n);
+    if (colado) return colado[1];
+  }
+  return null;
+}
+
+type AnaliseDaConta = { situacao: "CONFERE" | "DUVIDA" | "OUTRA"; dvVerificado: boolean; agenciaEmbutida: boolean; motivo: string | null };
+
+/** Compara o número de conta do arquivo com o cadastro (`_analisar_conta`). */
+function analisarConta(contaDoArquivo: string, cadastro: ContaCadastrada): AnaliseDaConta {
+  const [num, digito] = particao(contaDoArquivo);
+  const [cadastrado, dvNoNumero] = particao(cadastro.numero);
+  const dv = cadastro.digito || dvNoNumero;
+  const cad = numero(cadastrado);
+  const cadDv = dv ? numero(cadastrado + dv) : null;
+
+  const formas: [string, boolean][] = [[num, false]];
+  const semAgencia = contaAposAgencia(num, cadastro.agencia);
+  if (semAgencia !== null) formas.push([semAgencia, true]);
+
+  let duvida: string | null = null;
+  for (const [forma, embutida] of formas) {
+    const n = numero(forma);
+    if (digito) {
+      if (n === cad) {
+        if (!dv || numero(digito) === numero(dv)) return { situacao: "CONFERE", dvVerificado: Boolean(dv), agenciaEmbutida: embutida, motivo: null };
+        duvida ??= `O dígito da conta no arquivo (${digito}) é diferente do cadastrado (${dv}).`;
+      }
+      continue;
+    }
+    if (cadDv && n === cadDv) return { situacao: "CONFERE", dvVerificado: true, agenciaEmbutida: embutida, motivo: null };
+    if (n === cad) return { situacao: "CONFERE", dvVerificado: false, agenciaEmbutida: embutida, motivo: null };
+    if (n.slice(0, -1) === cad) {
+      duvida ??=
+        `O número da conta no arquivo (${contaDoArquivo}) pode ser a conta ${cadastro.numero} com dígito ${n.slice(-1)}` +
+        (dv ? `, mas o dígito cadastrado é ${dv}.` : ", mas não há dígito cadastrado.");
+    }
+  }
+
+  if (duvida) return { situacao: "DUVIDA", dvVerificado: false, agenciaEmbutida: false, motivo: duvida };
+  const completo = numero(num + digito);
+  if (cad.length >= 4 && (completo.endsWith(cad) || (cadDv !== null && completo.endsWith(cadDv)))) {
+    return {
+      situacao: "DUVIDA",
+      dvVerificado: false,
+      agenciaEmbutida: false,
+      motivo: `O número da conta no arquivo (${contaDoArquivo}) termina com a conta cadastrada (${cadastro.numero}), mas num formato não reconhecido.`,
+    };
+  }
+  return { situacao: "OUTRA", dvVerificado: false, agenciaEmbutida: false, motivo: null };
+}
+
+/** Confronta a identidade do arquivo com a conta cadastrada (`conferir`). */
 export function conferirIdentidade(identidade: Identidade, conta: ContaCadastrada): Conferencia {
   const divergencias: string[] = [];
-  let digitoVerificado = true;
+  const duvidas: string[] = [];
   if (identidade.multiplasContas) divergencias.push("O arquivo contém mais de uma conta bancária.");
-  if (identidade.banco && bancoCanonico(identidade.banco) !== bancoCanonico(conta.bancoSigla)) {
-    divergencias.push(`Banco do arquivo: ${identidade.banco}; cadastrado: ${conta.bancoSigla}.`);
+
+  let bancoOk = false;
+  if (identidade.banco) {
+    if (bancoCanonico(identidade.banco) === bancoCanonico(conta.bancoSigla)) bancoOk = true;
+    else if (bancoConhecido(identidade.banco) && bancoConhecido(conta.bancoSigla)) {
+      divergencias.push(`Banco do arquivo: ${identidade.banco}; cadastrado: ${conta.bancoSigla}.`);
+    } else {
+      duvidas.push(`Não foi possível conferir o banco do arquivo (${identidade.banco}) com o cadastrado (${conta.bancoSigla}).`);
+    }
   }
-  if (identidade.agencia && numero(identidade.agencia.split("-")[0]) !== numero(conta.agencia.split("-")[0])) {
-    divergencias.push(`Agência do arquivo: ${identidade.agencia}; cadastrada: ${conta.agencia}.`);
+
+  let agenciaOk = false;
+  if (identidade.agencia) {
+    if (numero(identidade.agencia.split("-")[0]) === numero(conta.agencia.split("-")[0])) agenciaOk = true;
+    else duvidas.push(`A agência do arquivo (${identidade.agencia}) é diferente da cadastrada (${conta.agencia}).`);
   }
+
+  let situacao: AnaliseDaConta["situacao"] | null = null;
+  let dvOk = false;
   if (identidade.conta) {
-    const [num, digito] = particao(identidade.conta);
-    const [cadastrado, dvDoNumero] = particao(conta.numero);
-    const dv = conta.digito || dvDoNumero;
-    let compativel = numero(num) === numero(cadastrado);
-    if (!digito && dv) {
-      compativel ||= numero(num) === numero(cadastrado + dv);
-      digitoVerificado = numero(num) === numero(cadastrado + dv);
-    }
-    if (!compativel || (digito && dv && numero(digito) !== numero(dv))) {
-      divergencias.push(`Conta do arquivo: ${identidade.conta}; cadastrada: ${conta.numero}-${dv}.`);
-    }
+    const a = analisarConta(identidade.conta, conta);
+    situacao = a.situacao;
+    dvOk = a.dvVerificado;
+    if (a.situacao === "OUTRA") {
+      const dv = conta.digito || particao(conta.numero)[1];
+      const cadastrada = conta.numero + (dv && !conta.numero.includes("-") ? `-${dv}` : "");
+      divergencias.push(`Conta do arquivo: ${identidade.conta}; cadastrada: ${cadastrada}.`);
+    } else if (a.situacao === "DUVIDA") duvidas.push(a.motivo!);
+    // A agência estava dentro do número e bateu com a cadastrada.
+    else if (a.agenciaEmbutida && !identidade.agencia) agenciaOk = true;
+  } else {
+    duvidas.push("O arquivo não informa o número da conta.");
   }
-  const completo = Boolean(identidade.banco && identidade.agencia && identidade.conta);
-  const estado: EstadoIdentidade = divergencias.length ? "DIVERGENTE" : completo && digitoVerificado ? "COMPATIVEL" : "CONFIRMAR";
-  return { estado, identidade, mensagens: divergencias };
+
+  if (divergencias.length) return { estado: "DIVERGENTE", identidade, mensagens: divergencias };
+  const confirmacoes = Number(bancoOk) + Number(agenciaOk) + Number(dvOk);
+  if (situacao === "CONFERE" && !duvidas.length && confirmacoes >= 2) return { estado: "COMPATIVEL", identidade, mensagens: [] };
+  if (situacao === "CONFERE" && !duvidas.length) {
+    const faltas: string[] = [];
+    if (!bancoOk) faltas.push("o banco");
+    if (!agenciaOk) faltas.push("a agência");
+    if (!dvOk) faltas.push("o dígito da conta");
+    duvidas.push(`A conta confere, mas o arquivo não permite conferir ${faltas.join(" nem ")}.`);
+  }
+  return { estado: "CONFIRMAR", identidade, mensagens: duvidas };
 }

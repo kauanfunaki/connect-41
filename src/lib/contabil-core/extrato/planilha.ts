@@ -16,6 +16,7 @@ import { strDatahora } from "../planilha/celula";
 import { bloco, dataIso, gerarFitid, parseData, parseValor, type Bloco, type Transacao } from "./comum";
 import { ErroDeLeitura, validarBlocos } from "./leitura";
 import { corta, re, strip } from "./py";
+import { ehLinhaDeSaldo } from "../motor/valorConfiavel";
 
 export const EXTENSOES = [".xls", ".xlsx", ".xlsm", ".csv"];
 const TOLERANCIA_SALDO = decimal("0.05") as Dec;
@@ -227,8 +228,8 @@ export function blocosDasLinhas(linhas: Celula[][], ano: number): Bloco[] {
       else secoes[secoes.length - 1] = [saldo, ultima[1]];
       continue;
     }
-    // O rodapé tem a forma de um lançamento e não é um.
-    if (FECHO.match(strip(textoHistorico))) continue;
+    // O rodapé tem a forma de um lançamento e não é um; nem as linhas de saldo do Itaú (07/12/2026).
+    if (FECHO.match(strip(textoHistorico)) || ehLinhaDeSaldo(textoHistorico)) continue;
 
     const data = paraData(celula(linha, "data"), ano);
     if (data === null) continue;
