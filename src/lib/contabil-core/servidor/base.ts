@@ -75,6 +75,26 @@ export function ondeDaTransacao(mes: string | null | undefined, f: FiltroDaTrans
   };
 }
 
+/**
+ * Os termos da busca no histórico (09/12/2026): cada palavra precisa aparecer, em qualquer ordem ("pix maria"
+ * acha "PIX EMITIDO OUTRA IF MARIA SOUZA"), e `%`, `_` e `\` valem como texto. O `contains` do Prisma no MySQL
+ * vira `LIKE '%termo%'` sem escapar os curingas: "%" trazia tudo.
+ */
+export function termosDaBusca(busca: string | null | undefined): string[] {
+  return (busca ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 8)
+    .map((t) => t.slice(0, 100).replace(/[\\%_]/g, (c) => `\\${c}`));
+}
+
+/** O filtro do histórico da transação com os termos da busca (vazio sem busca). */
+export function historicoComABusca(busca: string | null | undefined): Prisma.CoreTransacaoWhereInput {
+  const termos = termosDaBusca(busca);
+  return termos.length ? { AND: termos.map((t) => ({ historico: { contains: t } })) } : {};
+}
+
 export function limitesDoMes(mes: string): { inicio: Date; fim: Date } {
   const [a, m] = mes.split("-").map(Number);
   return { inicio: new Date(Date.UTC(a, m - 1, 1)), fim: new Date(Date.UTC(a, m, 0)) };

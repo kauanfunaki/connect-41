@@ -160,6 +160,8 @@ export function FilaDoNeo({
       setSimulacao(null);
       setTextoDaRegra(null);
       setAviso(null);
+      // O histórico digitado era da classificação que acabou (09/12/2026): ficava no campo para a próxima.
+      setHistorico("");
       router.refresh();
     });
   }

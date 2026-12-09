@@ -8,13 +8,16 @@
 //   espaço quando a distância passa de 1,5; trecho repetido na mesma posição descartado). Conferido em
 //   05/11/2026 com os 12 PDFs das três empresas da regressão: a análise saiu idêntica; mudam só o texto
 //   original e o número de algumas linhas, e espaços no histórico do razão, que as regras não usam.
-// - Excel 97-2003 (.xls): o original usava o xlrd; o Connect não tem leitor de .xls. Recusa com aviso.
+// - Excel 97-2003 (.xls): o original usava o xlrd. Desde 09/12/2026 lê com o porte do xlrd do Contábil Core
+//   (`contabil-core/planilha/xls.ts`), o mesmo que lê o extrato; antes era recusado ("salve como .xlsx").
 // - Excel (.xlsx): `exceljs` no lugar do openpyxl, com a mesma conversão para texto separado por ";".
 
 import { inflateSync } from "fflate";
 import { parsePages, csvAccounts } from "./leitura";
 import { escreverCsv } from "./csvPython";
 import { len, strip } from "./py";
+import { corrigirBoundsheetsComBlanks } from "@/lib/contabil-core/planilha/excel";
+import { lerXls, xldateComoTupla, type LivroXls } from "@/lib/contabil-core/planilha/xls";
 import type { ContaBalancete, Fatos } from "./tipos";
 
 /** `Path(nome).suffix` (POSIX). */
@@ -162,7 +165,41 @@ async function abasDoXlsx(raw: Uint8Array): Promise<[string, unknown[][]][]> {
   });
 }
 
-/** Fatos de um arquivo (PDF com texto, CSV/TXT ou Excel .xlsx). */
+/**
+ * As abas de um .xls, com as células como o `abasDoXlsx` as entrega (número, texto, data e booleano), para o
+ * resto da leitura não distinguir os dois formatos. A data do xlrd vira `Date` em UTC.
+ */
+function abasDoXls(raw: Uint8Array): [string, unknown[][]][] {
+  let livro: LivroXls;
+  try {
+    livro = lerXls(raw);
+  } catch (e) {
+    // O erro do xlrd, como no original; só o BOUNDSHEET com brancos (o arquivo de alguns sistemas) tem segunda tentativa.
+    if (!(e instanceof Error && e.name === "XLRDError" && e.message.includes("Expected BOF record"))) throw e;
+    try {
+      livro = lerXls(corrigirBoundsheetsComBlanks(raw));
+    } catch {
+      throw e;
+    }
+  }
+  return livro.folhas.map((folha) => [
+    folha.nome,
+    folha.linhas.map((linha) =>
+      linha.map((c): unknown => {
+        if (c.tipo === "texto") return String(c.valor);
+        if (c.tipo === "numero") return Number(c.valor);
+        if (c.tipo === "booleano") return Number(c.valor) !== 0;
+        if (c.tipo === "data") {
+          const [a, m, d, h, mi, s] = xldateComoTupla(Number(c.valor), livro.datemode);
+          return new Date(Date.UTC(a, m - 1, d, h, mi, s));
+        }
+        return null;
+      }),
+    ),
+  ]);
+}
+
+/** Fatos de um arquivo (PDF com texto, CSV/TXT ou Excel .xlsx e .xls). */
 export async function extractFile(name: string, raw: Uint8Array): Promise<Fatos> {
   const ext = sufixo(name).toLowerCase();
   let pages: string[];
@@ -173,15 +210,13 @@ export async function extractFile(name: string, raw: Uint8Array): Promise<Fatos>
     if (pages.reduce((s, p) => s + len(strip(p)), 0) < 40) warnings.push("PDF sem texto legível. OCR prévio necessário; nenhum valor presumido.");
   } else if (ext === ".csv" || ext === ".txt") {
     pages = [decodificarTexto(raw)];
-  } else if (ext === ".xlsx") {
-    const sheets = await abasDoXlsx(raw);
+  } else if (ext === ".xlsx" || ext === ".xls") {
+    const sheets = ext === ".xlsx" ? await abasDoXlsx(raw) : abasDoXls(raw);
     for (const [title, rows] of sheets) {
       if (rows.length > 50000) throw new Error("Aba ultrapassa 50.000 linhas.");
       grids.push([title, escreverCsv(rows.map((r) => r.map(celula)))]);
     }
     pages = grids.map(([, t]) => t);
-  } else if (ext === ".xls") {
-    throw new Error("Planilha .xls (Excel 97-2003) não é lida no Connect: salve como .xlsx ou CSV e envie de novo.");
   } else throw new Error("Formato não suportado nesta execução: " + ext);
   const facts = parsePages(pages);
   if (ext === ".csv" || ext === ".txt") {
@@ -191,7 +226,7 @@ export async function extractFile(name: string, raw: Uint8Array): Promise<Fatos>
       facts.kind = "Balancete CSV";
     }
   }
-  if (ext === ".xlsx") {
+  if (ext === ".xlsx" || ext === ".xls") {
     const rows: ContaBalancete[] = [];
     grids.forEach(([title, text], i) => {
       const parsed = csvAccounts(text);
