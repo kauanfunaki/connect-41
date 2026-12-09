@@ -202,6 +202,42 @@ O mesmo caminho da prévia, para a cobrança da conta a receber que vem do Omie
   num `BlocoRecolhivel` fechado, as contas que ficam de fora e o porquê, e o
   resto segue.
 
+### Rascunho de um formulário longo (09/12/2026, MEL-1292)
+
+O primeiro é a Nova NFS-e (Emitir NFS-e), a pedido do BPO no CHA-21: a ordem
+de serviço se prepara aos poucos (o pedido do cliente chega, falta o rateio, o
+valor muda) e se emite depois. Vale para todo formulário que a pessoa precise
+largar no meio e retomar.
+
+- **"Salvar como rascunho" no rodapé da janela**, botão secundário ao lado do
+  Cancelar; retomado, ele diz "Salvar rascunho" e grava por cima. Ao lado, a
+  hora em que foi salvo ("Rascunho salvo às 14:32", em `text-helper`) e, no
+  lugar dela, a recusa. A janela continua aberta: salvar não é terminar.
+- **O rascunho é do registro de cima, não da pessoa** (na NFS-e, da empresa):
+  quem pode emitir pela empresa vê e retoma qualquer um, porque no setor quem
+  prepara nem sempre é quem conclui. A lista diz quem salvou por último e
+  quando; nada é bloqueado por pessoa — o último a salvar vale.
+- **A lista "Rascunhos" fica no corpo da tela, acima da lista principal**, num
+  `ListaComTitulo` com a contagem; sem rascunho, ela não aparece. Uma linha
+  por rascunho: o que identifica (tomador), o que se faz e o valor, e "salvo em
+  dd/mm hh:mm por Fulano". "Continuar" (secundário, `sm`) abre a mesma janela
+  preenchida; "Excluir rascunho" fica no "⋯", vermelho, com o `ConfirmDialog`
+  dizendo que nada foi enviado e que não há como recuperar.
+- **Retomar não repete o que o formulário faria ao escolher** (na NFS-e, ler a
+  última OS do tomador e passar por cima dos grupos): a linha embaixo dos
+  grupos diz "Do rascunho salvo em … por …". O que sumiu da origem (tomador
+  inativo no Omie) volta vazio, com a frase no campo pedindo para escolher de
+  novo.
+- **Concluir apaga o rascunho; a recusa, não.** Na NFS-e, a nota que vai ao
+  Omie tira o rascunho da lista; a recusada deixa a janela aberta e o rascunho
+  onde estava. Abrir "Nova" depois de um rascunho começa vazio.
+- **Peças:** a lista e o contexto que liga o "Continuar" à janela do cabeçalho
+  estão em `src/components/omie/RascunhosDaNfse.tsx`
+  (`ProvedorDosRascunhos`, `useRascunhos`); a leitura defensiva do que foi
+  salvo (o formulário muda de versão), em
+  `lib/integracoes/omie/rascunhoDaNfse.ts`. O próximo formulário com rascunho
+  parte deles.
+
 ## Peças comuns de 02/12/2026 (melhoria-993)
 
 - **Controle à esquerda do rodapé** (08/12/2026, MEL-1209): o `FormFooter` aceita `esquerda`, encostado à esquerda da barra — o interruptor do estado do registro ("Recebendo" no cadastro do Orquestrador). Com ele, o erro e a nota passam para junto dos botões.
