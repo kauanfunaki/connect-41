@@ -118,6 +118,18 @@ function implementacao(fn: string) {
   return f;
 }
 
+/**
+ * Divergências deliberadas do original, cada uma com a regra que transforma a resposta dele na nossa e o
+ * número de chamadas que ela cobre (conferido no fim).
+ */
+const DIVERGENCIAS: Record<string, { ajustar: (esperado: unknown) => unknown; chamadas: number }> = {
+  // 09/12/2026: o histórico que já começa com PGTO ou PAGTO não ganha outro "PGTO REF" na frente.
+  historico_para_dominio: {
+    ajustar: (e) => (typeof e === "string" && /^PGTO REF (PGTO|PAGTO)( |$)/i.test(e) ? e.slice("PGTO REF ".length) : e),
+    chamadas: 1,
+  },
+};
+
 describe("gabarito do Contábil Core (Python original)", () => {
   const porFuncao = new Map<string, Chamada[]>();
   for (const c of gabarito.chamadas) {
@@ -132,6 +144,8 @@ describe("gabarito do Contábil Core (Python original)", () => {
   for (const [fn, chamadas] of porFuncao) {
     test(`${fn} (${chamadas.length})`, () => {
       const f = implementacao(fn);
+      const divergencia = DIVERGENCIAS[fn];
+      let divergentes = 0;
       for (const c of chamadas) {
         const args = entrada(c.args) as unknown[];
         const kw = entrada(c.kwargs) as Record<string, unknown>;
@@ -140,8 +154,11 @@ describe("gabarito do Contábil Core (Python original)", () => {
           expect(() => f(args, kw), rotulo).toThrow();
           continue;
         }
-        expect(saida(f(args, kw)), rotulo).toEqual(c.result);
+        const esperado = divergencia ? divergencia.ajustar(c.result) : c.result;
+        if (esperado !== c.result) divergentes++;
+        expect(saida(f(args, kw)), rotulo).toEqual(esperado);
       }
+      if (divergencia) expect(divergentes, `divergências deliberadas de ${fn}`).toBe(divergencia.chamadas);
     });
   }
 });

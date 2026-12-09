@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { dec } from "./decimal";
 import { linhasDoDominio, type PartidaParaExportar } from "./exportacao";
-import { linhasParaTxt } from "./dominio";
+import { historicoParaDominio, linhasParaTxt } from "./dominio";
 
 const contas = new Map([
   ["despesa", { contaNumero: 1026, codigo: "3.4.2.05.0009", descricao: "Tarifas" }],
@@ -46,5 +46,13 @@ describe("arquivo de lançamentos do Domínio", () => {
   test("lançamento sem as duas pernas não cabe no layout e é contado", () => {
     const r = linhasDoDominio([par("l1", "t1", "X")[0]], contas, new Map([["t1", "D"]]), false);
     expect(r).toMatchObject({ linhas: [], lancamentosSemPar: 1 });
+  });
+
+  test("pagamento que já começa com PGTO ou PAGTO não ganha outro PGTO REF (09/12/2026)", () => {
+    expect(historicoParaDominio("PGTO BOLETO ENERGIA", "D")).toBe("PGTO BOLETO ENERGIA");
+    expect(historicoParaDominio("pagto fornecedor acme", "D")).toBe("pagto fornecedor acme");
+    expect(historicoParaDominio("PGTOS DIVERSOS", "D")).toBe("PGTO REF PGTOS DIVERSOS");
+    // No recebimento o VALOR REF continua: é ele que diz a direção.
+    expect(historicoParaDominio("PGTO BOLETO ENERGIA", "C")).toBe("VALOR REF PGTO BOLETO ENERGIA");
   });
 });
