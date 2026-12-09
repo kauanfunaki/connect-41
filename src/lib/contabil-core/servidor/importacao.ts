@@ -194,6 +194,12 @@ export async function importarExtrato(
   const agencia = await prisma.coreAgencia.findFirst({ where: { id: agenciaId, tenantId, empresaId, deletedAt: null } });
   if (!agencia) return { ok: false, erro: "Conta bancária não encontrada nesta empresa." };
 
+  // 1. O mesmo arquivo já está no sistema? Vem antes da conta (09/12/2026): reenviar um arquivo já
+  // importado pedia a confirmação da conta e só depois dizia que ele já estava lá. Também não abre o arquivo.
+  const hashArquivo = hashDoArquivo(bytes);
+  const jaImportado = await arquivoJaImportado(empresaId, hashArquivo);
+  if (jaImportado) return { ok: false, erro: jaImportado };
+
   // O tipo vem do conteúdo, não da extensão.
   const ehPdf = parecePdf(bytes);
   const ehPlanilha = !ehPdf && parecePlanilha(bytes, nomeArquivo);
@@ -224,7 +230,7 @@ export async function importarExtrato(
     identidade = identidadeDoOfx(texto);
   }
 
-  // 1. A conta do arquivo.
+  // 2. A conta do arquivo.
   const conferencia = conferirIdentidade(identidade, agencia);
   if (conferencia.estado === "DIVERGENTE") return { ok: false, erro: `Extrato de outra conta. ${conferencia.mensagens.join(" ")}` };
   if (conferencia.estado === "CONFIRMAR" && !confirmarConta) {
@@ -236,11 +242,6 @@ export async function importarExtrato(
       erro: `${conferencia.mensagens.join(" ") || "O arquivo não diz todos os dados da conta."} Confira se ele é mesmo de ${descricaoDaAgencia(agencia)} e confirme para importar.`,
     };
   }
-
-  // 2. O mesmo arquivo já está no sistema?
-  const hashArquivo = hashDoArquivo(bytes);
-  const jaImportado = await arquivoJaImportado(empresaId, hashArquivo);
-  if (jaImportado) return { ok: false, erro: jaImportado };
 
   // 3. O lote, antes da leitura: a tentativa fica registrada mesmo se o arquivo for recusado.
   const lote = await prisma.coreImportacao.create({

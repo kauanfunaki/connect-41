@@ -9,6 +9,17 @@
 
 import type { Analise, Documento, Empresa, Fechamento, ItemDoManual, Resumo } from "./tipos";
 
+/**
+ * A hora da execução no fuso do escritório (09/12/2026): o relatório mostrava o ISO em UTC
+ * ("2026-12-09T15:07:22Z"). Texto que não é data passa como veio.
+ */
+export function horaLocal(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const f = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return `${f.format(d).replace(",", "")} (horário de Brasília)`;
+}
+
 export const IDENTIFICACAO = "Roteiro interno de revisão documental. Não constitui auditoria independente.";
 
 /** Assinatura do cadastro: mudar empresa ou fechamento invalida a execução. */
@@ -141,7 +152,7 @@ export function reportMarkdown(r: ExecucaoParaRelatorio, findings: AchadoParaRel
     t.difference == null ? "Não quantificada" : t.id === "R04" ? String(t.difference) + " linha(s)" : moneyBR(t.difference / 100);
   const summary = r.summary as Record<string, number | undefined>;
   return (
-    `# Relatório de inconsistências - ${r.company.name}\n\nCNPJ ${r.company.cnpj} | ${r.closing.start} a ${r.closing.end}\nRegime declarado: ${r.closing.regime}\nVersão ${r.version} | Execução ${r.runId} | ${r.executedAt}\n\nConclusão: ${r.conclusion}. Revisão parcial; nenhum ajuste lançado.\n\n## Posição identificada\n\n` +
+    `# Relatório de inconsistências - ${r.company.name}\n\nCNPJ ${r.company.cnpj} | ${r.closing.start} a ${r.closing.end}\nRegime declarado: ${r.closing.regime}\nVersão ${r.version} | Execução ${r.runId} | ${horaLocal(r.executedAt)}\n\nConclusão: ${r.conclusion}. Revisão parcial; nenhum ajuste lançado.\n\n## Posição identificada\n\n` +
     Object.entries({ Ativo: "assets", "Patrimônio líquido": "equity", "Receita bruta": "grossRevenue", Resultado: "result" })
       .map(([k, key]) => `- ${k}: ${summary[key] == null ? "Não identificado" : moneyBR((summary[key] as number) / 100) + positionNote(r.summary, key)}`)
       .join("\n") +

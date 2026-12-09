@@ -88,7 +88,8 @@ export async function estatisticasDaEmpresa(
     prisma.coreTransacao.count({ where: viva }),
     prisma.coreTransacao.count({ where: { ...viva, ...comLancamento } }),
     prisma.coreRegistro.count({ where: viva }),
-    prisma.coreNotaFiscal.count({ where: viva }),
+    // A nota cancelada não conta (09/12/2026): o card "Notas fiscais" somava as canceladas, como o original.
+    prisma.coreNotaFiscal.count({ where: { ...viva, status: { not: "cancelada" } } }),
     prisma.coreComprovante.count({ where: viva }),
     // As ativas, como o original: a apagada que ficou ativa também entra (ver os achados).
     prisma.coreAgencia.findMany({ where: { tenantId, empresaId, ativa: true }, select: { id: true, bancoSigla: true, agencia: true, numero: true } }),
@@ -110,6 +111,7 @@ export async function estatisticasDaEmpresa(
     prisma.$queryRaw<PorMes>(Prisma.sql`
       SELECT DATE_FORMAT(\`dataEmissao\`, '%Y-%m') AS mes, COUNT(*) AS total FROM core_notas_fiscais
       WHERE \`tenantId\` = ${tenantId} AND \`empresaId\` = ${empresaId} AND \`deletedAt\` IS NULL AND \`dataEmissao\` >= ${inicio}
+        AND \`status\` <> 'cancelada'
       GROUP BY mes`),
   ]);
   const total = new Map(porAgencia.map((g) => [g.agenciaId, g._count._all]));
