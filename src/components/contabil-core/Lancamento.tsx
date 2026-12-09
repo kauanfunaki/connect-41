@@ -20,9 +20,14 @@ import { moeda } from "@/lib/contabil-core/tela";
 // nova, sem desfazer e refazer à mão) e compor em vários pares (ADR-017: juros, multa e principal da
 // mesma linha do banco). As duas pedem motivo, que vai para as partidas canceladas e para a auditoria.
 
+/** O que a transação tem hoje, para o Reclassificar abrir preenchido (09/12/2026). */
+type Atual = { contaId: string; historico: string; partes: number };
+
 export function Reclassificar({ empresaId, transacaoId, contas }: { empresaId: string; transacaoId: string; contas: Opcao[] }) {
   const base = useId();
   const [aberto, setAberto] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const [atual, setAtual] = useState<Atual | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   // O aviso que pede confirmação (09/12/2026): com ele na tela, o próximo envio confirma.
   const [aviso, setAviso] = useState<string | null>(null);
@@ -33,6 +38,21 @@ export function Reclassificar({ empresaId, transacaoId, contas }: { empresaId: s
   function fechar() {
     setAberto(false);
     setAviso(null);
+  }
+
+  // Abre com a conta e o histórico de hoje (09/12/2026): antes o formulário vinha vazio e o contador
+  // redigitava o histórico para trocar só a conta. Se a leitura falhar, abre vazio, como antes.
+  async function abrir() {
+    setAberto(true);
+    setErro(null);
+    setAviso(null);
+    setAtual(null);
+    setCarregando(true);
+    const r = await obterComposicaoAction(empresaId, transacaoId);
+    setCarregando(false);
+    if ("error" in r) return setAtual({ contaId: "", historico: "", partes: 0 });
+    const cs = r.composicao.componentes;
+    setAtual({ contaId: cs.length === 1 ? cs[0].contaId : "", historico: cs[0]?.historico ?? "", partes: cs.length });
   }
 
   function enviar(form: FormData) {
@@ -50,23 +70,32 @@ export function Reclassificar({ empresaId, transacaoId, contas }: { empresaId: s
 
   return (
     <>
-      <Button type="button" size="xs" variant="ghost" onClick={() => setAberto(true)}>
+      <Button type="button" size="xs" variant="ghost" onClick={abrir}>
         Reclassificar
       </Button>
       <Modal open={aberto} onClose={fechar} title="Reclassificar a transação" maxWidth="max-w-lg">
-        <form action={enviar} className="flex flex-col gap-4">
-          <CampoForm label="Conta contábil" htmlFor={`${base}-conta`} required>
-            <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} placeholder="Escolha a conta" onChange={() => setAviso(null)} />
-          </CampoForm>
-          <CampoForm label="Histórico do lançamento" htmlFor={`${base}-hist`} required>
-            <Input id={`${base}-hist`} name="descricao" maxLength={500} autoComplete="off" required />
-          </CampoForm>
-          <CampoForm label="Motivo" htmlFor={`${base}-mot`} required dica="Fica nas partidas canceladas e na auditoria.">
-            <Input id={`${base}-mot`} name="motivo" maxLength={300} autoComplete="off" required />
-          </CampoForm>
-          {aviso && <Aviso tom="atencao">{aviso}</Aviso>}
-          <FormFooter pending={pendente} submitLabel={aviso ? "Reclassificar mesmo assim" : "Reclassificar"} onCancel={fechar} erro={erro} />
-        </form>
+        {carregando || !atual ? (
+          <p className="text-ui text-fg-muted">Carregando…</p>
+        ) : (
+          <form action={enviar} className="flex flex-col gap-4">
+            {atual.partes > 1 && (
+              <Aviso tom="info">
+                Hoje a transação está composta em {atual.partes} lançamentos. Reclassificar junta tudo numa conta só; para mexer nas partes, use Compor.
+              </Aviso>
+            )}
+            <CampoForm label="Conta contábil" htmlFor={`${base}-conta`} required>
+              <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} defaultValue={atual.contaId} placeholder="Escolha a conta" onChange={() => setAviso(null)} />
+            </CampoForm>
+            <CampoForm label="Histórico do lançamento" htmlFor={`${base}-hist`} required>
+              <Input id={`${base}-hist`} name="descricao" defaultValue={atual.historico} maxLength={500} autoComplete="off" required />
+            </CampoForm>
+            <CampoForm label="Motivo" htmlFor={`${base}-mot`} required dica="Fica nas partidas canceladas e na auditoria.">
+              <Input id={`${base}-mot`} name="motivo" maxLength={300} autoComplete="off" required />
+            </CampoForm>
+            {aviso && <Aviso tom="atencao">{aviso}</Aviso>}
+            <FormFooter pending={pendente} submitLabel={aviso ? "Reclassificar mesmo assim" : "Reclassificar"} onCancel={fechar} erro={erro} />
+          </form>
+        )}
       </Modal>
     </>
   );
