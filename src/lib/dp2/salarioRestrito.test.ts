@@ -90,8 +90,28 @@ describe("salário restrito: a regra", () => {
     expect(tambemEmLiberaOSalario(quem(["recrutamento"]), tela, new Set([COLABORADORES[0]]))).toBe(false);
   });
 
-  it("as telas com a opção: Colaboradores, a competência e o 13º", () => {
-    expect([...TELAS_COM_SALARIO].sort()).toEqual(["dp2_colaboradores", "dp2_competencia", "dp2_decimo"]);
+  it("as telas com a opção: Colaboradores, a competência, o 13º, o Painel do DP (Indicadores), Férias e Rescisões (BUG-1273)", () => {
+    expect([...TELAS_COM_SALARIO].sort()).toEqual(["dp2_colaboradores", "dp2_competencia", "dp2_decimo", "dp2_ferias", "dp2_painel", "dp2_rescisoes"]);
+  });
+
+  it("Férias e Rescisões pelo \"Também em…\" ou na equipe sem a permissão: restrito (decisão de 08/12/2026, BUG-1273)", async () => {
+    for (const tela of ["dp2_ferias", "dp2_rescisoes"]) {
+      estado.setores[tela] = setoresDaTela(tela, ["recrutamento"]);
+      expect(await salarioRestritoNoModulo(SO_DO_RECRUTAMENTO, tela, "cliente"), tela).toBe("tambem-em");
+      expect(await salarioRestritoNoModulo(DO_DP, tela, "cliente"), tela).toBeNull();
+      expect(await salarioRestritoNoModulo(DO_DP, tela, "escritorio"), tela).toBe("equipe");
+    }
+  });
+
+  it("Painel do DP pelo \"Também em…\": restrito sem a opção; o DP vê na cliente e, sem a permissão, não na equipe (BUG-1273)", async () => {
+    const PAINEL = setoresDaTela("dp2_painel", ["recrutamento"]);
+    estado.setores.dp2_painel = PAINEL;
+    expect(await salarioRestritoNoModulo(SO_DO_RECRUTAMENTO, "dp2_painel", "cliente")).toBe("tambem-em");
+    expect(await salarioRestritoNoModulo(DO_DP, "dp2_painel", "cliente")).toBeNull();
+    expect(await salarioRestritoNoModulo(DO_DP, "dp2_painel", "escritorio")).toBe("equipe");
+    estado.veem = { dp2_painel: ["recrutamento"] };
+    estado.permissaoDeSalario = true;
+    expect(await salarioRestritoNoModulo(SO_DO_RECRUTAMENTO, "dp2_painel", "cliente")).toBeNull();
   });
 });
 
@@ -193,5 +213,30 @@ describe("salário restrito: onde a regra vale", () => {
     for (const rota of ["documentos", "quitacao", "ficha-financeira", "informe-rendimentos", "cadastrais"]) {
       expect(ler("src", "app", "api", "dp2", rota, "route.ts"), rota).toMatch(/salarioRestritoNoModulo\(ctx, "dp2_colaboradores"/);
     }
+  });
+
+  it("Férias e Rescisões: a tela esconde a simulação e os valores, e a gravação recusa (BUG-1273, item 13)", () => {
+    for (const [tela, pasta] of [["dp2_ferias", "ferias"], ["dp2_rescisoes", "rescisoes"]] as const) {
+      const pagina = ler("src", "app", "(app)", "dp2", pasta, "page.tsx");
+      expect(pagina, tela).toContain(`const restrito = await salarioRestrito(tela.ctx, "${tela}", tela.setores, tela.empresa.id);`);
+      expect(pagina, tela).toMatch(/if \(!restrito && pessoa\?\.dp2Vinculo && /);
+      expect(pagina, tela).toMatch(/\{!restrito && <Secao titulo="Simular /);
+      expect(pagina, tela).toMatch(/restrito \? <span className="text-fg-muted">Restrito<\/span> : brl\(Number\(g\.liquido\)\)/);
+    }
+    const acoes = ler("src", "app", "(app)", "dp2", "actions.ts");
+    for (const [nome, tela] of [["gravarFeriasAction", "dp2_ferias"], ["gravarRescisaoAction", "dp2_rescisoes"]]) {
+      const corpo = acoes.slice(acoes.indexOf(`export async function ${nome}(`)).slice(0, 1200);
+      expect(corpo, nome).toContain(`salarioRestritoNoModulo(a.ctx, "${tela}", companyId)`);
+    }
+  });
+
+  it("os Indicadores e o relatório montado, na tela e nas planilhas (BUG-1273)", () => {
+    const tela = ler("src", "app", "(app)", "dp2", "indicadores", "page.tsx");
+    expect(tela).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, "dp2_painel", tela\.setores, empresaId\)/);
+    expect(tela).toMatch(/restrito \? pedidoSemValores\(lerPedido\(params\)\)/);
+    expect(tela).toMatch(/restrito \? \[\] : indicadoresDaEmpresa/);
+    expect(ler("src", "lib", "dp2", "indicadoresServidor.ts")).toMatch(/salarioRestritoNoModulo\(ctx, "dp2_painel", empresa\.id\)/);
+    expect(ler("src", "app", "api", "dp2", "relatorio-montado", "route.ts")).toMatch(/acesso\.restrito \? pedidoSemValores/);
+    expect(ler("src", "app", "api", "dp2", "indicadores", "route.ts")).toMatch(/if \(acesso\.restrito\) return NextResponse\.json\(\{ error: TEXTO_DO_SALARIO_RESTRITO\[acesso\.restrito\] \}, \{ status: 403 \}\)/);
   });
 });

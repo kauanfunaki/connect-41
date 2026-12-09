@@ -22,6 +22,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { PrazoDaLinha, type SituacaoDoPrazo } from "@/components/shared/PrazoDaLinha";
 import { Aviso } from "@/components/ui/Aviso";
+import { AvisoDaPessoaForaDaTela } from "@/components/dp2/AvisoDaPessoaForaDaTela";
+import { pessoaPedidaForaDaTela } from "@/lib/dp/irParaODpServidor";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { hojeIso as hojeIsoDoEscritorio } from "@/lib/datas/calendario";
 import { Consignados } from "@/components/dp2/Consignados";
@@ -198,7 +200,7 @@ export default async function ColaboradoresDoDp2({
           {itens.length === 0 ? (
             <EmptyState icon={<Search />} title="Ninguém encontrado" description="Confira o nome ou o CPF. A busca procura em todas as empresas." />
           ) : (
-            <ColaboradoresTable linhas={itens.map(linhaDaBusca)} canCreate={tela.podeAgir} mostrarEmpresa definirAtivoPessoasEmMassa={definirAtivoPessoasEmMassa} />
+            <ColaboradoresTable linhas={itens.map(linhaDaBusca)} canCreate={tela.podeAgir} semFolha={tela.semFolha} mostrarEmpresa definirAtivoPessoasEmMassa={definirAtivoPessoasEmMassa} />
           )}
         </CascoDaTabela>
         {temMais && (
@@ -259,6 +261,8 @@ export default async function ColaboradoresDoDp2({
   const cnpjDaEmpresa = cadastroDaEmpresa ? documentoDoEmpregador(cadastroDaEmpresa) : null;
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
   const v = aberta?.dp2Vinculo;
+  // A pessoa do atalho que não está nesta empresa: a tela diz por quê (08/12/2026, BUG-1273).
+  const foraDaTela = params.pessoa && !aberta ? await pessoaPedidaForaDaTela(tela.ctx, params.pessoa, "contrato", tela.empresa.id) : null;
   // Intermitentes e estagiários (funcionalidade-759): as convocações e os recessos da empresa.
   const hojeDoDp = new Date().toISOString().slice(0, 10);
   const isoDe = (d: Date) => d.toISOString().slice(0, 10);
@@ -861,6 +865,13 @@ export default async function ColaboradoresDoDp2({
     <PageContainer>
       {cabecalho}
       {fileiraDaEmpresa}
+      {params.pessoa && <AvisoDaPessoaForaDaTela fora={foraDaTela} tela="contrato" personId={params.pessoa} />}
+      {/* Só pelo "Também em…": consulta; as ações que mexem na folha são do DP (08/12/2026, BUG-1273). */}
+      {tela.semFolha && (
+        <Aviso tom="neutro" className="mb-4">
+          {tela.semFolha}
+        </Aviso>
+      )}
       {/* O resumo da empresa, do Quadro de pessoal (etapa 2 do DP único). */}
       <FaixaDeTotais itens={numerosDoResumo(resumo)} rotulosInteiros />
       {/* Com o salário restrito, as seções com valores da folha somem; o aviso diz por quê. */}
@@ -1275,8 +1286,8 @@ export default async function ColaboradoresDoDp2({
               </table>
             </TabelaPadrao>
           )}
-          {tela.podeAgir && (
-            <FormularioDoDp2 acao={registrarOcorrenciaAction} rotulo="Registrar" rotuloEnviando="Registrando…" variante="secondary">
+          {(tela.podeAgir || tela.semFolha) && (
+            <FormularioDoDp2 acao={registrarOcorrenciaAction} rotulo="Registrar" rotuloEnviando="Registrando…" variante="secondary" bloqueado={tela.semFolha ?? undefined}>
               <input type="hidden" name="companyId" value={empresaId} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <CampoForm label="Colaborador" htmlFor="oc-personId">
@@ -1322,6 +1333,7 @@ export default async function ColaboradoresDoDp2({
           tenantId={tela.tenantId}
           companyId={empresaId}
           podeAgir={tela.podeAgir}
+          semFolha={tela.semFolha}
           verCid={verCid}
           pessoas={pessoas.filter((p) => p.dp2Vinculo && p.active && !p.dismissalDate).map((p) => ({ id: p.id, name: p.name }))}
           hoje={hojeIsoDoEscritorio()}

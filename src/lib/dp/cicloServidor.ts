@@ -12,7 +12,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { afastamentosDosXml } from "@/lib/dp2/afastamentos";
 import { avisosDasEmpresas } from "@/lib/dp2/servidor";
 import type { Aviso } from "@/lib/dp2/avisos";
-import { periodosEmAberto, rescisaoEmAndamento, type AfastamentoDoDp, type PeriodoEmAberto } from "./ciclo";
+import { afastamentoAbertoNoDia, emGozoNoDia, periodosEmAberto, rescisaoEmAndamento, type AfastamentoDoDp, type PeriodoEmAberto, type SituacaoNoDp } from "./ciclo";
 
 const PESSOA = { select: { id: true, number: true, name: true, currentCompanyId: true, currentCompany: { select: { id: true, name: true, displayName: true } } } } as const;
 
@@ -170,6 +170,31 @@ export async function afastamentosDoDp(tenantId: string, f: FiltroDoCiclo = {}, 
     }
   }
   return saida.sort((a, b) => a.inicio.localeCompare(b.inicio));
+}
+
+// ─── A situação do dia ──────────────────────────────────────────────────────
+
+/** O gozo mais longo que o DP grava é de 30 dias; a janela de busca do início folga. */
+const JANELA_DO_GOZO_DIAS = 60;
+
+/**
+ * Quem está de férias ou afastado no dia ("AAAA-MM-DD"), entre as pessoas
+ * pedidas (08/12/2026, BUG-1273; a regra em `ciclo.ts`, "A situação do dia").
+ * O afastamento vence as férias quando os dois caem no dia.
+ */
+export async function situacoesNoDiaDoDp(tenantId: string, personIds: readonly string[], dia: string): Promise<Map<string, SituacaoNoDp>> {
+  const situacoes = new Map<string, SituacaoNoDp>();
+  const ids = [...new Set(personIds)];
+  if (ids.length === 0) return situacoes;
+  const ate = new Date(`${dia}T00:00:00.000Z`);
+  const desde = new Date(ate.getTime() - JANELA_DO_GOZO_DIAS * 86_400_000);
+  const [ferias, afastamentos] = await Promise.all([
+    getPrisma().dp2Ferias.findMany({ where: { tenantId, personId: { in: ids }, inicioGozo: { gte: desde, lte: ate } }, select: { personId: true, inicioGozo: true, diasGozo: true } }),
+    afastamentosDoDp(tenantId, { personIds: ids }),
+  ]);
+  for (const f of ferias) if (emGozoNoDia(f.inicioGozo, f.diasGozo, dia)) situacoes.set(f.personId, "EM_FERIAS");
+  for (const a of afastamentos) if (afastamentoAbertoNoDia(a, dia)) situacoes.set(a.personId, "AFASTADO");
+  return situacoes;
 }
 
 // ─── Avisos ─────────────────────────────────────────────────────────────────

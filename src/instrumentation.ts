@@ -12,7 +12,13 @@ export async function register() {
     const { exigirChaveForteAoSubir } = await import("@/lib/seguranca/chaveAoSubir");
     exigirChaveForteAoSubir(process.env.NODE_ENV === "production");
 
-    if (process.env.NODE_ENV !== "production") return;
+    if (process.env.NODE_ENV !== "production") {
+      // O Omie simulado (08/12/2026, MEL-1150): com OMIE_SIMULADO e banco local,
+      // as chamadas ao Omie respondem dos arquivos — para testar sem conta real.
+      const { ligarOmieSimuladoSePedido } = await import("@/lib/integracoes/omie/simulado");
+      ligarOmieSimuladoSePedido();
+      return;
+    }
 
     const { startAlertScheduler } = await import("@/lib/alerts");
     startAlertScheduler();

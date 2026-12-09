@@ -27,6 +27,9 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: m.moduloLigado, setoresDoModulo: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
+// A situação do dia vem do DP (08/12/2026, BUG-1273): quem está de férias ou afastado hoje.
+const noDp = vi.hoisted(() => ({ mapa: new Map<string, "EM_FERIAS" | "AFASTADO">() }));
+vi.mock("@/lib/dp/cicloServidor", () => ({ situacoesNoDiaDoDp: vi.fn(async () => noDp.mapa) }));
 
 import { GET as listarColaboradores } from "@/app/api/v1/dp/colaboradores/route";
 import { GET as verTarefa } from "@/app/api/v1/tarefas/[id]/route";
@@ -51,7 +54,10 @@ const pedido = (caminho: string, cabecalhos: Record<string, string> = {}) =>
 const vinculo = {
   id: "vin-1", personId: "pes-1", companyId: "emp-1", matricula: "000123", categoria: "101", departamento: null, aprendiz: false, funcaoId: "fun-1",
   createdAt: new Date("2026-11-01T00:00:00Z"), updatedAt: new Date("2026-12-01T00:00:00Z"),
-  person: { name: "Pessoa de Teste", cpf: "123.456.789-09", birthDate: new Date("1990-05-04T00:00:00Z"), admissionDate: new Date("2024-02-01T00:00:00Z") },
+  person: {
+    name: "Pessoa de Teste", cpf: "123.456.789-09", birthDate: new Date("1990-05-04T00:00:00Z"), admissionDate: new Date("2024-02-01T00:00:00Z"),
+    dismissalDate: null as Date | null, employmentStatus: "ATIVO", updatedAt: new Date("2026-12-02T00:00:00Z"),
+  },
 };
 
 beforeEach(() => {
@@ -61,6 +67,7 @@ beforeEach(() => {
   m.contarLog.mockResolvedValue(0);
   m.moduloLigado.mockResolvedValue(true);
   m.vinculos.mockResolvedValue([vinculo]);
+  noDp.mapa = new Map();
   m.funcoes.mockResolvedValue([{ id: "fun-1", nome: "Auxiliar administrativo", cbo: "411010" }]);
   m.chaveAtualizar.mockResolvedValue({ count: 1 });
   m.chaveCriar.mockResolvedValue({});
@@ -101,6 +108,22 @@ describe("o dado pessoal à parte", () => {
     }]);
     const [e] = (await (await listarEmpresas(pedido("/api/v1/empresas"))).json()).data;
     expect(e).toMatchObject({ cnpj: null, cpf: "***.456.789-**" });
+  });
+
+  it("o desligado sai marcado, a situação do dia vem do DP e o updated_since olha também a pessoa (BUG-1273)", async () => {
+    m.chave.mockResolvedValue(registro("dp:ler"));
+    m.vinculos.mockResolvedValue([
+      { ...vinculo, person: { ...vinculo.person, dismissalDate: new Date("2026-12-05T00:00:00Z"), employmentStatus: "DESLIGADO" } },
+      { ...vinculo, id: "vin-2", personId: "pes-2" },
+    ]);
+    noDp.mapa = new Map([["pes-2", "EM_FERIAS"]]);
+    const r = await listarColaboradores(pedido("/api/v1/dp/colaboradores?updated_since=2026-12-01T00:00:00-03:00"));
+    expect(r.status).toBe(200);
+    const [desligado, deFerias] = (await r.json()).data;
+    expect(desligado).toMatchObject({ dismissalDate: "2026-12-05", employmentStatus: "DESLIGADO", personUpdatedAt: "2026-12-02T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z" });
+    expect(deFerias).toMatchObject({ dismissalDate: null, employmentStatus: "EM_FERIAS" });
+    const desde = new Date("2026-12-01T03:00:00Z");
+    expect(m.vinculos.mock.calls[0][0].where.AND).toContainEqual({ OR: [{ updatedAt: { gte: desde } }, { person: { updatedAt: { gte: desde } } }] });
   });
 
   it("sem dp:ler é 403 insufficient_scope", async () => {

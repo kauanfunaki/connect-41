@@ -218,3 +218,17 @@ describe("relatório montado (funcionalidade-865)", () => {
     expect(ws.getRow(8).getCell(3).value).toBe(6000);
   });
 });
+
+describe("relatório montado com o salário restrito (BUG-1273)", () => {
+  it("tira as colunas em dinheiro e as rubricas; sem nenhuma, fica o padrão sem o salário", async () => {
+    const { pedidoSemValores, COLUNAS_SEM_VALORES, ehColunaDeValor } = await import("./relatorioMontado");
+    const pedido = lerPedido({ col: ["nome", "salario", "liquido", "r:1000", "cargo"], ordem: "salario" });
+    const sem = pedidoSemValores(pedido);
+    expect(sem.colunas).toEqual(["nome", "cargo"]);
+    expect(sem.ordem).toBeNull();
+    expect(pedidoSemValores(lerPedido({ col: ["salario", "r:1000"] })).colunas).toEqual(["nome", "cpf", "admissao"]);
+    expect(pedidoSemValores(lerPedido({})).colunas).toEqual(["nome", "cpf", "admissao"]);
+    expect(COLUNAS_SEM_VALORES.some((c) => ehColunaDeValor(c.chave))).toBe(false);
+    expect(COLUNAS_SEM_VALORES.map((c) => c.chave)).toContain("horasMensais");
+  });
+});

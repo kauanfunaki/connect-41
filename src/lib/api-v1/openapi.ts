@@ -215,7 +215,7 @@ export const OPERACOES: OperacaoDaApi[] = [
   },
   {
     metodo: "get", caminho: "/api/v1/dp/colaboradores", operationId: "listarColaboradores", tag: "DP", escopo: "dp:ler", soChave: true, status: 200, consulta: consultaDeColaboradores, saida: pagina(saidaDoColaborador),
-    resumo: "Listar colaboradores", descricao: "Os vínculos do DP, por (updatedAt, id). O CPF sai mascarado; inteiro, e com a data de nascimento, só com o escopo dados-pessoais:ler. Sem salário nem conta bancária.",
+    resumo: "Listar colaboradores", descricao: "Os vínculos do DP — só quem tem contrato no DP (quem está \"Sem contrato\" não aparece) —, por (updatedAt, id). O desligado continua na lista, com `dismissalDate` e `employmentStatus: DESLIGADO`. O `updated_since` pega também a mudança na pessoa (nome, rescisão: `personUpdatedAt`). O CPF sai mascarado; inteiro, e com a data de nascimento, só com o escopo dados-pessoais:ler. Sem salário nem conta bancária.",
   },
   {
     metodo: "get", caminho: "/api/v1/dp/colaboradores/{id}", operationId: "verColaborador", tag: "DP", escopo: "dp:ler", soChave: true, status: 200, saida: saidaDoColaborador,

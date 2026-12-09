@@ -7,6 +7,7 @@
 // Puro, sem banco (o PDF sai em memória).
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { soWinAnsi } from "./tabelaPdf";
 import { r2 } from "@/lib/rescisao/constantes";
 import type { LinhaDoHolerite } from "./holeritePdf";
 
@@ -35,7 +36,7 @@ export function resumoDoRpa(d: Pick<DadosDoRpa, "linhas" | "proventos" | "liquid
 }
 
 const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const limpo = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+const limpo = soWinAnsi;
 
 export async function pdfDoRpa(d: DadosDoRpa): Promise<Uint8Array> {
   const r = resumoDoRpa(d);

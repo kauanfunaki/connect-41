@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
-import { acesso, empresaDoEscritorio, erro, SEM_PERMISSAO, texto } from "@/lib/dp2/acoesComuns";
+import { acesso, empresaDoEscritorio, erro, semAcesso, texto } from "@/lib/dp2/acoesComuns";
 import { lerNumero } from "@/lib/dp2/entrada";
 import { lerContrato } from "@/lib/dp2/consignado";
 import { lerJsonDoCreditoDoTrabalhador, lerTabelaDoCreditoDoTrabalhador, preverConsignados, type LeituraDoArquivo, type PreviaDoConsignado } from "@/lib/dp2/creditoDoTrabalhador";
@@ -17,7 +17,7 @@ import { tabelaDoTexto } from "@/lib/dp2/importacaoPorPlanilha";
 /** Cadastra o contrato do consignado de um colaborador da empresa. */
 export async function cadastrarConsignadoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_colaboradores", "agir");
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
@@ -53,7 +53,7 @@ export async function cadastrarConsignadoAction(_: EstadoDoDp2, fd: FormData): P
 /** Encerra (quitado ou cancelado) ou exclui o contrato. */
 export async function encerrarConsignadoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_colaboradores", "agir");
   const prisma = getPrisma();
   const c = await prisma.dp2Consignado.findFirst({ where: { id: texto(fd, "consignadoId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
   if (!c) return erro("Contrato não encontrado.");
@@ -106,7 +106,7 @@ const contagem = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}`
  */
 export async function importarConsignadosAction(_: EstadoDaImportacaoDoConsignado, fd: FormData): Promise<EstadoDaImportacaoDoConsignado> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_colaboradores", "agir");
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);

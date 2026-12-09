@@ -40,7 +40,7 @@ describe("SecaoDeConfiguracao", () => {
 
   it("com `id`, o id é o destino do link e o título deriva dele", () => {
     const h = html({ id: "aparencia-do-portal", titulo: "Aparência" });
-    expect(h).toMatch(/^<section id="aparencia-do-portal"|<section[^>]*id="aparencia-do-portal"/);
+    expect(h).toMatch(/^<section[^>]* id="aparencia-do-portal"/);
     expect(h).toContain('id="aparencia-do-portal-titulo"');
   });
 

@@ -114,6 +114,26 @@ describe("mapearMovimento", () => {
     expect("fora" in r ? r : [r.contraparteDocumento, r.contraparteCodigo]).toEqual([null, "9001"]);
   });
 
+  // O projeto do título (08/12/2026, MEL-1150 fase 1, módulo 2): `cCodProjeto`.
+  it("projeto do título: o código quando vem, nulo quando vem vazio ou zero, ausente quando o campo não vem", () => {
+    const comProjeto = mapearMovimento(mov({ cCodProjeto: 7001234 }));
+    expect("fora" in comProjeto ? comProjeto : comProjeto.projetoCodigo).toBe("7001234");
+    for (const cCodProjeto of [0, "0", "", null]) {
+      const s = mapearMovimento(mov({ cCodProjeto }));
+      expect("fora" in s ? s : s.projetoCodigo).toBeNull();
+    }
+    // Resposta sem o campo: a leitura não sabe, e o projeto do Connect fica.
+    const semCampo = mapearMovimento(mov());
+    expect("fora" in semCampo ? semCampo : "projetoCodigo" in semCampo).toBe(false);
+  });
+
+  it("o resumo da leitura conta os títulos com projeto que o Connect ainda não tem", () => {
+    expect(mensagemDoFinanceiro({ lidos: 3, paginas: 1, novos: 3, projeto_sem_par: 2 }, true)).toMatch(
+      /2 com projeto do Omie que o Connect ainda não tem/
+    );
+    expect(mensagemDoFinanceiro({ lidos: 3, paginas: 1, novos: 3 }, true)).not.toMatch(/projeto/);
+  });
+
   it("conta corrente e previsão do título (20/10)", () => {
     const r = mapearMovimento(mov({ nCodCC: 4455667, dDtPrevisao: "20/09/2026" }));
     expect("fora" in r ? r : [r.contaCorrenteId, r.previsao?.toISOString()]).toEqual(["4455667", "2026-09-20T15:00:00.000Z"]);

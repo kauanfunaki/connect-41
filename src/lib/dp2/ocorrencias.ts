@@ -8,6 +8,7 @@
 // Puro, sem banco (o PDF sai em memória).
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { soWinAnsi } from "./tabelaPdf";
 
 export type TipoDeOcorrencia = "ADVERTENCIA" | "SUSPENSAO";
 export const NOME_DA_OCORRENCIA: Record<TipoDeOcorrencia, string> = { ADVERTENCIA: "Advertência", SUSPENSAO: "Suspensão" };
@@ -71,7 +72,7 @@ export function textoDoDocumento(o: Ocorrencia, p: { colaborador: string; empres
 }
 
 /** Helvetica padrão só cobre WinAnsi: troca o que ela não desenha. */
-const limpo = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+const limpo = soWinAnsi;
 
 /** O documento em PDF (A4), com os campos de assinatura do empregador, do colaborador e de duas testemunhas. */
 export async function pdfDaOcorrencia(o: Ocorrencia, p: { colaborador: string; cpf: string | null; empresa: string; documentoDaEmpresa: string | null; cidade?: string | null }): Promise<Uint8Array> {

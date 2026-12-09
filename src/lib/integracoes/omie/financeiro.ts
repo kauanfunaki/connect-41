@@ -16,7 +16,12 @@
 //             nCodCC e dDtPrevisao (20/10: conta corrente e previsão do título —
 //             vistos numa resposta real da ER Dias, em todos os 100 títulos da
 //             página; a previsão vem sempre, igual ao vencimento em 86 deles)
-//   resumo:   cLiquidado (S|N), nValPago, nValAberto
+//             cCodProjeto (08/12/2026, MEL-1150 fase 1, módulo 2): o código do
+//             projeto do título, inteiro, "gerado internamente" — o `codigo`
+//             do `geral/projetos` `ListarProjetos`. Pela documentação de
+//             `financas/mf` lida em 08/12/2026; ainda não visto numa resposta
+//             real. No filtro do pedido o nome é outro (`nCodProjeto`).
+//   resumo:  cLiquidado (S|N), nValPago, nValAberto
 //   categorias:    rateio [{ cCodCateg, nDistrPercentual, nDistrValor, nValorFixo }]
 //   departamentos: rateio [{ cCodDepartamento, nDistrPercentual, nDistrValor, nValorFixo }]
 //             (20/10, vistos numa resposta real de uma empresa cliente: as listas
@@ -166,6 +171,22 @@ export type TituloDoOmie = {
    * aí o departamento vai nas linhas.
    */
   departamentoCodigo: string | null;
+  /**
+   * O projeto do título no Omie (`cCodProjeto`, 08/12/2026, MEL-1150): o
+   * código, que liga ao projeto do Connect pelo `omieCode` do espelho.
+   * - `null`: o campo veio vazio ou zero — o título não tem projeto no Omie;
+   * - ausente: o campo não veio — a leitura não sabe, e o projeto do Connect
+   *   fica como está (resposta noutro formato não apaga nada).
+   */
+  projetoCodigo?: string | null;
+  /**
+   * O contrato de serviço que gerou o título (`nCodCtr` e `cNumCtr`,
+   * 08/12/2026, FUN-1262): é por ele que a gaveta do contrato mostra os títulos
+   * do faturamento. Como o projeto: `null` quando veio vazio ou zero, ausente
+   * quando o campo não veio (e a conta fica como está).
+   */
+  contratoCodigo?: string | null;
+  contratoNumero?: string | null;
 };
 
 // ─── Rateio (20/10) ──────────────────────────────────────────────────────────
@@ -369,6 +390,8 @@ export function mapearMovimento(item: unknown): TituloDoOmie | { fora: MotivoDoT
   const numeroTitulo = texto(d.cNumTitulo);
   const notaFiscal = texto(d.cNumDocFiscal);
   const contaCorrente = texto(d.nCodCC);
+  const projeto = "cCodProjeto" in d ? texto(d.cCodProjeto) : undefined;
+  const contrato = "nCodCtr" in d ? texto(d.nCodCtr) : undefined;
   // Previsão fora do formato vira nula, como o resto: o título entra igual.
   const previsao = situacao === "ABERTO" ? instanteDoOmie(d.dDtPrevisao, null) : null;
   return {
@@ -393,6 +416,12 @@ export function mapearMovimento(item: unknown): TituloDoOmie | { fora: MotivoDoT
     rateio: rateio.linhas,
     rateioIlegivel: rateio.ilegivel,
     departamentoCodigo: rateio.departamentoCodigo,
+    ...(projeto === undefined ? {} : { projetoCodigo: projeto && projeto !== "0" ? projeto.slice(0, 20) : null }),
+    ...(contrato === undefined
+      ? {}
+      : contrato && contrato !== "0"
+        ? { contratoCodigo: contrato.slice(0, 20), contratoNumero: texto(d.cNumCtr).slice(0, 60) || null }
+        : { contratoCodigo: null, contratoNumero: null }),
   };
 }
 
@@ -482,6 +511,12 @@ export function resumoDoFinanceiro(c: Record<string, number>, gravou: boolean): 
       "departamento_sem_centro",
       n("departamento_sem_centro")
         ? `${n("departamento_sem_centro")} com departamento do Omie sem centro de custo de mesmo nome ou código no Connect (ficam sem centro)`
+        : null,
+    ],
+    [
+      "projeto_sem_par",
+      n("projeto_sem_par")
+        ? `${n("projeto_sem_par")} com projeto do Omie que o Connect ainda não tem (o projeto delas fica como estava)`
         : null,
     ],
     [

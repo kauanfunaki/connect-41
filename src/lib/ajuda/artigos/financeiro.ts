@@ -1487,6 +1487,38 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: ["Os pedidos são lidos do Omie com a leitura das contas, a cada 6 horas. Com a tela ligada, a leitura traz os pedidos mesmo sem eles no Previsto do Fluxo de caixa."],
   },
   {
+    chave: "bpo_contratos",
+    titulo: "Contratos de serviço",
+    caminhos: ["/contratos-de-servico"],
+    resumo:
+      "Os contratos de serviço do Omie da empresa: a mensalidade cadastrada uma vez, que o Omie fatura sozinho (NFS-e, conta a receber e boleto). O Connect mostra, cadastra e altera, sempre com a prévia do que muda no Omie.",
+    secoes: [
+      {
+        titulo: "Acompanhar os contratos",
+        passos: [
+          "Na barra lateral, no menu do BPO, abra “Vendas e notas” e clique em “Contratos de serviço”.",
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "No alto, os ativos e quanto somam, os que faturam neste mês, os em preparação e os suspensos; cada cartão filtra a lista.",
+          "Clique no nome do cliente para abrir o contrato: os serviços, a frequência, o dia do faturamento, a vigência, o projeto, o departamento, o que vai por e-mail e os títulos que ele já gerou.",
+        ],
+      },
+      {
+        titulo: "Cadastrar ou alterar um contrato no Omie",
+        passos: [
+          "Clique em “Novo contrato no Omie” (ou, no contrato aberto, em “Editar no Omie”).",
+          "Preencha o cliente, os serviços do cadastro do Omie, a frequência, o dia do faturamento, a vigência, o vencimento e a categoria.",
+          "Clique em “Ver o que muda no Omie”, confira a prévia e confirme.",
+          "O contrato novo nasce em preparação: abra-o e clique em “Ativar no Omie” para ele entrar no faturamento.",
+        ],
+      },
+    ],
+    dicas: [
+      "Só quem é do setor que opera o módulo grava no Omie; os outros veem os botões apagados, com o motivo.",
+      "“Faturar agora” e “Faturar o mês” estão em pausa enquanto a emissão de NFS-e pelo Connect espera a reforma tributária: o Omie continua faturando no dia de cada contrato.",
+      "Os contratos são lidos junto com as contas do Omie, a cada 6 horas; “Atualizar do Omie” lê na hora.",
+    ],
+  },
+  {
     chave: "bpo_pedidos_compra",
     titulo: "Pedidos de compra",
     caminhos: ["/pedidos-de-compra"],
@@ -1502,6 +1534,38 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: ["O pedido recebido sai da lista: a conta a pagar dele nasce no recebimento da nota, no Omie."],
+  },
+
+  // ─── Notas a receber (08/12/2026, módulo 5 do plano do BPO) ───────────────
+  {
+    chave: "bpo_notas_a_receber",
+    titulo: "Notas a receber",
+    caminhos: ["/notas-a-receber"],
+    resumo:
+      "Consulta as notas de entrada da empresa que opera no Omie, como o Recebimento de NF-e do Omie: as notas por etapa, com os itens, o pedido de compra ligado e o aviso de conta em dobro com a nota que chega pelo SPED. É só leitura: conferir e concluir o recebimento continuam no Omie.",
+    secoes: [
+      {
+        titulo: "Consultar as notas a conferir",
+        passos: [
+          "Na barra lateral, no menu do BPO, clique em “Notas a receber”, no grupo Compras.",
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "Acima da lista fica o resumo: um cartão por etapa do Omie (a coluna em que a nota está), com quantas notas e quanto somam, e as concluídas nos últimos 30 dias. Clique num cartão para ver só aquelas; em “Pedem atenção”, as notas com conta em dobro, com item sem produto do Omie e as paradas na fila.",
+          "A lista abre nas notas a conferir, da mais antiga para a mais nova. Em “Filtros”, troque para Concluídas, Devolvidas, Canceladas ou Todas, e escolha a etapa.",
+        ],
+      },
+      {
+        titulo: "Abrir uma nota",
+        passos: [
+          "Clique na nota para abrir a gaveta: o fornecedor, os valores, os itens (produto da nota, quantidade, valor unitário, CFOP, categoria e se já está ligado a produto do Omie), o pedido de compra e as parcelas.",
+          "Se aparecer o aviso de conta em dobro, a nota já tem conta a pagar lançada no Connect pela nota do SPED: estorne a do Connect (no Documentos fiscais) antes de concluir o recebimento no Omie.",
+        ],
+      },
+    ],
+    dicas: [
+      "Ao lado do botão “Atualizar do Omie” aparece quando foi a última atualização. O Connect relê as notas toda madrugada; a primeira vez que alguém abre as Notas a receber (ou o relatório Compras por categoria) de uma empresa, a leitura começa sozinha.",
+      "A etapa aparece pelo número (“Etapa 40”): o nome de cada coluna é configurado na conta do Omie, e a API não o devolve.",
+      "O relatório “Compras por categoria”, em Relatórios › Prontos, soma os itens das notas concluídas por categoria e mês.",
+    ],
   },
 
   // ─── Estoque do Omie (03/12/2026, FUN-1001) ───────────────────────────────
@@ -1547,6 +1611,46 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Se a última leitura falhar, a tela mostra o motivo e continua com a posição anterior.",
       "Só aparecem no seletor as empresas com a conta do Omie ligada e completa (App Key e App Secret).",
       "Compras, recebimento de nota e ajuste de estoque continuam no Omie.",
+    ],
+  },
+
+  // ─── Produção (08/12/2026, FUN-1227) ───────────────────────────────────────
+  {
+    chave: "bpo_producao",
+    titulo: "Produção",
+    caminhos: ["/producao"],
+    resumo:
+      "Consulta a produção da empresa que fabrica e opera no Omie: as ordens de produção por etapa, a estrutura (a receita) de cada produto e a matéria-prima que falta para as ordens em aberto. É só leitura: o Connect não abre, não conclui e não altera nada no Omie.",
+    secoes: [
+      {
+        titulo: "Consultar as ordens de produção",
+        passos: [
+          "Na barra lateral, no menu do BPO, clique em “Produção”.",
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "Acima das abas fica o resumo: quantas ordens estão abertas, em produção e concluídas nos últimos 90 dias, e quantas matérias-primas faltam. Clique num cartão para ver só aquelas; em “Pedem atenção”, as ordens atrasadas, as sem estrutura e a matéria-prima faltando.",
+          "A aba “Ordens” mostra cada ordem com o número, o produto, a etapa, a quantidade e as datas (previsão, início e conclusão). Em “Filtros”, escolha a etapa ou a situação (atrasadas, sem estrutura lida).",
+        ],
+      },
+      {
+        titulo: "Ver a estrutura de um produto",
+        passos: [
+          "Abra a aba “Estruturas”: cada produto fabricado, com quantas matérias-primas vão nele e quantas ordens em aberto pedem ele. A busca acha pelo produto e pela matéria-prima.",
+          "Clique no produto para abrir a gaveta com a receita: cada matéria-prima, quanto vai em uma unidade, a perda e o saldo no estoque.",
+        ],
+      },
+      {
+        titulo: "Ver o que falta comprar",
+        passos: [
+          "Abra a aba “Falta comprar”: a matéria-prima que as ordens abertas e em produção vão consumir (a quantidade da ordem vezes a da estrutura, com a perda), contra o saldo do Estoque do cliente.",
+          "A coluna “Falta” é o que passa do saldo. “Fora do estoque lido” é a matéria-prima que a última leitura do estoque não trouxe: o saldo é desconhecido.",
+        ],
+      },
+    ],
+    dicas: [
+      "O saldo do “Falta comprar” vem do Estoque do cliente: se a empresa nunca teve o estoque lido, abra o Estoque do cliente uma vez.",
+      "Ao lado do botão “Atualizar do Omie” aparece quando foi a última atualização. O Connect relê a produção toda madrugada, depois do estoque; a primeira vez que alguém abre a Produção de uma empresa, a leitura começa sozinha.",
+      "A ordem que não tem estrutura lida não entra no “Falta comprar”: o resumo conta quantas são.",
+      "Abrir, concluir e reverter ordens, e cadastrar estruturas, continuam no Omie.",
     ],
   },
 

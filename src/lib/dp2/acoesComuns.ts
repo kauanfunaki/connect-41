@@ -11,19 +11,56 @@ import { getAuthContext, type AuthContext } from "@/lib/auth/context";
 import { podeNoModulo, type NivelNoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
+import { setoresDoModulo } from "@/lib/modules";
+import { mexeNaFolha, TEXTO_DA_FOLHA_SO_DO_DONO } from "@/lib/dp2/folhaPeloTambemEm";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
 
 export type Acesso = { ctx: AuthContext; tenantId: string; userId: string };
 
-/** Quem pode no módulo do DP 2, conferido de novo em cada ação (Server Function aceita POST direto). */
+/**
+ * Por que a pessoa não mexe na folha pela tela `modulo`: entra só pelo
+ * "Também em…" (08/12/2026, BUG-1273; a regra em folhaPeloTambemEm.ts). Nulo: pode.
+ */
+export async function recusaDaFolha(ctx: AuthContext, modulo: string): Promise<string | null> {
+  if (!ctx.tenantId) return null;
+  return mexeNaFolha(ctx, (await setoresDoModulo(ctx.tenantId, modulo)) ?? []) ? null : TEXTO_DA_FOLHA_SO_DO_DONO;
+}
+
+/** A competência serve também ao 13º salário: quem tem um dos dois módulos abre, calcula e fecha as parcelas. */
+const modulosDaAcao = (modulo: string) => (modulo === "dp2_competencia" ? ["dp2_competencia", "dp2_decimo"] : [modulo]);
+const gravaNaFolha = (nivel: NivelNoModulo) => nivel === "agir" || nivel === "gerir";
+
+/**
+ * Quem pode no módulo do DP 2, conferido de novo em cada ação (Server Function
+ * aceita POST direto). Agir e gerir pedem também o setor dono da tela ou o
+ * acesso total: quem entra só pelo "Também em…" consulta (08/12/2026,
+ * BUG-1273). Recusado, a ação responde com `semAcesso`, que diz por quê.
+ */
 export async function acesso(modulo: string, nivel: NivelNoModulo): Promise<Acesso | null> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) return null;
-  // A competência serve também ao 13º salário: quem tem um dos dois módulos
-  // abre, calcula e fecha as parcelas.
-  const modulos = modulo === "dp2_competencia" ? ["dp2_competencia", "dp2_decimo"] : [modulo];
-  for (const m of modulos) if (await podeNoModulo(ctx, m, nivel)) return { ctx, tenantId: ctx.tenantId, userId: ctx.userId };
+  for (const m of modulosDaAcao(modulo)) {
+    if (!(await podeNoModulo(ctx, m, nivel))) continue;
+    if (gravaNaFolha(nivel) && (await recusaDaFolha(ctx, m))) continue;
+    return { ctx, tenantId: ctx.tenantId, userId: ctx.userId };
+  }
   return null;
+}
+
+/**
+ * A recusa de `acesso`: o texto do "Também em…" para quem alcança a tela só
+ * por ele (o mesmo do botão desabilitado), ou o "Sem permissão" de sempre.
+ */
+export async function semAcesso(modulo: string, nivel: NivelNoModulo): Promise<EstadoDoDp2> {
+  const ctx = await getAuthContext();
+  if (ctx.tenantId && gravaNaFolha(nivel)) {
+    for (const m of modulosDaAcao(modulo)) {
+      if (!(await podeNoModulo(ctx, m, nivel))) continue;
+      const recusa = await recusaDaFolha(ctx, m);
+      if (recusa) return erro(recusa);
+    }
+  }
+  return SEM_PERMISSAO;
 }
 
 export const texto = (fd: FormData, k: string) => {

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   acesso: vi.fn(),
+  semAcesso: vi.fn(),
   empresaDoEscritorio: vi.fn(),
   lancarFaltaNaFolha: vi.fn(),
   tirarFaltaDaFolha: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/dp2/acoesComuns", async () => ({
   ...(await vi.importActual<typeof import("@/lib/dp2/acoesComuns")>("@/lib/dp2/acoesComuns")),
   acesso: m.acesso,
+  semAcesso: m.semAcesso,
   empresaDoEscritorio: m.empresaDoEscritorio,
 }));
 vi.mock("@/lib/dp2/ausenciasServidor", async () => ({
@@ -45,6 +47,7 @@ function form(campos: Record<string, string>) {
 beforeEach(() => {
   vi.clearAllMocks();
   m.acesso.mockResolvedValue(ACESSO);
+  m.semAcesso.mockResolvedValue({ ok: false, texto: "Sem permissão para isto no DP." });
   m.empresaDoEscritorio.mockResolvedValue(null);
   m.db.person.findFirst.mockResolvedValue({ id: "p1", name: "Ana" });
   m.db.dp2Ausencia.findFirst.mockResolvedValue(null);
@@ -58,6 +61,15 @@ describe("registrarAusenciaAction", () => {
     m.acesso.mockResolvedValue(null);
     const r = await registrarAusenciaAction(null, form({ tipo: "ATESTADO", inicio: "2026-12-07" }));
     expect(r?.ok).toBe(false);
+    expect(m.db.dp2Ausencia.create).not.toHaveBeenCalled();
+  });
+
+  it("só pelo \"Também em…\" (o Recrutamento): recusa com o texto da folha, sem gravar (BUG-1273)", async () => {
+    const { TEXTO_DA_FOLHA_SO_DO_DONO } = await import("@/lib/dp2/folhaPeloTambemEm");
+    m.acesso.mockResolvedValue(null);
+    m.semAcesso.mockResolvedValue({ ok: false, texto: TEXTO_DA_FOLHA_SO_DO_DONO });
+    expect(await registrarAusenciaAction(null, form({ tipo: "FALTA", inicio: "2026-12-07" }))).toEqual({ ok: false, texto: TEXTO_DA_FOLHA_SO_DO_DONO });
+    expect(m.semAcesso).toHaveBeenCalledWith("dp2_colaboradores", "agir");
     expect(m.db.dp2Ausencia.create).not.toHaveBeenCalled();
   });
 

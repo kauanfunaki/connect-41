@@ -3,7 +3,7 @@ import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
 import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { nomeExibicao } from "@/lib/companyName";
@@ -25,7 +25,8 @@ export async function GET(req: Request) {
   const ctx = await getAuthContext();
   if (!ctx.userId || !ctx.tenantId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   if (!(await podeNoModulo(ctx, "dp2_colaboradores", "ver"))) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
-  const foraDoFoco = await recusaDoFoco(ctx, [companyId]);
+  // A faixa e a regra do setor no RH, como as outras rotas do DP (08/12/2026, BUG-1273).
+  const foraDoFoco = await recusaDoDp2(ctx, [companyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
   // O documento traz o salário: restrito como o contrato (src/lib/dp2/salarioRestrito.ts).
   const restrito = await salarioRestritoNoModulo(ctx, "dp2_colaboradores", companyId);

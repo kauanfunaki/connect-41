@@ -28,7 +28,7 @@ export default async function TreinamentosPessoaPage({
   const prisma = getPrisma();
   const person = await prisma.person.findFirst({
     where: { id, type: "COLABORADOR", ...(await scopedPersonWhere(ctx)) },
-    select: { id: true, name: true, isInternal: true },
+    select: { id: true, name: true, isInternal: true, currentCompanyId: true },
   });
   if (!person) notFound();
 
@@ -41,6 +41,7 @@ export default async function TreinamentosPessoaPage({
   return (
     <PageContainer>
       <PessoaBreadcrumb
+        empresaId={person.currentCompanyId}
         isInternal={person.isInternal}
         personId={id}
         numero={numeroDaPessoa}

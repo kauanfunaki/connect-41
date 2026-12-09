@@ -7,6 +7,7 @@ import { Selo } from "@/components/ui/Selo";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import type { ModeloDaTabela } from "@/lib/relatorios/modelosDaTabela";
 import type { VisaoPronta } from "@/lib/relatorios/tabelaDinamica";
+import { ROTULO_DA_SECAO, type SecaoDoBpo } from "@/lib/relatorios/prontosDoBpo";
 
 export type AbaDosRelatorios = "prontos" | "tabela" | "meus";
 
@@ -45,22 +46,64 @@ function CartaoDoRelatorio({ href, titulo, descricao, selo }: { href: string; ti
   );
 }
 
+/** As seções dos modelos do BPO, na ordem da aba. */
+const SECOES_DO_BPO: readonly SecaoDoBpo[] = ["vendas", "compras"];
+
 /**
- * A aba Prontos: os relatórios que abrem com um clique, na Tabela dinâmica, e
- * se exportam de lá. Hoje são as visões prontas do Connect; a lista dos
- * relatórios do Omie que o BPO usa toda semana entra aqui quando o BPO disser
- * quais são.
+ * A aba Prontos: os relatórios que abrem com um clique. Desde 08/12/2026
+ * (MEL-1150, ponto 2) em seções: "Vendas e faturamento" e "Compras", os
+ * modelos que o BPO abre toda semana no Omie (cada um na sua tela, com os
+ * filtros já postos e a exportação em Excel e PDF), e "Contas e caixa", as
+ * visões prontas, que abrem na Tabela dinâmica e se ajustam, salvam e
+ * exportam de lá. O cartão sem seção vai em "Vendas e faturamento".
  */
-export function RelatoriosProntos({ visoes, hrefDaVisao }: { visoes: readonly VisaoPronta[]; hrefDaVisao: (v: VisaoPronta) => string }) {
+export function RelatoriosProntos({
+  doBpo = [],
+  visoes,
+  hrefDaVisao,
+}: {
+  doBpo?: readonly { id: string; rotulo: string; descricao: string; href: string; secao?: SecaoDoBpo }[];
+  visoes: readonly VisaoPronta[];
+  hrefDaVisao: (v: VisaoPronta) => string;
+}) {
+  const grade = "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3";
+  const dasVisoes = (
+    <div className={grade}>
+      {visoes.map((v) => (
+        <CartaoDoRelatorio key={v.id} href={hrefDaVisao(v)} titulo={v.rotulo} descricao={v.descricao} />
+      ))}
+    </div>
+  );
+  if (doBpo.length === 0) {
+    return (
+      <>
+        {dasVisoes}
+        <NotaDeFonte>Cada relatório abre na Tabela dinâmica, onde dá para ajustar, salvar e exportar.</NotaDeFonte>
+      </>
+    );
+  }
   return (
-    <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {visoes.map((v) => (
-          <CartaoDoRelatorio key={v.id} href={hrefDaVisao(v)} titulo={v.rotulo} descricao={v.descricao} />
-        ))}
-      </div>
-      <NotaDeFonte>Cada relatório abre na Tabela dinâmica, onde dá para ajustar, salvar e exportar. Mais relatórios prontos entram aqui, com os que o BPO usa no Omie.</NotaDeFonte>
-    </>
+    <div className="space-y-5">
+      {SECOES_DO_BPO.map((s) => {
+        const cartoes = doBpo.filter((r) => (r.secao ?? "vendas") === s);
+        if (cartoes.length === 0) return null;
+        return (
+          <section key={s}>
+            <h2 className="mb-2 text-section font-semibold text-fg">{ROTULO_DA_SECAO[s]}</h2>
+            <div className={grade}>
+              {cartoes.map((r) => (
+                <CartaoDoRelatorio key={r.id} href={r.href} titulo={r.rotulo} descricao={r.descricao} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      <section>
+        <h2 className="mb-2 text-section font-semibold text-fg">Contas e caixa</h2>
+        {dasVisoes}
+        <NotaDeFonte>Estes abrem na Tabela dinâmica, onde dá para ajustar, salvar e exportar.</NotaDeFonte>
+      </section>
+    </div>
   );
 }
 

@@ -27,6 +27,7 @@ export function PessoaBreadcrumb({
   personName,
   atual,
   aba,
+  empresaId,
 }: {
   isInternal: boolean;
   personId: string;
@@ -36,6 +37,11 @@ export function PessoaBreadcrumb({
   atual?: string;
   /** A aba da ficha a que a sub-página pertence. */
   aba?: "vinculo" | "trabalhista";
+  /**
+   * A empresa da pessoa: a lista abre nela (08/12/2026, BUG-1273). Sem ela, a
+   * lista abria na empresa da faixa "Trabalhando em", às vezes outra.
+   */
+  empresaId?: string | null;
 }) {
   // Sem "Cadastros" na frente de Pessoas (02/12/2026, MEL-976): é o grupo do
   // menu, não uma tela, e os dois níveis levavam ao mesmo /pessoas.
@@ -43,9 +49,11 @@ export function PessoaBreadcrumb({
   // é o quadro da empresa do escritório, e /pessoas leva até ela. Desde
   // 07/12/2026 (MIG-1173, etapa 2 do DP único) a lista é uma só, os
   // Colaboradores do DP (/dp2/colaboradores): o Quadro de pessoal juntou-se a ela.
-  const origem = isInternal
-    ? { href: "/pessoas", raiz: "DP", label: "Colaboradores" }
-    : { href: "/dp2/colaboradores", raiz: "DP", label: "Colaboradores" };
+  const origem = empresaId
+    ? { href: `/dp2/colaboradores?empresa=${encodeURIComponent(empresaId)}`, raiz: "DP", label: "Colaboradores" }
+    : isInternal
+      ? { href: "/pessoas", raiz: "DP", label: "Colaboradores" }
+      : { href: "/dp2/colaboradores", raiz: "DP", label: "Colaboradores" };
 
   return (
     <Breadcrumb

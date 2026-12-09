@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
-import { acesso, empresaDoEscritorio, erro, revalidarCompetencia, SEM_PERMISSAO, texto } from "@/lib/dp2/acoesComuns";
+import { acesso, empresaDoEscritorio, erro, revalidarCompetencia, semAcesso, texto } from "@/lib/dp2/acoesComuns";
 import { dataBr, lerConversao, mesesDoAfastamento, observacaoDaConversao } from "@/lib/dp2/doencaEmAcidente";
 import { gerarConversaoEmAcidente } from "@/lib/dp2/esocial/servidor";
 
@@ -20,7 +20,7 @@ import { gerarConversaoEmAcidente } from "@/lib/dp2/esocial/servidor";
  */
 export async function converterDoencaEmAcidenteAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_esocial", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_esocial", "agir");
   const prisma = getPrisma();
   const ev = await prisma.dp2EventoEsocial.findFirst({ where: { id: texto(fd, "eventoId"), tenantId: a.tenantId, tipo: "S-2230" }, select: { companyId: true, person: { select: { name: true } } } });
   if (!ev) return erro("Afastamento não encontrado.");

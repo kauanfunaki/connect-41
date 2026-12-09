@@ -9,8 +9,7 @@ import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { MenuDoRegistro } from "./MenuDoRegistro";
 import { TIPO_DO_DIA, SITUACAO_DA_HORA_EXTRA, COR_DA_HORA_EXTRA, SeloDoDP, horasDoDP } from "./rotulosDoDP";
-
-const STATUS_OPTIONS = Object.keys(SITUACAO_DA_HORA_EXTRA) as OvertimeStatus[];
+import { situacoesDaFicha } from "@/lib/dp/horasExtras";
 
 export type HoraExtraItem = {
   id: string;
@@ -25,7 +24,7 @@ type Props = {
   entry: HoraExtraItem;
   updateAction: (prev: AtualizacaoDaHoraExtra, form: FormData) => Promise<AtualizacaoDaHoraExtra>;
   /** Só para o administrador (13/10/2026): sem ela, o "⋯" de remover não aparece. */
-  removeAction?: () => Promise<void>;
+  removeAction?: () => Promise<{ error: string } | null | void>;
   canManage: boolean;
 };
 
@@ -68,8 +67,11 @@ export function HoraExtraRow({ entry, updateAction, removeAction, canManage }: P
               value={status}
               onChange={(e) => setStatus(e.target.value as OvertimeStatus)}
             >
-              {STATUS_OPTIONS.map((s) => (
-                <option key={s} value={s}>{SITUACAO_DA_HORA_EXTRA[s]}</option>
+              {/* "Enviado para folha" não se escolhe à mão: é a marca do
+                  lançamento na competência, e só aparece na hora extra que já
+                  está na folha (08/12/2026, BUG-1273). */}
+              {situacoesDaFicha(entry.status).map((s) => (
+                <option key={s} value={s} disabled={s === "ENVIADO_FOLHA"}>{SITUACAO_DA_HORA_EXTRA[s]}</option>
               ))}
             </Select>
           </div>

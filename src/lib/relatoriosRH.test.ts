@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   daysUntil,
@@ -135,5 +137,21 @@ describe("classificarDistorcao", () => {
 
   it("faixa só com mínimo ainda detecta quem está abaixo", () => {
     expect(classificarDistorcao(1000, 2500, null, true).tipo).toBe("ABAIXO_FAIXA");
+  });
+});
+
+describe("as linhas dos relatórios levam ao DP só para quem o alcança (BUG-1273)", () => {
+  const ler = (...p: string[]) => readFileSync(path.join(process.cwd(), ...p), "utf8");
+
+  it("Férias pelo módulo de Férias; Distorções pelo de Colaboradores; sem ele, sem link", () => {
+    const ferias = ler("src", "app", "(app)", "indicadores-rh", "ferias", "page.tsx");
+    expect(ferias).toMatch(/const abreAsFerias = await podeNoModulo\(ctx, "dp2_ferias", "ver"\)/);
+    expect(ferias).toMatch(/rowHref=\{abreAsFerias \? \(r\) => `\/pessoas\/\$\{r\.personId\}\/ferias` : undefined\}/);
+    const distorcoes = ler("src", "app", "(app)", "indicadores-rh", "distorcoes-salariais", "page.tsx");
+    expect(distorcoes).toMatch(/const abreOContrato = await podeNoModulo\(ctx, "dp2_colaboradores", "ver"\)/);
+    expect(distorcoes).toMatch(/rowHref=\{abreOContrato \? \(r\) => `\/pessoas\/\$\{r\.personId\}\/salario` : undefined\}/);
+    // As rotas de destino abrem por esses módulos.
+    expect(ler("src", "app", "(app)", "pessoas", "[id]", "ferias", "page.tsx")).toMatch(/abrirTelaDoModulo\("dp2_ferias"\)/);
+    expect(ler("src", "app", "(app)", "pessoas", "[id]", "salario", "page.tsx")).toMatch(/abrirTelaDoModulo\("dp2_colaboradores"\)/);
   });
 });

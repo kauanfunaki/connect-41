@@ -147,10 +147,17 @@ const nextConfig: NextConfig = {
       // redirecionam (src/lib/dp/irParaODpServidor.ts), porque precisam da
       // empresa da pessoa.
       { source: "/colaboradores", destination: "/dp2/colaboradores", permanent: false },
+      // A aba do link salvo (/admissoes?aba=ferias) leva à tela da aba, não a
+      // Colaboradores (08/12/2026, BUG-1273). Antes da regra geral: a primeira
+      // que casa vale.
+      { source: "/admissoes", has: [{ type: "query", key: "aba", value: "ferias" }], destination: "/dp2/ferias", permanent: false },
+      { source: "/admissoes", has: [{ type: "query", key: "aba", value: "desligamentos" }], destination: "/dp2/rescisoes", permanent: false },
+      { source: "/admissoes", has: [{ type: "query", key: "aba", value: "afastamentos" }], destination: "/dp2/esocial?tipo=S-2230", permanent: false },
       { source: "/admissoes", destination: "/dp2/colaboradores", permanent: false },
       { source: "/ferias", destination: "/dp2/ferias", permanent: false },
       { source: "/desligamentos", destination: "/dp2/rescisoes", permanent: false },
-      { source: "/afastamentos", destination: "/dp2/esocial", permanent: false },
+      // O afastamento é o S-2230: o eSocial abre filtrado nele (08/12/2026, BUG-1273).
+      { source: "/afastamentos", destination: "/dp2/esocial?tipo=S-2230", permanent: false },
       { source: "/pessoas/:id/desligamento/:terminationId/conferencia", destination: "/pessoas/:id/desligamento", permanent: false },
       { source: "/empresas/:id/folha/:caminho*", destination: "/dp2/competencia?empresa=:id", permanent: false },
       { source: "/empresas/:id/beneficios/:caminho*", destination: "/dp2/colaboradores?empresa=:id", permanent: false },

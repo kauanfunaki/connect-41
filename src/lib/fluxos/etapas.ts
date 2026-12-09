@@ -13,6 +13,8 @@
 // para a seguinte da lista — o caso comum não pede nada.
 
 import { z } from "zod";
+import { telaAtual } from "./telasAposentadas";
+import { setorQueVale } from "@/lib/setores/setorIncorporado";
 
 export const TIPOS_DE_ETAPA = ["inicio", "etapa", "decisao", "fim"] as const;
 export type TipoDeEtapa = (typeof TIPOS_DE_ETAPA)[number];
@@ -120,12 +122,15 @@ export function normalizarEtapas(lista: readonly Etapa[]): Etapa[] {
     const base: Etapa = { id: e.id, tipo: e.tipo, titulo: e.titulo.trim() };
     if (e.tipo === "fim") return base;
     if (e.executor) {
-      base.executor = e.executor.tipo === "pessoa" && e.executor.setor ? { tipo: "pessoa", setor: e.executor.setor } : { tipo: e.executor.tipo };
+      // O setor aposentado (o `dp2`) vira o que o incorporou (08/12/2026, BUG-1273).
+      base.executor = e.executor.tipo === "pessoa" && e.executor.setor ? { tipo: "pessoa", setor: setorQueVale(e.executor.setor) } : { tipo: e.executor.tipo };
     }
     for (const campo of ["prazo", "entra", "sai", "seDerErro", "tela"] as const) {
       const v = e[campo]?.trim();
       if (v) base[campo] = v;
     }
+    // A tela que saiu do Connect vira a que ficou no lugar (08/12/2026, BUG-1273).
+    if (base.tela) base.tela = telaAtual(base.tela);
     if (e.tipo === "decisao") {
       if (e.sim) base.sim = e.sim;
       if (e.nao) base.nao = e.nao;

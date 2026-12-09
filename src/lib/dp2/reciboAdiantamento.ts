@@ -7,6 +7,7 @@
 // Puro, sem banco (o PDF sai em memória).
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { soWinAnsi } from "./tabelaPdf";
 
 export type ReciboDeAdiantamento = { colaborador: string; cpf: string | null; valor: number };
 
@@ -21,7 +22,7 @@ export type DadosDosRecibosDeAdiantamento = {
 };
 
 const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const limpo = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+const limpo = soWinAnsi;
 
 /** O texto do recibo, para a tela e para o PDF. */
 export function textoDoRecibo(d: Pick<DadosDosRecibosDeAdiantamento, "empresa" | "competencia" | "dataDoPagamento">, r: ReciboDeAdiantamento): string {

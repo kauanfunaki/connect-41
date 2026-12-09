@@ -1,5 +1,5 @@
 import { PageContainer } from "@/components/shared/PageContainer";
-import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { getRelatorioFerias, type FeriasRow, type FeriasSituacao } from "@/lib/relatoriosRH";
 import { formatCalendarDate, formatarNumero } from "@/lib/format";
 import { RelatorioHeader } from "@/components/relatorios/RelatorioHeader";
@@ -19,6 +19,10 @@ const SITUACAO: Record<FeriasSituacao, { label: string; tone: BadgeTone }> = {
 export default async function RelatorioFeriasPage() {
   const { ctx } = await abrirTelaDoModulo("gestao_indicadores_rh");
   const rows = await getRelatorioFerias(ctx);
+  // A linha leva às férias da pessoa no DP, que abrem pelo módulo de Férias:
+  // quem é só da Gestão fica sem o link, em vez de cair num 404 (08/12/2026,
+  // BUG-1273), como os atalhos da tela principal (`DESTINOS`).
+  const abreAsFerias = await podeNoModulo(ctx, "dp2_ferias", "ver");
 
   const count = (s: FeriasSituacao) => rows.filter((r) => r.situacao === s).length;
 
@@ -43,7 +47,7 @@ export default async function RelatorioFeriasPage() {
       <RelatorioTable<FeriasRow>
         rows={rows}
         rowKey={(r) => r.id}
-        rowHref={(r) => `/pessoas/${r.personId}/ferias`}
+        rowHref={abreAsFerias ? (r) => `/pessoas/${r.personId}/ferias` : undefined}
         emptyTitle="Nenhum período de férias em aberto."
         emptyDescription="Todos os períodos estão concluídos ou cancelados."
         columns={[

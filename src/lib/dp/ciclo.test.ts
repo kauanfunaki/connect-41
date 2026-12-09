@@ -6,6 +6,8 @@ import {
   diasDeAfastamentoNaJanela,
   emGozoNoDia,
   enderecoNoDp,
+  pessoaForaDaTela,
+  type PessoaPedidaNaTela,
   fimDoGozo,
   periodosEmAberto,
   prazoDaRescisao,
@@ -85,7 +87,27 @@ describe("o endereço da tela do DP", () => {
     expect(enderecoNoDp("ferias", { personId: "p1", companyId: "c1" })).toBe("/dp2/ferias?empresa=c1&pessoa=p1");
     expect(enderecoNoDp("rescisao", { personId: "p1", companyId: "c1" })).toBe("/dp2/rescisoes?empresa=c1&pessoa=p1");
     expect(enderecoNoDp("contrato", { personId: "p1", companyId: null })).toBe("/dp2/colaboradores?pessoa=p1");
-    expect(enderecoNoDp("afastamento", { personId: "p1", companyId: "c1" })).toBe("/dp2/esocial?empresa=c1");
+    // O afastamento e o ASO abrem o eSocial filtrado no evento (08/12/2026, BUG-1273).
+    expect(enderecoNoDp("afastamento", { personId: "p1", companyId: "c1" })).toBe("/dp2/esocial?empresa=c1&tipo=S-2230");
+    expect(enderecoNoDp("aso", { personId: "p1", companyId: "c1" })).toBe("/dp2/esocial?empresa=c1&tipo=S-2220");
+  });
+});
+
+describe("a pessoa do atalho que não está na tela (BUG-1273)", () => {
+  const p = (x: Partial<PessoaPedidaNaTela> = {}): PessoaPedidaNaTela => ({ nome: "Ana", companyId: "c1", temContrato: true, desligamento: null, semVinculoDeEmprego: false, emAdmissao: false, ...x });
+
+  it("de outra empresa: diz e oferece abrir lá; sem empresa, diz onde escolher", () => {
+    expect(pessoaForaDaTela(p({ companyId: "c2" }), "ferias", "c1")).toEqual({ texto: "Ana é de outra empresa, não desta.", outraEmpresa: "c2" });
+    expect(pessoaForaDaTela(p({ companyId: null }), "rescisao", "c1").texto).toMatch(/não está em nenhuma empresa: escolha a empresa na ficha/);
+  });
+
+  it("sem contrato, em admissão, sem vínculo de emprego ou desligada: o motivo de cada tela", () => {
+    expect(pessoaForaDaTela(p({ temContrato: false }), "ferias", "c1").texto).toBe("Ana ainda não tem contrato no DP: cadastre em DP › Colaboradores para lançar as férias.");
+    expect(pessoaForaDaTela(p({ temContrato: false, emAdmissao: true }), "rescisao", "c1").texto).toMatch(/calcular a rescisão\. A admissão ainda está em andamento/);
+    expect(pessoaForaDaTela(p({ semVinculoDeEmprego: true }), "ferias", "c1").texto).toMatch(/não tem férias/);
+    expect(pessoaForaDaTela(p({ semVinculoDeEmprego: true }), "rescisao", "c1").texto).toMatch(/S-2399/);
+    expect(pessoaForaDaTela(p({ desligamento: dia("2026-11-30") }), "ferias", "c1").texto).toMatch(/desligado\(a\) em 30\/11\/2026: as férias vencidas e proporcionais entram na rescisão/);
+    expect(pessoaForaDaTela(p(), "ferias", "c1").outraEmpresa).toBeNull();
   });
 });
 

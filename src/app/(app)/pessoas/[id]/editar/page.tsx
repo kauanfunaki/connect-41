@@ -12,6 +12,9 @@ import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
 import { endereco } from "@/lib/enderecoCurto";
+import { CONTRATO_DO_SALARIO, salarioDaPessoa } from "@/lib/dp/salarioDaPessoa";
+import { enderecoNoDp } from "@/lib/dp/ciclo";
+import { formatarNumero } from "@/lib/format";
 
 function toDateInput(d: Date | null): string | undefined {
   return d ? d.toISOString().slice(0, 10) : undefined;
@@ -31,7 +34,7 @@ export default async function EditarPessoaPage({
 
   const prisma = getPrisma();
   const [person, companies, cargos, departments, canEditSensitive] = await Promise.all([
-    prisma.person.findFirst({ where: { id, type: PersonType.COLABORADOR, ...(await scopedPersonWhere(ctx)) } }),
+    prisma.person.findFirst({ where: { id, type: PersonType.COLABORADOR, ...(await scopedPersonWhere(ctx)) }, include: { dp2Vinculo: { select: { companyId: true, ...CONTRATO_DO_SALARIO } } } }),
     prisma.company.findMany({
       where: { tenantId: ctx.tenantId, status: "ACTIVE" },
       orderBy: { name: "asc" },
@@ -51,10 +54,22 @@ export default async function EditarPessoaPage({
   ]);
 
   if (!person) notFound();
+  // Com contrato no DP, o salário é o do contrato, e o campo fica travado
+  // (08/12/2026, BUG-1273; src/lib/dp/salarioDaPessoa.ts). O valor só para
+  // quem tem a permissão de ver salário.
+  const salarioDoContrato = person.dp2Vinculo
+    ? {
+        valor: (await canViewSensitiveField(ctx, "SALARIO"))
+          ? formatarNumero(salarioDaPessoa(person) ?? 0, 2)
+          : "Restrito",
+        href: enderecoNoDp("contrato", { personId: id, companyId: person.dp2Vinculo.companyId }),
+      }
+    : undefined;
 
   return (
     <PageContainer>
       <PessoaBreadcrumb
+        empresaId={person.currentCompanyId}
         isInternal={person.isInternal}
         personId={id}
         numero={numeroDaPessoa}
@@ -70,6 +85,7 @@ export default async function EditarPessoaPage({
           cargos={cargos}
           departments={departments}
           canEditSensitive={canEditSensitive}
+          salarioDoContrato={salarioDoContrato}
           defaultValues={{
             id,
             name:             person.name,
