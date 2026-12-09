@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  codigoEDescricao,
   formatarCompetencia,
   formatarCompetenciaNumerica,
   formatarHoras,
@@ -84,5 +85,19 @@ describe("formatarCompetenciaNumerica (filtros da DRE)", () => {
     expect(formatarCompetenciaNumerica("2026-13")).toBe("2026-13");
     expect(formatarCompetenciaNumerica("2026-1")).toBe("2026-1");
     expect(formatarCompetenciaNumerica("")).toBe("");
+  });
+});
+
+describe("codigoEDescricao (MEL-1292)", () => {
+  it("o código, o traço meio e a descrição", () => {
+    expect(codigoEDescricao("14.06", "Instalação de máquinas e equipamentos")).toBe("14.06 – Instalação de máquinas e equipamentos");
+    expect(codigoEDescricao(" 1.01.02 ", " Receita de serviços ")).toBe("1.01.02 – Receita de serviços");
+  });
+
+  it("sem um dos dois, o que houver; descrição igual ao código não repete", () => {
+    expect(codigoEDescricao(null, "Consultoria")).toBe("Consultoria");
+    expect(codigoEDescricao("1.01.02", "")).toBe("1.01.02");
+    expect(codigoEDescricao("1.01.02", "1.01.02")).toBe("1.01.02");
+    expect(codigoEDescricao(undefined, undefined)).toBe("");
   });
 });

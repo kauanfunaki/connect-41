@@ -1961,6 +1961,7 @@ model Tenant {
   serproDctfwebEmpresas     SerproDctfwebEmpresa[]
   serproDctfweb             SerproDctfweb[]
   omieEmissoes              OmieEmissao[]
+  omieNfseRascunhos         OmieNfseRascunho[]
   @@map("tenants")
 }
 
@@ -2894,6 +2895,7 @@ model Company {
   bpoCredentials           BpoCredential[]
   fiscalDocuments          FiscalDocument[]
   omieEmissoes             OmieEmissao[]
+  omieNfseRascunhos        OmieNfseRascunho[]
   financeCounterparties    FinanceCounterparty[]
   financeEntries           FinanceEntry[]
   bankAccounts             BankAccount[]
@@ -10729,6 +10731,42 @@ model OmieEmissao {
   /// O cron procura por estado — só `ENVIANDO` e `PROCESSANDO` recentes.
   @@index([estado, createdAt])
   @@map("omie_emissoes")
+}
+
+/// Rascunho da Nova NFS-e (09/12/2026, MEL-1292, retorno do BPO no CHA-21):
+/// o formulário salvo para retomar e emitir depois.
+///
+/// É da empresa, e não da pessoa: quem emite pela empresa vê os rascunhos dela
+/// e retoma qualquer um — no BPO, quem prepara a nota nem sempre é quem emite,
+/// e o rascunho de quem saiu de férias não pode sumir com ela. A lista mostra
+/// quem salvou por último.
+///
+/// Não vai ao Omie e não é nota: emitir apaga o rascunho; nota recusada pelo
+/// Omie deixa o rascunho onde está.
+model OmieNfseRascunho {
+  id               String   @id @default(uuid())
+  tenantId         String
+  companyId        String
+  /// O resumo para a lista, copiado do formulário ao salvar.
+  tomadorNome      String?  @db.VarChar(180)
+  servicoDescricao String?  @db.VarChar(180)
+  valor            Decimal? @db.Decimal(12, 2)
+  /// O formulário inteiro, como estava: `{ versao, campos, opcoes }` — ver
+  /// `src/lib/integracoes/omie/rascunhoDaNfse.ts`, que lê de forma defensiva.
+  conteudo         Json
+  /// Sem chave estrangeira, como o `pedidoPorId` da emissão: a lista mostra o
+  /// nome de quem existe, e "—" quando a pessoa sai.
+  criadoPorId      String
+  atualizadoPorId  String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([tenantId, companyId, updatedAt])
+  @@map("omie_nfse_rascunhos")
 }
 
 /// Quem disparou uma chamada de IA.

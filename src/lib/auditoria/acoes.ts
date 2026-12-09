@@ -514,6 +514,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "integration.omie.virada_desfeita": o("desfez a virada do Omie da empresa"),
   "integration.omie.nfse_emitir": c("emitiu pelo Omie uma NFS-e"),
   "integration.omie.nfse_cancelar": o("cancelou no Omie uma NFS-e"),
+  // Os rascunhos da Nova NFS-e (09/12/2026, MEL-1292): salvar e excluir; nada vai ao Omie.
+  "integration.omie.nfse_rascunho_salvar": e("salvou o rascunho de NFS-e"),
+  "integration.omie.nfse_rascunho_excluir": x("excluiu o rascunho de NFS-e"),
   // A base para gravar no Omie (08/12/2026, MEL-1150 fase 1): toda gravação de um módulo do BPO no
   // Omie do cliente, a recusa inclusive — o que foi, o código de integração e o que o Omie respondeu nos detalhes.
   "integration.omie.gravacao": o("gravou no Omie da empresa"),
@@ -1159,6 +1162,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   ModeloDeObrigacao: "obrigação por regime",
   OAuthAccount: "conta das reuniões",
   OmieEmissao: "emissão de NFS-e",
+  OmieNfseRascunho: "rascunho de NFS-e",
   Person: "pessoa",
   Contact: "contato",
   Pipeline: "tarefa",

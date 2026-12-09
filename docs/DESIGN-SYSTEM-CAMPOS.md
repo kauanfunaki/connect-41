@@ -171,3 +171,29 @@ processo, Licenças, Nova solicitação, Planejamento tributário (nova avaliaç
 Vagas, DP 2 (transferir colaborador e empresa centralizadora), Setores e
 módulos (marcar empresa do escritório), Transferências (nova) e Kanban (nova
 tarefa, nova atividade e duplicar).
+
+## 8. Código junto à descrição numa escolha de cadastro (09/12/2026, MEL-1292)
+
+O BPO pediu no CHA-21: na escolha do serviço e da categoria da NFS-e, o
+código e a descrição juntos — "14.06 – Instalação de máquinas e
+equipamentos", "1.01.02 – Receita de serviços". Só o código obrigava a
+abrir o Omie; só a descrição escondia o código que a prefeitura e o plano de
+contas usam.
+
+- **Formato:** o código, um traço meio (–) com espaço dos dois lados e a
+  descrição, pela função `codigoEDescricao` (`src/lib/format.ts`). Sem
+  código, só a descrição; sem descrição, só o código.
+- **Onde vale:** toda escolha de cadastro que tem código próprio — serviço
+  (o da LC 116, senão o municipal, senão o código da empresa no Omie),
+  categoria do plano de contas, conta contábil. Vale também nas frases que
+  citam o cadastro ("Sugerida pela OS 000122 (1.01.02 – Receita de
+  serviços)") e na prévia.
+- **A busca acha pelos dois:** digitar "14.06" ou "instalação" encontra.
+  Os outros códigos (o interno, o municipal) vão na linha de baixo da opção
+  e no `busca`.
+- **Lista com código conhecido é escolha, não texto livre:** a categoria da
+  NFS-e virou `EscolhaComBusca` quando as categorias do Omie da empresa já
+  estão no Connect. Sem elas, o campo de texto continua, com a frase dizendo
+  de onde elas chegam (o campo pedido aparece sempre). O código escolhido que
+  não está na lista (veio da última OS ou de um rascunho) aparece como opção,
+  com "Não está entre as lidas do Omie" embaixo.

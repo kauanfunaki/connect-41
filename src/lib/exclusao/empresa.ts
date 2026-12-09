@@ -338,6 +338,7 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
 
   // Fiscal e DRE.
   { modelo: "OmieEmissao", acao: "apagar", executar: (tx, a) => n(tx.omieEmissao.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "OmieNfseRascunho", acao: "apagar", executar: (tx, a) => n(tx.omieNfseRascunho.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "FiscalDocument", acao: "apagar", executar: (tx, a) => n(tx.fiscalDocument.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "DreImport", acao: "apagar", executar: (tx, a) => n(tx.dreImport.deleteMany({ where: daEmpresa(a) })) },
   // Revisão do fechamento: documentos, execuções e acompanhamento vão em cascata.
