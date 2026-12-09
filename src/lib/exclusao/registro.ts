@@ -119,6 +119,8 @@ const EMPRESA: Ligacao[] = [
   { modelo: "DrePublicacao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mês da DRE publicado no portal", "meses da DRE publicados no portal"], historico: true },
   { modelo: "DrePublicacaoEmpresa", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["marca da foto inicial da DRE", "marcas da foto inicial da DRE"], historico: true },
   { modelo: "OmieEmissao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["nota emitida pelo Omie", "notas emitidas pelo Omie"], historico: true },
+  // Os rascunhos da Nova NFS-e (09/12/2026, MEL-1292): preenchimento salvo, sem nota — sai com a empresa.
+  { modelo: "OmieNfseRascunho", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["rascunho de NFS-e", "rascunhos de NFS-e"] },
   { modelo: "ClientRequest", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["pendência do cliente", "pendências do cliente"], historico: true },
   { modelo: "CompanyMessage", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mensagem com o cliente", "mensagens com o cliente"], historico: true },
   { modelo: "ServiceRequest", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["solicitação do portal", "solicitações do portal"], historico: true },
@@ -393,7 +395,11 @@ const USUARIO: Ligacao[] = [
 
   // Responsável por algo — fica sem responsável.
   { modelo: "Person", campo: "linkedUser", fk: "linkedUserId", tratamento: "desligar", rotulo: ["ficha em Pessoas ligada à conta", "fichas em Pessoas ligadas à conta"] },
-  { modelo: "CompanyService", campo: "responsible", fk: "responsibleUserId", tratamento: "desligar", rotulo: ["setor contratado em que ele é o responsável", "setores contratados em que ele é o responsável"] },
+  // Mais de um responsável por setor contratado (09/12/2026, MEL-1283): ele sai
+  // da lista (cascata), e a coluna do principal fica vazia. A prévia conta pela
+  // lista, que inclui o principal.
+  { modelo: "CompanyService", campo: "responsible", fk: "responsibleUserId", tratamento: "desligar" },
+  { modelo: "CompanyServiceResponsible", campo: "user", fk: "userId", tratamento: "cascata", rotulo: ["lugar entre os responsáveis de um setor contratado", "lugares entre os responsáveis de setores contratados"] },
   { modelo: "RecurringObligation", campo: "responsible", fk: "responsibleId", tratamento: "desligar", rotulo: ["obrigação recorrente sob responsabilidade dele", "obrigações recorrentes sob responsabilidade dele"] },
   { modelo: "Process", campo: "owner", fk: "ownerUserId", tratamento: "desligar", rotulo: ["processo do Societário sob responsabilidade dele", "processos do Societário sob responsabilidade dele"] },
   { modelo: "ServiceRequest", campo: "assignee", fk: "assigneeId", tratamento: "desligar", rotulo: ["solicitação do portal atribuída a ele", "solicitações do portal atribuídas a ele"] },
@@ -500,6 +506,12 @@ const USUARIO: Ligacao[] = [
 ];
 
 const USUARIO_SOLTAS: ColunaSolta[] = [
+  // O backup da plataforma (09/12/2026, FUN-1296): quem pediu, cancelou, registrou, marcou ou criou a chave fica com o nome na própria linha.
+  { modelo: "BackupPedido", coluna: "pedidoPorId", tratamento: "manter", motivo: "quem pediu a cópia ou o teste; a linha guarda o nome (pedidoPorNome)" },
+  { modelo: "BackupPedido", coluna: "canceladoPorId", tratamento: "manter", motivo: "quem cancelou o pedido; a auditoria guarda o nome" },
+  { modelo: "BackupManual", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou o backup manual; a linha guarda o nome (registradoPorNome)" },
+  { modelo: "BackupPassoFeito", coluna: "feitoPorId", tratamento: "manter", motivo: "quem marcou o passo à mão; a linha guarda o nome (feitoPorNome)" },
+  { modelo: "BackupChaveDoServico", coluna: "criadaPorId", tratamento: "manter", motivo: "quem criou a chave do serviço; a linha guarda o nome (criadaPorNome)" },
   // DP 2 (11/11/2026): quem abriu, fechou, lançou ou importou fica como histórico; a auditoria guarda o nome.
   { modelo: "Dp2TabelaOficial", coluna: "criadaPorId", tratamento: "manter", motivo: "quem gravou a tabela; a auditoria guarda o nome" },
   { modelo: "Dp2Competencia", coluna: "abertaPorId", tratamento: "manter", motivo: "quem abriu a competência; a auditoria guarda o nome" },
@@ -664,6 +676,9 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "DriveFolder", coluna: "createdById", tratamento: "reatribuir" },
   { modelo: "OmieEmissao", coluna: "pedidoPorId", tratamento: "reatribuir" },
   { modelo: "OmieEmissao", coluna: "canceladaPorId", tratamento: "reatribuir" },
+  // O rascunho é da empresa, e não da pessoa (MEL-1292): fica quando quem salvou sai.
+  { modelo: "OmieNfseRascunho", coluna: "criadoPorId", tratamento: "manter", motivo: "quem criou o rascunho de NFS-e da empresa; a tela não expõe o id" },
+  { modelo: "OmieNfseRascunho", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem salvou o rascunho de NFS-e por último; a tela mostra o nome de quem existe, e sem a pessoa mostra “—”" },
   { modelo: "DreImport", coluna: "importedById", tratamento: "reatribuir" },
   // Responsável e cronômetro ligado: ficam vazios.
   { modelo: "Company", coluna: "responsibleUserId", tratamento: "desligar" },

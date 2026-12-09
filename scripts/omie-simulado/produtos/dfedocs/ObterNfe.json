@@ -1,0 +1,12 @@
+{
+  "padrao": {
+    "cNumNfe": "9001",
+    "nChaveNfe": "",
+    "dDataEmisNfe": "01/12/2026",
+    "cXmlNfe": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><nfeProc xmlns=\"http://www.portalfiscal.inf.br/nfe\" versao=\"4.00\"><NFe><infNFe Id=\"NFe00000000000000000000000000000000000000000000\" versao=\"4.00\"><ide><mod>55</mod><serie>1</serie><nNF>9001</nNF><tpNF>1</tpNF><tpAmb>2</tpAmb></ide><emit><xNome>EMPRESA DE TESTE DO OMIE SIMULADO LTDA</xNome></emit><dest><xNome>CLIENTE EXEMPLO GAMA LTDA</xNome></dest><total><ICMSTot><vNF>1500.00</vNF></ICMSTot></total><infAdic><infCpl>XML de exemplo do Omie simulado: nota ficticia, sem valor fiscal.</infCpl></infAdic></infNFe></NFe></nfeProc>",
+    "cPdf": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxMjAgPj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiA3MiA3NjAgVGQgKERBTkZFIGRlIGV4ZW1wbG8gLSBPbWllIHNpbXVsYWRvKSBUaiAwIC0yOCBUZCAvRjEgMTIgVGYgKE5vdGEgZmljdGljaWEsIHNlbSB2YWxvciBmaXNjYWwuKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDQxMiAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQ4MgolJUVPRgo=",
+    "cLinkPortal": "",
+    "cCodStatus": "0",
+    "cDesStatus": "Omie simulado: PDF e XML de exemplo."
+  }
+}

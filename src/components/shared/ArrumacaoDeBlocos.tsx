@@ -2,7 +2,6 @@
 
 import { Check, EyeOff, GripVertical, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { CadeadoDoCampo } from "@/components/ui/CampoForm";
 
 // As peças do modo de edição de uma tela de blocos (07/12/2026, Notion 07/12,
 // ponto 5 · A, MEL-1185). Nasceram no Início (`home/InicioEditavel.tsx`,
@@ -77,10 +76,24 @@ export const BOTAO_DO_BLOCO =
   "inline-flex size-7 flex-shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface hover:text-fg";
 
 /**
+ * As classes da moldura do bloco na edição (09/12/2026, BUG-1285). O
+ * contorno é borda tracejada DENTRO da caixa, e não mais `outline` com
+ * `outline-offset`, que desenhava 4 px para fora: na grade, os contornos de
+ * blocos vizinhos se encostavam e se sobrepunham. Com a borda por dentro, o
+ * respiro entre dois contornos é o `gap` da própria grade, o mesmo de fora da
+ * edição. O `p-2` e o `gap-2` afastam o cabeçalho do cartão e o cartão do
+ * contorno, e o topo colorido dos painéis aparece inteiro. Em `flex-col`, e o
+ * conteúdo cresce (`*:flex-1`): na grade de painéis (`items-stretch`) os
+ * cartões de uma fileira ficam da mesma altura, como fora da edição.
+ */
+export const MOLDURA_DO_BLOCO = "flex min-w-0 flex-col gap-2 rounded-lg border-2 border-dashed border-brand/40 p-2";
+
+/**
  * Um bloco no modo de edição: o contorno tracejado, o cabeçalho com a alça, o
- * nome, a engrenagem (quando o bloco tem ajuste) e o olho — ou o cadeado, no
- * bloco que o padrão do setor fixou. O conteúdo fica à vista, sem clique
- * (`inert`): na edição, o bloco é para arrumar.
+ * nome, a engrenagem (quando o bloco tem ajuste) e o olho. O conteúdo fica à
+ * vista, sem clique (`inert`): na edição, o bloco é para arrumar. Sem o
+ * cadeado desde 09/12/2026 (MEL-1282): saiu o padrão do setor do Meu dia, o
+ * único que fixava bloco.
  */
 export function BlocoArrumavel({
   rotulo,
@@ -91,7 +104,6 @@ export function BlocoArrumavel({
   onSoltar,
   onMover,
   onEsconder,
-  fixo,
   ajuste,
   vazio,
   children,
@@ -107,8 +119,6 @@ export function BlocoArrumavel({
   /** Pelas setas, com o foco na alça: -1 sobe, 1 desce. */
   onMover: (passo: -1 | 1) => void;
   onEsconder?: () => void;
-  /** O bloco fixo no padrão do setor: o cadeado com o motivo, no lugar do olho. */
-  fixo?: string;
   /** A engrenagem do bloco, quando ele tem ajuste. */
   ajuste?: React.ReactNode;
   /** A frase quando o bloco não tem o que mostrar (o que acabou de voltar aparece ao concluir). */
@@ -129,9 +139,9 @@ export function BlocoArrumavel({
       }}
       onDrop={(e) => e.preventDefault()}
       onDragEnd={onSoltar}
-      className={`min-w-0 rounded-lg outline-dashed outline-2 outline-offset-2 outline-brand/40 transition-opacity ${arrastando ? "opacity-50" : ""}`}
+      className={`${MOLDURA_DO_BLOCO} transition-opacity ${arrastando ? "opacity-50" : ""}`}
     >
-      <div className="flex items-center gap-2 rounded-t-lg bg-brand-subtle px-2 py-1.5">
+      <div className="flex items-center gap-2 rounded-md bg-brand-subtle px-2 py-1.5">
         <button
           type="button"
           onKeyDown={(e) => {
@@ -150,17 +160,13 @@ export function BlocoArrumavel({
         </button>
         <span className="min-w-0 flex-1 truncate text-fs-2 font-semibold text-fg">{rotulo}</span>
         {ajuste}
-        {fixo ? (
-          <CadeadoDoCampo motivo={fixo} rotulo={rotulo} />
-        ) : (
-          onEsconder && (
-            <button type="button" onClick={onEsconder} aria-label={`Esconder ${rotulo}`} data-dica="Esconder" className={BOTAO_DO_BLOCO}>
-              <EyeOff size={15} />
-            </button>
-          )
+        {onEsconder && (
+          <button type="button" onClick={onEsconder} aria-label={`Esconder ${rotulo}`} data-dica="Esconder" className={BOTAO_DO_BLOCO}>
+            <EyeOff size={15} />
+          </button>
         )}
       </div>
-      <div inert className="pointer-events-none select-none">
+      <div inert className="pointer-events-none flex flex-1 select-none flex-col *:flex-1">
         {children ?? <p className="px-4 py-6 text-fs-2 text-fg-muted">{vazio}</p>}
       </div>
     </div>

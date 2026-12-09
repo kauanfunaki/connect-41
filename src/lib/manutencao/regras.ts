@@ -87,13 +87,20 @@ export function telaDoCaminho(caminho: string): string | null {
 }
 
 /**
- * Quem pode abrir uma tela em manutenção para testar: quem pode colocar e
- * tirar a manutenção (administrador e super admin) e quem é do setor que
- * conserta. A tela é bloqueada para eles também; entram só pelo "Abrir para
- * testar" do aviso (13/11/2026, o Kauan pediu o bloqueio no lugar da faixa).
+ * Quem testa as telas escondidas: quem é do setor que conserta (a Tech) e o
+ * Super Admin (o suporte do Connect). Na tela em manutenção, a tela é
+ * bloqueada para eles também; entram só pelo "Abrir para testar" do aviso
+ * (13/11/2026, o Kauan pediu o bloqueio no lugar da faixa). A tela em bloqueio
+ * e a tela nova ainda só na Tech somem do menu de quem não passa (ver
+ * src/lib/telasEscondidas.ts).
+ *
+ * Até 09/12/2026 o administrador (ADMIN) também passava. Saiu (FUN-1169): os
+ * testes acontecem na produção, e o coordenador ou administrador de outro
+ * setor não pode ver tela pela metade. O administrador continua colocando e
+ * tirando a manutenção em Setores e módulos — só não abre a tela bloqueada.
  */
 export function passaPelaManutencao(quem: { role: string; sectors: readonly string[] }): boolean {
-  return quem.role === "SUPER_ADMIN" || quem.role === "ADMIN" || quem.sectors.includes(SETOR_QUE_CONSERTA);
+  return quem.role === "SUPER_ADMIN" || quem.sectors.includes(SETOR_QUE_CONSERTA);
 }
 
 /** "13/11/2026" no fuso de São Paulo — a chave do dia. */

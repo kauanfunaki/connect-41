@@ -6,11 +6,11 @@
 // Na equipe, o aviso vai para o **responsável**, quando há; sem responsável,
 // para o setor que atende, que é quem precisa ver para alguém assumir.
 
-import { getPrisma } from "@/lib/prisma";
 import { notifySector, notifyUser } from "@/lib/notifications";
 import { sendSolicitacaoAoClienteEmail, type ResultadoDoAviso } from "@/lib/email/sendMail";
 import { avisarClientePorPush } from "@/lib/portal/avisos";
 import { usuariosDoPortalDaEmpresa } from "@/lib/financeiro/pendencias/avisos";
+import { responsaveisDasEmpresas } from "@/lib/empresas/responsaveisDoServicoServidor";
 
 type DaSolicitacao = { tenantId: string; id: string; numero: number; assunto: string; empresaNome: string };
 
@@ -82,12 +82,11 @@ export function resumoDoAvisoAoCliente(r: AvisoAoCliente): string | null {
  * O responsável da empresa no setor (`CompanyService`), se for alguém ativo.
  *
  * É quem já cuida daquela empresa naquele setor — a solicitação cai direto com
- * ele, em vez de esperar alguém do setor assumir.
+ * ele, em vez de esperar alguém do setor assumir. Com mais de um responsável
+ * (09/12/2026, MEL-1283), o primeiro ativo da lista: a solicitação tem uma
+ * pessoa só.
  */
 export async function responsavelDaEmpresaNoSetor(tenantId: string, companyId: string, sectorCode: string): Promise<string | null> {
-  const servico = await getPrisma().companyService.findFirst({
-    where: { tenantId, companyId, sectorCode, status: "ACTIVE", responsibleUserId: { not: null } },
-    select: { responsible: { select: { id: true, active: true } } },
-  });
-  return servico?.responsible?.active ? servico.responsible.id : null;
+  const responsaveis = await responsaveisDasEmpresas(tenantId, [companyId], sectorCode);
+  return responsaveis.get(companyId)?.[0] ?? null;
 }

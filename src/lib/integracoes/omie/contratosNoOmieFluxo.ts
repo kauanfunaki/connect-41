@@ -51,8 +51,8 @@ import {
   type FormularioDoContrato,
   type NomesDoContrato,
 } from "./contratos";
-import { codigoDoFornecedor } from "./contasNoOmieFluxo";
-import type { CadastroComOmie, GravacaoParaATela, PreviaParaATela } from "./contasNoOmieFluxo";
+import { codigoDaContraparteNoOmie, semComoAcharNoOmie } from "./contasNoOmieFluxo";
+import type { CadastroComOmie, ContraparteParaOOmie, GravacaoParaATela, PreviaParaATela } from "./contasNoOmieFluxo";
 import { codigoValido, ehRedundanteNoOmie, PREFIXO_DO_CODIGO, traduzirFalhaDoOmie } from "./gravacao";
 import { acessoDoModulo, gravarNoOmie, novoCodigoDeIntegracao, type ChamadaAoOmie } from "./gravacaoServidor";
 import { recusaDaGravacao } from "./permissaoDeGravacao";
@@ -92,7 +92,7 @@ export type DadosDosContratos = {
     q: { categoriaId?: string | null; projetoId?: string | null; centroIds?: string[] }
   ): Promise<{ categoria: CadastroComOmie | null; projeto: CadastroComOmie | null; centros: Map<string, CadastroComOmie> }>;
   contaCorrente(tenantId: string, companyId: string, bankAccountId: string): Promise<{ nome: string; omieAccountId: string | null } | null>;
-  contraparte(tenantId: string, companyId: string, id: string): Promise<{ nome: string; documento: string | null } | null>;
+  contraparte(tenantId: string, companyId: string, id: string): Promise<ContraparteParaOOmie | null>;
   nomesPorCodigo(tenantId: string, companyId: string): Promise<NomesPorCodigo>;
   /** O contrato relido no espelho. `cliente` na inclusão (o nome do Connect); na alteração, fica o que estava. */
   espelharContrato(p: { tenantId: string; companyId: string; contrato: ContratoDoOmie; cliente?: { nome: string; documento: string | null } | null }): Promise<void>;
@@ -193,7 +193,7 @@ async function montarInclusao(deps: DependenciasDosContratos, ctx: AuthContext, 
   if (!empresa) return { ok: false as const, erro: "Empresa não encontrada." };
   const contraparte = f.contraparteId ? await deps.dados.contraparte(ctx.tenantId, f.companyId, f.contraparteId) : null;
   if (!contraparte) return { ok: false as const, erro: "Escolha o cliente do contrato." };
-  if (!contraparte.documento) return { ok: false as const, erro: `${contraparte.nome} está sem CNPJ ou CPF: é por ele que o Connect acha o cliente no Omie.` };
+  if (semComoAcharNoOmie(contraparte)) return { ok: false as const, erro: `${contraparte.nome} está sem CNPJ ou CPF: é por ele que o Connect acha o cliente no Omie.` };
   const v = validarContrato(f);
   if (!v.ok) return v;
   const cad = await cadastrosDoFormulario(deps, ctx, f);
@@ -217,7 +217,7 @@ async function montarInclusao(deps: DependenciasDosContratos, ctx: AuthContext, 
     contaCorrente: cad.conta?.omieAccountId ?? null,
   });
   const previa = previaDaInclusaoDoContrato({ codigoDeIntegracao: codigo, dados: v.dados, nomes });
-  return { ok: true as const, empresa, contraparte: { nome: contraparte.nome, documento: contraparte.documento }, codigo, param, previa };
+  return { ok: true as const, empresa, contraparte, codigo, param, previa };
 }
 
 export async function prepararInclusaoDoContrato(deps: DependenciasDosContratos, ctx: AuthContext, f: FormularioDoContrato): Promise<PreviaParaATela> {
@@ -245,7 +245,7 @@ export async function incluirContratoNoOmie(deps: DependenciasDosContratos, ctx:
       gravacao: { modulo: "servicos/contrato", metodo: "IncluirContrato", param: m.param },
       // O código do cliente no Omie, depois da porta e antes de gravar.
       conferirAntes: async (cred) => {
-        const achado = await codigoDoFornecedor(cred, m.contraparte.documento, deps.fetch);
+        const achado = await codigoDaContraparteNoOmie(cred, m.contraparte, deps.fetch);
         if (!achado) return `${m.contraparte.nome} não está cadastrado no Omie desta empresa (procurado pelo CNPJ/CPF). Cadastre lá e tente de novo; nada foi gravado.`;
         cab.nCodCli = /^\d+$/.test(achado) ? Number(achado) : achado;
         return null;
@@ -254,7 +254,7 @@ export async function incluirContratoNoOmie(deps: DependenciasDosContratos, ctx:
       aoReler: async (corpo) => {
         const contrato = contratoDaConsulta(corpo);
         if (!contrato) throw new Error(RELEITURA_ILEGIVEL);
-        await deps.dados.espelharContrato({ tenantId: ctx.tenantId, companyId: f.companyId, contrato, cliente: m.contraparte });
+        await deps.dados.espelharContrato({ tenantId: ctx.tenantId, companyId: f.companyId, contrato, cliente: { nome: m.contraparte.nome, documento: m.contraparte.documento } });
         return contrato.id;
       },
       opcoes: { fetch: deps.fetch },

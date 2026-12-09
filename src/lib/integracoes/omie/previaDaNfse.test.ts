@@ -5,12 +5,15 @@ import {
   CAMPOS_VAZIOS,
   categoriaInicial,
   codigosSugeridos,
+  descontoEmCentavos,
   documentoFormatado,
   fraseDoQueFalta,
   montarPrevia,
   origemDaCategoria,
   pendenciasDoPedido,
   resumoDosCodigos,
+  rotuloDaCategoria,
+  rotuloDoServico,
   servicoSemCodigoFiscal,
   type CamposDaNfse,
 } from "./previaDaNfse";
@@ -183,5 +186,50 @@ describe("a prévia da nota", () => {
   it("documento ausente fica nulo", () => {
     expect(documentoFormatado(null)).toBeNull();
     expect(documentoFormatado("")).toBeNull();
+  });
+});
+
+describe("código com descrição, desconto e categoria (MEL-1292)", () => {
+  const prestador = { nome: "Prestador Exemplo", cnpj: "11444777000161" };
+
+  it("o serviço vem com o código fiscal na frente: LC 116, a da última OS, o municipal, o interno", () => {
+    expect(rotuloDoServico(servico({ codigoLC116: "14.06", descricao: "Instalação de máquinas e equipamentos" }))).toBe("14.06 – Instalação de máquinas e equipamentos");
+    expect(rotuloDoServico(servico({ naUltimaOS: { codigoMunicipal: "010701", codigoLC116: "1.07", numeroOS: "1" } }))).toBe("1.07 – Consultoria de exemplo");
+    expect(rotuloDoServico(servico({ codigoMunicipal: "06475" }))).toBe("06475 – Consultoria de exemplo");
+    expect(rotuloDoServico(servico())).toBe("SRV-1 – Consultoria de exemplo");
+    expect(rotuloDoServico(servico({ codigoInterno: null }))).toBe("Consultoria de exemplo");
+  });
+
+  it("a categoria com a descrição das categorias espelhadas; sem par, só o código", () => {
+    const categorias = [{ codigo: "1.01.02", nome: "Receita de serviços" }];
+    expect(rotuloDaCategoria(" 1.01.02 ", categorias)).toBe("1.01.02 – Receita de serviços");
+    expect(rotuloDaCategoria("1.01.09", categorias)).toBe("1.01.09");
+    expect(rotuloDaCategoria("", categorias)).toBe("");
+  });
+
+  it("o desconto: vazio é zero, ilegível é nulo, e do tamanho do valor pede correção", () => {
+    expect(descontoEmCentavos("")).toBe(0);
+    expect(descontoEmCentavos("100,00")).toBe(10000);
+    expect(descontoEmCentavos("abc")).toBeNull();
+    expect(pendenciasDoPedido({ cliente: CLIENTE, servico: servico(), valor: "100,00", categoria: "1.01.02", desconto: "100,00" })).toEqual(["desconto menor que o valor"]);
+    expect(pendenciasDoPedido({ cliente: CLIENTE, servico: servico(), valor: "100,00", categoria: "1.01.02", desconto: "10" })).toEqual([]);
+  });
+
+  it("a prévia mostra o desconto, o valor da nota e a categoria com a descrição", () => {
+    const p = montarPrevia({
+      prestador,
+      cliente: CLIENTE,
+      servico: servico({ codigoLC116: "1.07" }),
+      campos: campos({ valor: "1.500,00", desconto: "100,00", categoria: "1.01.02" }),
+      competencia: "2026-12",
+      categorias: [{ codigo: "1.01.02", nome: "Receita de serviços" }],
+    });
+    expect(p).toMatchObject({ valorCentavos: 150000, descontoCentavos: 10000, liquidoCentavos: 140000 });
+    expect(p.codigos).toBe("LC 116 1.07 · Categoria 1.01.02 – Receita de serviços");
+  });
+
+  it("mudar o desconto desmarca a caixa de confirmação", () => {
+    const base = campos({ tomador: "77", servico: "900", valor: "1.500,00", categoria: "1.01.02" });
+    expect(assinaturaDoPedido({ ...base, desconto: "10,00" }, "2026-12")).not.toBe(assinaturaDoPedido(base, "2026-12"));
   });
 });

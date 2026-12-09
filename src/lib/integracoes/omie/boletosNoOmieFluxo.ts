@@ -34,7 +34,6 @@ import {
   boletoDaResposta,
   boletoNaConsulta,
   boletoNoMovimento,
-  cobrancaDaConta,
   destinatarios,
   linhaDigitavel,
   MODULO_DO_BOLETO,
@@ -48,7 +47,6 @@ import {
   previaDoCancelarPix,
   previaDoGerarBoleto,
   previaDoGerarPix,
-  recusaDaConta,
   SERVICO_DO_BOLETO,
   SERVICO_DO_PIX,
   VALIDADE_DO_LINK_MS,
@@ -59,7 +57,7 @@ import {
 import { dataBr, linhaDoTitulo, mudancaNoOmie, movimentoDoTitulo, SERVICO_DAS_CONTAS, tituloDaConsulta, versaoDaFoto } from "./contasNoOmie";
 import { conferirTitulo, fotoDoTitulo, umaPorTitulo, type DadosDasContasNoOmie, type GravacaoParaATela, type PreviaParaATela, type TituloNoConnect } from "./contasNoOmieFluxo";
 import { contaDaEmpresa } from "./emissaoServidor";
-import { chamarOmieNaFila, idDaConta } from "./fila";
+import { chamarOmieNaFila } from "./fila";
 import { mapearMovimento, paginaDeMovimentos } from "./financeiro";
 import { codigoValido, ehRedundanteNoOmie, traduzirFalhaDoOmie, type PreviaDaGravacao } from "./gravacao";
 import { acessoDoModulo, gravarNoOmie, novoCodigoDeIntegracao, type ChamadaAoOmie } from "./gravacaoServidor";
@@ -109,6 +107,12 @@ export type MudancaDoBoleto = {
   vencimentoKey?: string | null;
   /** A prorrogação volta o boleto para "Esperando remessa". */
   limparRemessa?: boolean;
+  /**
+   * O boleto gerado direto no Omie entra já na remessa, nesta data: a remessa
+   * dele é feita lá, onde ele nasceu (decisão D3 do Kauan, medição de 09/12).
+   * Só o gerado ou prorrogado pelo Connect espera a marca.
+   */
+  jaNaRemessaEm?: Date | null;
   /** Até quando o link do PDF vale. */
   linkAte: Date | null;
   userId: string | null;
@@ -213,32 +217,6 @@ const consultarTitulo = (codigoOmie: string): ChamadaAoOmie => ({
 
 const RELEITURA_ILEGIVEL = "O Omie respondeu a releitura num formato que o Connect não reconhece.";
 
-/** A cobrança de cada conta corrente no Omie, guardada por 30 minutos (gerar o lote não repete a consulta). */
-const cobrancas = new Map<string, { c: ReturnType<typeof cobrancaDaConta>; ate: number }>();
-
-/** Só para teste. */
-export function esquecerCobrancas(): void {
-  cobrancas.clear();
-}
-
-/**
- * A conta corrente emite boleto no Omie? (`ConsultarContaCorrente`: `bol_sn`
- * e `cobr_sn`). Sem resposta, nulo: não trava — o GerarBoleto diz se não der.
- */
-export async function cobrancaDaContaNoOmie(cred: CredencialOmie, nCodCC: string, f?: typeof fetch): Promise<ReturnType<typeof cobrancaDaConta> | null> {
-  const chave = `${idDaConta(cred)}:${nCodCC}`;
-  const ja = cobrancas.get(chave);
-  if (ja && ja.ate > Date.now()) return ja.c;
-  try {
-    const corpo = await chamarOmie(cred, "geral/contacorrente", "ConsultarContaCorrente", { nCodCC: /^\d+$/.test(nCodCC) ? Number(nCodCC) : nCodCC }, { fetch: f });
-    const c = cobrancaDaConta(corpo);
-    cobrancas.set(chave, { c, ate: Date.now() + 30 * 60_000 });
-    return c;
-  } catch {
-    return null;
-  }
-}
-
 type Conferencia = { recusa: string } | { jaTem: { numero: string; codigoBarras: string | null } } | null;
 
 /**
@@ -299,18 +277,10 @@ async function montarGerar(deps: DependenciasDosBoletos, ctx: AuthContext, entry
   return { ok: true as const, t, conta, versao, previa };
 }
 
-/** A conta corrente emite boleto? Pela cobrança dela no Omie. */
-async function recusaDaCobranca(deps: DependenciasDosBoletos, ctx: AuthContext, t: TituloQueVai, conta: { nome: string; omieAccountId: string }): Promise<string | null> {
-  const c = await contaDaEmpresa(ctx.tenantId, t.companyId);
-  if (!c.ok) return c.erro;
-  const cob = await cobrancaDaContaNoOmie(c.conta.cred, conta.omieAccountId, deps.fetch);
-  return cob ? recusaDaConta(conta.nome, cob) : null;
-}
-
 export async function prepararBoleto(deps: DependenciasDosBoletos, ctx: AuthContext, entryId: string): Promise<PreviaParaATela> {
   const m = await montarGerar(deps, ctx, entryId, null);
   if (!m.ok) return m;
-  const recusa = (await porta(ctx, "gravar", m.t.companyId)) ?? (await recusaDaCobranca(deps, ctx, m.t, m.conta));
+  const recusa = await porta(ctx, "gravar", m.t.companyId);
   if (recusa) return { ok: false, erro: recusa };
   return { ok: true, empresa: m.t.empresaNome, previas: [m.previa], versao: m.versao, codigos: [] };
 }
@@ -333,6 +303,8 @@ export async function gerarBoleto(deps: DependenciasDosBoletos, ctx: AuthContext
         origem,
         boleto,
         vencimentoKey: t.vencimentoKey,
+        // O que já estava no Omie foi na remessa de lá.
+        ...(origem === "OMIE" ? { jaNaRemessaEm: agora(deps) } : {}),
         linkAte: boleto?.link ? new Date(agora(deps).getTime() + VALIDADE_DO_LINK_MS) : null,
         userId: ctx.userId || null,
       });
@@ -347,9 +319,6 @@ export async function gerarBoleto(deps: DependenciasDosBoletos, ctx: AuthContext
       entidade: { tipo: "FinanceEntry", id: t.id },
       gravacao: { modulo: SERVICO_DO_BOLETO.modulo, metodo: SERVICO_DO_BOLETO.gerar, param: paramDoTitulo(t.omieTitleId) },
       conferirAntes: async (cred) => {
-        const cob = await cobrancaDaContaNoOmie(cred, m.conta.omieAccountId, deps.fetch);
-        const recusa = cob ? recusaDaConta(m.conta.nome, cob) : null;
-        if (recusa) return recusa;
         const c = await conferirTituloDoBoleto(cred, t, "sem_boleto", deps.fetch);
         if (c && "jaTem" in c) {
           da.jaTinha = c.jaTem;
@@ -375,7 +344,7 @@ export async function gerarBoleto(deps: DependenciasDosBoletos, ctx: AuthContext
     if (!r.ok && da.jaTinha) {
       const j = da.jaTinha;
       await espelhar({ numero: j.numero, numeroBancario: null, codigoBarras: j.codigoBarras, linhaDigitavel: linhaDigitavel(j.codigoBarras), emissaoKey: null, link: null }, "OMIE");
-      return { ok: true, mensagem: `O título já tinha boleto no Omie (nº ${j.numero}), gerado lá depois da última leitura. O Connect trouxe esse boleto; nada foi gerado de novo.`, aviso: null };
+      return { ok: true, mensagem: `O título já tinha boleto no Omie (nº ${j.numero}), gerado lá depois da última leitura. O Connect trouxe esse boleto; nada foi gerado de novo. Como nasceu no Omie, a remessa dele é feita lá: ele não entra em "Esperando remessa".`, aviso: null };
     }
     // Gerou, mas a releitura não respondeu: o boleto entra pela resposta do Omie.
     if (r.ok && r.registro === null && r.resultado === "gravado") {
@@ -400,8 +369,10 @@ export type ResultadoDoLoteDeBoletos = { ok: true; gerados: number; recusados: F
 
 /**
  * A prévia do lote ("Gerar boleto das marcadas"): uma por título que pode ter
- * boleto; os outros (com boleto, sem conta corrente com cobrança, quitados…)
- * ficam de fora com o motivo, e o resto segue.
+ * boleto; os outros (com boleto, sem conta corrente, quitados…) ficam de fora
+ * com o motivo, e o resto segue. A conta corrente que não emite boleto não é
+ * conferida aqui (o `bol_sn` não diz isso, medição de 09/12): o Omie a recusa
+ * no GerarBoleto, e o título vai para os `recusados` com o erro dele.
  */
 export async function prepararLoteDeBoletos(deps: DependenciasDosBoletos, ctx: AuthContext, entryIds: string[]): Promise<PreviaDoLoteDeBoletos> {
   const previas: PreviaDaGravacao[] = [];
@@ -417,11 +388,6 @@ export async function prepararLoteDeBoletos(deps: DependenciasDosBoletos, ctx: A
     }
     const recusaDaPorta = await porta(ctx, "gravar", m.t.companyId);
     if (recusaDaPorta) return { ok: false, erro: recusaDaPorta };
-    const recusa = await recusaDaCobranca(deps, ctx, m.t, m.conta);
-    if (recusa) {
-      fora.push({ id, contraparte: m.t.contraparte, numero: m.t.numeroDocumento ?? m.t.omieTitleId ?? null, motivo: recusa });
-      continue;
-    }
     previas.push(m.previa);
     vao.push({ id, versao: m.versao });
     empresas.add(m.t.empresaNome);
@@ -446,8 +412,12 @@ export async function gerarLoteDeBoletos(deps: DependenciasDosBoletos, ctx: Auth
   for (const item of vao as { id?: unknown; versao?: unknown }[]) {
     const id = String(item?.id ?? "");
     const r = await gerarBoleto(deps, ctx, id, String(item?.versao ?? ""));
-    if (r.ok) gerados++;
-    else recusados.push({ id, contraparte: (await deps.dados.titulo(ctx.tenantId, id))?.contraparte ?? "Conta", motivo: r.erro });
+    if (r.ok) {
+      gerados++;
+      continue;
+    }
+    const t = await deps.dados.titulo(ctx.tenantId, id);
+    recusados.push({ id, contraparte: t?.contraparte ?? "Conta", numero: t?.numeroDocumento ?? t?.omieTitleId ?? null, motivo: r.erro });
   }
   return { ok: true, gerados, recusados };
 }

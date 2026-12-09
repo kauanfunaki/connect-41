@@ -14,6 +14,7 @@ import {
   CheckCheck,
   ClipboardList,
   Clock,
+  DatabaseBackup,
   Factory,
   FileSpreadsheet,
   FolderOpen,
@@ -48,7 +49,7 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import { getModuleDef, type IconeDeModulo } from "@/lib/module-catalog";
+import { ATALHOS_DA_PLATAFORMA, getModuleDef, type IconeDeModulo } from "@/lib/module-catalog";
 
 // O único lugar que liga nome de ícone a desenho. `Record<IconeDeModulo, …>`
 // obriga o mapa a cobrir a união inteira: nome novo no catálogo sem entrada
@@ -69,6 +70,7 @@ const DESENHO: Record<IconeDeModulo, LucideIcon> = {
   CheckCheck,
   ClipboardList,
   Clock,
+  DatabaseBackup,
   Factory,
   FileSpreadsheet,
   FolderOpen,
@@ -115,7 +117,7 @@ export function Icone({ nome, size = 16 }: { nome: IconeDeModulo; size?: number 
  * de mostrar um item só porque o catálogo mudou.
  */
 export function ModuleIcon({ code, size = 16 }: { code: string; size?: number }) {
-  const nome = getModuleDef(code)?.icon;
+  const nome = getModuleDef(code)?.icon ?? ATALHOS_DA_PLATAFORMA[code]?.icon;
   const Desenho = nome ? DESENHO[nome] : LayoutGrid;
   return <Desenho size={size} />;
 }

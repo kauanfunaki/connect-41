@@ -18,6 +18,8 @@ import { camposDoRegime } from "@/lib/taxRegime";
 import { dadosSpedDoFormulario, erroDosDadosSped } from "@/lib/empresas/camposSped";
 import { erroDaNaturezaJuridica, naturezaJuridicaDoFormulario } from "@/lib/empresas/naturezaJuridica";
 import { jornadaDoFormulario } from "@/lib/empresas/jornada";
+import { marcarResponsavel } from "@/lib/empresas/responsaveisDoServicoServidor";
+import { getSectorUsers } from "@/lib/sectorUsers";
 import { ASSINATURA_SOMENTE_LEITURA, papelExclui } from "@/lib/exclusao/comum";
 import { SO_ADMIN_EXCLUI } from "@/lib/auth/papeis";
 import { excluirEmpresasEmMassa as excluirEmpresasEmMassaDeVez } from "@/lib/exclusao/empresa";
@@ -399,41 +401,50 @@ export async function adicionarServico(
   return null;
 }
 
-// Define (ou remove) o responsável de um serviço/setor já contratado pela
-// empresa — a "tag" no vocabulário do Acessorias, referenciado por você.
-export async function atribuirResponsavelServico(
+// Marca ou desmarca uma pessoa entre os responsáveis de um setor contratado
+// pela empresa — a "tag" no vocabulário do Acessorias. Mais de um responsável
+// desde 09/12/2026 (MEL-1283): cada marca na escolha grava na hora, e o
+// primeiro da lista segue espelhado em `responsibleUserId` (o principal).
+export async function marcarResponsavelDoServico(
   serviceId: string,
-  userId: string | null
+  userId: string,
+  marcado: boolean
 ): Promise<ServiceState> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) return { error: "Não autenticado" };
 
   const prisma = getPrisma();
-  const service = await prisma.companyService.findFirst({ where: { id: serviceId, tenantId: ctx.tenantId } });
+  const service = await prisma.companyService.findFirst({
+    where: { id: serviceId, tenantId: ctx.tenantId, company: await scopedCompanyWhere(ctx) },
+    select: { id: true, tenantId: true, companyId: true, sectorCode: true },
+  });
   if (!service) return { error: "Serviço não encontrado." };
   if (!canManageSector(ctx, service.sectorCode)) {
-    return { error: "Sem permissão para atribuir responsável neste setor." };
+    return { error: "Sem permissão para escolher os responsáveis deste setor." };
   }
 
-  if (userId) {
-    const user = await prisma.user.findFirst({ where: { id: userId, tenantId: ctx.tenantId, active: true } });
-    if (!user) return { error: "Usuário inválido." };
+  // Marcar só quem a escolha oferece (as pessoas do setor e os administradores);
+  // desmarcar vale para qualquer um que já esteja na lista.
+  if (marcado) {
+    const elegiveis = await getSectorUsers(ctx.tenantId, service.sectorCode);
+    if (!elegiveis.some((u) => u.id === userId)) return { error: "Essa pessoa não pode ser responsável por este setor." };
   }
 
+  let responsaveis: string[];
   try {
-    await prisma.companyService.update({ where: { id: serviceId }, data: { responsibleUserId: userId } });
+    responsaveis = await prisma.$transaction((tx) => marcarResponsavel(tx, service, userId, marcado));
   } catch (err) {
-    console.error("[atribuirResponsavelServico]", err);
-    return { error: "Erro ao atribuir responsável." };
+    console.error("[marcarResponsavelDoServico]", err);
+    return { error: "Erro ao gravar os responsáveis." };
   }
 
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
-    action: "companyservice.assign",
+    action: marcado ? "companyservice.responsible_add" : "companyservice.responsible_remove",
     entityType: "CompanyService",
     entityId: serviceId,
-    metadata: { sectorCode: service.sectorCode, responsibleUserId: userId },
+    metadata: { sectorCode: service.sectorCode, userId, responsaveis },
   });
 
   revalidatePath(`/empresas/${service.companyId}`);

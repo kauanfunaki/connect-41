@@ -7,7 +7,7 @@ import { getPrisma } from "@/lib/prisma";
 import { scopedSectors, type AuthContext } from "@/lib/auth/context";
 import { agendaDosSetores } from "@/lib/agendaDoSetorServidor";
 import { AGENDA_DO_SETOR_PADRAO } from "@/lib/agendaDoSetor";
-import { blocosDaPessoa, blocosDoSetor } from "@/lib/meuDia/configuracao";
+import { blocosDaPessoa } from "@/lib/meuDia/configuracao";
 import { meuDiaDasPessoas } from "@/lib/meuDia/configuracaoServidor";
 import { padraoDoSetor, type TaskWidgetKey } from "@/lib/taskWidgets";
 import { comTitulos, itensDaGestao, type ItemClassificado } from "@/lib/gestao/itens";
@@ -29,17 +29,15 @@ export type MeuDiaDaHome = {
 
 const VAZIO: MeuDiaDaHome = { linhas: [], total: 0, atrasadas: 0, hoje: 0 };
 
-/** As origens ligadas no Meu dia da pessoa — a mesma conta da tela /tarefas. */
+/**
+ * As origens ligadas no Meu dia da pessoa — a mesma conta da tela /tarefas: o
+ * que ela arrumou sobre o padrão do código. Sem o padrão gravado por setor
+ * desde 09/12/2026 (MEL-1282).
+ */
 async function blocosVisiveis(ctx: AuthContext): Promise<Set<TaskWidgetKey>> {
-  const [taskViews, { porSetor }, proprios] = await Promise.all([
-    getPrisma().sectorTaskView.findMany({ where: { tenantId: ctx.tenantId }, select: { sectorCode: true, widgets: true } }),
-    agendaDosSetores(ctx.tenantId),
-    meuDiaDasPessoas(ctx.tenantId, [ctx.userId]),
-  ]);
+  const [{ porSetor }, proprios] = await Promise.all([agendaDosSetores(ctx.tenantId), meuDiaDasPessoas(ctx.tenantId, [ctx.userId])]);
   const usa = (code: string) => (porSetor[code] ?? AGENDA_DO_SETOR_PADRAO).usaReunioes;
-  const porSetorConfig: Record<string, TaskWidgetKey[]> = {};
-  for (const v of taskViews) porSetorConfig[v.sectorCode] = blocosDoSetor(v.widgets, usa(v.sectorCode));
-  return new Set(blocosDaPessoa(proprios.get(ctx.userId), scopedSectors(ctx) ?? ctx.sectors, porSetorConfig, (c) => padraoDoSetor(usa(c))));
+  return new Set(blocosDaPessoa(proprios.get(ctx.userId), scopedSectors(ctx) ?? ctx.sectors, (c) => padraoDoSetor(usa(c))));
 }
 
 export async function meuDiaDaHome(ctx: AuthContext, agora: Date, limite = 5): Promise<MeuDiaDaHome> {

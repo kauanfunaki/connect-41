@@ -214,9 +214,9 @@ describe("a seção Planos do site", () => {
     expect(secao).toMatch(/>\+\d setores</);
     const contato = hrefs(secao).filter((h) => h.startsWith("mailto:"));
     expect(contato).toEqual([
-      "mailto:marcos@41contabil.com.br?subject=Plano%20Gerenciado",
-      "mailto:marcos@41contabil.com.br?subject=Plano%20Autoatendimento",
-      "mailto:marcos@41contabil.com.br?subject=Connect%20sob%20medida",
+      "mailto:contato@41contabil.com.br?subject=Plano%20Gerenciado",
+      "mailto:contato@41contabil.com.br?subject=Plano%20Autoatendimento",
+      "mailto:contato@41contabil.com.br?subject=Connect%20sob%20medida",
     ]);
     expect(secao.match(/>Fale com a gente</g)).toHaveLength(2);
     // O que vale para todos.
@@ -254,7 +254,7 @@ describe("a seção Planos do site", () => {
     expect(etiquetas.every((e) => e[1] === "false" && e[0].includes('type="button"'))).toBe(true);
     for (const s of setores) expect(cartao).toContain(`${s.rotulo}</button>`);
     // O botão: o e-mail do site, com o assunto e — sem escolha, como sem JavaScript — sem corpo.
-    expect(hrefs(cartao)).toEqual(["mailto:marcos@41contabil.com.br?subject=Connect%20sob%20medida"]);
+    expect(hrefs(cartao)).toEqual(["mailto:contato@41contabil.com.br?subject=Connect%20sob%20medida"]);
     expect(cartao).toContain(">Montar meu plano<");
     // Distinto dos planos: borda tracejada, não o cartão cheio.
     expect(cartao).toContain("border-dashed");

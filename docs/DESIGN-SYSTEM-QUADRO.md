@@ -29,8 +29,8 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
 ## "Configurar" no lugar de botões de ajuste soltos
 
 - "Editar estágios" e "Duplicar" ficam num botão só, **Configurar**
-  (`ConfigurarQuadro`), no desenho comum do Configurar (o do Meu dia e o do
-  Controle interno): `Button` secundário com `SlidersHorizontal`, `Popover` de
+  (`ConfigurarQuadro`), no desenho comum do Configurar (o do Controle
+  interno; o do Meu dia saiu em 09/12/2026, MEL-1282): `Button` secundário com `SlidersHorizontal`, `Popover` de
   300px que vira folha no celular, a seção "Quadro" com o rótulo em caixa alta
   e `ItemDoMenu` de duas linhas (ícone, título e uma linha de apoio). Aqui o
   botão é `sm`, a altura da busca na mesma linha.

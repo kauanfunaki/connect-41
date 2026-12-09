@@ -84,8 +84,16 @@ Regra de 07/12/2026 (Notion 07/12, ponto 26, opção A, MEL-1203).
   situação (com a bolinha no selo; `sucesso` em operação, `atencao` no
   prospecto, `neutro` na inativa e na cancelada), o regime, "Aberta em AAAA" (só
   PJ), a cidade (com o ícone do lugar) e, quando marcada, "Empresa do
-  escritório" (`marca`). Depois, o id curto e o documento que copia, e os
-  setores que atendem a empresa (os serviços ativos) no `SectorChip`.
+  escritório" (`marca`). Depois, o id curto e os setores que atendem a empresa
+  (os serviços ativos) no `SectorChip`.
+- O documento que copia (CNPJ ou CPF) fica no `subtitle`, logo abaixo do nome
+  e depois da razão social, na mesma letra dela (`text-label`), com o
+  "copiado" anunciado ao leitor de tela (09/12/2026, MEL-1288, pedido do
+  Kauan): na faixa de fatos, com muitos setores, a linha quebrava em duas. No
+  celular, a razão social e o documento quebram entre si antes de o documento
+  se partir. Vale só para a ficha da empresa (`empresas/CompanyHeader`); a
+  ficha da pessoa (o CPF) e o cabeçalho da empresa nos Arquivos seguem com o
+  documento na `meta` — a faixa deles é curta e não quebra.
 - O e-mail e o telefone saíram da linha de meta: ficam na aba Contato do
   cartão do cadastro, onde continuam abrindo o e-mail e a ligação.
 - Marca que se liga e desliga raramente e só o administrador troca ("Empresa

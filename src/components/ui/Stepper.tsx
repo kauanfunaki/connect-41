@@ -10,6 +10,13 @@ export type StepDef = {
   status: StepStatus;
   /** Disponibilidade independente da conclusão, para fluxos de consulta. */
   disabled?: boolean;
+  /**
+   * Por que a etapa desabilitada não abre (09/12/2026, MEL-1287): vai na dica
+   * do app (mouse, foco e toque) e no nome da etapa para o leitor de tela. Com
+   * ela, a etapa fica `aria-disabled` em vez de `disabled`, para o foco e a
+   * dica chegarem nela — como a aba desabilitada com dica.
+   */
+  dica?: string;
 };
 
 type Props = {
@@ -57,15 +64,22 @@ export function Stepper({ steps, onStepClick, compacto = false }: Props) {
   const atual = steps[indiceAtual];
 
   function botao(step: StepDef, i: number, comRotulo: boolean) {
+    const desabilitada = step.disabled ?? step.status === "upcoming";
+    // Desabilitada com o motivo: `aria-disabled`, para o foco e a dica chegarem.
+    const comMotivo = desabilitada && Boolean(step.dica);
     return (
       <button
         type="button"
-        disabled={step.disabled ?? step.status === "upcoming"}
+        disabled={desabilitada && !comMotivo}
+        aria-disabled={comMotivo || undefined}
+        data-dica={comMotivo ? step.dica : undefined}
         aria-current={step.status === "current" ? "step" : undefined}
         aria-invalid={step.status === "error" ? true : undefined}
-        aria-label={`${i + 1}. ${step.label} — ${step.status === "upcoming" && step.disabled === false ? "disponível" : STATUS_LABEL[step.status]}`}
-        onClick={() => onStepClick?.(i)}
-        className={`flex items-center gap-2.5 ${(step.disabled ?? step.status === "upcoming") ? "cursor-not-allowed" : "cursor-pointer"}`}
+        aria-label={`${i + 1}. ${step.label} — ${step.status === "upcoming" && step.disabled === false ? "disponível" : STATUS_LABEL[step.status]}${comMotivo ? `. ${step.dica}` : ""}`}
+        onClick={() => {
+          if (!desabilitada) onStepClick?.(i);
+        }}
+        className={`flex items-center gap-2.5 ${desabilitada ? "cursor-not-allowed" : "cursor-pointer"}`}
       >
         <span
           // Concluída e atual em tom fixo nos dois temas (07/10/2026): o

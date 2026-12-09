@@ -1,0 +1,35 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 1,
+  "total_de_registros": 1,
+  "osCadastro": [
+    {
+      "Cabecalho": { "nCodOS": 880001, "cCodIntOS": "", "cNumOS": "000001", "nCodCli": 9003, "dDtPrevisao": "01/12/2026", "cEtapa": "50", "cCodParc": "A30", "nQtdeParc": 1 },
+      "InformacoesAdicionais": {
+        "cCodCateg": "1.01.01",
+        "nCodCC": 4455001,
+        "cNumPedido": "PED-EXEMPLO-1",
+        "nCodProj": 7001,
+        "cCidPrestServ": "CURITIBA (PR)"
+      },
+      "Departamentos": [
+        { "cCodDepto": "301", "nPerc": 60, "nValor": 900, "nValorFixo": "N" },
+        { "cCodDepto": "302", "nPerc": 40, "nValor": 600, "nValorFixo": "N" }
+      ],
+      "ServicosPrestados": [
+        {
+          "nCodServico": 630001,
+          "cCodServLC116": "14.01",
+          "nQtde": 1,
+          "nValUnit": 1500,
+          "cRetemISS": "N",
+          "cNbs": "101011100",
+          "impostos": { "nAliqISS": 5, "cRetemIRRF": "S", "nAliqIRRF": 1.5, "cRetemPIS": "N", "cRetemCOFINS": "N", "cRetemCSLL": "N", "cRetemINSS": "N", "cCST": "000", "cClassTrib": "000001" }
+        }
+      ],
+      "Email": { "cEnviarPara": "financeiro@exemplo.invalid", "cEnvLink": "S", "cEnvBoleto": "N", "cEnvPix": "N" },
+      "InfoCadastro": { "cFaturada": "S", "cCancelada": "N", "cAmbiente": "H", "dDtFat": "01/12/2026", "cHrFat": "10:00:00" }
+    }
+  ]
+}

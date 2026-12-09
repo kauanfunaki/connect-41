@@ -2,8 +2,9 @@
 // funcionalidade-757): o que o Painel do DP lista também chega a quem cuida
 // da empresa, uma vez por aviso (a chave leva a pessoa, o tipo e a data).
 //
-// Quem recebe: o responsável pelo DP no serviço da empresa, depois o
-// responsável pela empresa; sem nenhum dos dois, o setor DP.
+// Quem recebe: os responsáveis pelo DP no serviço da empresa (todos, desde
+// 09/12/2026, MEL-1283), depois o responsável pela empresa; sem nenhum, o
+// setor DP.
 //
 // O setor DP desde 07/12/2026 (MIG-1173, etapa 1 do DP único): as telas do
 // DP 2 passaram ao DP, e quem era do DP 2 ganhou o DP na migration
@@ -14,6 +15,7 @@ import { getPrisma } from "@/lib/prisma";
 import { notifySector, notifyUser } from "@/lib/notifications";
 import { NOME_DO_AVISO, type Aviso } from "./avisos";
 import { avisosDasEmpresas } from "./servidor";
+import { responsaveisDasEmpresas } from "@/lib/empresas/responsaveisDoServicoServidor";
 
 const br = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 
@@ -34,12 +36,9 @@ export async function notificarAvisosDoDp2(tenantId: string, hoje: string, reser
   const avisos = await avisosDasEmpresas(tenantId, ids, hoje);
   if (avisos.length === 0) return 0;
 
-  const [empresas, servicos] = await Promise.all([
+  const [empresas, doDp] = await Promise.all([
     prisma.company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true, responsibleUserId: true } }),
-    prisma.companyService.findMany({
-      where: { tenantId, companyId: { in: ids }, sectorCode: "dp", status: "ACTIVE", responsibleUserId: { not: null } },
-      select: { companyId: true, sectorCode: true, responsibleUserId: true },
-    }),
+    responsaveisDasEmpresas(tenantId, ids, "dp"),
   ]);
   const empresaPorId = new Map(empresas.map((e) => [e.id, e]));
 
@@ -48,12 +47,20 @@ export async function notificarAvisosDoDp2(tenantId: string, hoje: string, reser
     if (!(await reservar(chaveDoAviso(a)))) continue;
     const empresa = empresaPorId.get(a.companyId);
     const aviso = { tenantId, type: "DP2_AVISO", message: mensagemDoAviso(a, empresa?.displayName || empresa?.name || "empresa"), entityType: "PERSON" as const, entityId: a.personId };
-    const doServico = servicos.filter((s) => s.companyId === a.companyId);
-    const responsavel =
-      doServico.find((s) => s.sectorCode === "dp")?.responsibleUserId ?? empresa?.responsibleUserId ?? null;
-    if (responsavel) await notifyUser(responsavel, aviso);
+    const pessoas = destinatariosDoAvisoDoDp(doDp.get(a.companyId) ?? [], empresa?.responsibleUserId);
+    if (pessoas.length > 0) for (const id of pessoas) await notifyUser(id, aviso);
     else await notifySector("dp", aviso);
     enviados++;
   }
   return enviados;
+}
+
+/**
+ * Quem recebe o aviso: todos os responsáveis do DP no serviço da empresa
+ * (09/12/2026, MEL-1283, escolha 1.2); sem nenhum, o responsável pela empresa;
+ * vazio manda para o setor DP.
+ */
+export function destinatariosDoAvisoDoDp(responsaveisDoDp: readonly string[], responsavelDaEmpresa: string | null | undefined): string[] {
+  if (responsaveisDoDp.length > 0) return [...responsaveisDoDp];
+  return responsavelDaEmpresa ? [responsavelDaEmpresa] : [];
 }

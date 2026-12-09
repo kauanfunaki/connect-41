@@ -192,6 +192,33 @@ dos Colaboradores do DP (duas datas, obrigatórias, num formulário que baixa o
 PDF) fica para quando a tela for mexida: o `CampoPeriodo` ainda não tem
 `required`.
 
+### Tela que era por mês e passou a ser por dia: `comMeses` (09/12/2026, MEL-1291)
+
+Retorno do BPO no CHA-21: os relatórios prontos dos Relatórios (Pedidos a
+faturar, Faturamento do mês, Compras por categoria e os novos Faturamento das
+notas emitidas e Notas de compra) pediram data inicial e final, e eram por mês
+(a pílula de Competência). Viraram a **pílula de Período com `comMeses`**:
+
+- Os atalhos de dia (Hoje, Últimos 7 e 30 dias, Este mês, Mês passado) **e** os
+  de mês e ano que a Competência dava (Últimos 3 meses, Este ano, Últimos 12
+  meses, Ano passado), em dias — do primeiro dia do primeiro mês ao último do
+  último (`atalhosDeMesesEmDias`, `lib/datas/calendario.ts`). Em duas colunas,
+  para o painel não crescer (360 px); "Escolher as datas" continua embaixo.
+- O endereço guarda o dia (`?de=AAAA-MM-DD&ate=AAAA-MM-DD`). O endereço antigo
+  por mês (`?de=2026-11`) e o ano sozinho (`?de=2026`) continuam valendo: abrem o
+  mês ou o ano inteiro (`lib/relatorios/periodoDosProntos.ts`, `lerPeriodoOpcional`).
+- `rotulo` diz de que data é ("Emissão", "Previsão"); o padrão de cada
+  relatório fica aceso (`ligada`) e é dito pelo nome do atalho ("Mês passado",
+  "Este ano"). Onde a data é opcional (a previsão dos pedidos), `vazio="Qualquer data"`.
+- A exportação leva o mesmo período: no cabeçalho, "Período (emissão)" com o mês
+  ("Nov/26") quando são meses inteiros e as datas quando não; no nome do arquivo,
+  o mês, o ano ou as duas datas (`periodoNoArquivo`).
+- O relatório sem período (Produtos e estoque, a posição da última leitura) não
+  ganha pílula: a data da posição vai na linha de meta do cabeçalho.
+
+Use `comMeses` na tela por dia que tinha o hábito do mês; a tela que só olha
+dias recentes (Auditoria) fica com os atalhos de dia.
+
 ## O que não é recorte de lista (e fica como está)
 
 - **Seletor de contexto** da área, acima da lista: a empresa da tela

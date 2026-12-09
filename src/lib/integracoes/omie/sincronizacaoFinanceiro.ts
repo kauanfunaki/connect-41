@@ -1,7 +1,8 @@
 // Contas do Omie → `FinanceEntry` da empresa (25/09). Tradução em `financeiro.ts`.
 //
 // **Só leitura do lado do Omie.** Três listagens: categorias, clientes/
-// fornecedores (para o nome da contraparte) e movimentos financeiros — e os
+// fornecedores (o cadastro inteiro vira contraparte, com o código do Omie,
+// desde 09/12/2026, BUG-1294) e movimentos financeiros — e os
 // departamentos, quando algum título rateia entre eles (20/10).
 //
 // ─── As regras que decidem ───────────────────────────────────────────────────
@@ -120,6 +121,7 @@ import { TIPOS_FORA_DO_CAIXA } from "@/lib/financeiro/tiposDeConta";
 import type { Prisma } from "@/generated/prisma/client";
 import { boletoNoMovimento } from "./boletosNoOmie";
 import { espelharBoletosLidos, type BoletoLidoDoOmie } from "./boletosDaLeitura";
+import { lerCadastroDoOmie, planoDoEspelho as planoDasContrapartes, type CadastroDoOmie } from "./contrapartesDoCadastro";
 
 
 /**
@@ -165,7 +167,6 @@ export function leituraDoFinanceiroEmAndamento(tenantId: string, companyId: stri
 type Cred = { appKey: string; appSecret: string };
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
-const texto = (v: unknown): string => (v === null || v === undefined ? "" : String(v).trim());
 
 export type ResumoDoFinanceiro =
   | { companyId: string; ok: true; gravou: boolean; counters: Record<string, number> }
@@ -215,23 +216,19 @@ async function todasAsPaginas(
   return itens;
 }
 
-/** Nome e documento de cada cliente/fornecedor do Omie, pelo código. */
-async function contrapartesDoOmie(cred: Cred): Promise<Map<string, { nome: string; documento: string | null }>> {
+/** O cadastro de clientes/fornecedores do Omie, inteiro (até `MAX_PAGINAS_DE_CADASTRO` páginas). */
+async function contrapartesDoOmie(cred: Cred): Promise<CadastroDoOmie[]> {
   const itens = await todasAsPaginas(cred, "geral/clientes", "ListarClientesResumido", (corpo) => {
     const o = obj(corpo);
     const lista = Array.isArray(o.clientes_cadastro_resumido) ? o.clientes_cadastro_resumido : Object.values(o).find(Array.isArray) ?? [];
     const total = Number(o.total_de_paginas);
     return { itens: lista as unknown[], totalDePaginas: Number.isFinite(total) && total > 0 ? total : 1 };
   });
-  const mapa = new Map<string, { nome: string; documento: string | null }>();
-  for (const i of itens.map(obj)) {
-    const codigo = texto(i.codigo_cliente) || texto(i.codigo_cliente_omie);
-    const nome = texto(i.razao_social) || texto(i.nome_fantasia);
-    const doc = texto(i.cnpj_cpf).replace(/\D/g, "");
-    if (codigo && nome) mapa.set(codigo, { nome: nome.slice(0, 180), documento: doc.length === 11 || doc.length === 14 ? doc : null });
-  }
-  return mapa;
+  return lerCadastroDoOmie(itens);
 }
+
+/** Quantas contrapartes novas do cadastro do Omie vão por `createMany`. */
+const CONTRAPARTES_POR_LOTE = 500;
 
 /**
  * Lê (e, com `gravar`, grava) as contas do Omie da empresa. Sem `gravar` nada é
@@ -447,15 +444,56 @@ export async function sincronizarFinanceiroDaEmpresa(
     }
 
     // ─── contrapartes ──────────────────────────────────────────────────────
-    const doOmieContrapartes = await contrapartesDoOmie(cred);
-    const existentes = await prisma.financeCounterparty.findMany({
-      where: { tenantId, companyId },
-      select: { id: true, name: true, document: true },
-    });
+    // O cadastro inteiro vira contraparte, com o código do Omie (09/12/2026,
+    // BUG-1294): antes, só quem tinha título na janela — e o seletor do novo
+    // lançamento não oferecia o cliente ou fornecedor cadastrado lá sem título.
+    // Regras em contrapartesDoCadastro.ts.
+    const cadastroDoOmie = await contrapartesDoOmie(cred);
+    const doOmieContrapartes = new Map(cadastroDoOmie.map((c) => [c.codigo, c]));
+    const SELECT_DA_CONTRAPARTE = { id: true, name: true, document: true, omieCode: true } as const;
+    let existentes = await prisma.financeCounterparty.findMany({ where: { tenantId, companyId }, select: SELECT_DA_CONTRAPARTE });
+    const espelho = planoDasContrapartes(cadastroDoOmie, existentes);
+    somar("contrapartes_do_cadastro", espelho.criar.length);
+    somar("contrapartes_ligadas", espelho.ligar.length);
+    if (opcoes.gravar && (espelho.criar.length > 0 || espelho.ligar.length > 0)) {
+      for (let i = 0; i < espelho.criar.length; i += CONTRAPARTES_POR_LOTE) {
+        await prisma.financeCounterparty.createMany({
+          data: espelho.criar.slice(i, i + CONTRAPARTES_POR_LOTE).map((c) => ({ tenantId, companyId, name: c.nome, document: c.documento, tradeName: c.fantasia, omieCode: c.codigo })),
+          // O unique (empresa, documento) vence uma contraparte criada ao mesmo tempo pela tela.
+          skipDuplicates: true,
+        });
+      }
+      for (const l of espelho.ligar) {
+        try {
+          await prisma.financeCounterparty.updateMany({
+            where: { id: l.id, tenantId, companyId },
+            data: { omieCode: l.omieCode, ...(l.documento ? { document: l.documento } : {}) },
+          });
+        } catch (err) {
+          // O documento entrou em outra contraparte nesse meio-tempo: liga só o código.
+          if (!isPrismaUniqueError(err)) throw err;
+          await prisma.financeCounterparty.updateMany({ where: { id: l.id, tenantId, companyId }, data: { omieCode: l.omieCode } });
+        }
+      }
+      existentes = await prisma.financeCounterparty.findMany({ where: { tenantId, companyId }, select: SELECT_DA_CONTRAPARTE });
+    }
+    const porCodigoDaContraparte = new Map(existentes.filter((e) => e.omieCode).map((e) => [e.omieCode!, e.id]));
     const porDocumento = new Map(existentes.filter((e) => e.document).map((e) => [e.document!, e.id]));
     const porNomeDeContraparte = new Map(existentes.map((e) => [e.name.toLowerCase(), e.id]));
+    if (!opcoes.gravar) {
+      // Na prévia nada foi gravado: os do cadastro entram nos mapas como se tivessem sido.
+      for (const c of espelho.criar) {
+        const id = `previa:${c.documento ?? c.nome}`;
+        porCodigoDaContraparte.set(c.codigo, id);
+        if (c.documento) porDocumento.set(c.documento, id);
+        porNomeDeContraparte.set(c.nome.toLowerCase(), id);
+      }
+      for (const l of espelho.ligar) porCodigoDaContraparte.set(l.omieCode, l.id);
+    }
 
     async function contraparteDo(t: Pick<TituloDoOmie, "contraparteCodigo" | "contraparteDocumento">): Promise<string> {
+      const pelo = t.contraparteCodigo ? porCodigoDaContraparte.get(t.contraparteCodigo) : undefined;
+      if (pelo) return pelo;
       const cadastro = t.contraparteCodigo ? doOmieContrapartes.get(t.contraparteCodigo) : undefined;
       const documento = t.contraparteDocumento ?? cadastro?.documento ?? null;
       const nome = cadastro?.nome ?? (documento ? `CPF/CNPJ ${documento}` : `Cliente/fornecedor ${t.contraparteCodigo ?? "sem código"} do Omie`);
@@ -469,7 +507,7 @@ export async function sincronizarFinanceiroDaEmpresa(
         return id;
       }
       const criada = await prisma.financeCounterparty.create({
-        data: { tenantId, companyId, name: nome, document: documento },
+        data: { tenantId, companyId, name: nome, document: documento, omieCode: cadastro?.codigo ?? null },
         select: { id: true },
       });
       if (documento) porDocumento.set(documento, criada.id);

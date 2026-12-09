@@ -9,6 +9,7 @@ import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { centavosDeDecimal } from "@/lib/financeiro/contas";
 import { leituraNoFoco } from "@/lib/empresas/focoServidor";
+import { fimDoDia, inicioDoDia } from "@/lib/auditoria/dias";
 import { MODULO_DA_TABELA_DINAMICA } from "./tabelaDinamica";
 import type { NotaDoFaturamento, PedidoAFaturar, TipoDaNotaEmitida } from "./prontosDoBpo";
 
@@ -89,8 +90,9 @@ export async function pedidosDoRelatorio(tenantId: string, companyId: string): P
 export const LIMITE_DE_NOTAS = 5000;
 
 /**
- * As notas que a empresa emitiu de `de` a `ate` (competência "AAAA-MM") — as
- * do acervo em que ela é a emitente, de NF-e, NFC-e e NFS-e, autorizadas e
+ * As notas que a empresa emitiu de `de` a `ate` (dias "AAAA-MM-DD" de São
+ * Paulo, pela emissão, desde 09/12/2026, MEL-1291; era a competência) — as do
+ * acervo em que ela é a emitente, de NF-e, NFC-e e NFS-e, autorizadas e
  * canceladas (o cálculo separa).
  */
 export async function notasDoFaturamento(p: {
@@ -105,7 +107,7 @@ export async function notasDoFaturamento(p: {
     where: {
       tenantId: p.tenantId,
       companyId: p.companyId,
-      competence: { gte: p.de, lte: p.ate },
+      issuedAt: { gte: inicioDoDia(p.de), lt: fimDoDia(p.ate) },
       issuerDocument: p.cnpj.replace(/\D/g, ""),
       removedAtOrigin: false,
       type: p.tipo ? p.tipo : { in: ["NFE", "NFCE", "NFSE"] },
