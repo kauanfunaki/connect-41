@@ -74,3 +74,21 @@ export function historicoPareceLinhaCrua(historico: string | null | undefined): 
   const temData = DATA.test(historico ?? "");
   return temData && valoresNaLinha(historico).length >= 2;
 }
+
+// Linha que informa saldo e tem a forma de um lançamento (`eh_linha_de_saldo`, 07/12/2026). O Itaú
+// exporta no OFX e no .xls os saldos do dia e o da aplicação automática como linhas comuns ("SALDO
+// PARCIAL", "SALDO ANTERIOR", "SALDO APLIC AUT MAIS"…): no extrato do chamado eram 40 de 479 linhas
+// do OFX, e importadas distorciam o movimento do mês em R$ 2,17 milhões. O PDF do Itaú já as
+// descartava; o OFX e a planilha, não.
+//
+// A regra é de rótulo INTEIRO, não de prefixo: "SALDO" no começo de um lançamento de verdade (ex.:
+// "SALDO DEVEDOR LIQUIDADO") continua entrando.
+const LINHA_DE_SALDO =
+  /^SALDO (INICIAL|ANTERIOR|PARCIAL|FINAL|ATUAL|DO DIA|TOTAL( DISPONIVEL)?( DIA)?|DISPONIVEL|EM C\/?C|APLIC\.? ?AUT\.?( MAIS)?|APLICACAO( AUTOMATICA)?|MOVIMENTACAO CONTA)$/;
+
+/** Se o histórico é só um rótulo de saldo (a linha não é lançamento). */
+export function ehLinhaDeSaldo(historico: string | null | undefined): boolean {
+  let texto = "";
+  for (const c of (historico ?? "").toUpperCase().normalize("NFKD")) if (!/\p{M}/u.test(c)) texto += c;
+  return LINHA_DE_SALDO.test(texto.split(/\s+/).filter(Boolean).join(" "));
+}
