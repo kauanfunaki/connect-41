@@ -11,6 +11,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
+import { Aviso } from "@/components/ui/Aviso";
+import { CONFIRMAR_AVISO, type ComAviso } from "@/lib/contabil-core/avisos";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import {
@@ -27,7 +29,7 @@ import { ROTULO_DO_REGIME, ROTULO_DO_TIPO_DE_CONTA } from "@/lib/contabil-core/t
 // abre o modal, o servidor valida (as regras moram em `entradas.ts` e nos serviços) e o erro volta
 // ao lado do botão de salvar.
 
-type Retorno = { ok: true } | { error: string };
+type Retorno = { ok: true } | { error: string } | ComAviso;
 
 function Molde({
   titulo,
@@ -46,9 +48,17 @@ function Molde({
 }) {
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // O aviso que pede confirmação (09/12/2026): com ele na tela, o próximo envio confirma.
+  const [aviso, setAviso] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
   const router = useRouter();
   const toast = useToast();
+
+  function fechar() {
+    setAberto(false);
+    setAviso(null);
+    setErro(null);
+  }
 
   function enviar(form: FormData) {
     setErro(null);
@@ -56,8 +66,9 @@ function Molde({
     form.forEach((v, k) => (dados[k] = typeof v === "string" ? v : ""));
     startTransition(async () => {
       const r = await salvar(dados);
+      if ("aviso" in r) return setAviso(r.aviso);
       if ("error" in r) return setErro(r.error);
-      setAberto(false);
+      fechar();
       toast.success(sucesso);
       router.refresh();
     });
@@ -74,10 +85,16 @@ function Molde({
           <PenLine size={14} aria-hidden /> Editar
         </Button>
       )}
-      <Modal open={aberto} onClose={() => setAberto(false)} title={titulo} maxWidth="max-w-lg">
+      <Modal open={aberto} onClose={fechar} title={titulo} maxWidth="max-w-lg">
         <form action={enviar} className="flex flex-col gap-4">
           {children}
-          <FormFooter pending={pendente} onCancel={() => setAberto(false)} erro={erro} />
+          {aviso && (
+            <>
+              <Aviso tom="atencao">{aviso}</Aviso>
+              <input type="hidden" name={CONFIRMAR_AVISO} value="on" />
+            </>
+          )}
+          <FormFooter pending={pendente} onCancel={fechar} erro={erro} submitLabel={aviso ? "Salvar mesmo assim" : "Salvar"} />
         </form>
       </Modal>
     </>
