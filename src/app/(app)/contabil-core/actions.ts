@@ -29,6 +29,7 @@ import {
   salvarRegra,
 } from "@/lib/contabil-core/servidor/cadastros";
 import { desfazerImportacao } from "@/lib/contabil-core/servidor/importacao";
+import { avisoConfirmado, avisoDeRegraCurta, type ComAviso } from "@/lib/contabil-core/avisos";
 import { cancelarClassificacao, classificarManual, liberarParaAutomatico, processarNeo, type ResultadoDoNeo, type ResultadoManual } from "@/lib/contabil-core/servidor/neo";
 import {
   alterarComposicao,
@@ -216,13 +217,16 @@ export async function salvarContraparteAction(empresaId: unknown, contraparteId:
   return { ok: true };
 }
 
-export async function salvarRegraAction(empresaId: unknown, regraId: unknown, form: unknown): Promise<Retorno> {
+export async function salvarRegraAction(empresaId: unknown, regraId: unknown, form: unknown): Promise<Retorno | ComAviso> {
   const c = await contexto("agir");
   if (!c) return { error: SEM_ACESSO };
   const e = id(empresaId);
   if (!e) return { error: "Empresa não informada." };
-  const v = regraSchema.safeParse(objeto(form));
+  const f = objeto(form);
+  const v = regraSchema.safeParse(f);
   if (!v.success) return { error: primeiroErro(v.error) };
+  const aviso = avisoConfirmado(f) ? null : avisoDeRegraCurta(v.data.historico);
+  if (aviso) return { aviso };
   const regra = regraId ? id(regraId) : null;
   const r = await salvarRegra(c.tenantId, e, regra, v.data);
   if (!r.ok) return { error: r.erro };
@@ -399,7 +403,7 @@ export async function simularRegraAction(empresaId: unknown, form: unknown): Pro
   return r.ok ? { ok: true, simulacao: r.valor } : { error: r.erro };
 }
 
-export async function classificarComRegraAction(empresaId: unknown, form: unknown): Promise<Retorno<{ resultado: ResultadoComRegra }>> {
+export async function classificarComRegraAction(empresaId: unknown, form: unknown): Promise<Retorno<{ resultado: ResultadoComRegra }> | ComAviso> {
   const c = await contexto("agir");
   if (!c) return { error: SEM_ACESSO };
   const e = id(empresaId);
@@ -410,6 +414,8 @@ export async function classificarComRegraAction(empresaId: unknown, form: unknow
   const r0 = objeto(f.regra);
   const historico = String(r0.historico ?? "").trim();
   if (historico.length < 2 || historico.length > 500) return { error: "O texto da regra precisa de 2 a 500 caracteres." };
+  const aviso = avisoConfirmado(f) ? null : avisoDeRegraCurta(historico);
+  if (aviso) return { aviso };
   const r = await classificarComRegra(c.tenantId, e, v.data, {
     historico, agenciaId: id(r0.agenciaId), manterHistorico: r0.manterHistorico === true, aplicarNosSemelhantes: r0.aplicarNosSemelhantes === true,
   });
@@ -427,7 +433,7 @@ export async function classificarComRegraAction(empresaId: unknown, form: unknow
   return { ok: true, resultado: r.valor };
 }
 
-export async function criarRegraEAplicarAction(empresaId: unknown, form: unknown): Promise<Retorno<{ associadas: number }>> {
+export async function criarRegraEAplicarAction(empresaId: unknown, form: unknown): Promise<Retorno<{ associadas: number }> | ComAviso> {
   const c = await contexto("agir");
   if (!c) return { error: SEM_ACESSO };
   const e = id(empresaId);
@@ -435,6 +441,8 @@ export async function criarRegraEAplicarAction(empresaId: unknown, form: unknown
   const f = objeto(form);
   const v = regraSchema.safeParse(f);
   if (!v.success) return { error: primeiroErro(v.error) };
+  const aviso = avisoConfirmado(f) ? null : avisoDeRegraCurta(v.data.historico);
+  if (aviso) return { aviso };
   const mes = typeof f.mes === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(f.mes) ? f.mes : null;
   const r = await criarRegraEAplicar(c.tenantId, e, v.data, mes);
   if (!r.ok) return { error: r.erro };
