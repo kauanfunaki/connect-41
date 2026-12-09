@@ -87,6 +87,7 @@ export function linhasParaCsvBr(linhas: readonly Linha[], colunas: readonly stri
 
 const PREFIXOS_PRESERVADOS = ["pgto ref", "valor ref", "rec ref", "vlr ref"];
 const TOKENS_APLICACAO = new Set(["aplic", "aplicacao", "aplicacoes"]);
+const PALAVRAS_DE_PAGAMENTO = new Set(["pgto", "pagto"]);
 
 /**
  * O prefixo contábil do arquivo do Domínio (ADR-015): `PGTO REF` em débito e `VALOR REF` em crédito,
@@ -101,8 +102,13 @@ export function historicoParaDominio(historicoExtrato: string, dcTransacao: stri
   const normalizado = normalizarParaMatch(historico);
   if (PREFIXOS_PRESERVADOS.some((p) => normalizado === p || normalizado.startsWith(`${p} `))) return historico;
 
-  const tokens = new Set(split(normalizado));
+  const palavras = split(normalizado);
+  const tokens = new Set(palavras);
   if (tokens.has("resgate") || [...tokens].some((t) => TOKENS_APLICACAO.has(t))) return historico;
+  // Pagamento cujo histórico já começa com PGTO ou PAGTO (o "PGTO BOLETO…" do banco, ou a regra escrita assim)
+  // não ganha outro "PGTO REF" na frente (09/12/2026): saía "PGTO REF PGTO BOLETO…". O original dobrava. No
+  // recebimento o "VALOR REF" continua: é ele que diz a direção.
+  if (dcTransacao === "D" && PALAVRAS_DE_PAGAMENTO.has(palavras[0])) return historico;
 
   if (dcTransacao === "D") return `PGTO REF ${historico}`;
   if (dcTransacao === "C") return `VALOR REF ${historico}`;
