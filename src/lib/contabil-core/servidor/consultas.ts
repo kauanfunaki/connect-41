@@ -5,8 +5,9 @@ import "server-only";
 // primeiro), posição da linha no arquivo e id — a tela e o arquivo exportado saem na mesma ordem.
 
 import { getPrisma } from "@/lib/prisma";
-import { empresaDoTenant, limitesDoMes, ondeDaTransacao } from "./base";
+import { empresaDoTenant, historicoComABusca, limitesDoMes, ondeDaTransacao } from "./base";
 import type { FiltroDaTransacao } from "../filtroDaTransacao";
+import { lerPagina } from "../tela";
 
 export const POR_PAGINA = 100;
 
@@ -25,22 +26,25 @@ export type FiltroDoExtrato = {
 };
 
 export async function listarExtrato(tenantId: string, empresaId: string, f: FiltroDoExtrato) {
-  if (!(await empresaDoTenant(tenantId, empresaId))) return { itens: [], total: 0, porPagina: POR_PAGINA };
+  if (!(await empresaDoTenant(tenantId, empresaId))) return { itens: [], total: 0, porPagina: POR_PAGINA, pagina: 1 };
   const daTransacao = ondeDaTransacao(f.mes, f.recorte);
-  if (!daTransacao) return { itens: [], total: 0, porPagina: POR_PAGINA };
+  if (!daTransacao) return { itens: [], total: 0, porPagina: POR_PAGINA, pagina: 1 };
   const where = {
     tenantId, empresaId, deletedAt: null,
     ...daTransacao,
     ...(f.agenciaId ? { agenciaId: f.agenciaId } : {}),
     ...(f.status && ["pendente", "processada", "erro"].includes(f.status) ? { status: f.status } : {}),
-    ...(f.busca?.trim() ? { historico: { contains: f.busca.trim() } } : {}),
+    ...historicoComABusca(f.busca),
   };
   const prisma = getPrisma();
   const porPagina = (TAMANHOS_DE_PAGINA_DO_EXTRATO as readonly number[]).includes(f.porPagina ?? 0) ? f.porPagina! : POR_PAGINA;
-  const pagina = Math.max(1, Math.floor(f.pagina ?? 1));
-  const [total, itens] = await Promise.all([
-    prisma.coreTransacao.count({ where }),
-    prisma.coreTransacao.findMany({
+  // Página além do fim (link antigo, filtro que encolheu a lista) cai na última com linhas (09/12/2026), como as
+  // abas que já usavam `lerPagina`; antes a tela dizia "Nenhuma transação" com o total ainda no rodapé.
+  const { itens, total, pagina } = await lerPagina(
+    f.pagina ?? 1,
+    porPagina,
+    () => prisma.coreTransacao.count({ where }),
+    (skip, take) => prisma.coreTransacao.findMany({
       where,
       select: {
         id: true, data: true, historico: true, dc: true, valor: true, saldoApos: true, status: true, autoRecusadoEm: true,
@@ -49,11 +53,11 @@ export async function listarExtrato(tenantId: string, empresaId: string, f: Filt
       },
       // Transação sem lote vem primeiro no dia (o `nullsfirst` do original): no MySQL o nulo já vem antes em ordem crescente.
       orderBy: [{ data: "asc" }, { importacao: { createdAt: "asc" } }, { ordem: { sort: "asc", nulls: "last" } }, { id: "asc" }],
-      skip: (pagina - 1) * porPagina,
-      take: porPagina,
+      skip,
+      take,
     }),
-  ]);
-  return { itens, total, porPagina };
+  );
+  return { itens, total, porPagina, pagina };
 }
 
 /** O mês ("AAAA-MM") do último lançamento vivo: a competência que a exportação sugere. */
@@ -64,7 +68,7 @@ export async function ultimoMesComLancamento(tenantId: string, empresaId: string
 }
 
 export async function listarRegistros(tenantId: string, empresaId: string, f: { mes?: string | null; agenciaId?: string | null; pagina?: number }) {
-  if (!(await empresaDoTenant(tenantId, empresaId))) return { itens: [], total: 0 };
+  if (!(await empresaDoTenant(tenantId, empresaId))) return { itens: [], total: 0, pagina: 1 };
   const periodo = f.mes ? limitesDoMes(f.mes) : null;
   const where = {
     tenantId, empresaId, deletedAt: null,
@@ -72,19 +76,20 @@ export async function listarRegistros(tenantId: string, empresaId: string, f: { 
     ...(periodo ? { dataLancamento: { gte: periodo.inicio, lte: new Date(periodo.fim.getTime() + 86_399_999) } } : {}),
   };
   const prisma = getPrisma();
-  const pagina = Math.max(1, Math.floor(f.pagina ?? 1));
-  const [total, itens] = await Promise.all([
-    prisma.coreRegistro.count({ where }),
-    prisma.coreRegistro.findMany({
+  const { itens, total, pagina } = await lerPagina(
+    f.pagina ?? 1,
+    POR_PAGINA,
+    () => prisma.coreRegistro.count({ where }),
+    (skip, take) => prisma.coreRegistro.findMany({
       where,
       select: {
         id: true, lancamentoId: true, transacaoId: true, dataLancamento: true, dc: true, valor: true, historico: true, historicoExtrato: true, tipoRegra: true,
         conta: { select: { codigo: true, descricao: true, contaNumero: true } },
       },
       orderBy: [{ dataLancamento: "asc" }, { lancamentoId: "asc" }, { dc: "desc" }],
-      skip: (pagina - 1) * POR_PAGINA,
-      take: POR_PAGINA,
+      skip,
+      take,
     }),
-  ]);
-  return { itens, total };
+  );
+  return { itens, total, pagina };
 }

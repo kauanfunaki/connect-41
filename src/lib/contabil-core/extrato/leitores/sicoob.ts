@@ -42,6 +42,10 @@ const IGNORAR = re(
     "HIST[ÓO]RICO DE MOVIMENTA|DATA\\s+(?:DOCUMENTO\\s+)?HIST)",
   "i",
 );
+// O `RESUMO` abre o rodapé. As linhas dele (`(+) SALDO EM CONTA: 8.364,47C`, `(+) CHEQUE ESPECIAL
+// CONTRATADO`…) começam com `(+)`, `(-)` ou `(=)` e não casam com `IGNORAR`: entravam como detalhe e
+// colavam no histórico do último lançamento do extrato (PJSOUZA TRANSPORTES, fev/2026; `e87c532`).
+const RESUMO = re("^RESUMO\\b", "i");
 const ESPACOS = re("\\s+");
 const CIFRAO = re("^R\\$\\s*");
 
@@ -101,6 +105,9 @@ export const sicoob: Leitor = {
 
     for (const bruta of linhas) {
       const linha = strip(bruta);
+      // Só depois do primeiro lançamento: um `RESUMO` antes dele não é o rodapé, e parar ali esconderia
+      // o extrato inteiro.
+      if (lancamentos.length && RESUMO.match(linha)) break;
       if (!linha || IGNORAR.match(linha)) continue;
 
       // ANTES de `LINHA`, que também casaria: a abertura entraria como lançamento, e a cadeia não
@@ -148,8 +155,17 @@ export const sicoob: Leitor = {
       }
     }
 
-    // O extrato sai do mais recente para o mais antigo, e dentro do dia também.
-    const transacoes = [...lancamentos].reverse();
+    // A ORDEM VEM DAS DATAS, e não de uma suposição sobre o layout (`e87c532`, 03/12/2026).
+    //
+    // O layout antigo e o SISBR de jan/2026 saem do mais recente para o mais antigo, inclusive dentro
+    // do dia. O extrato de fev/2026 da PJSOUZA TRANSPORTES, com as colunas do layout antigo, sai do
+    // mais antigo para o mais recente: invertido sem olhar, ficava com os dias de trás para a frente,
+    // e a cadeia de saldos recusava o arquivo já no primeiro dia.
+    //
+    // Primeira e última data iguais (extrato de um dia só) não dizem a ordem: fica o comportamento de
+    // sempre, que é inverter.
+    const crescente = lancamentos.length > 0 && lancamentos[0].data < lancamentos[lancamentos.length - 1].data;
+    const transacoes = crescente ? [...lancamentos] : [...lancamentos].reverse();
 
     // O saldo do dia é o que vale DEPOIS do último lançamento dele — e "último" só existe depois
     // de ordenar.

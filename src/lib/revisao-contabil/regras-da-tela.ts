@@ -50,7 +50,7 @@ export const TOLERANCIA_MAXIMA = 10000;
 
 /** Teto por arquivo enviado: o do envio do Connect (o proxy corta acima de 10 MB). */
 export const MB_POR_ARQUIVO = 10;
-/** Os formatos que o motor lê; `.xls` entra para o aviso de enviar `.xlsx` ou CSV. */
+/** Os formatos que o motor lê (o `.xls` desde 09/12/2026, pelo leitor do Contábil Core). */
 export const ACCEPT_DA_REVISAO = ".pdf,.xlsx,.xls,.csv,.txt,.zip";
 
 export const FINALIDADE_PADRAO = "Revisão do fechamento";

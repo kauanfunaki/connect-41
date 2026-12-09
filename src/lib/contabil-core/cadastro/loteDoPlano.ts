@@ -55,6 +55,8 @@ export type PlanoDoLote = {
   atualizadas: number;
   duplicadas: number;
   erros: ErroDeLinha[];
+  /** Linhas importadas com aviso (09/12/2026): o código reduzido que outra conta também usa. Não estão em `erros`. */
+  avisos: ErroDeLinha[];
   /** As contas a criar, na ordem de criação (pais antes dos filhos), com o pai e o S/A finais. */
   novas: ContaNova[];
   /** As contas existentes cujo estado final mudou (atualização e/ou promoção a sintética). */
@@ -422,5 +424,22 @@ export function planejarLote(entrada: EntradaDoLote): PlanoDoLote {
     const depois = estado.get(c.id)!;
     if (!iguais(c, depois)) alteradas.push({ id: c.id, codigo: c.codigo, antes: copia(c), depois: copia(depois) });
   }
-  return { importadas, atualizadas, duplicadas, erros, novas: [...criadas.values()], alteradas, atualizacoes };
+  // 5) Código reduzido repetido (09/12/2026): o Domínio junta as contas com o mesmo número. Avisa na linha
+  // da planilha e importa mesmo assim (decisão do Angelo); o original não dizia nada. Fica fora de `erros`,
+  // que a tela conta como linhas recusadas.
+  const avisos: ErroDeLinha[] = [];
+  const porNumero = new Map<number, string[]>();
+  for (const c of [...estado.values(), ...criadas.values()]) {
+    if (c.contaNumero !== null) porNumero.set(c.contaNumero, [...(porNumero.get(c.contaNumero) ?? []), c.codigo]);
+  }
+  for (const [codigo, item] of candidatos) {
+    const final = criadas.get(codigo) ?? (existentes.has(codigo) ? estado.get(existentes.get(codigo)!.id) : undefined);
+    if (!final || final.contaNumero === null) continue;
+    const outras = (porNumero.get(final.contaNumero) ?? []).filter((c) => c !== codigo);
+    if (outras.length) {
+      avisos.push({ linha: item.linha, codigo, erro: `O código reduzido ${final.contaNumero} também é usado por ${[...outras].sort(cmp).join(", ")}. A conta foi importada, mas no Domínio as duas caem na mesma conta.` });
+    }
+  }
+
+  return { importadas, atualizadas, duplicadas, erros, avisos, novas: [...criadas.values()], alteradas, atualizacoes };
 }

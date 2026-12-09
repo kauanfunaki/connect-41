@@ -95,6 +95,22 @@ describe("peças do lote", () => {
     });
   });
 
+  it("código reduzido repetido: importa e avisa na linha, fora dos erros (09/12/2026)", () => {
+    const plano = planejarLote({
+      linhas: [
+        { linha: 2, codigo: "1", descricao: "Ativo", tipo: "ativo", tipo_sa: "S", conta_numero: "1" },
+        { linha: 3, codigo: "1.1", descricao: "Caixa", tipo: "ativo", tipo_sa: "A", conta_numero: "500" },
+      ],
+      faixas: [],
+      existentes: [{ id: "e0", contaNumero: 500, codigo: "2", descricao: "Passivo", tipo: "passivo", tipoSa: "S" }],
+      movimentadas: new Set(),
+      proximoNumero: 1000,
+    });
+    expect(plano.erros).toEqual([]);
+    expect(plano.importadas).toBe(2);
+    expect(plano.avisos).toEqual([{ linha: 3, codigo: "1.1", erro: expect.stringContaining("500 também é usado por 2") }]);
+  });
+
   it("o erro do pydantic sai em português para a tela (09/12/2026)", () => {
     const r = validarConta({ contaNumero: null, codigo: "1.a", descricao: "x", tipo: "qualquer", tipoSa: "Z" });
     expect("erro" in r && erroDoPlanoParaATela(r.erro)).toBe(
@@ -104,3 +120,4 @@ describe("peças do lote", () => {
     expect(erroDoPlanoParaATela("Conta ancestral '1' não encontrada no plano ou no lote.")).toBe("Conta ancestral '1' não encontrada no plano ou no lote.");
   });
 });
+

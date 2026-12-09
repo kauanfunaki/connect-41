@@ -23,6 +23,8 @@ export type ResultadoImportacaoPlano = {
   atualizadas: number;
   duplicadas: number;
   erros: ErroDeLinha[];
+  /** Importadas com aviso: o código reduzido repetido (09/12/2026). */
+  avisos: ErroDeLinha[];
   mudancas: {
     criadas: { id: string; codigo: string }[];
     atualizadas: MudancaDeConta[];
@@ -124,6 +126,7 @@ async function importarLinhas(
           atualizadas: plano.atualizadas,
           duplicadas: plano.duplicadas,
           erros: plano.erros.map((e) => ({ ...e, erro: erroDoPlanoParaATela(e.erro) })),
+          avisos: plano.avisos,
           mudancas: {
             criadas: registros.map((r) => ({ id: r.id, codigo: r.codigo })),
             atualizadas: plano.atualizacoes,

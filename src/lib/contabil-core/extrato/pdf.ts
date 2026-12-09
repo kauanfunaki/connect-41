@@ -15,7 +15,8 @@ import { caracteresDoPdf, LimiteDePaginas, type PaginaComCaracteres } from "../p
 import { extrairPalavras, extrairTexto } from "../pdf/plumber";
 import { anoDe, type Bloco, type Palavra, type Transacao } from "./comum";
 import { documentoDeOutroTipo, ErroDeLeitura, FRACAO_LEGIVEL_MINIMA, fracaoLegivel, parseLinhasMultipagina, recusaDeAdaptadorVazio, validarBlocos, validarCompletude } from "./leitura";
-import { escolher } from "./leitores";
+import { escolher, porConteudo } from "./leitores";
+import { medir, MSG_PLANILHA_IMPRESSA, planilhaImpressa, registrarRecusa } from "./triagem";
 import { ajustarViradaDeAno, fimDoPeriodo } from "./periodo";
 import { splitlines } from "./py";
 
@@ -119,7 +120,15 @@ export function lerExtratoPdf(pdf: PdfAberto, bancoSigla: string | null, agora =
     return { transacoes: ajustarViradaDeAno(genericas, fim), leitor: "generico" };
   }
 
-  if (leitor) throw new ErroDeLeitura(recusaDeAdaptadorVazio(leitor.nome, leitor.reconhece(linhas)));
+  // A triagem (08/12/2026, `1f8ca9f`): planilha impressa em PDF tem recusa própria — nenhum leitor sabe
+  // qual valor solto é de qual lançamento. O log leva só as contagens.
+  const forma = medir(linhas);
+  if (planilhaImpressa(forma)) {
+    registrarRecusa("planilha_impressa", bancoSigla, leitor?.nome ?? null, forma);
+    throw new ErroDeLeitura(MSG_PLANILHA_IMPRESSA);
+  }
+  registrarRecusa("nao_lido", bancoSigla, leitor?.nome ?? null, forma);
+  if (leitor) throw new ErroDeLeitura(recusaDeAdaptadorVazio(leitor.nome, leitor.reconhece(linhas), porConteudo(linhas)?.nome ?? null));
   throw new ErroDeLeitura(
     "Não foi possível obter uma extração com saldos/totais verificáveis; nenhum lançamento foi importado. " +
       "Se o banco desta conta ainda não tem leitor de PDF no Connect, importe o OFX.",

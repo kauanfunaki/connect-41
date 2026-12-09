@@ -170,6 +170,7 @@ export type ArquivoMontado = {
   total: number;
   contasSemCodigoAbreviado: string[];
   lancamentosSemPar: number;
+  reduzidosRepetidos: string[];
 };
 
 // ─── Ordem ────────────────────────────────────────────────────────────────
@@ -251,15 +252,19 @@ export function registrosVigentes(d: DadosDaExportacao, p: PedidoDeExportacao): 
 }
 
 /**
- * A busca no histórico, como a da aba Extrato do Connect (o `contains` do MySQL, que ignora maiúscula e
- * acento, com `%` e `_` como texto). No original era o `ilike` do PostgreSQL: distingue acento e trata `%` e
- * `_` como curingas (ver as divergências).
+ * A busca no histórico, como a da aba Extrato do Connect (`historicoComABusca`: cada palavra no histórico, em
+ * qualquer ordem, ignorando maiúscula e acento, com `%` e `_` como texto). No original era o `ilike` do
+ * PostgreSQL: o termo inteiro, distingue acento e trata `%` e `_` como curingas (ver as divergências).
  */
 export type Busca = (historico: string, termo: string) => boolean;
 
 export function casaNaBusca(historico: string, termo: string): boolean {
   const n = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  return n(historico).includes(n(strip(termo)));
+  const h = n(historico);
+  return n(strip(termo))
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((palavra) => h.includes(palavra));
 }
 
 /** As transações do extrato com os filtros da tela (`_exportar_extrato`). A conta inativa entra: ela é escolhida na tela. */
@@ -299,7 +304,7 @@ export function transacoesDaConferencia(d: DadosDaExportacao, p: PedidoDeExporta
 export type Montagem = { ok: true; valor: ArquivoMontado } | { ok: false; erro: string; detalhes?: Record<string, string> };
 
 function montado(tipo: TipoDeExportacao, colunas: readonly string[], linhas: Linha[], total: number, extra: Partial<ArquivoMontado> = {}): Montagem {
-  return { ok: true, valor: { tipo, colunas, linhas, folha: FOLHA_DO_TIPO[tipo], total, contasSemCodigoAbreviado: [], lancamentosSemPar: 0, ...extra } };
+  return { ok: true, valor: { tipo, colunas, linhas, folha: FOLHA_DO_TIPO[tipo], total, contasSemCodigoAbreviado: [], lancamentosSemPar: 0, reduzidosRepetidos: [], ...extra } };
 }
 
 function lancamentos(d: DadosDaExportacao, p: PedidoDeExportacao): Montagem {
@@ -333,6 +338,7 @@ function dominio(d: DadosDaExportacao, p: PedidoDeExportacao): Montagem {
   return montado("lancamentos_importacao", COLUNAS_LANCAMENTOS_IMPORTACAO, arquivo.linhas, arquivo.linhas.length, {
     contasSemCodigoAbreviado: arquivo.contasSemCodigoAbreviado,
     lancamentosSemPar: arquivo.lancamentosSemPar,
+    reduzidosRepetidos: arquivo.reduzidosRepetidos,
   });
 }
 
