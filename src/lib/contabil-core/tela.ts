@@ -15,9 +15,13 @@ export function moedaComSinal(valor: { toString(): string }, dc: string): string
   return dc === "D" ? `- ${t}` : t;
 }
 
-/** "SICOOB 1234 98765-4" */
+/**
+ * "SICOOB ag. 1234 c/c 98765-4": a conta bancária escrita de um jeito só nas telas e mensagens (09/12/2026).
+ * Antes eram quatro ("SICOOB 1234 98765-4", "98765 4", "ag. 1234 c/c 98765", "– Ag. 1234 / 98765"). Os
+ * arquivos e a conta contábil sintética guardam a `descricao` do original (`descricaoDaAgencia`).
+ */
 export function rotuloDaAgencia(a: { bancoSigla: string; agencia: string; numero: string; digito: string | null }): string {
-  return `${a.bancoSigla} ${a.agencia} ${a.numero}${a.digito ? `-${a.digito}` : ""}`;
+  return `${a.bancoSigla} ag. ${a.agencia} c/c ${a.numero}${a.digito ? `-${a.digito}` : ""}`;
 }
 
 /** "1.1.1.01 · Banco Sicoob" */
