@@ -8,6 +8,7 @@ import type { DescricaoDaAcao } from "../acoes";
 import { ACOES_DE_ACESSO } from "./acesso";
 import { ACOES_DA_API_DO_CONNECT } from "./apiDoConnect";
 import { ACOES_DE_ARQUIVOS } from "./arquivos";
+import { ACOES_DO_BACKUP } from "./backup";
 import { ACOES_DP2_EVENTOS_DE_PROCESSOS } from "./dp2-eventosDeProcessos";
 import { ACOES_DP2_BASES_DE_CALCULO } from "./dp2-basesDeCalculo";
 import { ACOES_DP2_CONSIGNADO } from "./dp2-consignado";
@@ -21,6 +22,7 @@ export const ACOES_POR_TEMA: Readonly<Record<string, DescricaoDaAcao>> = {
   ...ACOES_DE_ACESSO,
   ...ACOES_DA_API_DO_CONNECT,
   ...ACOES_DE_ARQUIVOS,
+  ...ACOES_DO_BACKUP,
   ...ACOES_DP2_EVENTOS_DE_PROCESSOS,
   ...ACOES_DP2_BASES_DE_CALCULO,
   ...ACOES_DP2_CONSIGNADO,

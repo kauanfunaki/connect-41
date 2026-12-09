@@ -2370,6 +2370,152 @@ model ConfiguracaoDoConnect {
   @@map("configuracoes_do_connect")
 }
 
+// ─── O backup da plataforma (09/12/2026, FUN-1296) ──────────────────────────
+//
+// O backup do Connect inteiro é feito por um serviço à parte (infra/backup:
+// restic cifrado no Cloudflare R2). O serviço manda um relatório ao fim de cada
+// rodada e busca os pedidos por uma chave própria; o Connect nunca tem a senha
+// do restic nem a credencial do R2. É dado da plataforma, não de escritório:
+// sem tenantId, e toda leitura e ação confere Super Admin no servidor. Quem
+// pediu, registrou ou marcou fica pelo id (sem chave estrangeira, como nas
+// trilhas) e pelo nome, para a linha sobreviver à conta. Ver src/lib/backup/.
+
+/// Uma rodada do serviço: um backup (03:15 ou pedido) ou um teste de restauração.
+model BackupRodada {
+  id               String   @id @default(uuid())
+  /// "backup" ou "teste".
+  tipo             String   @db.VarChar(10)
+  /// O carimbo da rodada no serviço (20261209T061502Z). Com o tipo, não repete:
+  /// o relatório reenviado não vira outra linha.
+  rodada           String   @db.VarChar(40)
+  iniciadaEm       DateTime
+  terminadaEm      DateTime
+  ok               Boolean
+  /// O motivo da falha, cortado em 500 letras.
+  motivo           String?  @db.VarChar(500)
+  /// O pedido da tela que esta rodada atendeu; nulo na rodada automática.
+  pedidoId         String?  @db.VarChar(36)
+  /// O repositório inteiro no destino, depois da rodada (restic stats, raw-data).
+  tamanhoNoDestino BigInt?
+  /// O que a rodada acrescentou ao destino (data_added_packed do restic backup).
+  novoNoDestino    BigInt?
+  /// O manifesto (contagens e última migration), as pastas, a configuração do
+  /// serviço e, no teste, as contagens conferidas.
+  detalhes         Json?
+  recebidaEm       DateTime @default(now())
+
+  @@unique([tipo, rodada])
+  @@index([tipo, terminadaEm])
+  @@map("backup_rodadas")
+}
+
+/// Uma cópia (snapshot do restic) que o repositório tem hoje. O relatório traz
+/// a lista inteira: a que saiu pela retenção sai daqui também.
+model BackupCopia {
+  /// O id do snapshot no restic (64 letras hexadecimais).
+  id           String   @id @db.VarChar(64)
+  /// O código curto do restic (8 letras), o que vai nos comandos.
+  codigo       String   @db.VarChar(16)
+  rodada       String?  @db.VarChar(40)
+  /// "mysql", "manifesto", "volumes" ou "outra".
+  parte        String   @db.VarChar(12)
+  tiradaEm     DateTime
+  /// Bytes lidos na cópia (total_bytes_processed), quando o restic diz.
+  tamanho      BigInt?
+  /// O que entrou de novo no destino (data_added_packed).
+  novo         BigInt?
+  /// As pastas copiadas (só na parte "volumes").
+  caminhos     Json?
+  atualizadaEm DateTime @updatedAt
+
+  @@index([tiradaEm])
+  @@index([rodada])
+  @@map("backup_copias")
+}
+
+/// "Fazer cópia agora" e "Teste de restauração agora": o Super Admin pede, o
+/// serviço busca a cada 5 minutos.
+model BackupPedido {
+  id            String    @id @default(uuid())
+  /// "backup" ou "teste".
+  tipo          String    @db.VarChar(10)
+  /// PENDENTE, EM_ANDAMENTO, FEITO, FALHOU, CANCELADO ou PERDIDO.
+  situacao      String    @db.VarChar(20)
+  /// O tipo, enquanto o pedido está aberto; nulo depois. O índice único recusa
+  /// o segundo pedido igual aberto ao mesmo tempo.
+  chaveAberta   String?   @unique @db.VarChar(10)
+  /// O motivo de quem pediu (vai também na Auditoria).
+  motivo        String?   @db.VarChar(300)
+  pedidoPorId   String    @db.VarChar(191)
+  pedidoPorNome String    @db.VarChar(120)
+  pedidoEm      DateTime  @default(now())
+  pegoEm        DateTime?
+  terminadoEm   DateTime?
+  rodadaId      String?   @db.VarChar(36)
+  canceladoPorId String?  @db.VarChar(191)
+
+  @@index([situacao, pedidoEm])
+  @@index([pedidoEm])
+  @@map("backup_pedidos")
+}
+
+/// O backup manual do notebook (scripts/banco/backup-manual.ps1), registrado
+/// pelo .json do script. Só os metadados: o dump nunca sobe ao Connect.
+model BackupManual {
+  id                String   @id @default(uuid())
+  arquivo           String   @db.VarChar(200)
+  /// O mesmo arquivo não entra duas vezes.
+  sha256            String   @unique @db.Char(64)
+  tamanho           BigInt?
+  /// ok, falhou, sem_restauracao, incompleto ou desconhecido (.json de antes de 09/12/2026).
+  resultado         String   @db.VarChar(20)
+  feitoEm           DateTime
+  mysqlVersao       String?  @db.VarChar(60)
+  ultimaMigration   String?  @db.VarChar(191)
+  contagens         Json?
+  /// Onde a cópia cifrada ficou: só a descrição, nunca a senha do 7-Zip.
+  ondeGuardou       String   @db.VarChar(300)
+  registradoPorId   String   @db.VarChar(191)
+  registradoPorNome String   @db.VarChar(120)
+  registradoEm      DateTime @default(now())
+
+  @@index([feitoEm])
+  @@map("backups_manuais")
+}
+
+/// "Feito hoje" de um passo à mão (snapshot da VPS, cópia cifrada fora, teste
+/// de "dia ruim", senha com duas pessoas). A lista dos passos mora no código.
+model BackupPassoFeito {
+  id           String   @id @default(uuid())
+  passo        String   @db.VarChar(40)
+  feitoEm      DateTime @default(now())
+  feitoPorId   String   @db.VarChar(191)
+  feitoPorNome String   @db.VarChar(120)
+
+  @@index([passo, feitoEm])
+  @@map("backup_passos_feitos")
+}
+
+/// A chave do serviço de backup: uma linha só ("servico"). Guardada só pelo
+/// resumo (SHA-256); o valor aparece uma vez, ao ser criada.
+model BackupChaveDoServico {
+  id              String    @id @db.VarChar(20)
+  tokenHash       String?   @unique @db.Char(64)
+  /// O começo e o fim da chave (bkp_ab12…f9e0), para conferir qual está no serviço.
+  pista           String?   @db.VarChar(40)
+  /// O escritório da 41 Tech em que as linhas da Auditoria do serviço entram
+  /// (o de origem de quem criou a chave).
+  tenantDaAuditoria String  @db.VarChar(191)
+  criadaPorId     String?   @db.VarChar(191)
+  criadaPorNome   String?   @db.VarChar(120)
+  criadaEm        DateTime?
+  /// A última vez que o serviço chamou (relatório ou pedido).
+  ultimoContatoEm DateTime?
+  version         Int       @default(0)
+
+  @@map("backup_chave_do_servico")
+}
+
 // Assinatura ativa de um tenant — 1:1. Controle manual (sem gateway de
 // pagamento integrado ainda): a 41 Tech marca status/pagamento da implantação
 // à mão em /admin/assinaturas.

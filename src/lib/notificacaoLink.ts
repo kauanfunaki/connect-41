@@ -39,6 +39,8 @@ export function linkDaNotificacao(n: NotificacaoParaLink, numero?: { tela: TelaC
   if (n.type === "SPED_GERACAO_PARADA") return "/sped-fiscal/gerar";
   // O webhook da API desligou (08/12/2026, FUN-1218): a tela dos webhooks diz o motivo.
   if (n.type === "WEBHOOK_DESLIGADO") return "/admin/integracoes/api/webhooks";
+  // O backup falhou (09/12/2026, FUN-1296): a tela do backup diz o motivo.
+  if (n.type === "BACKUP_FALHOU") return "/admin/backup";
   // Alertas da Gestão (processo ou card parado, prazo): a lista mostra o item e o link dele.
   // GESTAO_ALERTA é o tipo único de antes de 05/10/2026, nas notificações já gravadas.
   if (n.type === "GESTAO_PARADO" || n.type === "GESTAO_PRAZO" || n.type === "GESTAO_ALERTA") return "/gestao/alertas";

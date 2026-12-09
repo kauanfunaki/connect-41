@@ -506,6 +506,12 @@ const USUARIO: Ligacao[] = [
 ];
 
 const USUARIO_SOLTAS: ColunaSolta[] = [
+  // O backup da plataforma (09/12/2026, FUN-1296): quem pediu, cancelou, registrou, marcou ou criou a chave fica com o nome na própria linha.
+  { modelo: "BackupPedido", coluna: "pedidoPorId", tratamento: "manter", motivo: "quem pediu a cópia ou o teste; a linha guarda o nome (pedidoPorNome)" },
+  { modelo: "BackupPedido", coluna: "canceladoPorId", tratamento: "manter", motivo: "quem cancelou o pedido; a auditoria guarda o nome" },
+  { modelo: "BackupManual", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou o backup manual; a linha guarda o nome (registradoPorNome)" },
+  { modelo: "BackupPassoFeito", coluna: "feitoPorId", tratamento: "manter", motivo: "quem marcou o passo à mão; a linha guarda o nome (feitoPorNome)" },
+  { modelo: "BackupChaveDoServico", coluna: "criadaPorId", tratamento: "manter", motivo: "quem criou a chave do serviço; a linha guarda o nome (criadaPorNome)" },
   // DP 2 (11/11/2026): quem abriu, fechou, lançou ou importou fica como histórico; a auditoria guarda o nome.
   { modelo: "Dp2TabelaOficial", coluna: "criadaPorId", tratamento: "manter", motivo: "quem gravou a tabela; a auditoria guarda o nome" },
   { modelo: "Dp2Competencia", coluna: "abertaPorId", tratamento: "manter", motivo: "quem abriu a competência; a auditoria guarda o nome" },

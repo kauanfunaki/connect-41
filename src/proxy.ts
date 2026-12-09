@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ehIngestaoOps } from "@/lib/ops/regras";
+import { ehRotaDoServicoDeBackup } from "@/lib/backup/rotas";
 import { ehRotaDeTokenPessoal } from "@/lib/tokens-pessoais/regras";
 import { ehCaminhoDoPortal, ehRotaPublicaDoPortal, PORTAL_COOKIE } from "@/lib/auth/portal";
 import { jwtVerify } from "jose";
@@ -393,6 +394,10 @@ async function proxyDoConnect(req: NextRequest) {
   // Somente os POSTs de ingestão usam o token do watcher no próprio handler.
   // Leituras e administração continuam exigindo a sessão da equipe.
   if (ehIngestaoOps(req.method, pathname)) return NextResponse.next({ request: { headers } });
+
+  // O serviço de backup (09/12/2026, FUN-1296): o relatório e a busca de pedidos,
+  // só POST e só os dois caminhos. A rota confere a chave do serviço (bkp_…).
+  if (ehRotaDoServicoDeBackup(req.method, pathname)) return NextResponse.next({ request: { headers } });
 
   // A API pública e o servidor MCP (05/11/2026) se autenticam pelo token
   // pessoal (`Bearer c41_…`), conferido no próprio handler. Aqui só passam sem

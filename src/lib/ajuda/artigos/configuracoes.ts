@@ -152,6 +152,59 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── Backup da plataforma (09/12/2026, FUN-1296) ───────────────────────────
+  {
+    chave: "geral:backup",
+    titulo: "Backup",
+    caminhos: ["/admin/backup"],
+    resumo:
+      "O backup do banco e dos arquivos do Connect inteiro: se a cópia de hoje deu certo, quanto ocupa, quando é a próxima, os testes de restauração, o backup manual e os passos que só uma pessoa faz. Só o Super Admin vê.",
+    secoes: [
+      {
+        titulo: "Como pedir uma cópia ou um teste agora",
+        passos: [
+          "Em “Configurações”, abra “Plataforma” e clique em “Backup” (ou no item “Backup” do menu da Tech).",
+          "Clique em “Fazer cópia agora”, ou no “⋯” e em “Teste de restauração agora”.",
+          "Leia o aviso: a cópia deixa o banco mais lento por alguns minutos e não pode coincidir com um migrate deploy. Escreva o motivo, se quiser, e clique em “Pedir a cópia” (ou “Pedir o teste”).",
+          "O serviço de backup pega o pedido em até 5 minutos. O resultado aparece nas abas “Cópias” ou “Testes”; enquanto o serviço não pegou, “Cancelar pedido” tira da fila.",
+        ],
+      },
+      {
+        titulo: "Como baixar ou restaurar uma cópia",
+        passos: [
+          "Na aba “Cópias”, clique em “Ver o que entrou” na linha da cópia.",
+          "Confira o banco (a última migration e as contagens) e as pastas: a que faltou aparece em vermelho.",
+          "Copie os comandos com “Copiar” e rode no notebook, no PowerShell, com o Docker Desktop aberto e as chaves do restic tiradas do gerenciador de senhas.",
+          "Para restaurar de verdade, siga o roteiro do incidente logo abaixo dos comandos: o Connect não restaura sozinho.",
+        ],
+      },
+      {
+        titulo: "Como registrar o backup manual",
+        passos: [
+          "Rode o backup-manual.ps1 no notebook. Ele grava um .json ao lado do .sql.gz.",
+          "Na aba “Backup manual”, clique em “Registrar backup manual”.",
+          "Arraste o .json para a janela (ou clique para escolher). Os campos se preenchem sozinhos: confira o arquivo, o SHA-256 e em que o script terminou.",
+          "Diga onde a cópia cifrada ficou e clique em “Registrar”. Só os dados do arquivo sobem, nunca o dump.",
+        ],
+      },
+      {
+        titulo: "Como ligar o serviço de backup ao Connect",
+        passos: [
+          "Na aba “Como está configurado”, em “Chave do serviço”, clique em “Criar chave”.",
+          "Copie a chave na hora: ela não aparece de novo.",
+          "No EasyPanel, no serviço de backup, cole a chave em CONNECT_TOKEN e o endereço do Connect em CONNECT_URL, e reinicie o serviço.",
+          "Volte à tela e confira o “Último contato do serviço”: ele pergunta por pedidos a cada 5 minutos.",
+        ],
+      },
+    ],
+    dicas: [
+      "O Connect nunca guarda a senha do restic nem a chave do R2: por isso baixar e restaurar não são botões.",
+      "A falha de uma cópia ou de um teste avisa no sino de todo Super Admin. Se o serviço parar de vez, quem avisa é o Healthchecks, no Slack.",
+      "A retenção (14 diárias, 8 semanais, 12 mensais) e o horário só mudam nas variáveis do serviço de backup no EasyPanel.",
+      "Em “Passos à mão”, “Feito hoje” grava a data e quem marcou; o passo que passou do prazo aparece como atrasado.",
+    ],
+  },
+
   // ─── Sua conta ─────────────────────────────────────────────────────────────
   {
     chave: "geral:sua-conta",
