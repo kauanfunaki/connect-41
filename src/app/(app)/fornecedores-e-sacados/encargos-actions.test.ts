@@ -180,7 +180,7 @@ describe("dados fiscais e CPF (MEL-1295)", () => {
     expect(estado.contraparteCriada[0]).toMatchObject({ stateRegistration: "9012345678", icmsTaxpayer: "1", simplesNacional: "S" });
     await atualizarContraparte(form({ id: "cp1", nome: "Moinho", ativo: "1", icmsTaxpayer: "9" }));
     expect(estado.contraparteAtualizada[0].data).toMatchObject({ stateRegistration: null, icmsTaxpayer: "9", simplesNacional: null });
-    expect(estado.auditoria.at(-1).metadata.fichaAlterada).toEqual(["icmsTaxpayer"]);
+    expect(estado.auditoria.at(-1)?.metadata?.fichaAlterada).toEqual(["icmsTaxpayer"]);
   });
 
   it("IE fora do formato da UF não grava", async () => {
