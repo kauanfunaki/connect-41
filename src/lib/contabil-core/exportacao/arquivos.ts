@@ -252,15 +252,19 @@ export function registrosVigentes(d: DadosDaExportacao, p: PedidoDeExportacao): 
 }
 
 /**
- * A busca no histórico, como a da aba Extrato do Connect (o `contains` do MySQL, que ignora maiúscula e
- * acento, com `%` e `_` como texto). No original era o `ilike` do PostgreSQL: distingue acento e trata `%` e
- * `_` como curingas (ver as divergências).
+ * A busca no histórico, como a da aba Extrato do Connect (`historicoComABusca`: cada palavra no histórico, em
+ * qualquer ordem, ignorando maiúscula e acento, com `%` e `_` como texto). No original era o `ilike` do
+ * PostgreSQL: o termo inteiro, distingue acento e trata `%` e `_` como curingas (ver as divergências).
  */
 export type Busca = (historico: string, termo: string) => boolean;
 
 export function casaNaBusca(historico: string, termo: string): boolean {
   const n = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  return n(historico).includes(n(strip(termo)));
+  const h = n(historico);
+  return n(strip(termo))
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((palavra) => h.includes(palavra));
 }
 
 /** As transações do extrato com os filtros da tela (`_exportar_extrato`). A conta inativa entra: ela é escolhida na tela. */
