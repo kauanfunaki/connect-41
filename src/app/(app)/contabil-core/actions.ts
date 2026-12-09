@@ -19,6 +19,7 @@ import {
   editarConta,
   excluirConta,
   excluirContasEmLote,
+  excluirRegra,
   ligarEmpresa,
   salvarFaixas,
   type ResultadoDaExclusaoEmLote,
@@ -245,6 +246,23 @@ export async function mudarAtivaDaRegraAction(empresaId: unknown, regraId: unkno
   await logAudit({
     tenantId: c.tenantId, userId: c.userId, action: ativa ? "contabil.core.regra.reativada" : "contabil.core.regra.desativada",
     entityType: "CoreRegra", entityId: r0, metadata: { nome: r.valor.nome },
+  });
+  revalidatePath(ROTA);
+  return { ok: true };
+}
+
+/** Exclui a regra (07/12/2026): sai da lista e do NEO; os lançamentos já classificados por ela não mudam. */
+export async function excluirRegraAction(empresaId: unknown, regraId: unknown): Promise<Retorno> {
+  const c = await contexto("agir");
+  if (!c) return { error: SEM_ACESSO };
+  const e = id(empresaId);
+  const r0 = id(regraId);
+  if (!e || !r0) return { error: "Regra não informada." };
+  const r = await excluirRegra(c.tenantId, e, r0);
+  if (!r.ok) return { error: r.erro };
+  await logAudit({
+    tenantId: c.tenantId, userId: c.userId, action: "contabil.core.regra.excluida",
+    entityType: "CoreRegra", entityId: r0, metadata: { nome: r.valor.nome, estavaAtiva: r.valor.ativa },
   });
   revalidatePath(ROTA);
   return { ok: true };

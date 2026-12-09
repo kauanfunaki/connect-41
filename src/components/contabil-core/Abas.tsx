@@ -12,7 +12,7 @@ import { listarExtrato, listarRegistros, POR_PAGINA, TAMANHOS_DE_PAGINA_DO_EXTRA
 import { moeda, moedaComSinal, rotuloDaAgencia, rotuloDaConta } from "@/lib/contabil-core/tela";
 import { paramsDoFiltro, type FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } from "@/lib/contabil-core/servidor/historicoDoNeo";
-import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao } from "./Botoes";
+import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao, ExcluirRegra } from "./Botoes";
 import { CorrigirContaDoRazao } from "./CorrigirContaDoRazao";
 import { EnvioDeExtrato } from "./EnvioDeExtrato";
 import { ImportarCadastro } from "./ImportarCadastro";
@@ -612,6 +612,7 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
                         {r.ativa && <FormularioDaRegra empresaId={c.empresaId} contas={opcoesDeConta} agencias={opcoesDeAgencia} regra={{ ...r }} />}
                         {/* Reativar com a conta excluída faria o NEO lançar nela: o servidor recusa, e a tela nem oferece. */}
                         {(r.ativa || !r.conta.deletedAt) && <AlternarRegra empresaId={c.empresaId} regraId={r.id} ativa={r.ativa} />}
+                        <ExcluirRegra empresaId={c.empresaId} regraId={r.id} texto={r.historico} />
                       </span>
                     )}
                   </td>
