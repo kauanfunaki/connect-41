@@ -335,7 +335,7 @@ describe("processamento: do Razão lido ao que fica gravado (gravação, concili
     const r = razaoDaEntrada(c.entrada.dados);
     let g: Gravacao;
     try {
-      g = gravacaoDoRazao(r);
+      g = gravacaoDoRazao(r, { comoOriginal: true });
     } catch (e) {
       expect(e, `caso ${c.id}`).toBeInstanceOf(RecusaDoBanco);
       expect(c.saida.status).toBe("ERRO");
@@ -356,7 +356,7 @@ describe("processamento dos arquivos fictícios da D3a, do envio ao gravado (IA 
     let g: Gravacao;
     try {
       const lido = await lerRazaoDeFornecedores(bytes, { tenantId: "t", documentosFinanceirosLiberados: false });
-      g = gravacaoDoRazao(lido.razao);
+      g = gravacaoDoRazao(lido.razao, { comoOriginal: true });
     } catch (e) {
       expect(c.saida.status, `caso ${c.id}: ${String(e)}`).toBe("ERRO");
       expect(c.saida.mensagem_erro).toBe(FALHA_NO_PROCESSAMENTO);
@@ -542,7 +542,7 @@ describe("o que o gabarito não cobre", () => {
     expect(decidirReenvio({ status: "PROCESSANDO", totalFornecedores: 0, atualizadoEm: criado }, cedo)).toBe("processando");
   });
 
-  test("o último fornecedor do arquivo não é conciliado (o autoflush=False do original), os outros sim", () => {
+  test("o último fornecedor do arquivo é conciliado como os outros (09/12/2026); no modo do original, não", () => {
     const L = (dia: number, tipo: string, deb: string, cred: string): LancamentoDoRazao => ({
       dataLancamento: `2026-03-0${dia} 00:00:00`, lote: "1", historico: tipo, contaPartida: null, valorDebito: dec(deb), valorCredito: dec(cred),
       saldoAposLancamento: dec("0"), saldoTipo: "C", tipoOperacao: tipo, numeroNf: null, cnpjHistorico: null, classificacaoIncerta: false, classificadoPorIa: false,
@@ -551,11 +551,17 @@ describe("o que o gabarito não cobre", () => {
       codigoConta: cod, contaContabil: "2.1", nomeFornecedor: cod, saldoAnterior: dec("0"), saldoAnteriorTipo: "", totalDebito: dec("0"), totalCredito: dec("0"),
       lancamentos: [L(1, "COMPRA", "0", "100.00"), L(2, "PAGAMENTO", "40.00", "0")], conciliacaoIa: [], resumoIa: new Map(), validacaoIa: new Map(),
     });
-    const g = gravacaoDoRazao({ hashArquivo: "h", empresa: "", cnpj: "", periodoInicio: null, periodoFim: null, totalFornecedores: 2, totalLancamentos: 4, fornecedores: [F("1"), F("2")] });
-    expect([g.fornecedores[0].qtdNfsPendentes, g.fornecedores[0].qtdNfsParciais, g.fornecedores[0].lancamentos[0].statusPagamento]).toEqual([1, 1, "PARCIAL"]);
-    expect([g.fornecedores[1].qtdNfsPendentes, g.fornecedores[1].qtdNfsParciais, g.fornecedores[1].lancamentos[0].statusPagamento]).toEqual([0, 0, null]);
-    expect(fixo(g.fornecedores[1].lancamentos[0].valorSaldo, 2)).toBe("100.00");
-    expect(g.fornecedores[1].statusPagamento).toBe("EM_ABERTO");
+    const razao = { hashArquivo: "h", empresa: "", cnpj: "", periodoInicio: null, periodoFim: null, totalFornecedores: 2, totalLancamentos: 4, fornecedores: [F("1"), F("2")] };
+    const g = gravacaoDoRazao(razao);
+    for (const f of g.fornecedores) {
+      expect([f.qtdNfsPendentes, f.qtdNfsParciais, f.lancamentos[0].statusPagamento]).toEqual([1, 1, "PARCIAL"]);
+      expect(fixo(f.lancamentos[0].valorSaldo, 2)).toBe("60.00");
+    }
+    const o = gravacaoDoRazao(razao, { comoOriginal: true });
+    expect([o.fornecedores[0].qtdNfsPendentes, o.fornecedores[0].qtdNfsParciais, o.fornecedores[0].lancamentos[0].statusPagamento]).toEqual([1, 1, "PARCIAL"]);
+    expect([o.fornecedores[1].qtdNfsPendentes, o.fornecedores[1].qtdNfsParciais, o.fornecedores[1].lancamentos[0].statusPagamento]).toEqual([0, 0, null]);
+    expect(fixo(o.fornecedores[1].lancamentos[0].valorSaldo, 2)).toBe("100.00");
+    expect(o.fornecedores[1].statusPagamento).toBe("EM_ABERTO");
   });
 
   test("a conciliação FIFO sozinha: adiantamento antes da compra e o empate no mesmo dia", () => {
