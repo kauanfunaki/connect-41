@@ -20,6 +20,7 @@ import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { validatePersonForm } from "@/lib/validation/person";
 import type { ActionState } from "@/lib/actionState";
 import { logAudit } from "@/lib/audit";
+import { recusaDaFolha } from "@/lib/dp2/acoesComuns";
 
 export type PessoaState = ActionState;
 
@@ -167,12 +168,19 @@ export async function atualizarPessoa(
 
   const existing = await prisma.person.findFirst({
     where: { id, type: PersonType.COLABORADOR, ...(await scopedPersonWhere(ctx)) },
-    select: { id: true, number: true },
+    select: { id: true, number: true, dp2Vinculo: { select: { id: true } } },
   });
   if (!existing) return { error: "Pessoa não encontrada ou fora do seu escopo." };
+  // Com contrato no DP, o salário é o do contrato, e o campo da ficha fica só
+  // para leitura (08/12/2026, BUG-1273; src/lib/dp/salarioDaPessoa.ts): o que
+  // vier no formulário não grava.
+  const gravar = existing.dp2Vinculo ? { ...data, currentSalary: undefined } : data;
 
   try {
-    await prisma.person.update({ where: { id }, data });
+    await prisma.person.update({ where: { id }, data: gravar });
+    // O nome e as datas da pessoa saem na API do DP pelo vínculo, que ordena
+    // pelo updatedAt dele: muda junto (08/12/2026, BUG-1273).
+    if (existing.dp2Vinculo) await prisma.dp2Vinculo.updateMany({ where: { personId: id, tenantId: ctx.tenantId }, data: { updatedAt: new Date() } });
   } catch (err) {
     if (isPrismaUniqueError(err)) {
       return { error: "Já existe uma pessoa cadastrada com este CPF." };
@@ -208,9 +216,13 @@ export async function atualizarPessoa(
  * esconder inativos por padrão, sem caminho de volta a pessoa sumia da tela e não havia
  * como trazê-la de novo pela interface.
  */
-export async function definirAtivoPessoasEmMassa(ids: string[], ativo: boolean): Promise<void> {
+export async function definirAtivoPessoasEmMassa(ids: string[], ativo: boolean): Promise<{ error: string } | void> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !canWriteEntity(ctx) || ids.length === 0) return;
+  // Ativar e inativar mudam quem entra no cálculo da folha: quem vê os
+  // Colaboradores só pelo "Também em…" não muda (08/12/2026, BUG-1273).
+  const semFolha = await recusaDaFolha(ctx, MODULO_DA_EQUIPE);
+  if (semFolha) return { error: semFolha };
 
   const prisma = getPrisma();
   await prisma.person.updateMany({

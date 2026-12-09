@@ -52,6 +52,7 @@ export default async function EscalaPage({
   return (
     <PageContainer>
       <PessoaBreadcrumb
+        empresaId={person.currentCompanyId}
         isInternal={person.isInternal}
         personId={id}
         numero={numeroDaPessoa}

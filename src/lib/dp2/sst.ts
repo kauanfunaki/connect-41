@@ -11,6 +11,7 @@
 // Puro, sem banco (o PDF sai em memória).
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { soWinAnsi } from "./tabelaPdf";
 import { lerAgentesComDescricao, textoDosAgentes } from "./esocial/sst";
 
 const ehData = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -75,7 +76,7 @@ export function lerEntregaDeEpi(e: { data: string; quantidade: string }, epi: { 
 
 // ─── Ficha de controle de EPI (PDF) ─────────────────────────────────────────
 
-const limpo = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+const limpo = soWinAnsi;
 
 /** A ficha de controle de entrega de EPI do colaborador (A4), com a declaração e a assinatura. */
 export async function pdfDaFichaDeEpi(

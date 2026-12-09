@@ -9,6 +9,21 @@ import { scopedPersonWhere } from "@/lib/auth/scope";
 import { personActiveWhere, type PersonActiveFilter } from "@/lib/personActiveFilter";
 import { LIMITE_DA_BUSCA, cortarBusca, ondeDaBusca } from "./busca";
 import { resumoDaEmpresa, type ResumoDaEmpresa } from "./resumoDaEmpresa";
+import { hojeIso } from "@/lib/datas/calendario";
+import { situacaoDoDia } from "@/lib/dp/ciclo";
+import { situacoesNoDiaDoDp } from "@/lib/dp/cicloServidor";
+import type { PersonEmploymentStatus } from "@/generated/prisma/enums";
+
+/**
+ * As pessoas com a situação do dia: "Em férias" e "Afastado" vêm do DP
+ * (`Dp2Ferias` e o S-2230), não do `employmentStatus` gravado, que o DP único
+ * não mantém (08/12/2026, BUG-1273; a regra em src/lib/dp/ciclo.ts).
+ */
+export async function comASituacaoDoDia<P extends { id: string; employmentStatus: PersonEmploymentStatus }>(tenantId: string, pessoas: P[], agora: Date = new Date()): Promise<P[]> {
+  if (pessoas.length === 0) return pessoas;
+  const noDp = await situacoesNoDiaDoDp(tenantId, pessoas.map((p) => p.id), hojeIso(agora));
+  return pessoas.map((p) => ({ ...p, employmentStatus: situacaoDoDia(p.employmentStatus, noDp.get(p.id)) }));
+}
 
 /**
  * Colaborador, não candidato. Desde 06/12/2026 (MEL-1141) a equipe do
@@ -61,7 +76,7 @@ export async function colaboradoresDaEmpresa(
     prisma.person.count({ where: { ...daEmpresa, active: true } }),
     prisma.person.count({ where: { ...daEmpresa, active: false } }),
   ]);
-  return { linhas, total, ativos, inativos };
+  return { linhas: await comASituacaoDoDia(ctx.tenantId, linhas), total, ativos, inativos };
 }
 
 /**
@@ -72,9 +87,9 @@ export async function colaboradoresDaEmpresa(
 export async function lerResumoDaEmpresa(ctx: AuthContext, companyId: string, agora: Date): Promise<ResumoDaEmpresa> {
   const pessoas = await getPrisma().person.findMany({
     where: { ...(await base(ctx)), currentCompanyId: companyId },
-    select: { employmentStatus: true, active: true, admissionDate: true, dismissalDate: true },
+    select: { id: true, employmentStatus: true, active: true, admissionDate: true, dismissalDate: true },
   });
-  return resumoDaEmpresa(pessoas, agora);
+  return resumoDaEmpresa(await comASituacaoDoDia(ctx.tenantId, pessoas, agora), agora);
 }
 
 /** Quantos rostos a linha da ficha mostra antes do "+N". */
@@ -118,7 +133,8 @@ export async function buscarEmTodasAsEmpresas(ctx: AuthContext, termo: string, f
     prisma.person.count({ where: { AND: [...daBusca.AND, { active: true }] } }),
     prisma.person.count({ where: { AND: [...daBusca.AND, { active: false }] } }),
   ]);
-  return { ...cortarBusca(linhas), ativos, inativos };
+  const cortada = cortarBusca(linhas);
+  return { ...cortada, itens: await comASituacaoDoDia(ctx.tenantId, cortada.itens), ativos, inativos };
 }
 
 export type LinhaDeColaborador = Awaited<ReturnType<typeof colaboradoresDaEmpresa>>["linhas"][number];

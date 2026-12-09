@@ -396,8 +396,13 @@ webhooks. Os números de partida da página de opções:
 
 - `dp:ler` traz os vínculos do DP 2 com os campos mínimos: empresa, nome, matrícula, categoria do
   eSocial, função (com o CBO), admissão, departamento e aprendiz. **Salário, conta bancária,
-  dependentes e dados do eSocial não saem.** O `updatedAt` é o do vínculo (mudar só o cadastro da
-  pessoa não o move).
+  dependentes e dados do eSocial não saem.** O `updatedAt` é o do vínculo e é a ordem do cursor.
+- A lista é de quem tem contrato no DP: quem está "Sem contrato" não aparece. Desde 08/12/2026
+  (BUG-1273), três campos a mais, sem mudar os de antes: `dismissalDate` (o desligamento gravado pela
+  rescisão), `employmentStatus` (a situação no dia da consulta; "Em férias" e "Afastado" vêm das
+  férias em gozo e do S-2230 aberto) e `personUpdatedAt` (quando a pessoa mudou). O `updated_since`
+  pega o vínculo **ou** a pessoa que mudou desde o instante, e gravar ou excluir a rescisão e editar a
+  pessoa movem também o `updatedAt` do vínculo.
 - Sem `dados-pessoais:ler`, o CPF sai mascarado (`***.456.789-**`) e a data de nascimento nula; com o
   escopo, o CPF inteiro (só os dígitos) e a data. Vale também para o `cpf` novo das empresas pessoa
   física (`GET /api/v1/empresas`). A tela da chave mostra o escopo com o aviso de LGPD em destaque.

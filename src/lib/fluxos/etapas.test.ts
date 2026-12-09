@@ -28,7 +28,7 @@ const ADMISSAO: Etapa[] = [
   { id: "e2", tipo: "etapa", titulo: "Conferir os documentos", executor: { tipo: "pessoa", setor: "dp" } },
   { id: "e3", tipo: "decisao", titulo: "Documentos completos?", sim: "e5", nao: "e4" },
   { id: "e4", tipo: "etapa", titulo: "Pedir a pendência ao cliente", proxima: "e2" },
-  { id: "e5", tipo: "etapa", titulo: "Cadastrar no eSocial", executor: { tipo: "integracao" }, tela: "/admissoes", prazo: "Até 1 dia antes do início" },
+  { id: "e5", tipo: "etapa", titulo: "Cadastrar no eSocial", executor: { tipo: "integracao" }, tela: "/dp2/colaboradores", prazo: "Até 1 dia antes do início" },
   { id: "e6", tipo: "fim", titulo: "Admissão concluída" },
 ];
 

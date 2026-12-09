@@ -19,6 +19,7 @@
 // Quando os exemplos chegarem, o que muda é a lista de palavras e, se o
 // remetente for fixo, um filtro por ele — não a regra de não aplicar sozinho.
 
+import sanitizeHtml from "sanitize-html";
 import { normalizarStatus, protocoloDoReaproveitamento } from "./junta";
 
 export type SugestaoDoAviso = "EXIGENCIA" | "DEFERIDO" | "CANCELADO" | "REVISAR";
@@ -124,22 +125,38 @@ export function lerAvisoDaJunta(email: EmailRecebido, protocolosPendentes: strin
   };
 }
 
+/**
+ * O texto de um e-mail que só veio em HTML. Quem escreve o e-mail é de fora (a
+ * caixa recebe de qualquer remetente): as marcações saem pelo sanitize-html,
+ * que lê o HTML numa passada só — as regex de antes (`<style…</style>` e
+ * `<[^>]+>`) levavam tempo quadrático com milhares de `<style` sem fechamento
+ * (CodeQL, MEL-1270). O conteúdo de script e style sai junto.
+ */
+function textoDoHtml(html: string): string {
+  const semMarcacao = sanitizeHtml(
+    // Quebra onde o HTML quebra a linha, e um espaço antes de cada marcação,
+    // para "<td>a</td><td>b</td>" virar "a b", e não "ab".
+    html.replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi, "\n").replace(/</g, " <"),
+    { allowedTags: [], allowedAttributes: {} },
+  );
+  // O sanitize devolve &, < e > escapados; o &amp; sai por último, senão
+  // "&amp;lt;" (o texto "&lt;") virava "<".
+  return semMarcacao.replace(/ /g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
+/** Sem espaço no começo e no fim da linha (os espaços já vêm juntados em um). */
+function semEspacoNasPontas(linha: string): string {
+  const inicio = linha.startsWith(" ") ? 1 : 0;
+  return linha.endsWith(" ") && linha.length > inicio ? linha.slice(inicio, -1) : linha.slice(inicio);
+}
+
 /** Texto do e-mail sem HTML, para guardar e mostrar. Corta em 20 mil caracteres. */
 export function textoDoEmail(texto: string | null | undefined, html: string | null | undefined): string {
-  const base =
-    texto && texto.trim()
-      ? texto
-      : (html ?? "")
-          .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
-          .replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi, "\n")
-          .replace(/<[^>]+>/g, " ")
-          .replace(/&nbsp;/g, " ")
-          .replace(/&amp;/g, "&")
-          .replace(/&lt;/g, "<")
-          .replace(/&gt;/g, ">");
+  const base = texto && texto.trim() ? texto : textoDoHtml(html ?? "");
   return base
-    .replace(/[ \t]+/g, " ")
-    .replace(/ *\n */g, "\n")
+    .split("\n")
+    .map((linha) => semEspacoNasPontas(linha.replace(/[ \t]+/g, " ")))
+    .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, 20_000);

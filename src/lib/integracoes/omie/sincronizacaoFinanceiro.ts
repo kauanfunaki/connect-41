@@ -25,14 +25,21 @@
 //   (`finance_entry_allocations`), e a conta guarda o resumo delas. Cada
 //   categoria pelo código, como a do título; cada departamento no centro de
 //   custo da empresa de mesmo código ou nome (`centrosDosDepartamentos`) — sem
-//   par, a linha fica sem centro, e o centro não é criado aqui. O projeto, e o
-//   centro de título sem departamento, ficam como estão no Connect. Rateio
+//   par, a linha fica sem centro, e o centro não é criado aqui. O centro de
+//   título sem departamento fica como está no Connect; o projeto, desde
+//   08/12/2026, vem do título (ver "Projeto" abaixo). Rateio
 //   desfeito no Omie tira as linhas daqui. Até a virada, o rateio trava na
 //   edição junto com a categoria.
 // - **Departamento único (20/10):** o título sem rateio com um departamento
 //   só põe na conta o centro de mesmo código ou nome (sem par, nenhum) e
 //   guarda o código (`omieDepartmentId`) — é o que trava o centro na edição
 //   até a virada. Sem departamento, o centro do Connect fica como está e livre.
+// - **Projeto (08/12/2026, MEL-1150 fase 1, módulo 2):** o `cCodProjeto` do
+//   título liga ao projeto do Connect pelo `omieCode` que o espelho dos
+//   projetos grava (#1000); a conta e as linhas do rateio ficam com ele (no
+//   Omie é um projeto por título). Título sem projeto lá, ou com projeto que o
+//   Connect ainda não tem (`projeto_sem_par`), deixa o do Connect como está.
+//   Até a virada, o projeto trava na edição junto com a categoria.
 // - **Janela:** títulos com vencimento desde 1º de janeiro do ano passado, em
 //   páginas de 500, até 20 páginas por execução; conta grande continua de onde
 //   parou na próxima (`cursor` da linha `financeiro:{empresa}`).
@@ -74,9 +81,11 @@ import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { chamarOmie } from "./cliente";
 import { saldoAtualDoExtrato } from "./extrato";
 import { lerEtapas, lerPedido, type PedidoDoOmie } from "./pedidos";
+import { MODULO_CONTRATOS_OMIE } from "./contratos";
+import { lerContratosDoOmie } from "./contratosServidor";
 import { FILTRO_DOS_PEDIDOS_DE_COMPRA, lerPaginaDePedidosDeCompra, lerPedidoDeCompra, type PedidoDeCompraDoOmie } from "./pedidosDeCompra";
 import { ehPaginaVazia } from "./emissao";
-import { departamentosParaOEspelho, lerProjetos, paginaDeProjetos, planoDoEspelhoDeCadastros, type PlanoDoEspelho } from "./cadastrosDoOmie";
+import { departamentosParaOEspelho, lerProjetos, paginaDeProjetos, planoDoEspelhoDeCadastros, projetoDoTitulo, type PlanoDoEspelho } from "./cadastrosDoOmie";
 import { instanciaDaEmpresa, PREFIXO_DO_FINANCEIRO, instanciaDoFinanceiro } from "./contas";
 import {
   centrosDosDepartamentos,
@@ -109,6 +118,8 @@ import { gravarRateio } from "@/lib/financeiro/rateioServidor";
 import { BANCO_DO_ADIANTAMENTO, CONTA_DE_ADIANTAMENTO, ehContaDeAdiantamento } from "@/lib/financeiro/adiantamento";
 import { TIPOS_FORA_DO_CAIXA } from "@/lib/financeiro/tiposDeConta";
 import type { Prisma } from "@/generated/prisma/client";
+import { boletoNoMovimento } from "./boletosNoOmie";
+import { espelharBoletosLidos, type BoletoLidoDoOmie } from "./boletosDaLeitura";
 
 
 /**
@@ -388,12 +399,31 @@ export async function sincronizarFinanceiroDaEmpresa(
     }
     if (opcoes.gravar) await espelharCadastros(somar);
 
+    // ─── projetos (08/12/2026, MEL-1150 fase 1, módulo 2) ──────────────────
+    // O código do Omie → o projeto do Connect, pelo `omieCode` do espelho:
+    // lido uma vez por leitura, depois do espelho (que roda antes dos títulos).
+    let projetoPorCodigo: Promise<Map<string, string>> | null = null;
+    async function projetoDoConnect(t: TituloDoOmie): Promise<string | undefined> {
+      if (!t.projetoCodigo) return undefined;
+      projetoPorCodigo ??= prisma.financeProject
+        .findMany({ where: { tenantId, companyId, omieCode: { not: null } }, select: { id: true, omieCode: true } })
+        .then((ps) => new Map(ps.map((p) => [p.omieCode!, p.id])));
+      const r = projetoDoTitulo(t.projetoCodigo, await projetoPorCodigo);
+      if (r && "semPar" in r) somar("projeto_sem_par");
+      return r && "projetoId" in r ? r.projetoId : undefined;
+    }
+
     /**
      * O rateio do título com as categorias e os centros do Connect. O que o
-     * Omie não diz fica como está aqui: o projeto, e o centro quando o título
-     * não tem departamento. Na prévia, categoria ainda a criar vai nula.
+     * Omie não diz fica como está aqui: o centro quando o título não tem
+     * departamento, e o projeto quando o título não tem um ligado ao Connect
+     * (`projeto`, indefinido). Na prévia, categoria ainda a criar vai nula.
      */
-    async function rateioDoTitulo(t: TituloDoOmie, atual: { costCenterId: string | null; projectId: string | null } | undefined): Promise<LinhaDoRateio[]> {
+    async function rateioDoTitulo(
+      t: TituloDoOmie,
+      atual: { costCenterId: string | null; projectId: string | null } | undefined,
+      projeto: string | undefined
+    ): Promise<LinhaDoRateio[]> {
       if (t.rateioIlegivel) somar("rateio_ilegivel");
       if (t.rateio.length === 0) return [];
       somar("rateados");
@@ -409,7 +439,7 @@ export async function sincronizarFinanceiroDaEmpresa(
         linhas.push({
           categoriaId: categoria && !categoria.startsWith("previa:") ? categoria : null,
           centroId,
-          projetoId: atual?.projectId ?? null,
+          projetoId: projeto ?? atual?.projectId ?? null,
           centavos: l.centavos,
         });
       }
@@ -613,6 +643,7 @@ export async function sincronizarFinanceiroDaEmpresa(
                 stageCode: p.stageCode,
                 customerName: (p.customerCode ? doOmieContrapartes.get(p.customerCode)?.nome : null)?.slice(0, 180) ?? `Cliente ${p.customerCode ?? "sem código"} do Omie`,
                 forecastDate: p.forecastKey ? new Date(`${p.forecastKey}T12:00:00Z`) : null,
+                includedDate: p.inclusionKey ? new Date(`${p.inclusionKey}T12:00:00Z`) : null,
                 totalAmount: (p.totalCentavos / 100).toFixed(2),
                 installments: p.installments,
                 fetchedAt: agora,
@@ -684,6 +715,17 @@ export async function sincronizarFinanceiroDaEmpresa(
         console.error("[omie/pedidos-de-compra]", companyId, err instanceof Error ? err.message : err);
         somar("pedidos_de_compra_com_erro");
       }
+    }
+
+    // ─── contratos de serviço (08/12/2026, FUN-1262) ────────────────────────
+    // Com a tela Contratos ligada, a leitura de sempre relê também o espelho
+    // dos contratos da empresa (`contratosServidor.ts`), com os nomes dos
+    // clientes já lidos aqui. Uma falha não derruba a leitura dos títulos: a
+    // tela mostra a dela.
+    if (opcoes.gravar && (await isModuleEnabled(tenantId, MODULO_CONTRATOS_OMIE))) {
+      const r = await lerContratosDoOmie(tenantId, companyId, "madrugada", { clientes: doOmieContrapartes });
+      if (r.ok) somar("contratos_lidos", r.contratos);
+      else somar("contratos_com_erro");
     }
 
     // ─── contas fora do caixa: cartão, adiantamento e afins (30/10/2026) ───
@@ -855,10 +897,17 @@ export async function sincronizarFinanceiroDaEmpresa(
       cont.lidos += itens.length;
 
       const titulos: TituloDoOmie[] = [];
+      // O boleto dos títulos a receber (08/12/2026, FUN-1263): o `cNumBoleto`
+      // do movimento, quando o campo vem.
+      const boletosDaPagina: BoletoLidoDoOmie[] = [];
       for (const item of itens) {
         const r = mapearMovimento(item);
         if ("fora" in r) somar(`fora_${r.fora}`);
-        else titulos.push(r);
+        else {
+          titulos.push(r);
+          const b = r.kind === "RECEBER" ? boletoNoMovimento(item) : null;
+          if (b?.presente) boletosDaPagina.push({ omieTitleId: r.omieTitleId, numero: b.numero, codigoBarras: b.codigoBarras });
+        }
       }
       const jaNoConnect = await prisma.financeEntry.findMany({
         where: { tenantId, companyId, omieTitleId: { in: titulos.map((t) => t.omieTitleId) } },
@@ -867,6 +916,7 @@ export async function sincronizarFinanceiroDaEmpresa(
           categoryId: true, competence: true, closeReason: true, agreementId: true,
           omieBaixaId: true, omieReconciledAt: true, issueDate: true, documentNumber: true,
           forecastDate: true, bankAccountId: true, costCenterId: true, projectId: true, omieDepartmentId: true,
+          omieContractId: true, omieContractNumber: true,
           payments: { select: BAIXA_NO_ESPELHO },
           allocations: { select: { categoryId: true, costCenterId: true, projectId: true, amount: true }, orderBy: { position: "asc" } },
         },
@@ -890,16 +940,19 @@ export async function sincronizarFinanceiroDaEmpresa(
         if (t.contaCorrenteId && !contaDoConnect.has(t.contaCorrenteId)) somar("conta_prevista_sem_par");
         // O rateio (20/10): as linhas vêm do Omie, e a conta guarda o resumo
         // delas — a categoria da linha maior, e o centro e o projeto comuns.
-        const rateio = await rateioDoTitulo(t, atual);
+        // O projeto do título (08/12/2026): indefinido deixa o do Connect.
+        const projetoDoTituloNoConnect = await projetoDoConnect(t);
+        const rateio = await rateioDoTitulo(t, atual, projetoDoTituloNoConnect);
         const resumo = rateio.length > 0 ? resumoDoRateio(rateio) : null;
         // Sem rateio e com um departamento só, o centro vem dele (20/10).
         const centroDoTitulo = !resumo && t.departamentoCodigo ? await centroDoDepartamento(t.departamentoCodigo) : undefined;
         if (centroDoTitulo === null) somar("departamento_sem_centro");
         const doCentro: { costCenterId?: string | null; projectId?: string | null } = resumo
           ? { costCenterId: resumo.centroId, projectId: resumo.projetoId }
-          : centroDoTitulo !== undefined
-            ? { costCenterId: centroDoTitulo }
-            : {};
+          : {
+              ...(centroDoTitulo !== undefined ? { costCenterId: centroDoTitulo } : {}),
+              ...(projetoDoTituloNoConnect !== undefined ? { projectId: projetoDoTituloNoConnect } : {}),
+            };
         const dados = {
           status,
           paidAt: t.pagamento,
@@ -917,6 +970,10 @@ export async function sincronizarFinanceiroDaEmpresa(
           // O departamento único (20/10): com ele, o centro trava na edição.
           omieDepartmentId: t.departamentoCodigo,
         } as const;
+        // O contrato de serviço do título (08/12/2026, FUN-1262): só quando o
+        // campo veio; ausente, o da conta fica como está.
+        const doContrato: { omieContractId?: string | null; omieContractNumber?: string | null } =
+          t.contratoCodigo === undefined ? {} : { omieContractId: t.contratoCodigo, omieContractNumber: t.contratoNumero ?? null };
         const titulo = await tituloNoEspelho(t);
 
         if (!atual) {
@@ -925,7 +982,7 @@ export async function sincronizarFinanceiroDaEmpresa(
             const counterpartyId = await contraparteDo(t);
             await prisma.$transaction(async (tx) => {
               const criado = await tx.financeEntry.create({
-                data: { tenantId, companyId, kind: t.kind, counterpartyId, description: t.descricao, omieTitleId: t.omieTitleId, ...dados, ...doCentro },
+                data: { tenantId, companyId, kind: t.kind, counterpartyId, description: t.descricao, omieTitleId: t.omieTitleId, ...dados, ...doCentro, ...doContrato },
                 select: { id: true },
               });
               if (rateio.length > 0) await gravarRateio(tx, { tenantId, entryId: criado.id, linhas: rateio });
@@ -954,6 +1011,8 @@ export async function sincronizarFinanceiroDaEmpresa(
           (doCentro.costCenterId !== undefined && atual.costCenterId !== doCentro.costCenterId) ||
           (doCentro.projectId !== undefined && atual.projectId !== doCentro.projectId) ||
           atual.omieDepartmentId !== dados.omieDepartmentId ||
+          (doContrato.omieContractId !== undefined && atual.omieContractId !== doContrato.omieContractId) ||
+          (doContrato.omieContractNumber !== undefined && atual.omieContractNumber !== doContrato.omieContractNumber) ||
           estornado ||
           (atual.status === "CANCELADO") !== (status === "CANCELADO") ||
           planoMexe(plano) ||
@@ -984,12 +1043,24 @@ export async function sincronizarFinanceiroDaEmpresa(
                 ...dados,
                 categoryId: dados.categoryId ?? atual.categoryId,
                 ...doCentro,
-                ...(estornado ? { omieBaixaId: null, omiePaidAmount: null, omieReconciledAt: null } : {}),
+                ...doContrato,
+                ...(estornado ?{ omieBaixaId: null, omiePaidAmount: null, omieReconciledAt: null } : {}),
               },
             });
             if (rateioMudou) await gravarRateio(tx, { tenantId, entryId: atual.id, linhas: rateio });
             await espelharEFechar(tx, atual.id, titulo);
           });
+        }
+      }
+
+      // Depois das contas da página (as novas já existem). Falhar aqui não
+      // para a leitura: o boleto fica para a próxima.
+      if (opcoes.gravar && boletosDaPagina.length > 0) {
+        try {
+          somar("boletos", await espelharBoletosLidos(tenantId, companyId, boletosDaPagina));
+        } catch (err) {
+          somar("boletos_falhou");
+          console.error("[omie] boletos da leitura", err);
         }
       }
 

@@ -46,18 +46,19 @@ describe("porQueFica", () => {
     expect(porQueFica(paga, { campos: ["categoria", "vencimento"], categoriaId: "c" })).toMatch(/desfaça o pagamento/);
   });
 
-  it("do Omie: categoria, competência, vencimento, previsão e conta corrente travados; centro e projeto livres", () => {
+  it("do Omie: categoria, projeto, competência, vencimento, previsão e conta corrente travados; centro livre (projeto desde 08/12/2026)", () => {
     const omie = conta("1", { doOmie: true });
-    for (const campo of ["categoria", "competencia", "vencimento", "previsao", "conta"] as const) {
+    for (const campo of ["categoria", "projeto", "competencia", "vencimento", "previsao", "conta"] as const) {
       expect(porQueFica(omie, { campos: [campo], categoriaId: "c", contaDaEmpresa: "e1" })).toMatch(/Omie/);
     }
-    expect(porQueFica(omie, { campos: ["centro", "projeto"] })).toBeNull();
+    expect(porQueFica(omie, { campos: ["centro"] })).toBeNull();
   });
 
-  it("do Omie com um departamento só: o centro fica de fora com o motivo, e o projeto muda (20/10)", () => {
+  it("do Omie com um departamento só: o centro fica de fora com o motivo do departamento (20/10)", () => {
     const comDepartamento = conta("1", { doOmie: true, centroDoOmie: true });
     expect(porQueFica(comDepartamento, { campos: ["centro"], centroDaEmpresa: "e1" })).toMatch(/departamento do título no Omie/);
-    expect(porQueFica(comDepartamento, { campos: ["projeto"], projetoDaEmpresa: "e1" })).toBeNull();
+    // O projeto, desde 08/12/2026, trava pelo Omie como a categoria (MEL-1150).
+    expect(porQueFica(comDepartamento, { campos: ["projeto"], projetoDaEmpresa: "e1" })).toMatch(/Vem do Omie/);
   });
 
   it("do Omie: a conta prevista e a previsão de um lote misto mudam só nas que não vêm de lá (20/10)", () => {

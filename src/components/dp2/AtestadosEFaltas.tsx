@@ -28,6 +28,7 @@ export async function AtestadosEFaltas({
   tenantId,
   companyId,
   podeAgir,
+  semFolha = null,
   verCid,
   pessoas,
   hoje,
@@ -37,6 +38,8 @@ export async function AtestadosEFaltas({
   tenantId: string;
   companyId: string;
   podeAgir: boolean;
+  /** Só pelo "Também em…" (08/12/2026, BUG-1273): o lançamento aparece desabilitado, com este motivo. */
+  semFolha?: string | null;
   /** O CID é dado de saúde: só com a permissão de dados médicos. */
   verCid: boolean;
   /** Os colaboradores ativos com contrato no DP, para o lançamento. */
@@ -139,8 +142,8 @@ export async function AtestadosEFaltas({
           </table>
         </TabelaPadrao>
       )}
-      {podeAgir && disponivel && pessoas.length > 0 && (
-        <FormularioDoDp2 acao={registrarAusenciaAction} rotulo="Lançar" rotuloEnviando="Lançando…" variante="secondary">
+      {(podeAgir || semFolha) && disponivel && pessoas.length > 0 && (
+        <FormularioDoDp2 acao={registrarAusenciaAction} rotulo="Lançar" rotuloEnviando="Lançando…" variante="secondary" bloqueado={podeAgir ? undefined : (semFolha ?? undefined)}>
           <input type="hidden" name="companyId" value={companyId} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <CampoForm label="Colaborador" htmlFor="au-personId">

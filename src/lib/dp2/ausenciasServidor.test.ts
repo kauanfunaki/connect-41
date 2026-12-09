@@ -20,7 +20,40 @@ vi.mock("@/lib/prisma", () => ({ getPrisma: () => m.db }));
 vi.mock("@/lib/dp2/servidor", () => ({ garantirRubricas: vi.fn(async () => {}) }));
 vi.mock("@/lib/documents", () => ({ PASTA_DOS_DOCUMENTOS: "/tmp/nao-usado" }));
 
-const { lancarFaltaNaFolha, lancarFaltasDaCompetencia, tirarFaltaDaFolha, ausenciasDoDpDasPessoas, recusaDoAnexo } = await import("./ausenciasServidor");
+const { lancarFaltaNaFolha, lancarFaltasDaCompetencia, tirarFaltaDaFolha, ausenciasDoDpDasPessoas, ausenciasDoDpNaJanela, recusaDoAnexo } = await import("./ausenciasServidor");
+const { diasAusentesNaJanela } = await import("@/lib/dp/ciclo");
+
+describe("o absenteísmo conta os atestados e as faltas (BUG-1273)", () => {
+  it("lê atestado e falta, abonada ou não, que tocam a janela, das empresas do recorte", async () => {
+    m.db.dp2Ausencia.findMany.mockResolvedValue([
+      { personId: "p1", inicio: dia("2026-11-20"), fim: dia("2026-11-22") },
+      { personId: "p2", inicio: dia("2026-12-01"), fim: dia("2026-12-01") },
+    ]);
+    expect(await ausenciasDoDpNaJanela("t1", { de: "2026-11-08", ate: "2026-12-08" }, ["e1"])).toEqual([
+      { personId: "p1", inicio: "2026-11-20", fim: "2026-11-22" },
+      { personId: "p2", inicio: "2026-12-01", fim: "2026-12-01" },
+    ]);
+    const where = m.db.dp2Ausencia.findMany.mock.calls.at(-1)![0].where;
+    expect(where).toEqual({ tenantId: "t1", companyId: { in: ["e1"] }, inicio: { lte: dia("2026-12-08") }, fim: { gte: dia("2026-11-08") } });
+    expect(where).not.toHaveProperty("tipo");
+    expect(where).not.toHaveProperty("abonada");
+  });
+
+  it("os dias na janela somam as pessoas, sem contar duas vezes o mesmo dia da mesma pessoa", () => {
+    const periodos = [
+      // Atestado de 20 dias e o S-2230 a partir do 16º: os dias em comum contam uma vez.
+      { personId: "p1", inicio: "2026-11-01", fim: "2026-11-20" },
+      { personId: "p1", inicio: "2026-11-16", fim: null },
+      // Falta de um dia.
+      { personId: "p2", inicio: "2026-12-01", fim: "2026-12-01" },
+      // Fora da janela.
+      { personId: "p3", inicio: "2026-10-01", fim: "2026-10-05" },
+    ];
+    // p1: 09/11 a 08/12 = 30 dias; p2: 1 dia.
+    expect(diasAusentesNaJanela(periodos, "2026-11-09", "2026-12-08")).toBe(31);
+    expect(diasAusentesNaJanela([], "2026-11-09", "2026-12-08")).toBe(0);
+  });
+});
 
 const dia = (s: string) => new Date(`${s}T00:00:00Z`);
 const falta = (abonada = false, tipo = "FALTA") => ({ id: "f1", tipo, abonada, inicio: dia("2026-12-07"), companyId: "e1", personId: "p1", person: { dp2Vinculo: { id: "v1" } } });

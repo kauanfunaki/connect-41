@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { useToast } from "@/components/ui/Toast";
 import { BulkActionBar } from "@/components/shared/BulkActionBar";
-import { Check, Pencil } from "lucide-react";
+import { Check, Pencil, Receipt } from "lucide-react";
 import { conferirContasEmLote } from "@/lib/financeiro/acoes";
 import { FORM_DAS_CONTAS } from "@/lib/financeiro/contas";
 import { JanelaDaBaixaEmLote } from "./JanelaDaBaixaEmLote";
 import { JanelaDaAlteracaoEmLote } from "./JanelaDaAlteracaoEmLote";
+import { JanelaDosBoletosEmLote } from "./JanelaDosBoletosEmLote";
 
 /**
  * As caixas que a pessoa está vendo. Cada conta tem duas: a da linha da tabela
@@ -117,6 +118,7 @@ export function AcoesEmLoteDasContas({
   aPagar,
   hojeISO,
   paginada,
+  boletosNoOmie = false,
 }: {
   /** Mostra o centro de custo na janela de alterar — só quando a empresa usa centro. */
   comCentro: boolean;
@@ -124,9 +126,15 @@ export function AcoesEmLoteDasContas({
   hojeISO: string;
   /** A lista tem mais de uma página: a seleção vale só para a que está na tela. */
   paginada: boolean;
+  /**
+   * "Gerar boleto das marcadas" (08/12/2026, FUN-1263): em Contas a receber
+   * da empresa lida do Omie, para quem é do setor.
+   */
+  boletosNoOmie?: boolean;
 }) {
   const [lote, setLote] = useState<string[] | null>(null);
   const [alterar, setAlterar] = useState<string[] | null>(null);
+  const [boletos, setBoletos] = useState<string[] | null>(null);
   const [conferindo, startConferir] = useTransition();
   const { marcadas } = useContasMarcadas();
   const toast = useToast();
@@ -162,6 +170,11 @@ export function AcoesEmLoteDasContas({
           <Button type="button" size="sm" variant="secondary" onClick={() => setAlterar(marcadasAgora())}>
             <Pencil size={14} /> Alterar marcadas
           </Button>
+          {boletosNoOmie && (
+            <Button type="button" size="sm" variant="secondary" onClick={() => setBoletos(marcadasAgora())}>
+              <Receipt size={14} /> Gerar boleto das marcadas
+            </Button>
+          )}
         </BulkActionBar>
       </form>
       {lote && (
@@ -172,6 +185,17 @@ export function AcoesEmLoteDasContas({
           onFechar={() => setLote(null)}
           onBaixadas={(resumo) => {
             setLote(null);
+            marcarTodas(false);
+            toast.success(resumo);
+          }}
+        />
+      )}
+      {boletos && (
+        <JanelaDosBoletosEmLote
+          ids={boletos}
+          onFechar={() => setBoletos(null)}
+          onGerados={(resumo) => {
+            setBoletos(null);
             marcarTodas(false);
             toast.success(resumo);
           }}

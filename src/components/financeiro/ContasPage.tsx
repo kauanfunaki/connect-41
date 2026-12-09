@@ -1,7 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { RECORTES_A_PAGAR, RECORTES_A_RECEBER } from "@/lib/financeiro/exportacao";
 import { empresaLidaDoOmie } from "@/lib/integracoes/omie/viradaServidor";
-import { Wallet, AlertTriangle, CalendarClock, CheckCircle2, List, BarChart3, HandCoins, CreditCard, Building2 } from "lucide-react";
+import { acessoDoModulo } from "@/lib/integracoes/omie/gravacaoServidor";
+import { IncluirNoOmie } from "./ContasNoOmie";
+import { Wallet, AlertTriangle, CalendarClock, CheckCircle2, List, BarChart3, HandCoins, CreditCard, Building2, Send } from "lucide-react";
+import { boletosEsperandoRemessa, contarEsperandoRemessa } from "@/lib/integracoes/omie/boletosNoOmieServidor";
+import { agruparPorConta } from "@/lib/integracoes/omie/boletosNoOmie";
+import { EsperandoRemessa } from "./EsperandoRemessa";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -10,7 +15,8 @@ import { getAuthContext, canActOnSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
-import { listarContas, listarPaginaDeContas, competenciasComContas, type TipoDeConta } from "@/lib/financeiro/data";
+import { listarContas, listarPaginaDeContas, competenciasComContas, totaisPorProjetoDoFiltro, type TipoDeConta } from "@/lib/financeiro/data";
+import { TotaisPorProjeto } from "./TotaisPorProjeto";
 import type { Totais } from "@/lib/financeiro/contas";
 import { saoPauloParts } from "@/lib/agenda";
 import { ContasTable } from "./ContasTable";
@@ -37,7 +43,7 @@ import { empresaNaUrl, idDaEscolha } from "@/lib/empresas/escolhaDaEmpresa";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { podeUsarATelaDeContas } from "@/lib/financeiro/acessoDaTelaDeContas";
 import { linhaDaTela } from "@/lib/financeiro/linhaDaTela";
-import { ehChaveDoFunil, funisDaUrl, funisNaConsulta, paginaDaUrl, type FunisDasContas } from "@/lib/financeiro/paginaDeContas";
+import { ehChaveDoFunil, funisDaUrl, funisNaConsulta, paginaDaUrl, SEM_VALOR_NO_FILTRO, type FunisDasContas } from "@/lib/financeiro/paginaDeContas";
 import { opcoesDoFiltroDasContas } from "@/lib/financeiro/funilDasContas";
 
 // Os recortes moram com a exportação (`lib/financeiro/exportacao`), que lê o mesmo.
@@ -125,8 +131,9 @@ export async function ContasPage({
   // Adiantamentos e Cartões em aba própria (Pagar/Receber A, página de opções
   // de 04/11/2026) — eram blocos recolhíveis em cima da lista. Cartão é só de
   // contas a pagar.
-  const ABAS_DA_TELA = aPagar ? (["contas", "adiantamentos", "cartoes", "analise"] as const) : (["contas", "adiantamentos", "analise"] as const);
-  type Aba = "contas" | "adiantamentos" | "cartoes" | "analise";
+  // "Esperando remessa" (08/12/2026, FUN-1263): só a receber, e só aparece na empresa lida do Omie.
+  const ABAS_DA_TELA = aPagar ? (["contas", "adiantamentos", "cartoes", "analise"] as const) : (["contas", "adiantamentos", "analise", "remessa"] as const);
+  type Aba = "contas" | "adiantamentos" | "cartoes" | "analise" | "remessa";
   const aba: Aba = (ABAS_DA_TELA as readonly string[]).includes(params.aba ?? "") ? (params.aba as Aba) : "contas";
   const recorte =
     aba === "contas" ? recortes.find((r) => r.chave === params.recorte)?.chave ?? "todas" : "abertas";
@@ -181,14 +188,28 @@ export async function ContasPage({
   // lá se pagam e cancelam no Omie até a virada — a tela diz isso no topo, em
   // vez de só recusar no clique.
   const lidaDoOmie = empresaId ? await empresaLidaDoOmie(ctx.tenantId, empresaId) : false;
+  // Quem grava no Omie pelo módulo (a regra da base, fase 1): o setor que o opera.
+  const gravaNoOmie = lidaDoOmie ? (await acessoDoModulo(ctx, modulo)).acesso.gravar : false;
+  // Os boletos que esperam a remessa no Omie (08/12/2026, FUN-1263, caminho A):
+  // o número da aba, e a lista quando ela está aberta.
+  const [esperandoRemessa, gruposDaRemessa] =
+    !aPagar && lidaDoOmie && empresaId
+      ? await Promise.all([
+          contarEsperandoRemessa(ctx.tenantId, [empresaId]),
+          aba === "remessa" ? boletosEsperandoRemessa(ctx.tenantId, [empresaId]).then(agruparPorConta) : null,
+        ])
+      : [null, null];
 
   const filtro = { recorte, competencia: params.competencia, empresaId: empresaId ?? undefined, empresaIds: empresasDeTodas ?? undefined, funis };
   // Cada aba consulta só o que mostra: a lista, uma página; a análise, as em
   // aberto (até o teto); adiantamentos e cartões, nada daqui.
-  const [lista, analise, competencias] = await Promise.all([
+  // O total por projeto (08/12/2026, MEL-1150 fase 1, módulo 2): só na lista
+  // de uma empresa — o projeto é cadastro de cada empresa.
+  const [lista, analise, competencias, porProjeto] = await Promise.all([
     aba === "contas" ? listarPaginaDeContas(ctx.tenantId, kind, filtro, agora, pagina) : null,
     aba === "analise" ? listarContas(ctx.tenantId, kind, filtro, agora) : null,
     aba === "contas" || aba === "analise" ? competenciasComContas(ctx.tenantId, kind, empresaId ?? empresasDeTodas ?? undefined) : [],
+    aba === "contas" && empresaId ? totaisPorProjetoDoFiltro(ctx.tenantId, kind, filtro, agora) : null,
   ]);
   const totais: Totais | null = lista?.totais ?? analise?.totais ?? null;
 
@@ -256,6 +277,14 @@ export async function ContasPage({
     return s ? `${base}?${s}` : base;
   }
 
+  // A lista filtrada por um projeto do quadro "Por projeto": troca o funil do
+  // projeto, volta à primeira página e fecha a gaveta.
+  function hrefDoProjeto(projetoId: string | null) {
+    const q = consultaDe(bruto, ["pagina", "titulo", "projeto"]);
+    q.set("projeto", projetoId ?? SEM_VALOR_NO_FILTRO);
+    return `${base}?${q}`;
+  }
+
   // A página n da lista, com todos os filtros da URL — o funil repetido inclusive.
   function hrefDaPagina(n: number) {
     // A gaveta do título fecha ao trocar de página: o título aberto é desta.
@@ -291,7 +320,7 @@ export async function ContasPage({
   // campo já filtrado, que a etiqueta precisa para dizer o nome escolhido.
   if (lista && empresaDaUrl) {
     const consulta = consultaDe(bruto, ["pagina", "titulo"]).toString();
-    const comProjeto = linhasDaTela.some((l) => l.projeto) || funis.projeto !== undefined;
+    const comProjeto = linhasDaTela.some((l) => l.projeto) || funis.projeto !== undefined || porProjeto !== null;
     const colunas = COLUNAS_DO_FILTRO(aPagar).filter((c) => (c.chave !== "centro" || podeDefinirCentro) && (c.chave !== "projeto" || comProjeto));
     const jaFiltradas = await Promise.all(
       colunas.map((c) => (ehChaveDoFunil(c.chave) && funis[c.chave] !== undefined ? opcoesDoFiltroDasContas(kind, c.chave, empresaDaUrl, consulta) : null))
@@ -326,16 +355,20 @@ export async function ContasPage({
 
   return (
     <PageContainer>
-      {tituloAberto && <GavetaDoTitulo titulo={tituloAberto} fecharHref={enderecoComTitulo(base, consultaDe(bruto, ["titulo"]).toString(), null)} />}
+      {tituloAberto && <GavetaDoTitulo titulo={tituloAberto} hojeISO={hojeKey} fecharHref={enderecoComTitulo(base, consultaDe(bruto, ["titulo"]).toString(), null)} />}
       {/* Sem "Voltar": é página principal do setor, não uma ficha aberta de
           uma lista — o menu é o caminho de volta. */}
-      <PageHeader title={titulo} />
+      <PageHeader
+        title={titulo}
+        // Incluir no Omie (08/12/2026, MEL-1150 fase 2): na empresa lida do Omie, a conta nasce lá.
+        action={lidaDoOmie && empresaId && gravaNoOmie ? <IncluirNoOmie companyId={empresaId} aPagar={aPagar} hojeISO={hojeKey} /> : undefined}
+      />
       {filtroDaEmpresa}
       {lidaDoOmie && (
         <Aviso tom="marca" className="mb-4">
-          As contas desta empresa ainda são lidas do Omie: as que vieram de lá se pagam, cancelam e alteram no Omie, e a
-          leitura traz para cá a cada 6 horas. Quando o BPO passar a trabalhar só no Connect, faça a virada em
-          Configurações › Integrações › Omie por empresa.
+          As contas desta empresa ainda são lidas do Omie. Pagar, receber, desfazer a baixa, editar e incluir gravam no Omie
+          dela, com a prévia do que muda lá; cancelar o título continua no Omie. A leitura traz o resto a cada 6 horas.
+          Quando o BPO passar a trabalhar só no Connect, faça a virada em Configurações › Integrações › Omie por empresa.
         </Aviso>
       )}
 
@@ -347,6 +380,9 @@ export async function ContasPage({
           { chave: "adiantamentos", rotulo: "Adiantamentos", href: comParam("aba", "adiantamentos"), icone: <HandCoins /> },
           ...(aPagar ? [{ chave: "cartoes", rotulo: "Cartões", href: comParam("aba", "cartoes"), icone: <CreditCard /> }] : []),
           { chave: "analise", rotulo: "Análise", href: comParam("aba", "analise"), icone: <BarChart3 /> },
+          ...(esperandoRemessa !== null
+            ? [{ chave: "remessa", rotulo: "Esperando remessa", href: comParam("aba", "remessa"), icone: <Send />, contagem: esperandoRemessa || undefined }]
+            : []),
         ]}
         ativa={aba}
       />
@@ -392,7 +428,13 @@ export async function ContasPage({
 
       {/* A Análise é relatório da tela inteira: o Filtros fica fora de casco.
           Na lista, vai na barra da tabela (05/10/2026). */}
-      {(aba === "adiantamentos" || aba === "cartoes") && !empresaId ? (
+      {aba === "remessa" ? (
+        gruposDaRemessa ? (
+          <EsperandoRemessa grupos={gruposDaRemessa} hrefBase={comParam("aba", undefined)} podeMarcar={gravaNoOmie} />
+        ) : (
+          <EmptyState title="Só nas empresas lidas do Omie" description="A remessa de cobrança é gerada no Omie: escolha uma empresa que ainda é lida de lá." icon={<Send />} />
+        )
+      ) : (aba === "adiantamentos" || aba === "cartoes") && !empresaId ? (
         <EmptyState
           title="Escolha uma empresa"
           description={aba === "cartoes" ? "Os cartões de crédito são de cada empresa." : "Os adiantamentos são de cada empresa, como a conta de adiantamento."}
@@ -415,8 +457,15 @@ export async function ContasPage({
         </>
       ) : lista ? (
         <>
+          {porProjeto && <TotaisPorProjeto totais={porProjeto} aPagar={aPagar} hrefDoProjeto={hrefDoProjeto} />}
           {linhasDaTela.length > 0 && (
-            <AcoesEmLoteDasContas comCentro={podeDefinirCentro} aPagar={aPagar} hojeISO={hojeKey} paginada={lista.totalDePaginas > 1} />
+            <AcoesEmLoteDasContas
+              comCentro={podeDefinirCentro}
+              aPagar={aPagar}
+              hojeISO={hojeKey}
+              paginada={lista.totalDePaginas > 1}
+              boletosNoOmie={!aPagar && lidaDoOmie && gravaNoOmie}
+            />
           )}
           <CascoDaTabela
             // O total do filtro, não o da página: "312 contas", e a paginação

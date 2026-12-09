@@ -84,7 +84,9 @@ export type ContaParaEditar = {
 };
 
 const DINHEIRO: CampoEditavel[] = ["valor", "vencimento"];
-const DO_OMIE: CampoEditavel[] = ["valor", "vencimento", "competencia", "categoria", "emissao", "numeroDocumento", "previsao", "conta", "retencoes"];
+// O projeto entra em 08/12/2026 (MEL-1150 fase 1, módulo 2): a leitura passa a
+// trazer o do título, e ele trava até a virada como a categoria.
+const DO_OMIE: CampoEditavel[] = ["valor", "vencimento", "competencia", "categoria", "projeto", "emissao", "numeroDocumento", "previsao", "conta", "retencoes"];
 const DA_NOTA: CampoEditavel[] = ["valor", "emissao", "numeroDocumento", "contraparte"];
 const DO_ACORDO: CampoEditavel[] = ["valor", "vencimento", "contraparte"];
 
@@ -188,8 +190,9 @@ type TipoDaConta = "PAGAR" | "RECEBER";
 
 /** O que a conta é (ou de onde vem) e o caminho para mudar, em frase curta. */
 const TEXTO_DO_MOTIVO: Record<ChaveDoMotivo, (aPagar: boolean) => { causa: string; caminho: string }> = {
-  omie: () => ({ causa: "Vem do Omie", caminho: "Altere no Omie: a próxima leitura traz para cá." }),
-  omie_departamento: () => ({ causa: "Vem do departamento do Omie", caminho: "Troque o departamento do título no Omie." }),
+  // Desde 08/12/2026 (MEL-1150 fase 2) o Connect grava estes campos no Omie pelo "Editar no Omie".
+  omie: () => ({ causa: "Vem do Omie", caminho: "Vencimento, valor, categoria e projeto mudam pelo “Editar no Omie”, no ⋯ da conta; o resto, no Omie." }),
+  omie_departamento: () => ({ causa: "Vem do departamento do Omie", caminho: "Troque o departamento pelo “Editar no Omie”, no ⋯ da conta." }),
   nota: () => ({ causa: "Vem da nota fiscal", caminho: "Para corrigir, estorne na ficha da nota." }),
   acordo: () => ({ causa: "Parcela de acordo", caminho: "Mude no acordo, na tela Cobrança." }),
   retencao: () => ({ causa: "Conta de imposto retido", caminho: "Mude na retenção, em “Editar” na conta de origem." }),

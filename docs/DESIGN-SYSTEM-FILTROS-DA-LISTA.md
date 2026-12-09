@@ -36,6 +36,15 @@ coluna, com outro desenho de painel. Ficou um:
   empresas") e o total. Era o contrário; o `buscaAEsquerda` (Chamados,
   Auditoria) virou o único desenho e a prop é ignorada. O painel abre para a
   direita, preso à ponta esquerda do botão.
+- **O Filtros vem logo depois da busca** (08/12/2026, MEL-1266, opção A
+  escolhida pelo Kauan): a busca tem a largura que a tela dá à `CampoDeBusca`
+  (`w-64`, `w-72`, `w-80`…, pelo que dá para buscar ali; sem largura, 20rem) e o
+  Filtros fica a 8px da ponta direita dela, com as etiquetas depois. A caixa da
+  busca não estica mais (era `flex-1 max-w-md`, e o Filtros ficava solto, longe
+  do campo). No celular a busca ocupa a linha com o Filtros ao lado, e a
+  contagem desce. Peça: `BuscaEFiltros` (`shared/CascoDaTabela.tsx`), que o
+  casco usa sozinho quando recebe `busca`; barra montada fora do casco (a da
+  tela Arquivos) usa a mesma peça.
 - **Situação em abas no topo do painel** (`situacao` do `FiltrosDaTela`):
   "Ativas 312 · Inativas 12 · Todas 324", com o substantivo da lista
   (Ativos/Ativas) e a contagem de cada aba. A aba de valor vazio é o padrão da

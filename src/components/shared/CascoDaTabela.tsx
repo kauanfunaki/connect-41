@@ -90,6 +90,15 @@ export function CascoDaTabela({
       </div>
     </RecorteDasColunas>
   );
+  const ferramentas = (
+    <div className="flex flex-wrap items-center gap-2 min-w-0 empty:hidden">
+      {filtros}
+      {/* O painel só com as colunas da tabela: some quando não há coluna
+          filtrável ou quando o `filtros` já é um `FiltrosDaTela`. */}
+      <PainelDasColunas />
+      {acoes}
+    </div>
+  );
   const temResumo = Boolean(contagem || total || fora);
   return (
     <RecorteDasColunas>
@@ -98,14 +107,11 @@ export function CascoDaTabela({
           {/* `p-0.5 -m-0.5`: a folga para o anel de foco do segmento não ser
               cortado pela rolagem lateral. */}
           {recortes && <div className="max-w-full overflow-x-auto p-0.5 -m-0.5">{recortes}</div>}
-          {busca && <div className="flex-1 min-w-52 max-w-md">{busca}</div>}
-          <div className="flex flex-wrap items-center gap-2 min-w-0 empty:hidden">
-            {filtros}
-            {/* O painel só com as colunas da tabela: some quando não há coluna
-                filtrável ou quando o `filtros` já é um `FiltrosDaTela`. */}
-            <PainelDasColunas />
-            {acoes}
-          </div>
+          {busca ? (
+            <BuscaEFiltros busca={busca}>{ferramentas}</BuscaEFiltros>
+          ) : (
+            ferramentas
+          )}
           {temResumo && (
             <p className="ml-auto flex flex-wrap items-baseline gap-x-2 min-w-0 text-ui">
               {contagem && (
@@ -121,6 +127,24 @@ export function CascoDaTabela({
         {children}
       </div>
     </RecorteDasColunas>
+  );
+}
+
+/**
+ * A busca e, logo depois dela, o Filtros (08/12/2026, MEL-1266, opção A
+ * escolhida pelo Kauan). A largura da busca é a que a tela dá à `CampoDeBusca`
+ * (256, 288, 320px…, pelo que dá para buscar ali), e o Filtros vem a 8px dela.
+ * Antes a caixa da busca esticava até 448px (`flex-1 max-w-md`) com o campo
+ * menor dentro, e o Filtros ficava solto, longe da busca. No celular a busca
+ * ocupa a linha, com o Filtros ao lado (`.c41-busca-e-filtros` no globals.css).
+ * Também na barra da tela Arquivos, que copia o desenho do casco.
+ */
+export function BuscaEFiltros({ busca, children }: { busca: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="c41-busca-e-filtros flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+      <div className="c41-busca min-w-0 max-w-full">{busca}</div>
+      {children}
+    </div>
   );
 }
 

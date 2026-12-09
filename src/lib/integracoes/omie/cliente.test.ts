@@ -40,6 +40,19 @@ describe("chamarOmie", () => {
     const { f } = fetchFalso(503, { algo: 1 });
     await expect(chamarOmie(CRED, "geral/empresas", "ListarEmpresas", {}, { fetch: f })).rejects.toBeInstanceOf(ErroDoOmie);
   });
+
+  it("com OMIE_SIMULADO=1 (o Connect local de teste), não sai chamada nenhuma", async () => {
+    const { f, chamadas } = fetchFalso(200, { ok: 1 });
+    const antes = process.env.OMIE_SIMULADO;
+    process.env.OMIE_SIMULADO = "1";
+    try {
+      await expect(chamarOmie(CRED, "produtos/op", "ListarOrdemProducao", {}, { fetch: f })).rejects.toThrow("OMIE_SIMULADO");
+      expect(chamadas).toHaveLength(0);
+    } finally {
+      if (antes === undefined) delete process.env.OMIE_SIMULADO;
+      else process.env.OMIE_SIMULADO = antes;
+    }
+  });
 });
 
 describe("falhaDoOmie", () => {

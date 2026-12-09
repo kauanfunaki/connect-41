@@ -8,13 +8,13 @@ import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { hojeIso } from "@/lib/datas/calendario";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
-import { acesso, empresaDoEscritorio, erro, marcado, SEM_PERMISSAO, texto } from "@/lib/dp2/acoesComuns";
+import { acesso, empresaDoEscritorio, erro, marcado, semAcesso, texto } from "@/lib/dp2/acoesComuns";
 import { lerDependente } from "@/lib/dp2/dependentes";
 
 /** Cadastra um dependente de um colaborador da empresa. */
 export async function cadastrarDependenteAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_colaboradores", "agir");
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
@@ -59,7 +59,7 @@ export async function cadastrarDependenteAction(_: EstadoDoDp2, fd: FormData): P
 /** Exclui o dependente, se ele não estiver numa adesão a plano de saúde. */
 export async function excluirDependenteAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return SEM_PERMISSAO;
+  if (!a) return semAcesso("dp2_colaboradores", "agir");
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);

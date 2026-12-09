@@ -19,7 +19,10 @@ import { abrirTelaDeEmpresaDoDp2, brl, nomeDaCompetencia } from "@/lib/dp2/tela"
 import { hojeIso } from "@/lib/datas/calendario";
 import { dadosDoRelatorioMontado, indicadoresDaEmpresa } from "@/lib/dp2/indicadoresServidor";
 import { MESES_DO_PAINEL, resumoDoPeriodo } from "@/lib/dp2/indicadores";
-import { colunaDaRubrica, COLUNAS, descreverFiltros, GRUPOS, lerPedido, montarRelatorio, parametrosDoPedido, totaisDoRelatorio, type Formato, type Valor } from "@/lib/dp2/relatorioMontado";
+import { colunaDaRubrica, COLUNAS, COLUNAS_SEM_VALORES, descreverFiltros, GRUPOS, lerPedido, montarRelatorio, parametrosDoPedido, pedidoSemValores, totaisDoRelatorio, type Formato, type Valor } from "@/lib/dp2/relatorioMontado";
+import { Aviso } from "@/components/ui/Aviso";
+import { salarioRestrito } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 
 /**
  * Indicadores e relatórios do DP 2 (01/12/2026, funcionalidade-865): o
@@ -61,8 +64,14 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
   }
 
   const empresaId = tela.empresa.id;
-  const pedido = lerPedido(params);
-  const [meses, dados] = await Promise.all([indicadoresDaEmpresa(tela.tenantId, empresaId), dadosDoRelatorioMontado(tela.tenantId, empresaId, pedido, hojeIso())]);
+  // O salário restrito (a regra em src/lib/dp2/salarioRestrito.ts; 08/12/2026,
+  // BUG-1273), como em Colaboradores e na Competência: restrito, os indicadores
+  // (todos tirados dos valores da folha) não aparecem e o relatório perde as
+  // colunas em dinheiro e as rubricas — na tela e na planilha.
+  const restrito = await salarioRestrito(tela.ctx, "dp2_painel", tela.setores, empresaId);
+  const pedido = restrito ? pedidoSemValores(lerPedido(params)) : lerPedido(params);
+  const [meses, dados] = await Promise.all([restrito ? [] : indicadoresDaEmpresa(tela.tenantId, empresaId), dadosDoRelatorioMontado(tela.tenantId, empresaId, pedido, hojeIso())]);
+  const colunasDaTela = restrito ? COLUNAS_SEM_VALORES : COLUNAS;
   const resumo = resumoDoPeriodo(meses);
   const pedidoUsado = { ...pedido, competencia: dados.competencia };
   const relatorio = montarRelatorio(dados.pessoas, pedidoUsado, new Map(dados.rubricas.map((r) => [r.codigo, r.nome])));
@@ -89,7 +98,7 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
         titulo={`Indicadores dos últimos ${MESES_DO_PAINEL} meses fechados`}
         apoio="Os valores em dinheiro são os totais gravados no cálculo de cada competência mensal fechada, os mesmos da tela da competência. Custo total = proventos + encargos (com o FGTS) + provisões. Horas extras, faltas e atrasos saem das linhas do holerite; absenteísmo = horas de falta e atraso sobre as horas do contrato."
         acao={
-          meses.length > 0 ? (
+          !restrito && meses.length > 0 ? (
             <Button href={`/api/dp2/indicadores?empresa=${empresaId}`} download variant="secondary">
               <Download className="size-4" aria-hidden />
               Baixar em Excel
@@ -97,7 +106,11 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
           ) : undefined
         }
       >
-        {meses.length === 0 ? (
+        {restrito ? (
+          <Aviso tom="neutro">
+            <strong className="font-medium">Salário restrito.</strong> {TEXTO_DO_SALARIO_RESTRITO[restrito]}
+          </Aviso>
+        ) : meses.length === 0 ? (
           <p className="text-fs-3 text-fg-muted">A empresa ainda não tem competência mensal fechada. Os indicadores aparecem conforme as folhas são fechadas em Competência do mês.</p>
         ) : (
           <>
@@ -179,17 +192,17 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
         <FormularioDeFiltro className="space-y-5">
           <input type="hidden" name="empresa" value={empresaId} />
           <div className="grid gap-5 lg:grid-cols-4">
-            {GRUPOS.map((grupo) => (
+            {GRUPOS.filter((grupo) => colunasDaTela.some((c) => c.grupo === grupo)).map((grupo) => (
               <fieldset key={grupo}>
                 <legend className="mb-2 text-label font-medium text-fg">{grupo}</legend>
                 <div className="grid gap-1.5">
-                  {COLUNAS.filter((c) => c.grupo === grupo).map((c) => (
+                  {colunasDaTela.filter((c) => c.grupo === grupo).map((c) => (
                     <Checkbox key={c.chave} id={`col-${c.chave}`} name="col" value={c.chave} defaultChecked={escolhida.has(c.chave)} label={c.titulo} />
                   ))}
                 </div>
               </fieldset>
             ))}
-            <fieldset>
+            {!restrito && <fieldset>
               <legend className="mb-2 text-label font-medium text-fg">Rubricas{dados.competencia ? ` de ${nomeDe(dados.competencia)}` : ""}</legend>
               {rubricasDaTela.length === 0 ? (
                 <p className="text-fs-2 text-fg-muted">Sem cálculo na competência: calcule a folha para escolher rubricas.</p>
@@ -200,8 +213,13 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
                   ))}
                 </div>
               )}
-            </fieldset>
+            </fieldset>}
           </div>
+          {restrito && (
+            <Aviso tom="neutro">
+              Com o salário restrito, o relatório sai sem as colunas em dinheiro e sem as rubricas, na tela e na planilha.
+            </Aviso>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
             <CampoForm label="Competência do cálculo" htmlFor="rel-comp">

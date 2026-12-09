@@ -219,6 +219,34 @@ node scripts/local/com-banco-local.mjs npx tsx scripts/dados-de-demonstracao.ts 
 A limpeza tira **todas** as empresas "[demo]" do banco — a Transportes Modelo também. Depois,
 `node scripts/local/recriar-banco.mjs` para voltar ao banco dos vídeos.
 
+## Produção do cliente com dados simulados (08/12/2026, FUN-1227)
+
+A tela `/producao` lê o espelho do Omie no banco. Para vê-la sem o Omie, numa empresa do
+`41tech` (a primeira ativa, ou a do `--empresa <id>`):
+
+```
+node scripts/local/com-banco-local.mjs npx tsx scripts/local/producao-simulada.ts
+node scripts/local/com-banco-local.mjs npx tsx scripts/local/producao-simulada.ts --limpar
+```
+
+Liga os módulos Produção e Estoque do cliente, cria uma conta do Omie **de mentira** se a empresa
+não tem, e grava os dois espelhos (estoque e produção) com a leitura em "ok". Ponha
+`OMIE_SIMULADO=1` no `.env.localdev`: com ele, nenhuma chamada sai para o Omie (o "Atualizar do
+Omie" mostra a falha em amarelo). Rodar de novo volta ao estado simulado.
+
+## Notas a receber e Compras por categoria com o Omie simulado (08/12/2026)
+
+As Notas a receber (`/notas-a-receber`) e o relatório Compras por categoria
+(`/tabela-dinamica/compras-por-categoria`) leem o espelho dos recebimentos de NF-e, que a
+leitura do Omie grava. Para vê-los sem o Omie, use o Omie **simulado por pasta** (não o
+`OMIE_SIMULADO=1`, que só desliga): `OMIE_SIMULADO="scripts/omie-simulado"` no
+`.env.localdev`, `next dev` com o banco local, uma empresa com conta do Omie (a de mentira do
+`producao-simulada.ts` serve) e o módulo "Notas a receber" ligado em Configurações › Setores e
+módulos. A primeira abertura lê as oito notas inventadas de
+`scripts/omie-simulado/produtos/recebimentonfe/ListarRecebimentos.json`; os nomes das
+categorias de compra (2.04.xx) aparecem depois da leitura das contas, que traz o
+`geral/categorias/ListarCategorias.json`.
+
 ## Vídeos
 
 Ver o cabeçalho de `scripts/videos/gravar.ts`: grupos `portal` e `equipe`, e

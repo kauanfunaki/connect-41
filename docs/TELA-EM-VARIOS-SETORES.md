@@ -71,6 +71,38 @@ com essa mesma regra: quem é do setor ligado vê os registros do próprio setor
 não os do dono. É a regra de hoje, sem atalho; as telas que motivaram o pedido
 (notas, prévia do SPED, fornecedores) são por empresa, e todos veem igual.
 
+**Telas do DP: o salário e a folha (08/12/2026, decisões do Kauan, BUG-1273).**
+Nas telas do DP, entrar pelo "Também em…" não é o mesmo que ser do DP:
+
+- **Salário.** As telas com salário (`TELAS_COM_SALARIO` em
+  `src/lib/dp2/salarioRestrito.ts`: DP › Colaboradores, a Competência do mês,
+  o 13º, o Painel do DP com os Indicadores, Férias e Rescisões) mostram
+  "Restrito" no lugar dos valores para quem entra só pelo "Também em…",
+  enquanto o "Ver salário" do setor estiver desligado (o padrão). O
+  interruptor fica abaixo da lista do "Também em…", em Configurações ›
+  Setores e módulos. Na tela: o valor vira "Restrito" em `text-fg-muted`, as
+  seções e simulações tiradas do salário somem, e um `Aviso` neutro no topo
+  diz por quê ("Salário restrito." + o texto do motivo).
+- **Folha.** As ações que mexem na folha — lançar atestado e falta,
+  registrar ocorrência e advertência, ativar e inativar, aprovar hora extra e
+  tudo o que grava lançamento na competência ou no eSocial — são do **setor
+  dono da tela** (o DP, ou o setor para onde a tela foi transferida) e de quem
+  tem acesso total (Administrador, Super Admin). Quem entra só pelo "Também
+  em…" **vê, mas não age**, e não há interruptor. A regra mora em
+  `src/lib/dp2/folhaPeloTambemEm.ts`; as ações passam por `acesso`/`semAcesso`
+  (`src/lib/dp2/acoesComuns.ts`) e `recusaDaFolha`.
+  - Na tela, o botão das ações principais da lista (o "Lançar" de atestados e
+    faltas, o "Registrar" de ocorrências, o "Inativar"/"Reativar" da linha, o
+    "Aprovar"/"Reprovar" das horas extras) aparece **desabilitado**, com o
+    motivo ao lado (`FormularioDoDp2 bloqueado="…"`) ou na dica do botão
+    (`title`, nos botões pequenos da linha). Os campos do formulário ficam
+    desabilitados junto (o `fieldset` do `FormularioDoDp2`).
+  - As outras ações da tela somem, como para quem só vê; um `Aviso` neutro no
+    topo diz o motivo (`TEXTO_DA_FOLHA_SO_DO_DONO`).
+  - A ação chamada assim mesmo recusa com **o mesmo texto**.
+  - Fica de fora a admissão digital pela ficha (gerar e concluir o link): é o
+    trabalho do Recrutamento e não lança na competência.
+
 **Mover e "Também em…" juntos.** Mover a tela para um setor que já estava em
 "Também em…" tira ele dessa lista (ele vira o dono). O antigo dono não entra
 sozinho na lista: perde o acesso, como no "Mover para…" de hoje.

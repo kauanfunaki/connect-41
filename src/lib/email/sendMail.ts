@@ -1202,3 +1202,102 @@ export async function abrirEnvioDeCobranca(tenantId: string) {
     }
   };
 }
+
+// ─── Boleto e PIX ao cliente (08/12/2026, FUN-1263) ────────────────────────
+
+export type BoletoAoCliente = {
+  tenantId: string;
+  para: string[];
+  /** A empresa cliente — a credora. É quem assina o e-mail, como no lembrete da régua. */
+  empresaNome: string;
+  sacadoNome: string;
+  valorCentavos: number;
+  /** "AAAA-MM-DD". */
+  vencimentoKey: string;
+  numeroDocumento: string | null;
+  linhaDigitavel: string | null;
+  /** O PDF do boleto no Omie: vale 24 horas. */
+  linkDoBoleto: string | null;
+  pixCopiaCola: string | null;
+};
+
+/**
+ * O boleto (e o PIX) de uma conta a receber, mandado ao sacado pelo SMTP do
+ * escritório — o mesmo envio e o mesmo visual do lembrete da régua de
+ * cobrança: sem a marca do Connect, com o nome da empresa credora no remetente
+ * e no topo. A linha digitável vai escrita (o cliente paga mesmo depois que o
+ * link do PDF, que o Omie dá por 24 horas, expira).
+ */
+export async function sendBoletoAoClienteEmail(input: BoletoAoCliente): Promise<SmtpResult> {
+  const transport = await getTenantTransport(input.tenantId);
+  if (!transport) return { ok: false, error: "O e-mail de envio do escritório ainda não está configurado (Integrações › E-mail de envio, com o administrador). Copie a linha digitável e mande por outro caminho." };
+  const { transporter, config } = transport;
+  const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const [ano, mes, dia] = input.vencimentoKey.split("-");
+  const linha = (rotulo: string, texto: string) => `
+          <tr>
+            <td style="padding:6px 0; font-size:12px; color:#7B81A0; font-family:Arial,Helvetica,sans-serif;">${rotulo}</td>
+            <td align="right" style="padding:6px 0; font-size:14px; font-weight:700; color:#0B1F42; font-family:Arial,Helvetica,sans-serif;">${texto}</td>
+          </tr>`;
+  const bloco = (rotulo: string, texto: string) => `
+                <p style="margin:16px 0 4px; font-size:12px; color:#7B81A0;">${rotulo}</p>
+                <p style="margin:0; padding:10px 12px; font-size:13px; line-height:1.5; color:#0B1F42; background-color:#F7F9FC; border:1px solid #E9ECF5; border-radius:8px; word-break:break-all; font-family:'Courier New',Courier,monospace;">${texto}</p>`;
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+  <head><meta charset="utf-8" /><meta name="color-scheme" content="light" /><title></title></head>
+  <body bgcolor="#F4F5F8" style="margin:0; padding:0; background-color:#F4F5F8;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F4F5F8" style="background-color:#F4F5F8;">
+      <tr>
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" width="520" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:520px; width:100%; border:1px solid #E4E8F2; border-radius:12px; background-color:#FFFFFF;">
+            <tr>
+              <td style="padding:24px 28px 8px; font-family:Arial,Helvetica,sans-serif;">
+                <p style="margin:0; font-size:16px; font-weight:700; color:#0B1F42;">${escapeHtml(input.empresaNome)}</p>
+                <p style="margin:4px 0 0; font-size:12px; color:#7B81A0;">${input.linhaDigitavel || input.linkDoBoleto ? "Boleto para pagamento" : "PIX para pagamento"}</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 28px 24px; font-family:Arial,Helvetica,sans-serif;">
+                <p style="margin:0 0 16px; font-size:14px; line-height:1.6; color:#171A2B;">
+                  Olá, ${escapeHtml(input.sacadoNome)}. Segue a cobrança de <strong>${escapeHtml(input.empresaNome)}</strong>:
+                </p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #EDF0F7; border-bottom:1px solid #EDF0F7;">
+                  ${input.numeroDocumento ? linha("Documento", escapeHtml(input.numeroDocumento)) : ""}
+                  ${linha("Valor", moeda.format(input.valorCentavos / 100))}
+                  ${linha("Vencimento", `${dia}/${mes}/${ano}`)}
+                </table>
+                ${input.linhaDigitavel ? bloco("Linha digitável do boleto", escapeHtml(input.linhaDigitavel)) : ""}
+                ${
+                  input.linkDoBoleto
+                    ? `<p style="margin:16px 0 0;"><a href="${escapeHtml(input.linkDoBoleto)}" style="display:inline-block; padding:10px 18px; font-size:14px; font-weight:700; color:#FFFFFF; background-color:#0B1F42; border-radius:8px; text-decoration:none;">Abrir o boleto (PDF)</a></p>
+                <p style="margin:8px 0 0; font-size:12px; line-height:1.5; color:#7B81A0;">O link do PDF vale por 24 horas. Depois disso, pague pela linha digitável acima ou peça o boleto de novo.</p>`
+                    : ""
+                }
+                ${input.pixCopiaCola ? bloco("PIX copia e cola", escapeHtml(input.pixCopiaCola)) : ""}
+                <p style="margin:16px 0 0; font-size:13px; line-height:1.6; color:#171A2B;">
+                  Se o pagamento já foi feito, por favor desconsidere esta mensagem. Dúvidas: responda a este e-mail ou fale diretamente com ${escapeHtml(input.empresaNome)}.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+  try {
+    const remetente = input.empresaNome.replace(/[\r\n"\\]/g, " ").trim().slice(0, 120);
+    const info = await enviarComRegistro(transporter, "sendBoletoAoCliente", {
+      from: `"${remetente}" <${config.fromEmail}>`,
+      to: input.para.join(", "),
+      subject: `${input.linhaDigitavel || input.linkDoBoleto ? "Boleto" : "PIX"} — ${remetente}`,
+      html,
+    });
+    const recusados = (info.rejected ?? []).map(String);
+    if (recusados.length > 0 && recusados.length === input.para.length) return { ok: false, error: `O servidor de e-mail recusou ${recusados.join(", ")}.` };
+    return { ok: true };
+  } catch (err) {
+    console.error("[sendBoletoAoCliente]", err);
+    return { ok: false, error: err instanceof Error ? err.message.slice(0, 400) : "Falha ao enviar e-mail." };
+  }
+}

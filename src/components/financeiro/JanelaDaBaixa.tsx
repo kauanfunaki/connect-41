@@ -1,7 +1,11 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { CheckCircle2, FileDown, Lock, Undo2 } from "lucide-react";
+import { CheckCircle2, CloudUpload, FileDown, Lock, Undo2 } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
+import { PreviaNoOmie } from "@/components/omie/PreviaNoOmie";
+import { confirmarBaixaNoOmie, confirmarDesfazerNoOmie, previaDaBaixaNoOmie, previaDoDesfazerNoOmie } from "@/lib/financeiro/acoesNoOmie";
+import type { PreviaParaATela } from "@/lib/integracoes/omie/contasNoOmieFluxo";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Selo } from "@/components/ui/Selo";
 import { Input } from "@/components/ui/Input";
@@ -147,7 +151,7 @@ function Janela({
               <FormularioDaBaixa entryId={entryId} dados={dados} hojeISO={hojeISO} aoMudarPendente={setPendente} onPago={onPago} onCancelar={onFechar} />
             ))}
 
-          {dados.baixas.length > 0 && <ListaDeBaixas baixas={dados.baixas} aPagar={aPagar} onDesfeito={onDesfeito} />}
+          {dados.baixas.length > 0 && <ListaDeBaixas baixas={dados.baixas} aPagar={aPagar} omie={dados.omie} onDesfeito={onDesfeito} />}
 
           {dados.saldoCentavos === 0 && (
             <div className="flex justify-end">
@@ -221,16 +225,58 @@ function FormularioDaBaixa({
   const [p, j, m, d] = partes.map((x) => x ?? 0) as [number, number, number, number];
   const total = p + j + m - d;
   const saldoDepois = dados.saldoCentavos - p;
+  // Pelo Omie (08/12/2026, MEL-1150 fase 2): o formulário pede a prévia, e a
+  // prévia confirma. O formulário fica montado (escondido) para o "Voltar".
+  const omie = dados.omie;
+  const [previa, setPrevia] = useState<{ form: FormData; resposta: Extract<PreviaParaATela, { ok: true }> } | null>(null);
+  const [erroDaPrevia, setErroDaPrevia] = useState<string | null>(null);
+
+  function confirmarNoOmie() {
+    if (!previa) return;
+    const form = previa.form;
+    form.set("versao", previa.resposta.versao);
+    setErroDaPrevia(null);
+    aoMudarPendente(true);
+    startTransition(async () => {
+      const r = await confirmarBaixaNoOmie(form);
+      aoMudarPendente(false);
+      if (!r.ok) setErroDaPrevia(r.erro);
+      else onPago(r.aviso ?? (saldoDepois > 0 ? `Baixa parcial lançada no Omie — a conta continua em aberto com ${reais(saldoDepois)}.` : null));
+    });
+  }
 
   return (
+    <>
+    {previa && omie && (
+      <PreviaNoOmie
+        empresa={previa.resposta.empresa}
+        previas={previa.resposta.previas}
+        pendente={pendente}
+        erro={erroDaPrevia}
+        rotuloDoConfirmar={aPagar ? "Lançar o pagamento no Omie" : "Lançar o recebimento no Omie"}
+        onConfirmar={confirmarNoOmie}
+        onVoltar={() => {
+          setPrevia(null);
+          setErroDaPrevia(null);
+        }}
+        rodape="lateral"
+      />
+    )}
     <form
-      className="flex flex-col gap-4"
+      className={`flex flex-col gap-4 ${previa ? "hidden" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         setErro(null);
         aoMudarPendente(true);
         startTransition(async () => {
+          if (omie) {
+            const r = await previaDaBaixaNoOmie(form);
+            aoMudarPendente(false);
+            if (!r.ok) setErro(r.erro);
+            else setPrevia({ form, resposta: r });
+            return;
+          }
           const r = await registrarPagamento(form);
           aoMudarPendente(false);
           if ("error" in r) setErro(r.error);
@@ -238,6 +284,12 @@ function FormularioDaBaixa({
         });
       }}
     >
+      {omie && (
+        <Aviso tom="marca" icone={<CloudUpload />}>
+          Esta conta vem do Omie: o {aPagar ? "pagamento" : "recebimento"} vai para o Omie da empresa {omie.empresa}. Antes de gravar, o Connect mostra o
+          que muda lá.
+        </Aviso>
+      )}
       <input type="hidden" name="entryId" value={entryId} />
       <FieldGrid>
         <CampoForm label={aPagar ? "Data do pagamento" : "Data do recebimento"} htmlFor={`${id}-data`} required>
@@ -246,7 +298,13 @@ function FormularioDaBaixa({
         <CampoForm
           label={aPagar ? "Saiu da conta" : "Entrou na conta"}
           htmlFor={`${id}-conta`}
-          travado={semConta ? "Nenhuma conta bancária cadastrada nesta empresa (Finanças › Conciliação bancária)." : undefined}
+          travado={
+            semConta
+              ? dados.omie
+                ? "Nenhuma conta desta empresa está ligada a uma conta corrente do Omie — o \"Ler agora\" liga as contas pelo banco e pelo número."
+                : "Nenhuma conta bancária cadastrada nesta empresa (Finanças › Conciliação bancária)."
+              : undefined
+          }
           dica={semConta ? undefined : "É a conta que a conciliação procura."}
           helper={
             peloAdiantamento
@@ -268,8 +326,10 @@ function FormularioDaBaixa({
             value={contaEscolhida}
             onChange={(e) => setContaEscolhida(e.target.value)}
             disabled={semConta}
+            required={!!dados.omie}
           >
-            <option value="">Não informada</option>
+            {/* No Omie a conta corrente é obrigatória na baixa. */}
+            <option value="">{dados.omie ? "Escolha a conta corrente" : "Não informada"}</option>
             {dados.contas.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nome}
@@ -352,19 +412,44 @@ function FormularioDaBaixa({
 
       <FormFooter
         pending={pendente}
-        submitLabel={aPagar ? "Registrar pagamento" : "Registrar recebimento"}
-        pendingLabel="Registrando…"
+        submitLabel={omie ? "Ver o que muda no Omie" : aPagar ? "Registrar pagamento" : "Registrar recebimento"}
+        pendingLabel={omie ? "Preparando a prévia…" : "Registrando…"}
         onCancel={onCancelar}
         erro={erro}
       />
     </form>
+    </>
   );
 }
 
-function ListaDeBaixas({ baixas, aPagar, onDesfeito }: { baixas: BaixaDaConta[]; aPagar: boolean; onDesfeito: () => void }) {
+function ListaDeBaixas({
+  baixas,
+  aPagar,
+  omie,
+  onDesfeito,
+}: {
+  baixas: BaixaDaConta[];
+  aPagar: boolean;
+  /** A conta vem do Omie (08/12/2026): a baixa de lá se desfaz no Omie, com prévia, pelo administrador do setor. */
+  omie: Carregado["omie"];
+  onDesfeito: () => void;
+}) {
   const { dialog, requestConfirm } = useConfirm();
+  const [noOmie, setNoOmie] = useState<{ baixa: BaixaDaConta; resposta: Extract<PreviaParaATela, { ok: true }> } | null>(null);
+  const [erroNoOmie, setErroNoOmie] = useState<string | null>(null);
+  const [pendente, startTransition] = useTransition();
+  const doOmie = (b: BaixaDaConta) => !!omie && (b.origem === "OMIE" || b.origem === "MIGRACAO");
 
   function desfazer(b: BaixaDaConta) {
+    if (doOmie(b)) {
+      setErroNoOmie(null);
+      startTransition(async () => {
+        const r = await previaDoDesfazerNoOmie(b.id);
+        if (!r.ok) setErroNoOmie(r.erro);
+        else setNoOmie({ baixa: b, resposta: r });
+      });
+      return;
+    }
     requestConfirm(
       {
         title: aPagar ? "Desfazer este pagamento?" : "Desfazer este recebimento?",
@@ -411,9 +496,16 @@ function ListaDeBaixas({ baixas, aPagar, onDesfeito }: { baixas: BaixaDaConta[];
                   <Selo tom="sucesso">
                     <CheckCircle2 size={12} aria-hidden /> Conciliada
                   </Selo>
+                ) : doOmie(b) && !omie?.podeDesfazer ? (
+                  // Desfazer no Omie é do administrador do setor (a regra da base, fase 1).
+                  <span title="Só o administrador do setor desfaz no Omie." className="inline-flex">
+                    <Button variant="ghost" size="xs" disabled>
+                      <Undo2 size={12} /> Desfazer no Omie
+                    </Button>
+                  </span>
                 ) : (
-                  <Button variant="ghost" size="xs" onClick={() => desfazer(b)}>
-                    <Undo2 size={12} /> Desfazer
+                  <Button variant="ghost" size="xs" onClick={() => desfazer(b)} disabled={pendente}>
+                    <Undo2 size={12} /> {doOmie(b) ? "Desfazer no Omie" : "Desfazer"}
                   </Button>
                 )}
                 {/* O recibo da baixa em PDF (22/10/2026): só leitura, sai de toda baixa. */}
@@ -426,7 +518,32 @@ function ListaDeBaixas({ baixas, aPagar, onDesfeito }: { baixas: BaixaDaConta[];
           );
         })}
       </ul>
+      {erroNoOmie && !noOmie && <Aviso>{erroNoOmie}</Aviso>}
       {dialog}
+      {noOmie && (
+        <Modal open onClose={() => !pendente && setNoOmie(null)} title={aPagar ? "Desfazer o pagamento no Omie" : "Desfazer o recebimento no Omie"} maxWidth="max-w-lg">
+          <PreviaNoOmie
+            empresa={noOmie.resposta.empresa}
+            previas={noOmie.resposta.previas}
+            pendente={pendente}
+            erro={erroNoOmie}
+            rotuloDoConfirmar={aPagar ? "Cancelar o pagamento no Omie" : "Cancelar o recebimento no Omie"}
+            onVoltar={() => setNoOmie(null)}
+            onConfirmar={() => {
+              const alvo = noOmie;
+              setErroNoOmie(null);
+              startTransition(async () => {
+                const r = await confirmarDesfazerNoOmie(alvo.baixa.id, alvo.resposta.versao);
+                if (!r.ok) setErroNoOmie(r.erro);
+                else {
+                  setNoOmie(null);
+                  onDesfeito();
+                }
+              });
+            }}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

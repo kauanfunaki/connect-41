@@ -1,0 +1,8 @@
+{
+  "casos": [
+    {
+      "quando": { "observacao": "erro" },
+      "resposta": { "faultstring": "ERROR: O fornecedor está bloqueado para novos lançamentos! (Omie simulado: observação \"erro\")", "faultcode": "SOAP-ENV:Client-8" }
+    }
+  ]
+}

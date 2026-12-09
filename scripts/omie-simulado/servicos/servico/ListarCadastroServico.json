@@ -1,0 +1,18 @@
+{
+  "nPagina": 1,
+  "nTotPaginas": 1,
+  "nRegistros": 2,
+  "nTotRegistros": 2,
+  "cadastros": [
+    {
+      "intListar": { "nCodServ": 630001 },
+      "cabecalho": { "cCodigo": "SRV-SIM-01", "cDescricao": "Manutenção (simulado)", "nPrecoUnit": 1500, "cCodCateg": "1.01.01", "cCodServMun": "", "cCodLC116": "14.01" },
+      "info": { "inativo": "N" }
+    },
+    {
+      "intListar": { "nCodServ": 630002 },
+      "cabecalho": { "cCodigo": "SRV-SIM-02", "cDescricao": "Consultoria (simulado)", "nPrecoUnit": 1200, "cCodCateg": "1.01.01", "cCodServMun": "", "cCodLC116": "17.01" },
+      "info": { "inativo": "N" }
+    }
+  ]
+}

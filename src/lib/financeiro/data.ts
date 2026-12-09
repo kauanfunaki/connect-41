@@ -19,6 +19,7 @@ import {
   type Totais,
 } from "./contas";
 import { inicioDeHoje, totaisDoEscopo } from "./consultas";
+import { totaisPorProjeto, type TotaisPorProjeto } from "./totaisPorProjeto";
 import {
   CONTAS_POR_PAGINA,
   SITUACOES_DO_FUNIL,
@@ -390,6 +391,47 @@ export async function listarPaginaDeContas(
     totalDePaginas: totalDePaginas(totalNoRecorte, porPagina),
     porPagina,
   };
+}
+
+/**
+ * O total por projeto da lista (08/12/2026, MEL-1150 fase 1, módulo 2): o
+ * filtro inteiro da tela — empresa, competência, situação e os funis —, sem as
+ * canceladas, somado no banco por projeto. `null` quando nenhuma conta do
+ * filtro tem projeto (ver `totaisPorProjeto`).
+ */
+export async function totaisPorProjetoDoFiltro(
+  tenantId: string,
+  kind: TipoDeConta,
+  filtro: FiltroDeContas,
+  agora: Date
+): Promise<TotaisPorProjeto | null> {
+  const prisma = getPrisma();
+  const hojeKey = saoPauloParts(agora).dateKey;
+  const doRecorte: Prisma.FinanceEntryWhereInput = {
+    ...whereDoFiltro(tenantId, kind, filtro, hojeKey),
+    ...whereDoRecorte(filtro.recorte ?? "abertas", hojeKey),
+  };
+  const [grupos, abertos] = await Promise.all([
+    prisma.financeEntry.groupBy({
+      by: ["projectId"],
+      where: { AND: [doRecorte, { status: { not: "CANCELADO" } }] },
+      _count: { _all: true },
+      _sum: { amount: true, paidPrincipal: true },
+    }),
+    prisma.financeEntry.groupBy({
+      by: ["projectId"],
+      where: { AND: [doRecorte, ABERTAS] },
+      _sum: { amount: true, paidPrincipal: true },
+    }),
+  ]);
+  const d = (v: { toString(): string } | null) => (v ? centavosDeDecimal(v) : 0);
+  const ids = grupos.map((g) => g.projectId).filter((id): id is string => id !== null);
+  const projetos = ids.length ? await prisma.financeProject.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true } }) : [];
+  return totaisPorProjeto(
+    grupos.map((g) => ({ projetoId: g.projectId, contas: g._count._all, valorCentavos: d(g._sum.amount), pagoCentavos: d(g._sum.paidPrincipal) })),
+    abertos.map((a) => ({ projetoId: a.projectId, saldoCentavos: d(a._sum.amount) - d(a._sum.paidPrincipal) })),
+    new Map(projetos.map((p) => [p.id, p.name]))
+  );
 }
 
 /** Um valor oferecido no funil de uma coluna, com quantas contas têm. */

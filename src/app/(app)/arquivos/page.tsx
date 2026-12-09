@@ -4,7 +4,7 @@ import { Building2, CircleAlert, FolderInput, FolderTree, Inbox, Trash2 } from "
 import { getPrisma } from "@/lib/prisma";
 import { Pagination } from "@/components/shared/Pagination";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
-import { contarItens } from "@/components/shared/CascoDaTabela";
+import { BuscaEFiltros, contarItens } from "@/components/shared/CascoDaTabela";
 import { isFullWrite, type AuthContext } from "@/lib/auth/context";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -112,10 +112,9 @@ export default async function ArquivosPage({
           `CascoDaTabela`. */}
       <section aria-label="Buscar empresa ou arquivo" className={achados ? "c41-casco mb-6" : "mb-6"}>
         <div className="c41-casco-barra flex flex-wrap items-center gap-x-4 gap-y-2 min-h-[52px] px-4 py-2.5 mb-2 bg-surface border border-border rounded-lg shadow-xs">
-          <div className="flex-1 min-w-52 max-w-md">
-            <CampoDaBuscaNosArquivos />
-          </div>
-          <FiltrosDaTela naBarra campos={[{ chave: "tipo", rotulo: "Tipo", vazioLabel: "Todos", opcoes: opcoesDoTipo }]} />
+          <BuscaEFiltros busca={<CampoDaBuscaNosArquivos />}>
+            <FiltrosDaTela naBarra campos={[{ chave: "tipo", rotulo: "Tipo", vazioLabel: "Todos", opcoes: opcoesDoTipo }]} />
+          </BuscaEFiltros>
           {/* Sempre montado, para o leitor de tela ouvir a contagem nova a
               cada busca (`aria-live`). Sem busca fica vazio: a frase que dizia
               onde a busca procura saiu (16/11/2026, melhoria-716). */}

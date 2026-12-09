@@ -9,6 +9,7 @@
 // Puro, sem banco (o PDF sai em memória).
 
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
+import { soWinAnsi } from "./tabelaPdf";
 import { NOMES_DOS_DIAS, horasDoHorario, type Horario } from "./horarios";
 
 export type PessoaDoQuadro = { nome: string; cargo: string | null; horario: Horario | null };
@@ -48,7 +49,7 @@ export function linhasDoQuadro(pessoas: readonly PessoaDoQuadro[]): { linhas: Li
   return { linhas, semHorario };
 }
 
-const limpo = (t: string) => t.replace(/›/g, ">").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+const limpo = (t: string) => soWinAnsi(t.replace(/›/g, ">"));
 
 /** O quadro em PDF (A4 deitado), com o cabeçalho da empresa e a assinatura. */
 export async function pdfDoQuadroDeHorario(

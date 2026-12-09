@@ -1,0 +1,8 @@
+{
+  "casos": [
+    {
+      "quando": { "observacao": "erro" },
+      "resposta": { "faultstring": "ERROR: A conta corrente informada está inativa para lançamentos! (Omie simulado: observação \"erro\")", "faultcode": "SOAP-ENV:Client-8" }
+    }
+  ]
+}

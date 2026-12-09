@@ -7,7 +7,8 @@
 // numa delas faria a outra importar de um vizinho por acidente.
 
 import { revalidatePath } from "next/cache";
-import { MOTIVO_DO_OMIE, presaAoOmie } from "@/lib/integracoes/omie/virada";
+import { caminhoDaAcao } from "@/lib/integracoes/omie/virada";
+import { acessoDoModulo } from "@/lib/integracoes/omie/gravacaoServidor";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canActOnSector } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
@@ -227,6 +228,14 @@ export type DadosDaBaixa =
       saldoCentavos: number;
       /** Motivo de a aprovação por alçada travar a baixa. */
       bloqueio: string | null;
+      /**
+       * A conta vem do Omie e a empresa ainda é lida de lá (08/12/2026, MEL-1150
+       * fase 2, módulo 4): a baixa e o desfazer vão pelo Omie, com prévia. As
+       * contas são só as ligadas a uma conta corrente do Omie, e não há
+       * adiantamento, cartão nem conta fora do caixa — o Omie pede a conta
+       * corrente da baixa. `podeDesfazer`: administrador do setor.
+       */
+      omie: { empresa: string; podeDesfazer: boolean } | null;
       contas: { id: string; nome: string }[];
       /** A conta corrente prevista no título (lote D, 20/10): a janela já a traz marcada. */
       contaPrevistaId: string | null;
@@ -271,6 +280,16 @@ async function contasDaEmpresa(tenantId: string, companyId: string) {
   return contas.map((c) => ({ id: c.id, nome: nomeDaContaBancaria(c) }));
 }
 
+/** As contas da empresa ligadas a uma conta corrente do Omie — as que uma baixa no Omie pode usar (08/12/2026). */
+async function contasLigadasAoOmie(tenantId: string, companyId: string) {
+  const contas = await getPrisma().bankAccount.findMany({
+    where: { tenantId, companyId, active: true, omieAccountId: { not: null } },
+    select: { id: true, nickname: true, accountNumber: true, type: true },
+    orderBy: { nickname: "asc" },
+  });
+  return contas.map((c) => ({ id: c.id, nome: nomeDaContaBancaria(c) }));
+}
+
 /** As contas fora do caixa sem porta própria — empréstimo, mútuo, crediário, administradora. */
 async function outrasDaEmpresa(tenantId: string, companyId: string) {
   const contas = await getPrisma().bankAccount.findMany({
@@ -308,8 +327,10 @@ export async function dadosDaBaixa(entryId: string): Promise<DadosDaBaixa> {
       cardAccountId: true,
       transferId: true,
       dueDate: true,
+      omieTitleId: true,
+      omieMovementId: true,
       counterparty: { select: { name: true, lateFinePercent: true, lateInterestPercent: true, earlyDiscountPercent: true } },
-      company: { select: { lateFinePercent: true, lateInterestPercent: true, earlyDiscountPercent: true } },
+      company: { select: { name: true, displayName: true, omieCutoverAt: true, lateFinePercent: true, lateInterestPercent: true, earlyDiscountPercent: true } },
       payments: {
         select: {
           id: true,
@@ -331,19 +352,24 @@ export async function dadosDaBaixa(entryId: string): Promise<DadosDaBaixa> {
   if (!conta) return { ok: false, erro: "Lançamento não encontrado." };
   if (conta.status === "CANCELADO") return { ok: false, erro: "Lançamento cancelado não recebe baixa." };
   const valor = centavosDeDecimal(conta.amount);
+  // Pelo Omie (08/12/2026, MEL-1150 fase 2): a conta corrente do Omie é obrigatória na baixa.
+  const caminho = caminhoDaAcao("baixa", conta, conta.company);
+  const peloOmie = caminho.caminho === "omie";
+  const acessoNoOmie = peloOmie ? await acessoDoModulo(ctx, conta.kind === "PAGAR" ? "bpo_contas_pagar" : "bpo_contas_receber") : null;
   return {
     ok: true,
     kind: conta.kind,
     contraparteNome: conta.counterparty.name,
     valorCentavos: valor,
     saldoCentavos: saldoEmAberto(valor, centavosDeDecimal(conta.paidPrincipal)),
-    bloqueio: motivoDoBloqueioDeBaixa(conta),
-    contas: await contasDaEmpresa(ctx.tenantId, conta.companyId),
+    bloqueio: caminho.caminho === "travada" ? caminho.motivo : motivoDoBloqueioDeBaixa(conta),
+    omie: peloOmie ? { empresa: nomeExibicao(conta.company), podeDesfazer: acessoNoOmie?.acesso.desfazer ?? false } : null,
+    contas: peloOmie ? await contasLigadasAoOmie(ctx.tenantId, conta.companyId) : await contasDaEmpresa(ctx.tenantId, conta.companyId),
     contaPrevistaId: conta.bankAccountId,
-    adiantamento: await adiantamentoDaConta(ctx.tenantId, conta.companyId, conta.kind, conta.counterpartyId),
+    adiantamento: peloOmie ? null : await adiantamentoDaConta(ctx.tenantId, conta.companyId, conta.kind, conta.counterpartyId),
     cartoes:
-      conta.kind === "PAGAR" && !conta.cardAccountId && !conta.transferId ? await cartoesParaABaixa(getPrisma(), ctx.tenantId, conta.companyId) : [],
-    outras: conta.transferId ? [] : await outrasDaEmpresa(ctx.tenantId, conta.companyId),
+      !peloOmie && conta.kind === "PAGAR" && !conta.cardAccountId && !conta.transferId ? await cartoesParaABaixa(getPrisma(), ctx.tenantId, conta.companyId) : [],
+    outras: peloOmie || conta.transferId ? [] : await outrasDaEmpresa(ctx.tenantId, conta.companyId),
     baixas: conta.payments.map((p) => ({
       id: p.id,
       dataKey: saoPauloParts(p.paidAt).dateKey,
@@ -500,6 +526,11 @@ export type ContaDoLote = {
    * Nula sem regra, e na transferência e na fatura do cartão.
    */
   regraDeEncargos: RegraComOrigem | null;
+  /**
+   * Vem do Omie, e a empresa ainda é lida de lá (08/12/2026, MEL-1150 fase 2):
+   * a baixa vai pelo Omie, com prévia, pelo saldo e sem juros pela regra.
+   */
+  peloOmie: boolean;
 };
 
 export type DadosDoLote =
@@ -547,18 +578,24 @@ async function lerLote(tenantId: string, ids: string[]) {
   });
   const tipos = new Set(linhas.map((l) => l.kind));
   const separadas = separarLote(
-    linhas.map((l) => ({
-      id: l.id,
-      contraparteNome: l.counterparty.name,
-      empresaId: l.companyId,
-      empresaNome: nomeExibicao(l.company),
-      vencimentoKey: saoPauloParts(l.dueDate).dateKey,
-      status: l.status,
-      saldoCentavos: saldoEmAberto(centavosDeDecimal(l.amount), centavosDeDecimal(l.paidPrincipal)),
-      bloqueio: presaAoOmie(l, l.company) ? MOTIVO_DO_OMIE.baixa : motivoDoBloqueioDeBaixa(l),
-      // A transferência entre contas e a fatura do cartão não têm atraso a cobrar (como em `dadosDaBaixa`).
-      regraDeEncargos: l.transferId || l.cardAccountId ? null : regraQueVale(l.company, l.counterparty),
-    }))
+    linhas.map((l) => {
+      // A do Omie entra e vai pelo Omie (08/12/2026, MEL-1150 fase 2); o
+      // movimento de conta corrente do Omie continua de fora até a virada.
+      const caminho = caminhoDaAcao("baixa", l, l.company);
+      return {
+        id: l.id,
+        contraparteNome: l.counterparty.name,
+        empresaId: l.companyId,
+        empresaNome: nomeExibicao(l.company),
+        vencimentoKey: saoPauloParts(l.dueDate).dateKey,
+        status: l.status,
+        saldoCentavos: saldoEmAberto(centavosDeDecimal(l.amount), centavosDeDecimal(l.paidPrincipal)),
+        bloqueio: caminho.caminho === "travada" ? caminho.motivo : motivoDoBloqueioDeBaixa(l),
+        peloOmie: caminho.caminho === "omie",
+        // A transferência entre contas e a fatura do cartão não têm atraso a cobrar (como em `dadosDaBaixa`).
+        regraDeEncargos: l.transferId || l.cardAccountId ? null : regraQueVale(l.company, l.counterparty),
+      };
+    })
   );
   return { linhas, tipos, ...separadas };
 }
@@ -580,21 +617,24 @@ export async function dadosDaBaixaEmLote(valores: string[]): Promise<DadosDoLote
   return {
     ok: true,
     kind: lote.linhas[0]!.kind,
-    entram: lote.entram.map(({ id, contraparteNome, empresaId, empresaNome, vencimentoKey, saldoCentavos, regraDeEncargos }) => ({
+    entram: lote.entram.map(({ id, contraparteNome, empresaId, empresaNome, vencimentoKey, saldoCentavos, regraDeEncargos, peloOmie }) => ({
       id,
       contraparteNome,
       empresaId,
       empresaNome,
       vencimentoKey,
       saldoCentavos,
-      regraDeEncargos,
+      // Pelo Omie, o lote quita o saldo sem juros pela regra.
+      regraDeEncargos: peloOmie ? null : regraDeEncargos,
+      peloOmie,
     })),
     ficam: lote.ficam,
     empresas: await Promise.all(
       empresas.map(async ([id, nome]) => ({
         id,
         nome,
-        contas: await contasDaEmpresa(ctx.tenantId, id),
+        // Empresa lida do Omie: só as contas ligadas a uma conta corrente de lá.
+        contas: lote.entram.some((c) => c.empresaId === id && c.peloOmie) ? await contasLigadasAoOmie(ctx.tenantId, id) : await contasDaEmpresa(ctx.tenantId, id),
         contaPrevistaId: contaPrevistaEmComum(previstas.filter((p) => p.companyId === id).map((p) => p.bankAccountId)),
       }))
     ),
@@ -659,6 +699,12 @@ export async function registrarPagamentosEmLote(formData: FormData): Promise<Res
   let baixadas = 0;
   let totalCentavos = 0;
   for (const c of lote.entram) {
+    // A do Omie vai pelo Omie, com prévia (`confirmarLoteNoOmie`, 08/12/2026):
+    // a janela do lote a manda à parte; aqui ela não se baixa no Connect.
+    if (c.peloOmie) {
+      recusadas.push({ id: c.id, contraparteNome: c.contraparteNome, motivo: "Vem do Omie: a baixa vai pelo Omie, com a prévia da janela do lote." });
+      continue;
+    }
     try {
       const regra = comEncargos ? c.regraDeEncargos : null;
       let encargos = { jurosCentavos: 0, multaCentavos: 0, descontoCentavos: 0 };
