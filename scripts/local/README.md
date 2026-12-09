@@ -247,6 +247,19 @@ módulos. A primeira abertura lê as oito notas inventadas de
 categorias de compra (2.04.xx) aparecem depois da leitura das contas, que traz o
 `geral/categorias/ListarCategorias.json`.
 
+## Emitir NFS-e com o Omie simulado (09/12/2026, MEL-1292)
+
+A Nova NFS-e (`/emitir-nfse`) no localhost, sem conta do Omie: `OMIE_SIMULADO="scripts/omie-simulado"`
+e `OMIE_SIMULADO_CNPJ="<CNPJ da empresa de teste>"` no `.env.localdev`, `next dev` com o banco
+local, uma empresa com conta do Omie (a de mentira do `producao-simulada.ts` serve) e o módulo
+"Emitir NFS-e" ligado. O `OMIE_SIMULADO_CNPJ` faz a conta simulada dizer que é daquela empresa
+(a nota só sai pela empresa dona da conta). Os tomadores vêm de
+`scripts/omie-simulado/geral/clientes/ListarClientes.json` (o Gama tem uma OS com projeto, rateio
+por departamento, IRRF retido e e-mail em `servicos/os/ListarOS.json`; o Delta não tem OS). As
+categorias, os projetos e os departamentos aparecem depois da leitura das contas do Omie
+(Integrações › Omie). A OS fica na memória do servidor: faturar autoriza na hora, em
+homologação (não entra no acervo fiscal). Erro de exemplo: nº do pedido "ERRO".
+
 ## Vídeos
 
 Ver o cabeçalho de `scripts/videos/gravar.ts`: grupos `portal` e `equipe`, e

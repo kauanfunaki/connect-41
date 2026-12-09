@@ -119,6 +119,8 @@ const EMPRESA: Ligacao[] = [
   { modelo: "DrePublicacao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mês da DRE publicado no portal", "meses da DRE publicados no portal"], historico: true },
   { modelo: "DrePublicacaoEmpresa", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["marca da foto inicial da DRE", "marcas da foto inicial da DRE"], historico: true },
   { modelo: "OmieEmissao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["nota emitida pelo Omie", "notas emitidas pelo Omie"], historico: true },
+  // Os rascunhos da Nova NFS-e (09/12/2026, MEL-1292): preenchimento salvo, sem nota — sai com a empresa.
+  { modelo: "OmieNfseRascunho", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["rascunho de NFS-e", "rascunhos de NFS-e"] },
   { modelo: "ClientRequest", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["pendência do cliente", "pendências do cliente"], historico: true },
   { modelo: "CompanyMessage", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mensagem com o cliente", "mensagens com o cliente"], historico: true },
   { modelo: "ServiceRequest", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["solicitação do portal", "solicitações do portal"], historico: true },
@@ -664,6 +666,9 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "DriveFolder", coluna: "createdById", tratamento: "reatribuir" },
   { modelo: "OmieEmissao", coluna: "pedidoPorId", tratamento: "reatribuir" },
   { modelo: "OmieEmissao", coluna: "canceladaPorId", tratamento: "reatribuir" },
+  // O rascunho é da empresa, e não da pessoa (MEL-1292): fica quando quem salvou sai.
+  { modelo: "OmieNfseRascunho", coluna: "criadoPorId", tratamento: "manter", motivo: "quem criou o rascunho de NFS-e da empresa; a tela não expõe o id" },
+  { modelo: "OmieNfseRascunho", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem salvou o rascunho de NFS-e por último; a tela mostra o nome de quem existe, e sem a pessoa mostra “—”" },
   { modelo: "DreImport", coluna: "importedById", tratamento: "reatribuir" },
   // Responsável e cronômetro ligado: ficam vazios.
   { modelo: "Company", coluna: "responsibleUserId", tratamento: "desligar" },

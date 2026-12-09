@@ -322,6 +322,11 @@ export type PedidoDeNfse = {
   /** `cCodServLC116` do item, idem. */
   codigoLC116: string | null;
   /**
+   * Desconto no item, em centavos (`nValorDesconto` com `cTpDesconto` "V",
+   * MEL-1292). Nulo ou zero: sem desconto. Sempre menor que o valor.
+   */
+  descontoCentavos?: number | null;
+  /**
    * Retenções, pagamento, dados da nota e e-mail (MEL-999). Ausente: nada
    * disso vai, e vale o cadastro do serviço e a configuração da conta.
    */
@@ -360,6 +365,8 @@ export function validarPedido(
     categoria: string;
     codigoServicoMunicipal: string;
     codigoLC116: string;
+    /** O desconto como a pessoa digitou, já em centavos; `null` é ilegível, `undefined` ou zero é sem desconto. */
+    descontoCentavos?: number | null;
     opcoes?: CamposDasOpcoes | null;
   },
   competenciaAtual: string
@@ -371,6 +378,11 @@ export function validarPedido(
   const valor = bruto.valorCentavos;
   if (valor === null || !Number.isSafeInteger(valor) || valor <= 0) return { ok: false, erro: "Informe o valor da nota." };
   if (valor > MAXIMO_EM_CENTAVOS) return { ok: false, erro: "Valor acima do que o Connect guarda." };
+  const desconto = bruto.descontoCentavos;
+  if (desconto === null || (desconto !== undefined && (!Number.isSafeInteger(desconto) || desconto < 0))) {
+    return { ok: false, erro: "Desconto inválido: o valor em reais (ex.: 150,00)." };
+  }
+  if (desconto && desconto >= valor) return { ok: false, erro: "O desconto precisa ser menor que o valor do serviço." };
   const erroDaCompetencia = competenciaPermitida(bruto.competencia.trim(), competenciaAtual);
   if (erroDaCompetencia) return { ok: false, erro: erroDaCompetencia };
   const categoria = bruto.categoria.trim();
@@ -394,6 +406,7 @@ export function validarPedido(
     codigoServicoMunicipal: municipal || null,
     codigoLC116: lc116 || null,
   };
+  if (desconto) pedido.descontoCentavos = desconto;
   if (opcoes.opcoes) pedido.opcoes = opcoes.opcoes;
   return { ok: true, pedido };
 }
@@ -425,6 +438,10 @@ export function dataDoOmie(agora: Date): string {
  * - As opções do MEL-999 (retenções, pagamento, dados da nota, e-mail) entram
  *   só quando o pedido as tem — ver `blocosDasOpcoes` (./opcoesDaNfse.ts). Com
  *   condição de pagamento, o `nQtdeParc` é o dela (`parcelasDaCondicao`).
+ * - MEL-1292: o desconto vai no item (`nValorDesconto`, `cTpDesconto` "V" — em
+ *   reais; o Omie também aceita "P" com `nAliqDesconto`, que a tela não usa);
+ *   o rateio por departamento em `Departamentos`, na raiz da OS; o projeto, a
+ *   reforma tributária e os tributos aproximados, pelas opções.
  */
 export function parametrosDoIncluirOS(p: {
   emissaoId: string;
@@ -441,6 +458,10 @@ export function parametrosDoIncluirOS(p: {
   if (p.pedido.descricao) item.cDescServ = p.pedido.descricao;
   if (p.pedido.codigoServicoMunicipal) item.cCodServMun = p.pedido.codigoServicoMunicipal;
   if (p.pedido.codigoLC116) item.cCodServLC116 = p.pedido.codigoLC116;
+  if (p.pedido.descontoCentavos && p.pedido.descontoCentavos > 0) {
+    item.cTpDesconto = "V";
+    item.nValorDesconto = p.pedido.descontoCentavos / 100;
+  }
   const cabecalho: Record<string, unknown> = {
     cCodIntOS: p.emissaoId,
     nCodCli: Number(p.pedido.tomadorCodigo),
@@ -454,6 +475,7 @@ export function parametrosDoIncluirOS(p: {
     InformacoesAdicionais: { cCodCateg: p.pedido.categoria, ...extras?.informacoes },
     ServicosPrestados: [{ ...item, ...extras?.item }],
   };
+  if (extras?.departamentos) param.Departamentos = extras.departamentos;
   if (extras?.email) param.Email = extras.email;
   return param;
 }

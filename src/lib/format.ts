@@ -178,3 +178,17 @@ export function formatarCompetenciaNumerica(competencia: string): string {
   if (!m) return competencia;
   return `${m[2]}/${m[1]}`;
 }
+
+/**
+ * O código junto à descrição numa escolha de cadastro: "14.06 – Instalação de
+ * máquinas e equipamentos", "1.01.02 – Receita de serviços" (09/12/2026,
+ * MEL-1292). Um traço meio (–) com espaço dos dois lados; sem código, só a
+ * descrição; sem descrição, só o código. Regra em docs/DESIGN-SYSTEM-CAMPOS.md.
+ */
+export function codigoEDescricao(codigo: string | null | undefined, descricao: string | null | undefined): string {
+  const c = (codigo ?? "").trim();
+  const d = (descricao ?? "").trim();
+  if (!c) return d;
+  if (!d || d === c) return c;
+  return `${c} – ${d}`;
+}
