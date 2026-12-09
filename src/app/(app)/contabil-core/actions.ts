@@ -30,6 +30,7 @@ import {
 } from "@/lib/contabil-core/servidor/cadastros";
 import { desfazerImportacao } from "@/lib/contabil-core/servidor/importacao";
 import { avisoConfirmado, avisoDeRegraCurta, type ComAviso } from "@/lib/contabil-core/avisos";
+import { avisoDeContaDoBanco } from "@/lib/contabil-core/servidor/avisos";
 import { cancelarClassificacao, classificarManual, liberarParaAutomatico, processarNeo, type ResultadoDoNeo, type ResultadoManual } from "@/lib/contabil-core/servidor/neo";
 import {
   alterarComposicao,
@@ -225,8 +226,10 @@ export async function salvarRegraAction(empresaId: unknown, regraId: unknown, fo
   const f = objeto(form);
   const v = regraSchema.safeParse(f);
   if (!v.success) return { error: primeiroErro(v.error) };
-  const aviso = avisoConfirmado(f) ? null : avisoDeRegraCurta(v.data.historico);
-  if (aviso) return { aviso };
+  if (!avisoConfirmado(f)) {
+    const avisos = [avisoDeRegraCurta(v.data.historico), await avisoDeContaDoBanco(c.tenantId, e, [v.data.contaId], { agenciaId: v.data.agenciaId ?? null })].filter(Boolean);
+    if (avisos.length) return { aviso: avisos.join(" ") };
+  }
   const regra = regraId ? id(regraId) : null;
   const r = await salvarRegra(c.tenantId, e, regra, v.data);
   if (!r.ok) return { error: r.erro };
@@ -271,13 +274,16 @@ export async function processarNeoAction(empresaId: unknown, form: unknown): Pro
   return { ok: true, resultado: r.valor };
 }
 
-export async function classificarManualAction(empresaId: unknown, form: unknown): Promise<Retorno<{ resultado: ResultadoManual }>> {
+export async function classificarManualAction(empresaId: unknown, form: unknown): Promise<Retorno<{ resultado: ResultadoManual }> | ComAviso> {
   const c = await contexto("agir");
   if (!c) return { error: SEM_ACESSO };
   const e = id(empresaId);
   if (!e) return { error: "Empresa não informada." };
-  const v = classificacaoManualSchema.safeParse(objeto(form));
+  const f = objeto(form);
+  const v = classificacaoManualSchema.safeParse(f);
   if (!v.success) return { error: primeiroErro(v.error) };
+  const aviso = avisoConfirmado(f) ? null : await avisoDeContaDoBanco(c.tenantId, e, [v.data.contaId], { transacaoIds: v.data.transacaoIds });
+  if (aviso) return { aviso };
   const r = await classificarManual(c.tenantId, e, v.data);
   if (!r.ok) return { error: r.erro };
   if (r.valor.classificadas.length) {
@@ -330,7 +336,7 @@ export async function liberarParaAutomaticoAction(empresaId: unknown, transacaoI
 
 // ─── Fase 3: reclassificar, compor, simular e classificar criando a regra ─
 
-export async function reclassificarAction(empresaId: unknown, form: unknown): Promise<Retorno> {
+export async function reclassificarAction(empresaId: unknown, form: unknown): Promise<Retorno | ComAviso> {
   const c = await contexto("agir");
   if (!c) return { error: SEM_ACESSO };
   const e = id(empresaId);
@@ -343,6 +349,8 @@ export async function reclassificarAction(empresaId: unknown, form: unknown): Pr
   if (!conta) return { error: "Escolha a conta contábil." };
   if (descricao.length < 2) return { error: "Informe o histórico do lançamento." };
   if (motivo.length < 3) return { error: "Diga por que a classificação está sendo trocada." };
+  const aviso = avisoConfirmado(f) ? null : await avisoDeContaDoBanco(c.tenantId, e, [conta], { transacaoIds: [t] });
+  if (aviso) return { aviso };
   const r = await reclassificar(c.tenantId, c.userId, e, { transacaoId: t, contaId: conta, descricao, motivo });
   if (!r.ok) return { error: r.erro };
   await logAudit({ tenantId: c.tenantId, userId: c.userId, action: "contabil.core.lancamento.reclassificado", entityType: "CoreTransacao", entityId: t, metadata: { nome: r.valor.historico, contaId: conta, historico: descricao, motivo } });
@@ -360,7 +368,7 @@ export async function obterComposicaoAction(empresaId: unknown, transacaoId: unk
   return r.ok ? { ok: true, composicao: r.valor } : { error: r.erro };
 }
 
-export async function alterarComposicaoAction(empresaId: unknown, form: unknown): Promise<Retorno> {
+export async function alterarComposicaoAction(empresaId: unknown, form: unknown): Promise<Retorno | ComAviso> {
   const c = await contexto("agir");
   if (!c) return { error: SEM_ACESSO };
   const e = id(empresaId);
@@ -380,6 +388,8 @@ export async function alterarComposicaoAction(empresaId: unknown, form: unknown)
     if (!valor) return { error: "Informe um valor positivo com no máximo dois decimais em cada componente." };
     componentes.push({ contaId: conta, historico: String(x.historico ?? "").slice(0, 500), valor });
   }
+  const aviso = avisoConfirmado(f) ? null : await avisoDeContaDoBanco(c.tenantId, e, componentes.map((x) => x.contaId), { transacaoIds: [t] });
+  if (aviso) return { aviso };
   const r = await alterarComposicao(c.tenantId, c.userId, e, { transacaoId: t, lancamentoVigenteId: vigente, componentes, motivo });
   if (!r.ok) return { error: r.erro };
   await logAudit({ tenantId: c.tenantId, userId: c.userId, action: "contabil.core.composicao.alterada", entityType: "CoreTransacao", entityId: t, metadata: { motivo, antes: r.valor.antes, depois: r.valor.depois } });
@@ -414,8 +424,10 @@ export async function classificarComRegraAction(empresaId: unknown, form: unknow
   const r0 = objeto(f.regra);
   const historico = String(r0.historico ?? "").trim();
   if (historico.length < 2 || historico.length > 500) return { error: "O texto da regra precisa de 2 a 500 caracteres." };
-  const aviso = avisoConfirmado(f) ? null : avisoDeRegraCurta(historico);
-  if (aviso) return { aviso };
+  if (!avisoConfirmado(f)) {
+    const avisos = [avisoDeRegraCurta(historico), await avisoDeContaDoBanco(c.tenantId, e, [v.data.contaId], { transacaoIds: v.data.transacaoIds })].filter(Boolean);
+    if (avisos.length) return { aviso: avisos.join(" ") };
+  }
   const r = await classificarComRegra(c.tenantId, e, v.data, {
     historico, agenciaId: id(r0.agenciaId), manterHistorico: r0.manterHistorico === true, aplicarNosSemelhantes: r0.aplicarNosSemelhantes === true,
   });
@@ -441,8 +453,10 @@ export async function criarRegraEAplicarAction(empresaId: unknown, form: unknown
   const f = objeto(form);
   const v = regraSchema.safeParse(f);
   if (!v.success) return { error: primeiroErro(v.error) };
-  const aviso = avisoConfirmado(f) ? null : avisoDeRegraCurta(v.data.historico);
-  if (aviso) return { aviso };
+  if (!avisoConfirmado(f)) {
+    const avisos = [avisoDeRegraCurta(v.data.historico), await avisoDeContaDoBanco(c.tenantId, e, [v.data.contaId], { agenciaId: v.data.agenciaId ?? null })].filter(Boolean);
+    if (avisos.length) return { aviso: avisos.join(" ") };
+  }
   const mes = typeof f.mes === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(f.mes) ? f.mes : null;
   const r = await criarRegraEAplicar(c.tenantId, e, v.data, mes);
   if (!r.ok) return { error: r.erro };
