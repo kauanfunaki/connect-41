@@ -18,7 +18,7 @@ export type VisaoDosItens = { ativa: "lista" | "kanban"; lista: string; kanban: 
  * - **Inteligência artificial**: o "Conectar IA" (os tokens de acesso), que era
  *   um botão próprio no topo e abre o mesmo painel de antes.
  *
- * O desenho é o do Configurar do Meu dia (`ConfigurarTarefasButton`): botão
+ * O desenho era o do Configurar do Meu dia (que saiu em 09/12/2026): botão
  * secundário com o ícone de ajustes e, no painel, rótulo em caixa alta por
  * seção, como no painel do Filtros. O Configurar do Kanban das tarefas segue o
  * mesmo desenho (regra em docs/DESIGN-SYSTEM-ABAS-E-FILTROS.md).

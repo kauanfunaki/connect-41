@@ -120,10 +120,12 @@ export const dadosDosBoletosDoBanco: DadosDosBoletos = {
     // Gerar de novo depois de cancelar: o boleto novo começa sem remessa e sem envio.
     const novo = p.situacao === "GERADO" && !p.limparRemessa ? await prisma.omieBoleto.findFirst({ where: { entryId: p.entryId, tenantId: p.tenantId }, select: { status: true } }) : null;
     const recomeca = novo?.status === "CANCELADO" ? { remittanceMarkedAt: null, remittanceMarkedById: null, sentAt: null, sentTo: null, sentById: null } : {};
+    // O boleto que nasceu no Omie entra já na remessa (a de lá), sem pessoa na marca.
+    const naRemessa = p.jaNaRemessaEm ? { remittanceMarkedAt: p.jaNaRemessaEm, remittanceMarkedById: null } : {};
     await prisma.omieBoleto.upsert({
       where: { entryId: p.entryId },
-      create: { tenantId: p.tenantId, companyId: p.companyId, entryId: p.entryId, omieTitleId: p.omieTitleId, origin: p.origem, createdById: p.userId, ...campos },
-      update: { ...campos, ...recomeca, ...(novo?.status === "CANCELADO" ? { origin: p.origem } : {}) },
+      create: { tenantId: p.tenantId, companyId: p.companyId, entryId: p.entryId, omieTitleId: p.omieTitleId, origin: p.origem, createdById: p.userId, ...campos, ...naRemessa },
+      update: { ...campos, ...recomeca, ...naRemessa, ...(novo?.status === "CANCELADO" ? { origin: p.origem } : {}) },
     });
   },
 

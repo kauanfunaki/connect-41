@@ -31,7 +31,7 @@ const TIPOS: { valor: Tipo; rotulo: string; formatos: ("txt" | "csv" | "xlsx")[]
   { valor: "conferencia", rotulo: "Simples conferência (transação × nota × comprovante)", formatos: ["csv", "xlsx"] },
 ];
 
-const ROTULO_DO_FORMATO = { txt: "TXT (importação do Domínio)", csv: "CSV", xlsx: "Excel (XLSX)" } as const;
+const ROTULO_DO_FORMATO = { txt: "TXT (importação do Domínio)", csv: "CSV (separado por ponto e vírgula)", xlsx: "Excel (XLSX)" } as const;
 const NOTAS: readonly Tipo[] = ["nfe_entrada", "nfe_saida", "nfse_tomado", "nfse_prestado"];
 
 /** Pede o arquivo e salva com o nome que o servidor deu; devolve os avisos do cabeçalho ou a frase do erro. */

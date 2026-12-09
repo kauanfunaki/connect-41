@@ -19,7 +19,7 @@ import "server-only";
 import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { texto, reescala, type Dec } from "../motor/decimal";
-import { decDoBanco, dia, ehDuplicado, empresaDoTenant, NAO_ENCONTRADA, paraBanco } from "./base";
+import { decDoBanco, dia, ehDuplicado, empresaDoTenant, historicoComABusca, NAO_ENCONTRADA, paraBanco } from "./base";
 import {
   CARTAO_NAO_ENCONTRADO,
   CONTA_NAO_ENCONTRADA,
@@ -33,6 +33,7 @@ import {
   invalida,
   LANCAMENTO_NAO_ENCONTRADO,
   linhasDoCsv,
+  mensagemDeFaturasPendentes,
   naoEncontrado,
   somar,
   validarAtualizacaoDaFatura,
@@ -48,7 +49,7 @@ import {
 import { lerFaturaPdf, LeituraRecusada } from "../cartoes/leitor";
 import type { CartaoDaTela, FaturaDaTela, LancamentoDaTela, ListaDeLancamentos, PagamentoPossivel, ResultadoDaImportacaoNaTela } from "../cartoes/telaDosCartoes";
 import { iaLiberadaParaDocumentos } from "./notas";
-import { descricaoDaAgencia } from "./cadastros";
+import { rotuloDaAgencia } from "../tela";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -242,7 +243,7 @@ export async function removerCartao(tenantId: string, empresaId: string, cartaoI
   const aplicadas = await prisma.coreFaturaDistribuicao.count({ where: { fatura: { cartaoId }, aplicacao: { not: Prisma.DbNull } } });
   if (aplicadas) return conflito("Desfaça as distribuições contábeis antes de remover o cartão.");
   const abertas = await prisma.coreFaturaCartao.count({ where: { cartaoId, status: { in: ["aberta", "fechada"] }, deletedAt: null } });
-  if (abertas > 0) return conflito(`Cartão possui ${abertas} fatura(s) em aberto. Quite-as antes de remover.`);
+  if (abertas > 0) return conflito(mensagemDeFaturasPendentes(abertas));
   const r = await prisma.coreCartaoCredito.updateMany({ where: { id: cartaoId, tenantId, empresaId, deletedAt: null }, data: { deletedAt: new Date() } });
   if (r.count !== 1) return naoEncontrado(CARTAO_NAO_ENCONTRADO);
   return { ok: true, valor: { valor: null, auditoria: [{ entidade: "CoreCartaoCredito", entidadeId: cartaoId, acao: ACOES_DOS_CARTOES.cartaoRemovido, dados: { nome: cartao.nome, cartao_id: cartaoId } }] } };
@@ -414,13 +415,13 @@ export async function pagamentosPossiveis(tenantId: string, empresaId: string, c
   const linhas = await getPrisma().coreTransacao.findMany({
     where: {
       tenantId, empresaId, deletedAt: null, dc: "D", status: { in: ["pendente", "processada"] }, valor: f.valor.valorTotal, faturas: { none: {} },
-      ...(busca?.trim() ? { historico: { contains: busca.trim().slice(0, 100) } } : {}),
+      ...historicoComABusca(busca),
     },
     select: { id: true, data: true, historico: true, valor: true, status: true, agencia: { select: { bancoSigla: true, agencia: true, numero: true, digito: true } } },
     orderBy: [{ data: "desc" }, { id: "asc" }],
     take: 100,
   });
-  return { ok: true, valor: linhas.map((t) => ({ id: t.id, data: dia(t.data), historico: t.historico, valor: dinheiro(t.valor), status: t.status, agencia: descricaoDaAgencia(t.agencia) })) };
+  return { ok: true, valor: linhas.map((t) => ({ id: t.id, data: dia(t.data), historico: t.historico, valor: dinheiro(t.valor), status: t.status, agencia: rotuloDaAgencia(t.agencia) })) };
 }
 
 // ─── Lançamentos ────────────────────────────────────────────────────────────

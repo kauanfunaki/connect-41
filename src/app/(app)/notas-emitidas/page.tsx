@@ -18,7 +18,8 @@ import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { COLUNA_PELO_CONTEUDO, CabecalhoDeAcoes, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { ArquivosDaNotaEmitida } from "@/components/bpo/ArquivosDaNotaEmitida";
 import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 
@@ -33,6 +34,10 @@ const TITULO = "Notas emitidas";
  * por tipo, e a lista das notas de saída da empresa. Lê o acervo que o Fiscal
  * já grava (as notas do Omie e as do SPED): nada novo é lido aqui. A nota abre
  * na ficha do Documentos fiscais.
+ *
+ * Baixar o PDF e o XML de cada nota (09/12/2026, MEL-1293, retorno do BPO no
+ * CHA-21): no "⋯" da linha, por /api/notas-emitidas/[id]. De onde vem cada
+ * arquivo: src/lib/bpo/arquivosDaNota.ts.
  */
 export default async function NotasEmitidasPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { ctx } = await abrirTelaDoModulo(MODULO);
@@ -110,6 +115,7 @@ export default async function NotasEmitidasPage({ searchParams }: { searchParams
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Emissão</th>
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Valor</th>
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Situação</th>
+                  <CabecalhoDeAcoes />
                 </tr>
               </thead>
               <tbody>
@@ -135,6 +141,10 @@ export default async function NotasEmitidasPage({ searchParams }: { searchParams
                       <td className={`px-3 tabular-nums ${COLUNA_PELO_CONTEUDO}`}>{moeda(n.centavos)}</td>
                       <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
                         {n.situacao === "CANCELADA" ? <Selo tom="neutro">Cancelada</Selo> : <Selo tom="sucesso">Autorizada</Selo>}
+                      </td>
+                      {/* Por cima do link da linha: o "⋯" não abre a ficha. */}
+                      <td className={`relative z-10 px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                        <ArquivosDaNotaEmitida id={n.id} nome={nome} arquivos={n.arquivos} />
                       </td>
                     </tr>
                   );

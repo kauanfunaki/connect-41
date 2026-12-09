@@ -13,7 +13,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
 import { codigoAtivo } from "../motor/chaves";
-import { ErroDoLote, planejarLote, type ContaDoPlano, type ErroDeLinha, type MudancaDeConta } from "../cadastro/loteDoPlano";
+import { ErroDoLote, erroDoPlanoParaATela, planejarLote, type ContaDoPlano, type ErroDeLinha, type MudancaDeConta } from "../cadastro/loteDoPlano";
 import { ErroPlanilhaDoPlano, lerPlanilhaDoPlano, type LinhaDoPlano } from "../cadastro/planilhaDoPlano";
 import { ehDuplicado, empresaDoTenant, falha, NAO_ENCONTRADA, ok, type Resultado } from "./base";
 
@@ -125,7 +125,7 @@ async function importarLinhas(
           importadas: plano.importadas,
           atualizadas: plano.atualizadas,
           duplicadas: plano.duplicadas,
-          erros: plano.erros,
+          erros: plano.erros.map((e) => ({ ...e, erro: erroDoPlanoParaATela(e.erro) })),
           avisos: plano.avisos,
           mudancas: {
             criadas: registros.map((r) => ({ id: r.id, codigo: r.codigo })),

@@ -12,9 +12,9 @@ import {
   blocosDoFaturamento,
   lerFiltrosDoFaturamento,
   montarFaturamento,
-  periodoPorExtenso,
   tabelaDoFaturamento,
 } from "@/lib/relatorios/prontosDoBpo";
+import { periodoDoRelatorioPorExtenso, periodoNoArquivo } from "@/lib/relatorios/periodoDosProntos";
 import { LIMITE_DE_NOTAS, empresaDaExportacao, notasDoFaturamento } from "@/lib/relatorios/prontosDoBpoServidor";
 
 export const dynamic = "force-dynamic";
@@ -43,13 +43,13 @@ export async function GET(req: NextRequest) {
   const cabecalho: [string, string][] = [
     ["Relatório", "Faturamento do mês"],
     ["Empresa", empresa.nome],
-    ["Competência", periodoPorExtenso(filtros.de, filtros.ate, "")],
+    ["Período (emissão)", periodoDoRelatorioPorExtenso(filtros)],
     ["Tipo", filtros.tipo ? ROTULO_DO_TIPO[filtros.tipo] : "NF-e, NFS-e e NFC-e"],
     ["Notas", limitada ? `A consulta parou em ${formatarNumero(LIMITE_DE_NOTAS, 0)} notas; escolha um período menor.` : `${f.linhas.length} autorizadas, ${f.canceladas} canceladas (fora do total)`],
     ["Entradas", "A nota de entrada emitida pela empresa (CFOP 1, 2 ou 3, como a devolução) entra subtraindo."],
     ["Gerado em", formatInstantDateTime(agora)],
   ];
-  const nome = ["faturamento", filtros.de, ...(filtros.ate !== filtros.de ? [filtros.ate] : [])].join("-");
+  const nome = `faturamento-${periodoNoArquivo(filtros)}`;
   await logAudit({
     tenantId,
     userId: ctx.userId,

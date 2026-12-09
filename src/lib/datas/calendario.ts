@@ -296,6 +296,39 @@ export function atalhosDePeriodo(hoje: string): Atalho[] {
   ];
 }
 
+/**
+ * Os atalhos de mês e de ano em dias (09/12/2026, MEL-1291): os relatórios
+ * prontos do BPO passaram do mês para o dia e mantêm os atalhos que a pílula
+ * de Competência dava. Cada atalho vai do primeiro dia do primeiro mês ao
+ * último dia do último ("Este ano" vai até 31/12, para a previsão dos pedidos
+ * caber).
+ */
+export function atalhosDeMesesEmDias(hoje: string): Atalho[] {
+  const d = lerIso(hoje);
+  if (!d) return [];
+  const primeiro = (m: { ano: number; mes: number }) => paraIso({ ...m, dia: 1 });
+  const ultimo = (m: { ano: number; mes: number }) => paraIso({ ...m, dia: diasNoMes(m.ano, m.mes) });
+  const este = { ano: d.ano, mes: d.mes };
+  const anterior = somarMeses(d.ano, d.mes, -1);
+  return [
+    { rotulo: "Este mês", de: primeiro(este), ate: ultimo(este) },
+    { rotulo: "Mês passado", de: primeiro(anterior), ate: ultimo(anterior) },
+    { rotulo: "Últimos 3 meses", de: primeiro(somarMeses(d.ano, d.mes, -2)), ate: ultimo(este) },
+    // "Este ano" antes de "Últimos 12 meses": em dezembro os dois coincidem, e a pílula diz o primeiro.
+    { rotulo: "Este ano", de: paraIso({ ano: d.ano, mes: 1, dia: 1 }), ate: paraIso({ ano: d.ano, mes: 12, dia: 31 }) },
+    { rotulo: "Últimos 12 meses", de: primeiro(somarMeses(d.ano, d.mes, -11)), ate: ultimo(este) },
+    { rotulo: "Ano passado", de: paraIso({ ano: d.ano - 1, mes: 1, dia: 1 }), ate: paraIso({ ano: d.ano - 1, mes: 12, dia: 31 }) },
+  ];
+}
+
+/** Os atalhos da pílula de Período: os de dia e, com `comMeses`, também os de mês e de ano, sem repetir. */
+export function atalhosDaPilulaDePeriodo(hoje: string, comMeses = false): Atalho[] {
+  const dias = atalhosDePeriodo(hoje);
+  if (!comMeses) return dias;
+  const ja = new Set(dias.map((a) => a.rotulo));
+  return [...dias, ...atalhosDeMesesEmDias(hoje).filter((a) => !ja.has(a.rotulo))];
+}
+
 // ── Competência: atalhos e texto da pílula (07/12/2026, MEL-1214) ─────────
 //
 // A pílula de Competência das telas por mês (o Fiscal): os atalhos e o texto

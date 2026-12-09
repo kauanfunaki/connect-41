@@ -164,6 +164,8 @@ export const CATALOGO: Record<string, TipoNoCatalogo> = {
   PROCESS_ENVIO_AO_CLIENTE: p("processo", "warning", "Envio ao cliente precisa de você"),
   // A geração do SPED pela fila do agente do motor parou e chamou quem pediu (06/11/2026).
   SPED_GERACAO_PARADA: p("processo", "warning", "A geração do SPED parou"),
+  // O serviço de backup relatou uma cópia ou um teste que falhou (09/12/2026, FUN-1296): só para o Super Admin.
+  BACKUP_FALHOU: a("alerta", "danger", "O backup falhou"),
   SOLICITACAO_PRAZO: a("prazo", "danger", "Prazo da solicitação"),
 };
 

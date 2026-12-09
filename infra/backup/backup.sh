@@ -7,9 +7,14 @@
 #   RESTIC_REPOSITORY  ex.: s3:https://<conta>.r2.cloudflarestorage.com/<bucket>/connect41
 #   RESTIC_PASSWORD    senha do repositório (guardar também FORA da VPS)
 #   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY — token do R2 com escrita só neste bucket
-#   VOLUMES            pastas montadas a copiar, separadas por espaço (ex.: "/volumes/storage /volumes/uploads")
+#   VOLUMES            pastas montadas a copiar, separadas por espaço — as seis do
+#                      Connect: "/volumes/storage /volumes/documents /volumes/avatars
+#                      /volumes/companies /volumes/workspaces /volumes/manual-covers"
 #   PING_URL           opcional, mas sem ele ninguém fica sabendo da falha
 #   RETER_DIARIOS=14  RETER_SEMANAIS=8  RETER_MENSAIS=12
+#   CONNECT_URL, CONNECT_TOKEN — opcionais: o relatório da rodada para a tela de
+#                      backup do Connect (ver comum.sh)
+#   PEDIDO_DO_CONNECT  posto pelo agendador quando a rodada atende um pedido da tela
 set -Eeuo pipefail
 source /opt/backup/comum.sh
 
@@ -19,10 +24,49 @@ exigir RESTIC_REPOSITORY
 [[ -n "${MYSQL_HOST:-}${VOLUMES:-}" ]] || { log "nada a copiar: defina MYSQL_HOST e/ou VOLUMES"; exit 2; }
 
 RODADA="$(date -u +%Y%m%dT%H%M%SZ)"
+INICIO="$(date +%s)"
 TMP="$(mktemp -d)"
 OPCOES=""
+MOTIVO=""
+pastas=()
 trap 'rm -rf "$TMP" ${OPCOES:+"$OPCOES"}' EXIT
-trap 'pingar falha "backup $RODADA falhou na linha $LINENO (ver log do serviço)"' ERR
+
+# A falha: guarda o motivo para o aviso e o relatório, e derruba a rodada.
+falhar() { MOTIVO="$*"; log "$*"; return 1; }
+
+# O relatório da rodada ao Connect (FUN-1296). Na falha, sem a lista das cópias.
+relatorio_do_backup() {
+  local ok="$1" arq="$TMP/relatorio.json" pedido=null motivo=null snapshots=null estatisticas=null volumes="" p
+  [[ -n "${PEDIDO_DO_CONNECT:-}" ]] && pedido="$(json_texto "$PEDIDO_DO_CONNECT")"
+  [[ -n "$MOTIVO" ]] && motivo="$(json_texto "$MOTIVO")"
+  if [[ "$ok" == true ]]; then
+    restic snapshots --host connect41 --json >"$TMP/snapshots.json" 2>/dev/null || true
+    restic stats --mode raw-data --json >"$TMP/stats.json" 2>/dev/null || true
+    snapshots="$(json_do_arquivo "$TMP/snapshots.json")"
+    estatisticas="$(json_do_arquivo "$TMP/stats.json")"
+  fi
+  for p in "${pastas[@]}"; do volumes+="${volumes:+,}$(json_texto "$p")"; done
+  {
+    printf '{"versao":1,"tipo":"backup","rodada":"%s","inicio":%s,"fim":%s,"ok":%s' "$RODADA" "$INICIO" "$(date +%s)" "$ok"
+    printf ',"motivo":%s,"pedido":%s' "$motivo" "$pedido"
+    printf ',"manifesto":%s' "$(json_do_arquivo "$TMP/manifesto.json")"
+    printf ',"resumos":{"mysql":%s,"volumes":%s}' "$(json_do_arquivo "$TMP/resumo-mysql.json")" "$(json_do_arquivo "$TMP/resumo-volumes.json")"
+    printf ',"volumes":[%s],"snapshots":%s,"estatisticas":%s' "$volumes" "$snapshots" "$estatisticas"
+    printf ',"configuracao":%s}\n' "$(json_da_configuracao)"
+  } >"$arq"
+  relatar "$arq"
+}
+
+ao_falhar() {
+  local linha="$1"
+  [[ -n "$MOTIVO" ]] || MOTIVO="o backup parou na linha $linha (ver log do serviço)"
+  pingar falha "backup $RODADA falhou: $MOTIVO"
+  relatorio_do_backup false || true
+}
+trap 'ao_falhar $LINENO' ERR
+
+# A linha de resumo do `restic backup --json` (message_type "summary").
+guardar_resumo() { grep '"message_type":"summary"' | tail -n1 >"$1" || true; }
 
 pingar inicio "backup $RODADA"
 log "rodada $RODADA"
@@ -41,7 +85,7 @@ OPCOES="$(arquivo_do_mysql)"
 #    Consulta que falha aqui não derruba o backup: o campo sai vazio ou -1.
 consultar() { mysql --defaults-extra-file="$OPCOES" -N -e "$1" 2>/dev/null || true; }
 VERSAO="$(consultar 'SELECT VERSION()')"
-[[ -n "$VERSAO" ]] || { log "não conectou no MySQL ($MYSQL_HOST:$MYSQL_PORT)"; false; }
+[[ -n "$VERSAO" ]] || falhar "não conectou no MySQL ($MYSQL_HOST:$MYSQL_PORT)"
 {
   echo "{"
   echo "  \"rodada\": \"$RODADA\","
@@ -66,6 +110,7 @@ log "manifesto: $(tr -d '\n ' <"$TMP/manifesto.json")"
 #    --single-transaction: foto consistente sem travar as tabelas (InnoDB).
 #    --quick: linha a linha, sem carregar tabela inteira na memória.
 #    A última linha do dump ("-- Dump completed") prova que ele chegou ao fim.
+#    --json: a linha de resumo (tamanho, o que entrou de novo) vai no relatório.
 log "dump do banco $MYSQL_DATABASE"
 mysqldump --defaults-extra-file="$OPCOES" \
   --single-transaction --quick --hex-blob \
@@ -74,9 +119,10 @@ mysqldump --defaults-extra-file="$OPCOES" \
   --databases "$MYSQL_DATABASE" \
   | tee >(tail -c 200 >"$TMP/fim-do-dump") \
   | restic backup --stdin --stdin-filename "$MYSQL_DATABASE.sql" \
-      --tag mysql --tag "rodada:$RODADA" --host connect41 --quiet
+      --tag mysql --tag "rodada:$RODADA" --host connect41 --quiet --json \
+  | guardar_resumo "$TMP/resumo-mysql.json"
 sleep 1 # o tail roda num subprocesso; dá tempo de ele gravar
-grep -q "Dump completed" "$TMP/fim-do-dump" || { log "o dump não terminou (sem 'Dump completed')"; false; }
+grep -q "Dump completed" "$TMP/fim-do-dump" || falhar "o dump não terminou (sem 'Dump completed')"
 
 restic backup --stdin --stdin-filename manifesto.json --tag manifesto --tag "rodada:$RODADA" \
   --host connect41 --quiet <"$TMP/manifesto.json"
@@ -84,12 +130,13 @@ else
   log "MYSQL_HOST vazia: esta instância não copia o banco"
 fi
 
-# 3) Volumes de arquivos (storage/, uploads/). O restic guarda só o que mudou.
+# 3) Volumes de arquivos (storage/, documents/, uploads/). O restic guarda só o que mudou.
 if [[ -n "${VOLUMES:-}" ]]; then
   read -r -a pastas <<<"$VOLUMES"
-  for p in "${pastas[@]}"; do [[ -d "$p" ]] || { log "volume não montado: $p"; false; }; done
+  for p in "${pastas[@]}"; do [[ -d "$p" ]] || falhar "volume não montado: $p"; done
   log "volumes: ${pastas[*]}"
-  restic backup "${pastas[@]}" --tag volumes --tag "rodada:$RODADA" --host connect41 --quiet
+  restic backup "${pastas[@]}" --tag volumes --tag "rodada:$RODADA" --host connect41 --quiet --json \
+    | guardar_resumo "$TMP/resumo-volumes.json"
 else
   log "VOLUMES vazia: os arquivos (storage/, uploads/) NÃO estão sendo copiados"
 fi
@@ -111,6 +158,8 @@ if [[ "$(date -u +%u)" == "7" ]]; then
   restic check --read-data-subset=5% --quiet
 fi
 
-TAMANHO="$(restic stats --mode raw-data --quiet 2>/dev/null | awk '/Total Size/ {print $3, $4}')"
+TAMANHO="$(restic stats --mode raw-data --quiet 2>/dev/null | awk '/Total Size/ {print $3, $4}')" || true
 log "ok — repositório com ${TAMANHO:-?}"
-pingar ok "backup $RODADA ok; repositório ${TAMANHO:-?}; $(tr -d '\n ' <"$TMP/manifesto.json")"
+pingar ok "backup $RODADA ok; repositório ${TAMANHO:-?}; $(tr -d '\n ' <"$TMP/manifesto.json" 2>/dev/null || true)"
+trap - ERR
+relatorio_do_backup true

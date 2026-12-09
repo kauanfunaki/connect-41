@@ -21,6 +21,9 @@ export const ROTINAS_DO_SISTEMA = {
   // A entrega dos webhooks da API (08/12/2026, FUN-1218): desliga o endpoint que
   // respondeu 410 ou que falha há 3 dias.
   webhooksDaApi: "Webhooks da API",
+  // O serviço de backup (09/12/2026, FUN-1296): o relatório de cada rodada e o
+  // pedido da tela que ele pegou, pela chave dele, sem pessoa.
+  servicoDeBackup: "Serviço de backup",
 } as const;
 
 export type RotinaDoSistema = keyof typeof ROTINAS_DO_SISTEMA;

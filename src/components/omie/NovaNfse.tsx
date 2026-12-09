@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, FilePlus2, ReceiptText, RefreshCw, Search } from "lucide-react";
+import { AlertTriangle, FilePlus2, ReceiptText, RefreshCw, Save, Search } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
@@ -16,7 +16,8 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { EmpresaDoRegistro } from "@/components/empresas/EmpresaDaTela";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
-import { formatarReaisDeCentavos, formatInstantDateTime } from "@/lib/format";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
+import { codigoEDescricao, formatarReaisDeCentavos, formatInstantDateTime } from "@/lib/format";
 import { MAXIMO_DA_DESCRICAO } from "@/lib/integracoes/omie/emissao";
 import {
   assinaturaDoPedido,
@@ -28,23 +29,33 @@ import {
   origemDaCategoria,
   pendenciasDoPedido,
   resumoDosCodigos,
+  rotuloDaCategoria,
+  rotuloDoServico,
   servicoSemCodigoFiscal,
   valorParaCampo,
   type CamposDaNfse,
   type PreviaDaNfse,
 } from "@/lib/integracoes/omie/previaDaNfse";
 import {
+  aliquotaParaCampo,
+  nbsDoCampo,
+  nbsFormatada,
   opcoesVazias,
   resumoDoEmail,
   resumoDoPagamento,
+  resumoDoProjeto,
   retencoesEstimadas,
+  tributosAproximados,
+  type CadastroEspelhado,
   type CamposDasOpcoes,
   type ContaCorrente,
   type FormaDePagamento,
 } from "@/lib/integracoes/omie/opcoesDaNfse";
 import type { ListasParaATela } from "@/lib/fiscal/nfse/emissor";
-import { buscarTomadoresAction, carregarListasAction, emitirNfseAction, opcoesDoTomadorAction } from "@/app/(app)/emitir-nfse/actions";
+import type { RascunhoDaNfse } from "@/lib/integracoes/omie/rascunhoDaNfse";
+import { buscarTomadoresAction, carregarListasAction, emitirNfseAction, opcoesDoTomadorAction, salvarRascunhoAction } from "@/app/(app)/emitir-nfse/actions";
 import { OpcoesDaNfse, type OrigemDasOpcoes } from "./OpcoesDaNfse";
+import { useRascunhos } from "./RascunhosDaNfse";
 
 const MOTIVO_DA_COMPETENCIA =
   "O Omie não recebe competência pela API: a nota sai com a data do faturamento, no mês corrente. Para outra competência, emita pela tela do Omie.";
@@ -75,6 +86,15 @@ const MOTIVO_DA_COMPETENCIA =
  * Abaixo de Valor e Categoria, os campos que o BPO usa no Omie (MEL-999):
  * Retenções, Pagamento, Dados da nota e E-mail, um recolhível fechado por
  * grupo, preenchidos pela última OS do tomador ao escolhê-lo.
+ *
+ * MEL-1292 (retorno do BPO no CHA-21, 09/12/2026): o serviço aparece com o
+ * código na frente ("14.06 – Instalação…"), a categoria com a descrição, o
+ * desconto ao lado do valor e o nº do pedido ao lado da categoria (97% das OS
+ * de uma conta o têm, e ele estava escondido em "Dados da nota"). Os grupos
+ * ganharam Reforma tributária, Tributos aproximados e Projeto e departamentos.
+ * "Salvar rascunho", no rodapé, guarda o preenchimento para retomar depois —
+ * pela lista Rascunhos da página, que abre esta janela pelo contexto de
+ * ./RascunhosDaNfse.tsx.
  */
 export function NovaNfse({
   companyId,
@@ -104,7 +124,18 @@ export function NovaNfse({
   const [categoria, setCategoria] = useState("");
   const [codigoMunicipal, setCodigoMunicipal] = useState("");
   const [codigoLC116, setCodigoLC116] = useState("");
+  const [desconto, setDesconto] = useState("");
   const [opcoes, setOpcoes] = useState<CamposDasOpcoes>(opcoesVazias);
+  // O rascunho retomado ou salvo (MEL-1292): salvar de novo grava por cima dele,
+  // e emitir o tira da lista.
+  const [rascunhoId, setRascunhoId] = useState<string | null>(null);
+  const [rascunhoSalvoEm, setRascunhoSalvoEm] = useState<Date | null>(null);
+  /** O tomador do rascunho, para o caso de ele ter vindo da busca (fora da lista de 1.000). */
+  const [tomadorDoRascunho, setTomadorDoRascunho] = useState<{ codigo: string; nome: string } | null>(null);
+  const [erroDoRascunho, setErroDoRascunho] = useState<string | null>(null);
+  const [salvando, startSalvar] = useTransition();
+  const [versaoDoServico, setVersaoDoServico] = useState(0);
+  const rascunhos = useRascunhos();
   const [origemDasOpcoes, setOrigemDasOpcoes] = useState<OrigemDasOpcoes>({ estado: "sem-tomador" });
   // Trocou de tomador antes de a leitura voltar: a resposta antiga não vale.
   const tomadorDasOpcoes = useRef("");
@@ -190,12 +221,48 @@ export function NovaNfse({
   }
 
   function abrir() {
+    // Depois de um rascunho, "Nova NFS-e" é nota nova: o rascunho fica na lista.
+    if (rascunhoId) limpar();
     setAberto(true);
     setRecusa(null);
     setErro(null);
     setConfirmadoPara(null);
     if (!listas) carregar(false);
   }
+
+  /** "Continuar" na lista de rascunhos: a janela abre com o que foi salvo. */
+  function abrirRascunho(r: RascunhoDaNfse) {
+    if (emitindo || emitindoAgora.current) return;
+    setTomador(r.campos.tomador);
+    setServico(r.campos.servico);
+    setValor(r.campos.valor);
+    setDescricao(r.campos.descricao);
+    setCategoria(r.campos.categoria);
+    setCodigoMunicipal(r.campos.codigoMunicipal);
+    setCodigoLC116(r.campos.codigoLC116);
+    setDesconto(r.campos.desconto);
+    setOpcoes(r.opcoes);
+    // O tomador já vem com as opções do rascunho: a última OS dele não passa por cima.
+    tomadorDasOpcoes.current = r.campos.tomador;
+    setOrigemDasOpcoes(r.campos.tomador ? { estado: "rascunho", em: new Date(r.atualizadoEm), por: r.atualizadoPor } : { estado: "sem-tomador" });
+    setTomadorDoRascunho(r.campos.tomador && r.tomadorNome ? { codigo: r.campos.tomador, nome: r.tomadorNome } : null);
+    setRascunhoId(r.id);
+    setRascunhoSalvoEm(new Date(r.atualizadoEm));
+    setErroDoRascunho(null);
+    setVersaoDoTomador((v) => v + 1);
+    setVersaoDoServico((v) => v + 1);
+    setErro(null);
+    setRecusa(null);
+    setConfirmadoPara(null);
+    setAberto(true);
+    if (!listas) carregar(false);
+  }
+
+  // A lista de rascunhos da página chega a esta janela pelo contexto.
+  useEffect(() => {
+    rascunhos?.registrar(abrirRascunho);
+    return () => rascunhos?.registrar(null);
+  });
 
   function fechar() {
     // Com o pedido no meio do caminho, a janela não fecha: a resposta volta para ela.
@@ -211,25 +278,60 @@ export function NovaNfse({
     setCategoria("");
     setCodigoMunicipal("");
     setCodigoLC116("");
+    setDesconto("");
     setOpcoes(opcoesVazias());
     setOrigemDasOpcoes({ estado: "sem-tomador" });
     tomadorDasOpcoes.current = "";
+    setRascunhoId(null);
+    setRascunhoSalvoEm(null);
+    setTomadorDoRascunho(null);
+    setErroDoRascunho(null);
+    setVersaoDoTomador((v) => v + 1);
+    setVersaoDoServico((v) => v + 1);
     setErro(null);
     setRecusa(null);
     setConfirmadoPara(null);
   }
 
-  const cliente = listas?.clientes.find((c) => c.codigo === tomador) ?? null;
+  // O tomador do rascunho que veio da busca (a lista para em 1.000) volta como opção.
+  const clientes =
+    listas && tomadorDoRascunho && listas.clientesCortados && !listas.clientes.some((c) => c.codigo === tomadorDoRascunho.codigo)
+      ? [...listas.clientes, { codigo: tomadorDoRascunho.codigo, nome: tomadorDoRascunho.nome, documento: null, cidade: null }]
+      : (listas?.clientes ?? []);
+  const cliente = clientes.find((c) => c.codigo === tomador) ?? null;
   const doServico = listas?.servicos.find((s) => s.codigo === servico) ?? null;
   const categoriaSugerida = listas?.categoriaSugerida ?? null;
+  const categorias = listas?.categorias ?? [];
   const semCodigoFiscal = servicoSemCodigoFiscal(doServico);
   const daUltimaOS = doServico?.naUltimaOS ?? null;
 
-  const campos: CamposDaNfse = { tomador, servico, valor, descricao, categoria, codigoMunicipal, codigoLC116 };
+  const campos: CamposDaNfse = { tomador, servico, valor, descricao, categoria, codigoMunicipal, codigoLC116, desconto };
   const assinatura = assinaturaDoPedido(campos, competenciaAtual, opcoes);
-  const falta = pendenciasDoPedido({ cliente, servico: doServico, valor, categoria });
+  const falta = pendenciasDoPedido({ cliente, servico: doServico, valor, categoria, desconto });
   const confirmado = confirmadoPara === assinatura;
-  const previa = montarPrevia({ prestador: { nome: empresaNome, cnpj: empresaCnpj ?? null }, cliente, servico: doServico, campos, competencia: competenciaAtual });
+  const previa = montarPrevia({ prestador: { nome: empresaNome, cnpj: empresaCnpj ?? null }, cliente, servico: doServico, campos, competencia: competenciaAtual, categorias });
+
+  function salvarRascunho() {
+    setErroDoRascunho(null);
+    startSalvar(async () => {
+      const r = await salvarRascunhoAction({
+        companyId,
+        rascunhoId,
+        campos,
+        opcoes,
+        tomadorNome: cliente?.nome ?? tomadorDoRascunho?.nome ?? null,
+        servicoDescricao: doServico ? rotuloDoServico(doServico) : null,
+      });
+      if (!r.ok) {
+        setErroDoRascunho(r.erro);
+        return;
+      }
+      setRascunhoId(r.rascunhoId);
+      setRascunhoSalvoEm(new Date(r.atualizadoEm));
+      toast.success(r.novo ? "Rascunho salvo. Ele fica na lista Rascunhos desta empresa." : "Rascunho atualizado.");
+      router.refresh();
+    });
+  }
 
   function escolherServico(v: string) {
     setServico(v);
@@ -263,8 +365,10 @@ export function NovaNfse({
           categoria,
           codigoServicoMunicipal: codigoMunicipal,
           codigoLC116,
+          desconto,
           opcoes,
           confirmado,
+          rascunhoId,
         });
         if (!r.ok) {
           setErro(r.erro);
@@ -291,18 +395,28 @@ export function NovaNfse({
     });
   }
 
-  const opcoesDeTomador: Opcao[] = (listas?.clientes ?? []).map((c) => ({
+  const opcoesDeTomador: Opcao[] = clientes.map((c) => ({
     value: c.codigo,
     label: c.nome,
     descricao: [documentoFormatado(c.documento), c.cidade].filter(Boolean).join(" · ") || undefined,
     busca: c.documento ?? undefined,
   }));
+  // O código fiscal na frente da descrição (MEL-1292): "14.06 – Instalação…".
   const opcoesDeServico: Opcao[] = (listas?.servicos ?? []).map((s) => ({
     value: s.codigo,
-    label: s.descricao,
-    descricao: [s.codigoInterno, s.precoUnitario !== null ? formatarReaisDeCentavos(Math.round(s.precoUnitario * 100)) : null].filter(Boolean).join(" · ") || undefined,
-    busca: s.codigoInterno ?? undefined,
+    label: rotuloDoServico(s),
+    descricao:
+      [s.codigoInterno && `Cód. ${s.codigoInterno}`, s.precoUnitario !== null ? formatarReaisDeCentavos(Math.round(s.precoUnitario * 100)) : null].filter(Boolean).join(" · ") ||
+      undefined,
+    busca: [s.codigoInterno, s.codigoLC116, s.codigoMunicipal].filter(Boolean).join(" ") || undefined,
   }));
+  // A categoria com a descrição (MEL-1292), das categorias de receita espelhadas.
+  const opcoesDeCategoria: Opcao[] = [
+    ...(categoria.trim() && !categorias.some((c) => c.codigo === categoria.trim())
+      ? [{ value: categoria.trim(), label: categoria.trim(), descricao: "Não está entre as categorias lidas do Omie" }]
+      : []),
+    ...categorias.map((c) => ({ value: c.codigo, label: codigoEDescricao(c.codigo, c.nome), busca: c.codigo })),
+  ];
   const conferencia = listas?.conferencia;
   const comFormulario = Boolean(listas && conferencia?.pode);
   const origem = origemDaCategoria(doServico, categoriaSugerida, categoria);
@@ -310,18 +424,25 @@ export function NovaNfse({
 
   function ajudaDaCategoria(): string {
     if (origem === "sugerida" && categoriaSugerida) {
-      return `Sugerida pela OS ${categoriaSugerida.numeroOS}, a mais recente da empresa: o serviço não tem categoria no Omie. Confira antes de emitir.`;
+      return `Sugerida pela OS ${categoriaSugerida.numeroOS}, a mais recente da empresa (${rotuloDaCategoria(categoriaSugerida.codigo, categorias)}): o serviço não tem categoria no Omie. Confira antes de emitir.`;
     }
     if (origem === "servico") return "A do cadastro do serviço no Omie.";
-    return "O código da categoria de receita, como aparece no Omie (ex.: 1.01.02). A ordem de serviço não sai sem ela.";
+    return "A categoria de receita do Omie (ex.: 1.01.02). A ordem de serviço não sai sem ela.";
   }
 
   function avisoDaCategoria(): string | undefined {
+    if (categorias.length === 0) {
+      return "As categorias do Omie desta empresa ainda não estão no Connect: digite o código. Elas chegam com a leitura das contas do Omie (todo dia, ou em Integrações › Omie).";
+    }
     if (!doServico) return undefined;
-    if (doServico.categoria && categoria.trim() !== doServico.categoria) return `O serviço usa ${doServico.categoria} no Omie.`;
-    if (!doServico.categoria && !categoriaSugerida && !categoria.trim()) return "Sem categoria no serviço nem nas OS recentes: informe a do Omie.";
+    if (doServico.categoria && categoria.trim() !== doServico.categoria) return `O serviço usa ${rotuloDaCategoria(doServico.categoria, categorias)} no Omie.`;
+    if (!doServico.categoria && !categoriaSugerida && !categoria.trim()) return "Sem categoria no serviço nem nas OS recentes: escolha a do Omie.";
     return undefined;
   }
+
+  // O tomador ou o serviço do rascunho que saiu do Omie (inativo, bloqueado, apagado).
+  const tomadorSumiu = Boolean(listas && tomador && !cliente);
+  const servicoSumiu = Boolean(listas && servico && !doServico);
 
   return (
     <>
@@ -380,7 +501,9 @@ export function NovaNfse({
                   helper={
                     opcoesDeTomador.length === 0
                       ? "Nenhum cliente ativo no Omie desta empresa. Cadastre lá e atualize as listas."
-                      : listas.clientesBloqueados > 0
+                      : tomadorSumiu
+                        ? `O tomador do rascunho${tomadorDoRascunho ? ` (${tomadorDoRascunho.nome})` : ""} não está mais ativo no Omie: escolha de novo.`
+                        : listas.clientesBloqueados > 0
                         ? `${listas.clientesBloqueados === 1 ? "1 cliente com faturamento bloqueado no Omie ficou" : `${listas.clientesBloqueados} clientes com faturamento bloqueado no Omie ficaram`} de fora.`
                         : undefined
                   }
@@ -438,12 +561,15 @@ export function NovaNfse({
                   helper={
                     opcoesDeServico.length === 0
                       ? "Nenhum serviço ativo no Omie desta empresa. Cadastre lá e atualize as listas."
-                      : listas.servicosCortados
-                        ? "A lista parou nos primeiros serviços do Omie. Não achou? Emita pela tela do Omie."
-                        : undefined
+                      : servicoSumiu
+                        ? "O serviço do rascunho não está mais ativo no Omie: escolha de novo."
+                        : listas.servicosCortados
+                          ? "A lista parou nos primeiros serviços do Omie. Não achou? Emita pela tela do Omie."
+                          : undefined
                   }
                 >
                   <SearchableSelect
+                    key={`servico-${versaoDoServico}`}
                     id={`${id}-servico`}
                     name="servico"
                     options={opcoesDeServico}
@@ -525,6 +651,17 @@ export function NovaNfse({
                     <Input id={`${id}-valor`} prefix="R$" inputMode="decimal" placeholder="1.234,56" value={valor} onChange={(e) => setValor(e.target.value)} required />
                   </CampoForm>
                   <CampoForm
+                    label="Desconto"
+                    htmlFor={`${id}-desconto`}
+                    acao={<span className="text-fg-muted">opcional</span>}
+                    dica="Desconto no item da nota, em reais (o nValorDesconto do Omie). A prévia mostra o valor da nota já com ele."
+                  >
+                    <Input id={`${id}-desconto`} prefix="R$" inputMode="decimal" placeholder="0,00" value={desconto} onChange={(e) => setDesconto(e.target.value)} />
+                  </CampoForm>
+                </FieldGrid>
+
+                <FieldGrid columns="sm:grid-cols-2">
+                  <CampoForm
                     label="Categoria no Omie"
                     htmlFor={`${id}-categoria`}
                     required
@@ -532,7 +669,28 @@ export function NovaNfse({
                     acao={origem === "sugerida" ? <Selo tom="atencao">sugerida</Selo> : undefined}
                     helper={avisoDaCategoria()}
                   >
-                    <Input id={`${id}-categoria`} maxLength={20} placeholder="1.01.02" value={categoria} onChange={(e) => setCategoria(e.target.value)} required />
+                    {categorias.length > 0 ? (
+                      <EscolhaComBusca
+                        id={`${id}-categoria`}
+                        opcoes={opcoesDeCategoria}
+                        value={categoria.trim()}
+                        required
+                        mensagemObrigatoria="Escolha a categoria do Omie."
+                        placeholder="Digite o código ou o nome…"
+                        onChange={(v) => setCategoria(v)}
+                      />
+                    ) : (
+                      <Input id={`${id}-categoria`} maxLength={20} placeholder="1.01.02" value={categoria} onChange={(e) => setCategoria(e.target.value)} required />
+                    )}
+                  </CampoForm>
+                  {/* À vista (medição de 09/12/2026): 97% das OS de uma conta têm o nº do pedido. */}
+                  <CampoForm label="Nº do pedido do cliente" htmlFor={`${id}-pedido`} acao={<span className="text-fg-muted">opcional</span>}>
+                    <Input
+                      id={`${id}-pedido`}
+                      maxLength={30}
+                      value={opcoes.numeroPedido}
+                      onChange={(e) => setOpcoes((atual) => ({ ...atual, numeroPedido: e.target.value }))}
+                    />
                   </CampoForm>
                 </FieldGrid>
 
@@ -542,6 +700,9 @@ export function NovaNfse({
                   onChange={setOpcoes}
                   formas={listas.formasDePagamento}
                   contas={listas.contasCorrentes}
+                  projetos={listas.projetos ?? []}
+                  departamentos={listas.departamentos ?? []}
+                  baseCentavos={previa.liquidoCentavos}
                   origem={origemDasOpcoes}
                 />
 
@@ -562,6 +723,8 @@ export function NovaNfse({
                   opcoes={opcoes}
                   formas={listas.formasDePagamento}
                   contas={listas.contasCorrentes}
+                  projetos={listas.projetos ?? []}
+                  departamentos={listas.departamentos ?? []}
                 />
 
                 {recusa && <Aviso>{recusa}</Aviso>}
@@ -605,8 +768,23 @@ export function NovaNfse({
 
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
               <EmpresaDoRegistro className="mr-auto" />
+              {erroDoRascunho ? (
+                <p className="text-helper font-medium text-danger" role="alert">
+                  {erroDoRascunho}
+                </p>
+              ) : (
+                rascunhoSalvoEm && (
+                  <p className="text-helper text-fg-muted" role="status">
+                    Rascunho salvo às {formatInstantDateTime(rascunhoSalvoEm, { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                )
+              )}
               <Button type="button" variant="secondary" onClick={fechar} disabled={emitindo}>
                 Cancelar
+              </Button>
+              {/* Nada vai ao Omie: guarda o preenchimento para retomar pela lista Rascunhos (MEL-1292). */}
+              <Button type="button" variant="secondary" onClick={salvarRascunho} loading={salvando} loadingLabel="Salvando…" disabled={emitindo}>
+                <Save size={14} aria-hidden /> {rascunhoId ? "Salvar rascunho" : "Salvar como rascunho"}
               </Button>
             </div>
           </form>
@@ -644,6 +822,28 @@ function BlocoDaPrevia({
   );
 }
 
+/** A reforma tributária na prévia: os códigos numa linha, as alíquotas no apoio. */
+function linhasDaReforma(o: CamposDasOpcoes): { linha: string; apoio: string | null } {
+  const r = o.reforma;
+  const nbs = nbsDoCampo(r.nbs);
+  const codigos = [
+    r.nbs.trim() && `NBS ${nbs ? nbsFormatada(nbs) : r.nbs.trim()}`,
+    r.cst.trim() && `CST ${r.cst.trim()}`,
+    r.classTrib.trim() && `cClassTrib ${r.classTrib.trim()}`,
+    r.indOperacao.trim() && `Ind. operação ${r.indOperacao.trim()}`,
+  ].filter(Boolean);
+  const pct = (t: string) => `${t.trim().replace(/%$/, "")}%`;
+  const aliquotas = [
+    r.aliqIbsUf.trim() && `IBS UF ${pct(r.aliqIbsUf)}`,
+    r.aliqIbsMun.trim() && `IBS mun. ${pct(r.aliqIbsMun)}`,
+    r.aliqCbs.trim() && `CBS ${pct(r.aliqCbs)}`,
+    r.reducaoIbsUf.trim() && `redução IBS UF ${pct(r.reducaoIbsUf)}`,
+    r.reducaoIbsMun.trim() && `redução IBS mun. ${pct(r.reducaoIbsMun)}`,
+    r.reducaoCbs.trim() && `redução CBS ${pct(r.reducaoCbs)}`,
+  ].filter(Boolean);
+  return { linha: codigos.join(" · ") || "Do cadastro do serviço", apoio: aliquotas.length ? aliquotas.join(" · ") : null };
+}
+
 function Falta({ children }: { children: React.ReactNode }) {
   return <span className="text-fg-muted">{children}</span>;
 }
@@ -655,17 +855,27 @@ function PreviaDaNota({
   opcoes,
   formas,
   contas,
+  projetos,
+  departamentos,
 }: {
   previa: PreviaDaNfse;
   empresasNaConta: number;
   opcoes: CamposDasOpcoes;
   formas: FormaDePagamento[] | null;
   contas: ContaCorrente[] | null;
+  projetos: CadastroEspelhado[];
+  departamentos: CadastroEspelhado[];
 }) {
   const idDoTitulo = useId();
-  const retidas = retencoesEstimadas(opcoes, previa.valorCentavos);
+  // A base da nota é o valor menos o desconto (MEL-1292).
+  const retidas = retencoesEstimadas(opcoes, previa.liquidoCentavos);
   const pagamento = opcoes.condicaoPagamento || opcoes.contaCorrente ? resumoDoPagamento(opcoes, formas, contas) : null;
   const email = opcoes.emailInformado ? resumoDoEmail(opcoes) : null;
+  const gestao = opcoes.projeto.trim() || opcoes.departamentos.some((d) => d.codigo.trim()) ? resumoDoProjeto(opcoes, projetos, departamentos) : null;
+  const aproximados = tributosAproximados(opcoes, previa.liquidoCentavos);
+  const reforma = opcoes.reformaInformada ? linhasDaReforma(opcoes) : null;
+  const pedido = opcoes.numeroPedido.trim();
+  const apoioDoTomador = [previa.tomador?.documento, pedido && `pedido ${pedido}`].filter(Boolean).join(" · ") || null;
   return (
     <section aria-labelledby={idDoTitulo} className="flex flex-col rounded-lg border border-border bg-surface">
       <div className="flex items-center gap-2 rounded-t-lg border-b border-border bg-surface-2 px-3.5 py-2.5">
@@ -686,7 +896,7 @@ function PreviaDaNota({
         >
           {previa.prestador.nome}
         </BlocoDaPrevia>
-        <BlocoDaPrevia rotulo="Tomador" apoio={previa.tomador?.documento ?? null}>
+        <BlocoDaPrevia rotulo="Tomador" apoio={apoioDoTomador}>
           {previa.tomador ? previa.tomador.nome : <Falta>Escolha o tomador</Falta>}
         </BlocoDaPrevia>
         <BlocoDaPrevia
@@ -712,12 +922,35 @@ function PreviaDaNota({
             <span className="tabular-nums">{retidas.itens.map((i) => `${i.imposto} ${formatarReaisDeCentavos(i.centavos)}`).join(" · ")}</span>
           </BlocoDaPrevia>
         )}
+        {reforma && (
+          <BlocoDaPrevia rotulo="Reforma tributária" apoio={reforma.apoio ?? "O resto do cadastro do serviço ou da configuração da reforma no Omie"}>
+            <span className="tabular-nums">{reforma.linha}</span>
+          </BlocoDaPrevia>
+        )}
+        {aproximados && (
+          <BlocoDaPrevia rotulo="Tributos aproximados" apoio="Lei 12.741/2012 · alíquotas do IBPT desta nota; o Omie calcula ao faturar">
+            <span className="tabular-nums">
+              {formatarReaisDeCentavos(aproximados.centavos)} ({aliquotaParaCampo(aproximados.percentual)}%)
+            </span>
+          </BlocoDaPrevia>
+        )}
         {(pagamento || email) && (
           <BlocoDaPrevia rotulo="Pagamento e e-mail">{[pagamento, email && `e-mail: ${email}`].filter(Boolean).join(" · ")}</BlocoDaPrevia>
         )}
+        {gestao && (
+          <BlocoDaPrevia rotulo={opcoes.departamentos.some((d) => d.codigo.trim()) ? (opcoes.projeto.trim() ? "Projeto e departamentos" : "Departamentos") : "Projeto"}>
+            {gestao}
+          </BlocoDaPrevia>
+        )}
         <BlocoDaPrevia
           rotulo="Valor do serviço"
-          apoio={opcoes.retencoesInformadas ? "Alíquotas desta nota; o resto do cadastro do serviço no Omie" : "Tributação e alíquotas do cadastro do serviço no Omie"}
+          apoio={
+            previa.descontoCentavos
+              ? `Desconto ${formatarReaisDeCentavos(previa.descontoCentavos)} · valor da nota ${formatarReaisDeCentavos(previa.liquidoCentavos)}`
+              : opcoes.retencoesInformadas
+                ? "Alíquotas desta nota; o resto do cadastro do serviço no Omie"
+                : "Tributação e alíquotas do cadastro do serviço no Omie"
+          }
         >
           {previa.valorCentavos !== null ? (
             <span className="font-display text-title font-semibold tabular-nums leading-tight">{formatarReaisDeCentavos(previa.valorCentavos)}</span>

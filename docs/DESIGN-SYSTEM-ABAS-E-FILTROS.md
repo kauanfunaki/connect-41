@@ -10,6 +10,7 @@ O recorte da lista pelo `FiltrosDaTela` (as etiquetas do filtro ligado, o que n�
 - A `dica` usa a dica do app (`data-dica`: mouse, foco e toque). Serve também para dizer o que a aba mostra, quando o rótulo não basta (as abas das Notificações).
 - O nome da fileira para o leitor de tela: `aria-label` na `Tabs` (03/12/2026, melhoria-995) e na `AbasDeLink`. Use quando não há um título logo acima dizendo o que as abas escolhem ("Tipo de mensagem" na caixa de escrever do Atendimento).
 - Não monte uma fileira de abas com as peças do `desenhoDaAba` só para ter uma aba desabilitada: use o componente.
+- A etapa do `Stepper` segue a mesma regra (09/12/2026, MEL-1287): a que ainda não abre fica à vista, desabilitada, com o motivo na `dica` do `StepDef` — o Importar do Omie por empresa até a prévia. Ver [formulários](./DESIGN-SYSTEM-FORMULARIOS.md).
 
 ## Aba no celular
 
@@ -57,7 +58,8 @@ Regra de 06/12/2026 (Ajustes Connect, ponto 10, alternativa A, MEL-1143), nascid
 - A aba que não vale no recorte de agora fica desabilitada, com o motivo na `dica` (no Ranking, Evolução e Por setor na Média geral), em vez de sumir.
 - O que vai dentro não leva outro `Card` em volta: o vazio é o `EmptyState` direto, porque o cartão das abas já é a moldura da lista.
 - Recorte de fila com contagem logo abaixo do título da página continua sendo a regra acima (`AbasDeLink` na página, como nos Chamados). O `CartaoComAbas` é para o seletor de uma parte da tela, quando a página já tem as suas abas.
-- Quando os painéis já vêm prontos do servidor e trocar não deve refazer a página (o cadastro da empresa na Visão geral: Cadastro, Contato, Fiscal e CRM, 07/12/2026, Notion 07/12, ponto 26), o seletor é a `Tabs` (no cliente) no topo do `Card`, com `aria-label` na fileira e o `tabpanel` embaixo (`CadastroEmAbas`). O `CartaoComAbas` navega e fica para o recorte que vai no endereço.
+- Quando os painéis já vêm prontos do servidor e trocar não deve refazer a página, o seletor é a `Tabs` (no cliente) no topo do `Card`, com `aria-label` na fileira e o `tabpanel` embaixo. O `CartaoComAbas` navega e fica para o recorte que vai no endereço.
+- Partes de um cadastro na ficha não são abas dentro do cartão: a segunda fileira de abas mudava a altura do cartão a cada troca e parecia outra navegação da página. O cadastro da empresa na Visão geral (Cadastro, Contato, Fiscal e CRM) foi da `Tabs` (07/12/2026) para blocos recolhíveis com o resumo na linha (09/12/2026, MEL-1283) — ver [recolhível](./DESIGN-SYSTEM-RECOLHIVEL.md).
 
 ## Filtro com valor padrão
 
@@ -77,7 +79,7 @@ Regra de 04/12/2026 (MEL-1050, alternativa C dos Ajustes Gerais 2), nascida na l
 
 ## O botão "Configurar"
 
-Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`ConfigurarTarefasButton`). Vale para o Controle interno (`ConfigurarControle`) e para o Configurar do Kanban das tarefas.
+Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`ConfigurarTarefasButton`, que saiu em 09/12/2026, MEL-1282: o Meu dia ficou só com o "Personalizar"). Vale para o Controle interno (`ConfigurarControle`, hoje o modelo do desenho) e para o Configurar do Kanban das tarefas.
 
 - O que configura a tela e não filtra a lista (a visão Lista/Kanban, a ligação com a IA, editar estágios) fica num botão "Configurar" no topo, e não na barra da lista. A barra fica com a busca, os filtros, o Exportar e a contagem.
 - Gatilho: `Button` secundário, ícone `SlidersHorizontal` e o texto "Configurar", com `aria-expanded`. Painel: `Popover` (`align="right"`, 300 px, `folhaNoCelular`).

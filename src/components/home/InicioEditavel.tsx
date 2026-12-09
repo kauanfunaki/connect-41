@@ -227,7 +227,13 @@ export function InicioEditavel({
         {cartoes}
       </div>
 
-      {chaves("top").map((k) => bloco(k, "top"))}
+      {/* A faixa do topo ("Próxima reunião") numa coluna com o mesmo respiro
+          da grade (09/12/2026, BUG-1285): o bloco não traz mais o `mb-4`
+          dele, que na edição ficava dentro do contorno. Sem bloco com o que
+          mostrar, nem a coluna entra (e não sobra o espaço). */}
+      {chaves("top").some((k) => editando || nos[k]) && (
+        <div className="mb-4 flex flex-col gap-4">{chaves("top").map((k) => bloco(k, "top"))}</div>
+      )}
 
       {/* Painéis: a grade de gráficos (30/09). Duas colunas até telas bem
           largas — com a sidebar, três painéis a 1440px apertam as barras.

@@ -552,6 +552,27 @@ export type ComprasDoRelatorio = {
   categorias: Map<string, string>;
 };
 
+export type NotasDeCompraDoRelatorio = {
+  leitura: SituacaoDaLeituraDasNotas | null;
+  /** As notas emitidas no período, de toda situação, com os itens. */
+  notas: Recebimento[];
+  categorias: Map<string, string>;
+};
+
+/**
+ * As notas de entrada de `deKey` a `ateKey` (dias "AAAA-MM-DD", pela emissão),
+ * de toda situação, para o relatório Notas de compra (09/12/2026, MEL-1291).
+ * Só o banco.
+ */
+export async function notasDeCompraDoRelatorio(tenantId: string, companyId: string, deKey: string, ateKey: string, agora = new Date()): Promise<NotasDeCompraDoRelatorio> {
+  const [leitura, notas, categorias] = await Promise.all([
+    situacaoDaLeitura(tenantId, companyId, agora),
+    recebimentosDoEspelho(tenantId, companyId, { emissaoDe: deKey, emissaoAte: ateKey }),
+    nomesDasCategorias(tenantId, companyId),
+  ]);
+  return { leitura, notas, categorias };
+}
+
 /** As compras de `deKey` a `ateKey` (dias "AAAA-MM-DD", pela emissão), para o relatório. Só o banco. */
 export async function comprasDoRelatorio(tenantId: string, companyId: string, deKey: string, ateKey: string, agora = new Date()): Promise<ComprasDoRelatorio> {
   const [leitura, concluidas, aConferir, categorias] = await Promise.all([

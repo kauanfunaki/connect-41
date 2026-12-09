@@ -6,7 +6,9 @@
 // dizerem coisas diferentes sobre o mesmo produto. O texto descreve o que o
 // Connect faz hoje: mudou o produto, muda aqui.
 
-export const CONTATO = "marcos@41contabil.com.br";
+// Caixa de função, não e-mail de pessoa (09/12/2026): no domínio que envia e
+// recebe e-mail (o 41tech.com.br não faz nem um nem outro).
+export const CONTATO = "contato@41contabil.com.br";
 
 /**
  * A empresa que desenvolve e opera o Connect, em partes: o "Sobre nós" do site

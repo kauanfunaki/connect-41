@@ -297,8 +297,10 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
     ],
   },
   {
+    // "Clientes e planos" até 09/12/2026 (FUN-1296, escolha 4 · A): com o
+    // Backup, a área deixou de ser só de clientes e planos. A chave não mudou.
     chave: "plataforma",
-    rotulo: "Clientes e planos",
+    rotulo: "Plataforma",
     resumo: "Só a 41 Tech vê.",
     icone: "cartao",
     soDaPlataforma: true,
@@ -335,6 +337,16 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         descricao: "Quem fez o quê no escritório aberto, dia a dia.",
         href: "/admin/auditoria",
         rota: "/admin/auditoria",
+        acesso: "superAdmin",
+      },
+      {
+        // O backup do Connect inteiro (09/12/2026, FUN-1296): de todos os
+        // escritórios, por isso só aqui, só o Super Admin. Atalho no menu da Tech.
+        chave: "backup",
+        rotulo: "Backup",
+        descricao: "As cópias do banco e dos arquivos, os testes de restauração, o backup manual e os passos à mão.",
+        href: "/admin/backup",
+        rota: "/admin/backup",
         acesso: "superAdmin",
       },
     ],

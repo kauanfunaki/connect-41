@@ -6,10 +6,10 @@
 // códigos fiscais e o que falta preencher por aqui, e o teste confere sem tela.
 // A validação que vale continua sendo a do servidor (`validarPedido`).
 
-import { formatCnpj, formatCpf, formatarCompetenciaNumerica, formatarNumero } from "@/lib/format";
+import { codigoEDescricao, formatCnpj, formatCpf, formatarCompetenciaNumerica, formatarNumero } from "@/lib/format";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
 import type { ClienteDoOmie, ServicoDoOmie } from "@/lib/integracoes/omie/emissao";
-import type { CamposDasOpcoes } from "@/lib/integracoes/omie/opcoesDaNfse";
+import type { CadastroEspelhado, CamposDasOpcoes } from "@/lib/integracoes/omie/opcoesDaNfse";
 
 /** Os campos do formulário como a pessoa digitou. */
 export type CamposDaNfse = {
@@ -20,6 +20,8 @@ export type CamposDaNfse = {
   categoria: string;
   codigoMunicipal: string;
   codigoLC116: string;
+  /** O desconto em reais, como digitado (MEL-1292); vazio: sem desconto. */
+  desconto: string;
 };
 
 export const CAMPOS_VAZIOS: CamposDaNfse = {
@@ -30,7 +32,37 @@ export const CAMPOS_VAZIOS: CamposDaNfse = {
   categoria: "",
   codigoMunicipal: "",
   codigoLC116: "",
+  desconto: "",
 };
+
+/**
+ * O código fiscal que vai à frente do serviço na escolha (MEL-1292: "14.06 –
+ * Instalação de máquinas e equipamentos"): o da LC 116 do cadastro, senão o da
+ * OS mais recente com o serviço, senão o municipal, senão o código que a
+ * empresa deu ao serviço no Omie.
+ */
+export function codigoDoServico(s: ServicoDoOmie): string | null {
+  return s.codigoLC116 ?? s.naUltimaOS?.codigoLC116 ?? s.codigoMunicipal ?? s.naUltimaOS?.codigoMunicipal ?? s.codigoInterno;
+}
+
+/** "14.06 – Instalação de máquinas e equipamentos". */
+export function rotuloDoServico(s: ServicoDoOmie): string {
+  return codigoEDescricao(codigoDoServico(s), s.descricao);
+}
+
+/** "1.01.02 – Receita de serviços", pelas categorias espelhadas; sem par, só o código. */
+export function rotuloDaCategoria(codigo: string, categorias: CadastroEspelhado[] | null | undefined): string {
+  const c = codigo.trim();
+  if (!c) return "";
+  return codigoEDescricao(c, categorias?.find((x) => x.codigo === c)?.nome ?? null);
+}
+
+/** O desconto digitado em centavos: vazio é zero; ilegível ou negativo, `null`. */
+export function descontoEmCentavos(t: string): number | null {
+  if (!t.trim()) return 0;
+  const c = centavosDeTexto(t);
+  return c === null || c < 0 ? null : c;
+}
 
 /** A categoria sugerida pelas OS da empresa (a mais recente não cancelada). */
 export type CategoriaSugerida = { codigo: string; numeroOS: string } | null;
@@ -101,12 +133,16 @@ export function pendenciasDoPedido(p: {
   servico: ServicoDoOmie | null;
   valor: string;
   categoria: string;
+  /** O desconto digitado (MEL-1292): ilegível, ou do tamanho do valor, pede correção. */
+  desconto?: string;
 }): string[] {
   const falta: string[] = [];
   if (!p.cliente) falta.push("tomador");
   if (!p.servico) falta.push("serviço");
   const centavos = centavosDeTexto(p.valor);
   if (centavos === null || centavos <= 0) falta.push("valor");
+  const desconto = descontoEmCentavos(p.desconto ?? "");
+  if (desconto === null || (desconto > 0 && centavos !== null && desconto >= centavos)) falta.push("desconto menor que o valor");
   if (!p.categoria.trim()) falta.push("categoria no Omie");
   return falta;
 }
@@ -136,6 +172,8 @@ export function assinaturaDoPedido(campos: CamposDaNfse, competencia: string, op
     campos.codigoMunicipal.trim(),
     campos.codigoLC116.trim(),
     competencia,
+    // O desconto muda o valor da nota (MEL-1292).
+    descontoEmCentavos(campos.desconto ?? ""),
   ]);
 }
 
@@ -149,6 +187,10 @@ export type PreviaDaNfse = {
   /** Serviço escolhido sem código municipal nem LC 116 — nem no cadastro, nem informado. */
   semCodigo: boolean;
   valorCentavos: number | null;
+  /** O desconto no item (MEL-1292); nulo sem desconto. */
+  descontoCentavos: number | null;
+  /** O valor menos o desconto — a base da nota; nulo sem valor. */
+  liquidoCentavos: number | null;
   /** "11/2026". */
   competencia: string;
 };
@@ -160,6 +202,8 @@ export function montarPrevia(p: {
   servico: ServicoDoOmie | null;
   campos: CamposDaNfse;
   competencia: string;
+  /** As categorias espelhadas, para a descrição junto ao código (MEL-1292). */
+  categorias?: CadastroEspelhado[] | null;
 }): PreviaDaNfse {
   const { servico, campos } = p;
   const descricao = campos.descricao.trim();
@@ -167,9 +211,12 @@ export function montarPrevia(p: {
   const semNoCadastro = servicoSemCodigoFiscal(servico);
   const municipal = servico ? (semNoCadastro ? campos.codigoMunicipal.trim() : (servico.codigoMunicipal ?? "")) : "";
   const lc116 = servico ? (semNoCadastro ? campos.codigoLC116.trim() : (servico.codigoLC116 ?? "")) : "";
-  const categoria = campos.categoria.trim();
+  const categoria = rotuloDaCategoria(campos.categoria, p.categorias);
   const partes = [municipal && `Municipal ${municipal}`, lc116 && `LC 116 ${lc116}`, categoria && `Categoria ${categoria}`].filter(Boolean);
   const centavos = centavosDeTexto(campos.valor);
+  const valorCentavos = centavos !== null && centavos > 0 ? centavos : null;
+  const desconto = descontoEmCentavos(campos.desconto ?? "");
+  const descontoCentavos = desconto && valorCentavos !== null && desconto < valorCentavos ? desconto : null;
   return {
     prestador: { nome: p.prestador.nome, documento: documentoFormatado(p.prestador.cnpj) },
     tomador: p.cliente ? { nome: p.cliente.nome, documento: documentoFormatado(p.cliente.documento) } : null,
@@ -180,7 +227,9 @@ export function montarPrevia(p: {
         : null,
     codigos: partes.length > 0 ? partes.join(" · ") : null,
     semCodigo: Boolean(servico) && !municipal && !lc116,
-    valorCentavos: centavos !== null && centavos > 0 ? centavos : null,
+    valorCentavos,
+    descontoCentavos,
+    liquidoCentavos: valorCentavos === null ? null : valorCentavos - (descontoCentavos ?? 0),
     competencia: formatarCompetenciaNumerica(p.competencia),
   };
 }

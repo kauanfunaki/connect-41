@@ -18,8 +18,7 @@ import { isPrismaMissingTableError } from "@/lib/prismaErrors";
 import type { ActionState } from "@/lib/actionState";
 import { lerExpediente } from "@/lib/agendaExpediente";
 import { defDaFonte, gravarFontesOcultas, lerFontesOcultas, limparFontes } from "@/lib/fontesDaAgenda";
-import { blocosDoSetor, podeConfigurarOSetor } from "@/lib/meuDia/configuracao";
-import { fixosGravados, serializeTaskWidgets, type TaskWidgetKey } from "@/lib/taskWidgets";
+import { podeConfigurarOSetor } from "@/lib/meuDia/configuracao";
 
 const FALTA_A_MIGRATION =
   "Falta atualizar o banco para guardar a Agenda por setor e por pessoa (a migration “agenda_e_meu_dia_por_setor”). Até lá vale o padrão.";
@@ -91,31 +90,11 @@ async function setorConfiguravel(sectorCode: string) {
   return { ok: true, ctx, tenantId: ctx.tenantId, setor } as const;
 }
 
-/**
- * "Usa reuniões" também é o padrão do Meu dia: quando o setor muda, o bloco
- * "Próximas reuniões" do padrão GRAVADO do Meu dia do setor (se ele tem um)
- * acompanha — senão a configuração antiga, que listava o bloco porque ele era
- * de todos, desmentiria o que o coordenador acabou de dizer. O Meu dia próprio
- * de cada pessoa não muda: a pessoa vale mais que o setor.
- */
-async function acompanharNoMeuDia(tenantId: string, sectorCode: string, antes: boolean, depois: boolean) {
-  if (antes === depois) return;
-  const prisma = getPrisma();
-  const linha = await prisma.sectorTaskView.findUnique({
-    where: { tenantId_sectorCode: { tenantId, sectorCode } },
-    select: { widgets: true },
-  });
-  if (!linha) return;
-  const blocos: TaskWidgetKey[] = blocosDoSetor(linha.widgets, antes).filter((k) => k !== "reunioes");
-  if (depois) blocos.push("reunioes");
-  // O cadeado do setor (02/12/2026) fica; o de "Próximas reuniões" sai junto
-  // quando o setor deixa de usar reuniões.
-  const fixos = fixosGravados(linha.widgets).filter((k) => depois || k !== "reunioes");
-  await prisma.sectorTaskView.update({
-    where: { tenantId_sectorCode: { tenantId, sectorCode } },
-    data: { widgets: serializeTaskWidgets(blocos, { fixos }) },
-  });
-}
+// "Usa reuniões" também é o padrão do Meu dia: o padrão do código desliga
+// "Próximas reuniões" no setor que não usa (`padraoDoSetor`). Até 09/12/2026
+// a action também acertava o padrão GRAVADO do Meu dia do setor
+// (SectorTaskView); ele saiu com o "Configurar" do Meu dia (MEL-1282) e não
+// é mais lido, então não há o que acompanhar.
 
 export type AgendaDoSetorEnviada = { usaReunioes: boolean; fontesOcultas: string[] };
 
@@ -134,7 +113,6 @@ export async function salvarAgendaDoSetor(sectorCode: string, dados: AgendaDoSet
       create: { tenantId: r.tenantId, sectorCode: r.setor.code, ...valores },
       update: valores,
     });
-    await acompanharNoMeuDia(r.tenantId, r.setor.code, antes?.usaReunioes ?? true, usaReunioes);
     await logAudit({
       tenantId: r.tenantId,
       userId: r.ctx.userId,
@@ -173,7 +151,6 @@ export async function restaurarAgendaDoSetor(sectorCode: string): Promise<Action
     const antes = await prisma.sectorAgendaView.findUnique({ where: chave, select: { usaReunioes: true } });
     if (!antes) return null;
     await prisma.sectorAgendaView.delete({ where: chave });
-    await acompanharNoMeuDia(r.tenantId, r.setor.code, antes.usaReunioes, true);
     await logAudit({
       tenantId: r.tenantId,
       userId: r.ctx.userId,

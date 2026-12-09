@@ -61,7 +61,7 @@ type Busca = {
 
 // As vistas de dentro das abas: Conciliação (financeiro, fornecedores), NEO (classificadas, erros, desfeitas,
 // conflitos) e Relatórios (balancete, livro-caixa).
-const VISTAS = ["financeiro", "fornecedores", "classificadas", "erros", "desfeitas", "conflitos", "balancete", "livro-caixa"];
+const VISTAS = ["financeiro", "fornecedores", "sispag", "classificadas", "erros", "desfeitas", "conflitos", "balancete", "livro-caixa"];
 
 const ROTULO_DA_ABA: Record<Aba, { rotulo: string; icone: React.ReactNode }> = {
   painel: { rotulo: "Painel", icone: <LayoutDashboard size={16} aria-hidden /> },

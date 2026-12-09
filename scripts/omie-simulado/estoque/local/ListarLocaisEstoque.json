@@ -1,0 +1,10 @@
+{
+  "nPagina": 1,
+  "nTotPaginas": 1,
+  "nRegistros": 2,
+  "nTotRegistros": 2,
+  "locaisEncontrados": [
+    { "codigo_local_estoque": 4400001, "codigo": "01", "descricao": "Depósito principal (simulado)", "tipo": "Próprio", "padrao": "S", "inativo": "N" },
+    { "codigo_local_estoque": 4400002, "codigo": "02", "descricao": "Loja (simulada)", "tipo": "Próprio", "padrao": "N", "inativo": "N" }
+  ]
+}
