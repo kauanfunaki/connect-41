@@ -214,10 +214,10 @@ const ROTULO_STATUS: Record<string, { texto: string; tom: "neutro" | "sucesso" |
 };
 
 export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
-  const [{ opcoesDeAgencia, opcoesDeConta }, { itens, total, porPagina }] = await Promise.all([
+  const [{ opcoesDeAgencia, opcoesDeConta }, { itens, total, porPagina, pagina }] = await Promise.all([
     opcoes(c),
     c.recorteErro
-      ? { itens: [], total: 0, porPagina: POR_PAGINA }
+      ? { itens: [], total: 0, porPagina: POR_PAGINA, pagina: 1 }
       : listarExtrato(c.tenantId, c.empresaId, { agenciaId: c.agenciaId, mes: c.mes, busca: c.busca, status: c.status, pagina: c.pagina, recorte: c.recorte, porPagina: c.porPagina ?? undefined }),
   ]);
   return (
@@ -295,7 +295,7 @@ export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
         </TabelaPadrao>
       )}
       </CascoDaTabela>
-      <Paginacao c={c} aba="extrato" total={total} porPagina={porPagina} />
+      <Paginacao c={c} aba="extrato" total={total} pagina={pagina} porPagina={porPagina} />
     </div>
   );
 }
@@ -696,7 +696,7 @@ export async function AbaContrapartes({ c }: { c: ContextoDaAba }) {
 const ORIGEM: Record<string, string> = { automatica: "Regra", contraparte: "Contraparte", manual: "Manual" };
 
 export async function AbaRegistros({ c }: { c: ContextoDaAba }) {
-  const [{ opcoesDeAgencia }, { itens, total }, ultimoMes] = await Promise.all([
+  const [{ opcoesDeAgencia }, { itens, total, pagina }, ultimoMes] = await Promise.all([
     opcoes(c),
     listarRegistros(c.tenantId, c.empresaId, { mes: c.mes, agenciaId: c.agenciaId, pagina: c.pagina }),
     ultimoMesComLancamento(c.tenantId, c.empresaId),
@@ -743,7 +743,7 @@ export async function AbaRegistros({ c }: { c: ContextoDaAba }) {
           </TabelaPadrao>
         )}
         </CascoDaTabela>
-        <Paginacao c={c} aba="registros" total={total} />
+        <Paginacao c={c} aba="registros" total={total} pagina={pagina} />
       </div>
     </div>
   );
