@@ -85,12 +85,21 @@ export async function listarDecisoes(tenantId: string, empresaId: string, result
     ? await prisma.coreNeoDecisao.groupBy({ by: ["transacaoId"], where: { tenantId, empresaId, transacaoId: { in: ids } }, _max: { processadoEm: true } })
     : [];
   const ultima = new Map(ultimas.map((u) => [u.transacaoId, u._max.processadoEm?.getTime() ?? 0]));
+  const vigente = (d: (typeof pagina.itens)[number]) => ultima.get(d.transacaoId) === d.processadoEm.getTime() && d.transacao.status === "processada";
+  // A composição vigente (09/12/2026): a coluna Conta mostrava "—"; agora "Composição (N lançamentos)". Cada
+  // lançamento tem duas partidas vivas (a conta e o banco).
+  const compostas = [...new Set(pagina.itens.filter((d) => !d.conta && !d.regra && d.motivo?.startsWith("Composição manual") && vigente(d)).map((d) => d.transacaoId))];
+  const partidas = compostas.length
+    ? await prisma.coreRegistro.groupBy({ by: ["transacaoId"], where: { tenantId, empresaId, transacaoId: { in: compostas }, deletedAt: null, canceladoEm: null }, _count: { _all: true } })
+    : [];
+  const lancamentos = new Map(partidas.map((p) => [p.transacaoId, Math.floor(p._count._all / 2)]));
   return {
     ...pagina,
     itens: pagina.itens.map((d) => ({
       ...d,
-      vigente: ultima.get(d.transacaoId) === d.processadoEm.getTime() && d.transacao.status === "processada",
+      vigente: vigente(d),
       contaAplicada: d.conta ?? d.regra?.conta ?? null,
+      lancamentosDaComposicao: lancamentos.get(d.transacaoId) ?? null,
     })),
   };
 }
