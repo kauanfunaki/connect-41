@@ -2,7 +2,6 @@
 
 import { Check, EyeOff, GripVertical, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { CadeadoDoCampo } from "@/components/ui/CampoForm";
 
 // As peças do modo de edição de uma tela de blocos (07/12/2026, Notion 07/12,
 // ponto 5 · A, MEL-1185). Nasceram no Início (`home/InicioEditavel.tsx`,
@@ -78,9 +77,10 @@ export const BOTAO_DO_BLOCO =
 
 /**
  * Um bloco no modo de edição: o contorno tracejado, o cabeçalho com a alça, o
- * nome, a engrenagem (quando o bloco tem ajuste) e o olho — ou o cadeado, no
- * bloco que o padrão do setor fixou. O conteúdo fica à vista, sem clique
- * (`inert`): na edição, o bloco é para arrumar.
+ * nome, a engrenagem (quando o bloco tem ajuste) e o olho. O conteúdo fica à
+ * vista, sem clique (`inert`): na edição, o bloco é para arrumar. Sem o
+ * cadeado desde 09/12/2026 (MEL-1282): saiu o padrão do setor do Meu dia, o
+ * único que fixava bloco.
  */
 export function BlocoArrumavel({
   rotulo,
@@ -91,7 +91,6 @@ export function BlocoArrumavel({
   onSoltar,
   onMover,
   onEsconder,
-  fixo,
   ajuste,
   vazio,
   children,
@@ -107,8 +106,6 @@ export function BlocoArrumavel({
   /** Pelas setas, com o foco na alça: -1 sobe, 1 desce. */
   onMover: (passo: -1 | 1) => void;
   onEsconder?: () => void;
-  /** O bloco fixo no padrão do setor: o cadeado com o motivo, no lugar do olho. */
-  fixo?: string;
   /** A engrenagem do bloco, quando ele tem ajuste. */
   ajuste?: React.ReactNode;
   /** A frase quando o bloco não tem o que mostrar (o que acabou de voltar aparece ao concluir). */
@@ -150,14 +147,10 @@ export function BlocoArrumavel({
         </button>
         <span className="min-w-0 flex-1 truncate text-fs-2 font-semibold text-fg">{rotulo}</span>
         {ajuste}
-        {fixo ? (
-          <CadeadoDoCampo motivo={fixo} rotulo={rotulo} />
-        ) : (
-          onEsconder && (
-            <button type="button" onClick={onEsconder} aria-label={`Esconder ${rotulo}`} data-dica="Esconder" className={BOTAO_DO_BLOCO}>
-              <EyeOff size={15} />
-            </button>
-          )
+        {onEsconder && (
+          <button type="button" onClick={onEsconder} aria-label={`Esconder ${rotulo}`} data-dica="Esconder" className={BOTAO_DO_BLOCO}>
+            <EyeOff size={15} />
+          </button>
         )}
       </div>
       <div inert className="pointer-events-none select-none">
