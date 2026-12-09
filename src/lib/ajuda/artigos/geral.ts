@@ -260,8 +260,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como cadastrar contatos junto com a empresa",
         passos: [
           "No cadastro da empresa (nova ou em edição), vá ao passo “Contato”.",
-          "Em “Contatos da empresa”, preencha o nome de cada contato e, se tiver, o e-mail, o telefone, os papéis e o cargo. Use “Adicionar contato” para mais de um.",
-          "Ao salvar a empresa, cada um entra em Contatos, ligado a ela. Linha em branco não é salva.",
+          "Em “Contatos da empresa” (ou “Novos contatos”, na edição), clique em “Adicionar contato” para cada pessoa e preencha o nome e, se tiver, o e-mail, o telefone, os papéis e o cargo. A lixeira na linha do contato tira o bloco. Dá para salvar a empresa sem contato.",
+          "Ao salvar a empresa, cada um entra em Contatos, ligado a ela. Bloco em branco não é salvo.",
         ],
       },
       {

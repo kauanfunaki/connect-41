@@ -130,6 +130,36 @@ o identificador técnico logo no início.
 - **O botão diz o que cria**: "Cadastrar robô", "Cadastrar site",
   "Cadastrar app"; na edição, "Salvar alterações".
 
+### Lista de itens que o formulário cria junto (0, 1 ou mais)
+
+Regra de 09/12/2026 (MEL-1284, pedido do Kauan), nascida nos contatos do
+cadastro da empresa (`contatos/ContatosNovosDaEmpresa`, regra pura em
+`lib/contatos/novosDaEmpresa`). Era um primeiro bloco já aberto, um "Adicionar
+contato" fantasma solto embaixo e, em cima, uma seção "Contato" com o e-mail e
+o telefone da empresa — pareciam uma seção do "primeiro contato" e outra dos
+"adicionais".
+
+- **Uma lista só, no desenho da lista da ficha**: o `ListaComTitulo` com o
+  nome da lista, a contagem no `Contador` e o "+ Adicionar …" na linha de
+  título (`Button variant="secondary" size="xs"`, o mesmo do "+ Novo contato"
+  da aba Contatos). O botão fica à vista com 0, 1 ou 20 itens e só some no teto.
+- **Cada item é o mesmo bloco**: a linha "Contato N" com o remover
+  (`IconButton` com a lixeira) à direita, em todos — inclusive no primeiro —, e
+  os mesmos campos embaixo (`FieldGrid`, `CampoForm`). Os blocos ficam em
+  `<ul className="divide-y divide-border">`, cada um um grupo com o título
+  (`role="group"` + `aria-labelledby`).
+- **Começa vazia** quando o item é opcional, com o `VazioDeSecao` dizendo o que
+  entra ali e que dá para salvar sem. O bloco acrescentado recebe o foco no
+  primeiro campo. Bloco em branco não vai no envio; com algo preenchido, o
+  campo que identifica o item (o nome) passa a ser pedido.
+- **Item obrigatório** (ao menos um) não ganha seção à parte para o primeiro:
+  a lista começa com um bloco, no mesmo desenho. Ainda fora deste desenho: as
+  "Empresas e papéis" do formulário de Contatos (`ContatoForm`), em que o
+  primeiro bloco é obrigatório e o remover só aparece com dois ou mais.
+- **Dado do próprio registro não fica com cara de item da lista**: o e-mail, o
+  telefone e o site da empresa são a seção "Canais da empresa", com a frase que
+  diz que as pessoas vão na lista abaixo.
+
 ## Peças comuns de 02/12/2026 (melhoria-993)
 
 - **Controle à esquerda do rodapé** (08/12/2026, MEL-1209): o `FormFooter` aceita `esquerda`, encostado à esquerda da barra — o interruptor do estado do registro ("Recebendo" no cadastro do Orquestrador). Com ele, o erro e a nota passam para junto dos botões.

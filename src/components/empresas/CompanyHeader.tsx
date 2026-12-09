@@ -229,15 +229,44 @@ export function CompanyHeader({
   //
   // Faixa de fatos desde 07/12/2026 (Notion, ponto 26, opção A, MEL-1203): a
   // situação, o regime, o ano de abertura, a cidade e a "Empresa do escritório"
-  // em selos; o id curto e o CNPJ (que copia) logo depois; e os setores que
-  // atendem a empresa, no chip de setor. O e-mail e o telefone foram para a aba
+  // em selos; o id curto logo depois; e os setores que atendem a empresa, no
+  // chip de setor. O CNPJ (que copia) mora no subtítulo desde 09/12/2026
+  // (MEL-1288), logo abaixo do nome. O e-mail e o telefone foram para a aba
   // Contato do cartão do cadastro, onde continuam abrindo o e-mail e a ligação.
+  // O documento que copia sobe para a linha de baixo do nome, ao lado da razão
+  // social (09/12/2026, MEL-1288): a faixa de fatos fica com os selos e os
+  // setores, e com muitos setores quebrava em duas linhas. Mesma letra da
+  // razão social, para a linha não mudar de tamanho no meio.
+  const formatado = documento ? formatDocumento(kind, cnpj, cpf) : null;
+  const subtitulo =
+    tradeName || formatado ? (
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {tradeName && <span className="min-w-0 break-words">{tradeName}</span>}
+        {formatado && (
+          <>
+            <Button
+              variant="linkMuted"
+              className="text-label tnum"
+              onClick={copyDocumento}
+              data-dica={`Copiar ${rotuloDoc}`}
+              aria-label={`Copiar ${rotuloDoc} ${formatado}`}
+            >
+              {copied ? <Check size={14} className="text-success-fg" /> : <Copy size={14} />}
+              {formatado}
+            </Button>
+            {/* O "copiado" anunciado ao leitor de tela, como na ficha da pessoa. */}
+            <span role="status" className="sr-only">{copied ? `${rotuloDoc} copiado.` : ""}</span>
+          </>
+        )}
+      </span>
+    ) : undefined;
+
   return (
     <>
       <PageHeader
         imagem={logo}
         title={name}
-        subtitle={tradeName ?? undefined}
+        subtitle={subtitulo}
         meta={
           <>
             <Selo tom={TOM_DA_SITUACAO[status]} icone={<span className="block size-1.5 rounded-full bg-current" />}>
@@ -257,17 +286,6 @@ export function CompanyHeader({
             )}
             {/* O id curto, discreto, como no Controle interno (10/11/2026, pedido do Kauan). */}
             {numero !== undefined && <span className="text-helper text-fg-muted tnum">{idCurto("empresa", numero)}</span>}
-            {documento && (
-              <Button
-                variant="linkMuted"
-                className="text-helper tnum"
-                onClick={copyDocumento}
-                data-dica={`Copiar ${rotuloDoc}`} aria-label={`Copiar ${rotuloDoc} ${formatDocumento(kind, cnpj, cpf)}`}
-              >
-                {copied ? <Check size={14} className="text-success-fg" /> : <Copy size={14} />}
-                {formatDocumento(kind, cnpj, cpf)}
-              </Button>
-            )}
             {setores.length > 0 && (
               <ul aria-label="Setores que atendem a empresa" className="flex flex-wrap items-center gap-1.5">
                 {setores.map((s) => (
