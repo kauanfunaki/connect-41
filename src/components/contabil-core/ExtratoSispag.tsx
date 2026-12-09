@@ -183,7 +183,7 @@ export function ExtratoSispag({ empresaId, agencias }: { empresaId: string; agen
             </div>
           </div>
           <TabelaPadrao>
-            <table className="w-full min-w-[900px] text-ui">
+            <table className="w-full min-w-225 text-ui">
               <thead>
                 <tr className="text-left text-label text-fg-muted">
                   <th className="py-2 pr-3 font-medium">Data</th>
@@ -208,9 +208,19 @@ export function ExtratoSispag({ empresaId, agencias }: { empresaId: string; agen
                       <td className="py-2">
                         {i.note}
                         {i.hint && <span className="block text-helper text-fg-muted">{i.hint}</span>}
-                        <button type="button" className="mt-1 block text-helper text-primary underline" aria-expanded={aberto === i.id}>
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="xs"
+                          className="mt-1"
+                          aria-expanded={aberto === i.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setAberto(aberto === i.id ? null : i.id);
+                          }}
+                        >
                           {aberto === i.id ? "Fechar o detalhe" : `Ver ${i.movementIds.length} linha(s) do extrato e ${i.paymentIds.length} pagamento(s)`}
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                     {aberto === i.id && (
