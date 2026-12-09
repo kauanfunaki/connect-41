@@ -21,6 +21,16 @@ export function rotuloDaAgencia(a: { bancoSigla: string; agencia: string; numero
 }
 
 /** "1.1.1.01 · Banco Sicoob" */
+/**
+ * O motivo da decisão do NEO para a tela (09/12/2026): o "(dc=D)" que o motor grava, igual ao original (o
+ * gabarito compara), vira "(débito)" ou "(crédito)".
+ */
+export function motivoParaATela(motivo: string): string;
+export function motivoParaATela(motivo: string | null): string | null;
+export function motivoParaATela(motivo: string | null): string | null {
+  return motivo === null ? null : motivo.replace(/\(dc=([DC])\)/g, (_, dc: string) => (dc === "D" ? "(débito)" : "(crédito)"));
+}
+
 export function rotuloDaConta(c: { codigo: string; descricao: string; contaNumero?: number | null }): string {
   return `${c.codigo}${c.contaNumero != null ? ` (${c.contaNumero})` : ""} · ${c.descricao}`;
 }
