@@ -30,7 +30,7 @@ import {
   salvarRegra,
 } from "@/lib/contabil-core/servidor/cadastros";
 import { desfazerImportacao } from "@/lib/contabil-core/servidor/importacao";
-import { avisoConfirmado, avisoDeRegraCurta, type ComAviso } from "@/lib/contabil-core/avisos";
+import { avisoConfirmado, avisoDeDocumento, avisoDeRegraCurta, type ComAviso } from "@/lib/contabil-core/avisos";
 import { avisoDeContaDoBanco, avisoDeReduzidoRepetido } from "@/lib/contabil-core/servidor/avisos";
 import { cancelarClassificacao, classificarManual, liberarParaAutomatico, processarNeo, type ResultadoDoNeo, type ResultadoManual } from "@/lib/contabil-core/servidor/neo";
 import {
@@ -203,7 +203,7 @@ export async function desfazerImportacaoAction(empresaId: unknown, importacaoId:
 
 // ─── Trabalho do dia (agir) ───────────────────────────────────────────────
 
-export async function salvarContraparteAction(empresaId: unknown, contraparteId: unknown, form: unknown): Promise<Retorno> {
+export async function salvarContraparteAction(empresaId: unknown, contraparteId: unknown, form: unknown): Promise<Retorno | ComAviso> {
   const c = await contexto("agir");
   if (!c) return { error: SEM_ACESSO };
   const e = id(empresaId);
@@ -211,6 +211,8 @@ export async function salvarContraparteAction(empresaId: unknown, contraparteId:
   const f = objeto(form);
   const v = contraparteSchema.safeParse(f);
   if (!v.success) return { error: primeiroErro(v.error) };
+  const aviso = avisoConfirmado(f) ? null : avisoDeDocumento(v.data.documento);
+  if (aviso) return { aviso };
   const cp = contraparteId ? id(contraparteId) : null;
   const r = await salvarContraparte(c.tenantId, c.userId, e, cp, v.data, f.ativa !== false && f.ativa !== "false");
   if (!r.ok) return { error: r.erro };
