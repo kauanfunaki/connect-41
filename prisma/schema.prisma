@@ -2477,6 +2477,7 @@ model User {
   evaluationsGiven            Evaluation[]
   auditLogs                   AuditLog[]
   responsibleFor              CompanyService[]           @relation("CompanyServiceResponsible")
+  responsavelEmServicos       CompanyServiceResponsible[] @relation("CompanyServiceResponsibles")
   oauthAccounts               OAuthAccount[]
   fiscalDocumentsUploaded     FiscalDocument[]
   localFiscalScenarios         LocalFiscalScenario[]
@@ -3008,6 +3009,10 @@ model CompanyService {
   companyId         String
   tenantId          String
   sectorCode        String        @db.VarChar(40)
+  /// O responsável principal: espelha o primeiro de `responsaveis` desde
+  /// 09/12/2026 (MEL-1283). Quem precisa de uma pessoa só (o analista da
+  /// Carteira do BPO, a obrigação gerada) segue lendo daqui; os avisos leem a
+  /// lista. Sai quando esses leitores passarem à lista.
   responsibleUserId String?
   startDate         DateTime?
   endDate           DateTime?
@@ -3015,12 +3020,32 @@ model CompanyService {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  responsible User?   @relation("CompanyServiceResponsible", fields: [responsibleUserId], references: [id])
+  company      Company                     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  responsible  User?                       @relation("CompanyServiceResponsible", fields: [responsibleUserId], references: [id])
+  responsaveis CompanyServiceResponsible[]
 
   @@unique([companyId, sectorCode])
   @@index([tenantId, sectorCode])
   @@map("company_services")
+}
+
+// Os responsáveis de um setor contratado (09/12/2026, MEL-1283): mais de uma
+// pessoa por serviço. A ordem é a de entrada (`createdAt`), e o primeiro é o
+// principal, espelhado em `CompanyService.responsibleUserId`. Sai junto com o
+// serviço e com o usuário.
+model CompanyServiceResponsible {
+  serviceId String
+  userId    String
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  service CompanyService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  user    User           @relation("CompanyServiceResponsibles", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, userId])
+  @@index([tenantId, userId])
+  @@index([userId])
+  @@map("company_service_responsibles")
 }
 
 model Person {

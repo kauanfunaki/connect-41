@@ -154,7 +154,16 @@ export async function carregarDadosDeExemplo(
     });
     empresa[e.chave] = c.id;
     for (const setor of ["contabil", "fiscal", "dp", "societario"] as const) {
-      await p.companyService.create({ data: { tenantId, companyId: c.id, sectorCode: setor, responsibleUserId: equipe[setor] } });
+      // O responsável vai também na lista (09/12/2026, MEL-1283); a coluna é o principal.
+      await p.companyService.create({
+        data: {
+          tenantId,
+          companyId: c.id,
+          sectorCode: setor,
+          responsibleUserId: equipe[setor],
+          responsaveis: { create: { userId: equipe[setor], tenantId } },
+        },
+      });
     }
   }
   log("equipe e 6 empresas");

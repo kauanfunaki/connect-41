@@ -393,7 +393,11 @@ const USUARIO: Ligacao[] = [
 
   // Responsável por algo — fica sem responsável.
   { modelo: "Person", campo: "linkedUser", fk: "linkedUserId", tratamento: "desligar", rotulo: ["ficha em Pessoas ligada à conta", "fichas em Pessoas ligadas à conta"] },
-  { modelo: "CompanyService", campo: "responsible", fk: "responsibleUserId", tratamento: "desligar", rotulo: ["setor contratado em que ele é o responsável", "setores contratados em que ele é o responsável"] },
+  // Mais de um responsável por setor contratado (09/12/2026, MEL-1283): ele sai
+  // da lista (cascata), e a coluna do principal fica vazia. A prévia conta pela
+  // lista, que inclui o principal.
+  { modelo: "CompanyService", campo: "responsible", fk: "responsibleUserId", tratamento: "desligar" },
+  { modelo: "CompanyServiceResponsible", campo: "user", fk: "userId", tratamento: "cascata", rotulo: ["lugar entre os responsáveis de um setor contratado", "lugares entre os responsáveis de setores contratados"] },
   { modelo: "RecurringObligation", campo: "responsible", fk: "responsibleId", tratamento: "desligar", rotulo: ["obrigação recorrente sob responsabilidade dele", "obrigações recorrentes sob responsabilidade dele"] },
   { modelo: "Process", campo: "owner", fk: "ownerUserId", tratamento: "desligar", rotulo: ["processo do Societário sob responsabilidade dele", "processos do Societário sob responsabilidade dele"] },
   { modelo: "ServiceRequest", campo: "assignee", fk: "assigneeId", tratamento: "desligar", rotulo: ["solicitação do portal atribuída a ele", "solicitações do portal atribuídas a ele"] },

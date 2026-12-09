@@ -168,6 +168,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contact.delete": x("excluiu o contato"),
   "companyservice.create": c("adicionou um setor contratado"),
   "companyservice.assign": e("trocou o responsável de um setor contratado"),
+  // Mais de um responsável por setor contratado (09/12/2026, MEL-1283): cada marca é uma linha.
+  "companyservice.responsible_add": e("pôs um responsável num setor contratado"),
+  "companyservice.responsible_remove": e("tirou um responsável de um setor contratado"),
   // A tela Clientes saiu em 15/10/2026 (etapa 3 da saída do Cliente): as
   // ações ficam aqui para o histórico continuar legível.
   "clientGroup.create": c("criou o cliente"),
