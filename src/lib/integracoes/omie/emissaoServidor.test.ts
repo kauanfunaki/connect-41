@@ -11,6 +11,10 @@ const banco = {
   empresas: [] as { id: string; tenantId: string; name: string; displayName: string | null; cnpj: string | null; cpf: string | null }[],
   emissoes: [] as Linha[],
   documentos: [] as Linha[],
+  // Os cadastros do Omie espelhados no Connect (MEL-1292).
+  categorias: [] as { name: string; omieCode: string | null; companyId: string | null }[],
+  projetos: [] as { name: string; omieCode: string | null }[],
+  centros: [] as { name: string; omieCode: string | null }[],
 };
 let proximoId = 1;
 
@@ -77,6 +81,9 @@ const prisma = {
     }),
   },
   user: { findMany: vi.fn(async () => []) },
+  financeCategory: { findMany: vi.fn(async () => banco.categorias) },
+  financeProject: { findMany: vi.fn(async () => banco.projetos) },
+  costCenter: { findMany: vi.fn(async () => banco.centros) },
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => prisma }));
 // A configuração "cifrada" do teste é o JSON puro.
@@ -204,6 +211,9 @@ beforeEach(() => {
   ];
   banco.emissoes = [];
   banco.documentos = [];
+  banco.categorias = [];
+  banco.projetos = [];
+  banco.centros = [];
 });
 
 afterEach(() => {
@@ -213,6 +223,27 @@ afterEach(() => {
 });
 
 describe("as listas do formulário", () => {
+  it("trazem as categorias, os projetos e os departamentos espelhados, sem chamar o Omie por eles (MEL-1292)", async () => {
+    banco.categorias = [
+      { name: "Receita padrão", omieCode: "1.01.02", companyId: null },
+      { name: "Serviços prestados", omieCode: "1.01.02", companyId: "erdias" },
+      { name: "Revenda", omieCode: "1.01.10", companyId: null },
+    ];
+    banco.projetos = [{ name: "Obra Centro", omieCode: "7001" }];
+    banco.centros = [{ name: "Comercial", omieCode: "302" }, { name: "Operação", omieCode: "301" }];
+    const r = await listasParaEmitir("t1", "erdias");
+    if (!r.ok) throw new Error(r.erro);
+    // A da empresa vence a do padrão com o mesmo código; a ordem é a do código.
+    expect(r.listas.categorias).toEqual([
+      { codigo: "1.01.02", nome: "Serviços prestados" },
+      { codigo: "1.01.10", nome: "Revenda" },
+    ]);
+    expect(r.listas.projetos).toEqual([{ codigo: "7001", nome: "Obra Centro" }]);
+    expect(r.listas.departamentos.map((d) => d.nome)).toEqual(["Comercial", "Operação"]);
+    expect(chamadas.map((c) => c.call)).not.toContain("ListarProjetos");
+    expect(chamadas.map((c) => c.call)).not.toContain("ListarDepartamentos");
+  });
+
   it("sugerem a categoria e os códigos da última OS, e deixam o tomador bloqueado de fora", async () => {
     const r = await listasParaEmitir("t1", "erdias");
     if (!r.ok) throw new Error(r.erro);
@@ -349,6 +380,48 @@ describe("emitir", () => {
           nValUnit: 10,
           cRetemISS: "S",
           impostos: { nAliqISS: 5, cRetemIRRF: "S", nAliqIRRF: 1.5, cRetemPIS: "N", cRetemCOFINS: "N", cRetemCSLL: "N", cRetemINSS: "N" },
+        },
+      ],
+    });
+  });
+
+  it("com os campos do MEL-1292: desconto, projeto, rateio por departamento, reforma tributária e tributos aproximados", async () => {
+    const { validarPedido } = await import("./emissao");
+    const { opcoesVazias } = await import("./opcoesDaNfse");
+    const opcoes = opcoesVazias();
+    opcoes.numeroPedido = "PED-77";
+    opcoes.projeto = "7001";
+    opcoes.departamentos = [
+      { codigo: "301", percentual: "60" },
+      { codigo: "302", percentual: "40,00" },
+    ];
+    opcoes.reformaInformada = true;
+    opcoes.reforma = { ...opcoes.reforma, nbs: "1.0101.11.00", cst: "000", classTrib: "000001", aliqCbs: "0,9", reducaoIbsUf: "" };
+    opcoes.tributosInformados = true;
+    opcoes.tributos = { federal: "9,5", estadual: "", municipal: "3,95" };
+    const v = validarPedido(
+      { ...PEDIDO, valorCentavos: 150000, descontoCentavos: 10000, descricao: "", codigoServicoMunicipal: "", codigoLC116: "", opcoes },
+      "2026-10"
+    );
+    if (!v.ok) throw new Error(v.erro);
+    await emitirNfse({ tenantId: "t1", companyId: "erdias", userId: "u1", pedido: v.pedido, agora: AGORA });
+    const incluir = chamadas.find((c) => c.call === "IncluirOS")!;
+    expect(incluir.param).toEqual({
+      Cabecalho: { cCodIntOS: banco.emissoes[0].id, nCodCli: 2485994, dDtPrevisao: "13/10/2026", cEtapa: "10", nQtdeParc: 1 },
+      InformacoesAdicionais: { cCodCateg: "1.01.02", cNumPedido: "PED-77", nCodProj: 7001 },
+      Departamentos: [
+        { cCodDepto: "301", nPerc: 60, nValorFixo: "N" },
+        { cCodDepto: "302", nPerc: 40, nValorFixo: "N" },
+      ],
+      ServicosPrestados: [
+        {
+          nCodServico: 2342423,
+          nQtde: 1,
+          nValUnit: 1500,
+          cTpDesconto: "V",
+          nValorDesconto: 100,
+          cNbs: "101011100",
+          impostos: { cCST: "000", cClassTrib: "000001", nAliqCbs: 0.9, nAliqFederalIBPT: 9.5, nAliqMunicipalIBPT: 3.95 },
         },
       ],
     });

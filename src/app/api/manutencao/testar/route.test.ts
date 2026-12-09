@@ -4,7 +4,7 @@ import type { UserRole } from "@/generated/prisma/enums";
 import { COOKIE_DE_ENTRADA, COOKIE_DE_TESTE } from "@/lib/manutencao/regras";
 
 // O que se testa: o "Abrir para testar" do aviso de manutenção (13/11/2026).
-// Só quem conserta (Tech e administrador) abre a tela; o cookie guarda o id da
+// Só quem conserta (Tech e Super Admin, desde 09/12/2026) abre a tela; o cookie guarda o id da
 // manutenção, somado ao que já estava; tela já liberada não grava nada.
 
 const MANUTENCAO = "5b1e7c2a-3f4d-4e6a-9b8c-0d1e2f3a4b5c";
@@ -55,10 +55,19 @@ describe("POST /api/manutencao/testar", () => {
     expect(passe).toMatch(/Max-Age=60(;|$)/);
   });
 
-  it("o administrador também abre, e o que já estava aberto continua", async () => {
-    m.ctx = { ...m.ctx, role: "ADMIN", sectors: [] };
+  it("o Super Admin também abre, e o que já estava aberto continua", async () => {
+    m.ctx = { ...m.ctx, role: "SUPER_ADMIN", sectors: [] };
     const res = await pedir("bpo_contas_pagar", `${COOKIE_DE_TESTE}=${OUTRA}`);
     expect(cookieGravado(res)).toBe(`${OUTRA},${MANUTENCAO}`);
+  });
+
+  it("o administrador da Tech abre; o de fora da Tech, não (09/12/2026, FUN-1169)", async () => {
+    m.ctx = { ...m.ctx, role: "ADMIN", sectors: ["tech", "fiscal"] };
+    expect((await pedir("bpo_contas_pagar")).status).toBe(200);
+    m.ctx = { ...m.ctx, role: "ADMIN", sectors: ["fiscal"] };
+    const res = await pedir("bpo_contas_pagar");
+    expect(res.status).toBe(403);
+    expect(cookieGravado(res)).toBeNull();
   });
 
   it("quem é só do setor não abre", async () => {

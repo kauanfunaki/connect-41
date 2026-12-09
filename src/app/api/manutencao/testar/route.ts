@@ -16,7 +16,7 @@ export const runtime = "nodejs";
 
 /**
  * "Abrir para testar" (13/11/2026): a tela em manutenção fica bloqueada para
- * todos; quem conserta (Tech e administrador) abre só para si, pelo aviso,
+ * todos; quem conserta (Tech e Super Admin — ver `passaPelaManutencao`) abre só para si, pelo aviso,
  * para conferir a correção antes de liberar. Grava a manutenção no cookie que
  * o proxy confere (ver `COOKIE_DE_TESTE`); os setores continuam no aviso.
  *
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !ctx.userId) return NextResponse.json({ error: "Entre de novo no Connect." }, { status: 401 });
   if (!passaPelaManutencao(ctx)) {
-    return NextResponse.json({ error: "Só a Tech e os administradores abrem uma tela em manutenção." }, { status: 403 });
+    return NextResponse.json({ error: "Só a Tech e o Super Admin abrem uma tela em manutenção." }, { status: 403 });
   }
 
   const corpo = (await req.json().catch(() => null)) as { tela?: unknown } | null;

@@ -15,7 +15,8 @@ desenvolvedor do Google.
   ao do cadastro D-U-N-S e ao do perfil de pagamentos do Google, senão a
   verificação trava.
 - Site: `https://41contabil.com.br`
-- E-mail e telefone do desenvolvedor: do Marcos (`marcos@41contabil.com.br`).
+- E-mail do desenvolvedor: `contato@41contabil.com.br`, caixa de função (09/12/2026);
+  telefone: do Marcos.
   Os dois são verificados por código e ficam públicos na página do app.
 - Taxa única: US$ 25.
 
@@ -80,7 +81,7 @@ usar só a empresa `[demo]`.
 |---|---|
 | Categoria | Empresas (Business) |
 | Tags | Contabilidade, Finanças empresariais |
-| E-mail | `marcos@41contabil.com.br` |
+| E-mail | `contato@41contabil.com.br` |
 | Site | `https://41contabil.com.br` |
 | Política de privacidade | `https://app.useconnect.com.br/portal/privacidade` |
 

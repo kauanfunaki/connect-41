@@ -6,6 +6,7 @@ import {
   mapearBaixasDoTitulo,
   mapearMovimento,
   mensagemDoFinanceiro,
+  resumoDoFinanceiro,
   paginaDeCategorias,
   paginaDeDepartamentos,
   paginaDeMovimentos,
@@ -348,6 +349,52 @@ describe("mensagemDoFinanceiro", () => {
     expect(mensagemDoFinanceiro({ lidos: 4, paginas: 1, novos: 4, conta_prevista_sem_par: 3 }, true)).toContain(
       "3 com conta corrente do Omie sem conta bancária ligada no Connect (ficam sem conta prevista)"
     );
+  });
+});
+
+// A prévia em números (09/12/2026, MEL-1287): a tela mostra os quatro em
+// cartões e o resto numa lista; a frase continua a mesma.
+describe("resumoDoFinanceiro", () => {
+  const c = {
+    lidos: 240,
+    paginas: 3,
+    novos: 214,
+    atualizados: 12,
+    iguais: 180,
+    parciais: 3,
+    sem_categoria: 7,
+    categorias_novas: 4,
+    fora_sem_titulo: 2,
+    contas_ligadas: 1,
+  };
+
+  it("separa os números da prévia", () => {
+    const r = resumoDoFinanceiro(c, false);
+    expect(r.gravou).toBe(false);
+    expect(r.numeros).toEqual({ lidos: 240, novas: 214, atualizadas: 12, semMudanca: 180, categoriasNovas: 4 });
+  });
+
+  it("o que não vira número vai para a lista, na ordem da frase", () => {
+    const r = resumoDoFinanceiro(c, false);
+    expect(r.pontos).toEqual([
+      "3 com pagamento parcial (em aberto, com o que já foi pago)",
+      "7 sem categoria",
+      "2 sem título (lançamentos de conta corrente)",
+    ]);
+    expect(r.conciliacao).toEqual(["1 conta(s) bancária(s) ligada(s) ao Omie"]);
+  });
+
+  it("mantém a frase de sempre, igual à mensagemDoFinanceiro", () => {
+    expect(resumoDoFinanceiro(c, false).frase).toBe(mensagemDoFinanceiro(c, false));
+    expect(resumoDoFinanceiro(c, true).frase).toBe(mensagemDoFinanceiro(c, true));
+    expect(resumoDoFinanceiro(c, true).frase).toContain("214 contas novas, 12 atualizadas, 180 sem mudança");
+  });
+
+  it("sem contagem, tudo zero e a lista vazia", () => {
+    const r = resumoDoFinanceiro({}, false);
+    expect(r.numeros).toEqual({ lidos: 0, novas: 0, atualizadas: 0, semMudanca: 0, categoriasNovas: 0 });
+    expect(r.pontos).toEqual([]);
+    expect(r.conciliacao).toEqual([]);
   });
 });
 

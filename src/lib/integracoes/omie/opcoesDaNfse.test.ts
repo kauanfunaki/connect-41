@@ -3,14 +3,20 @@ import {
   aliquotaDoCampo,
   blocosDasOpcoes,
   contasCorrentesDaPagina,
+  departamentosDaOS,
   formasDePagamentoDaPagina,
+  nbsDoCampo,
   opcoesDaOS,
   opcoesVazias,
   resumoDasRetencoes,
   resumoDoEmail,
   resumoDoPagamento,
+  resumoDaReforma,
+  resumoDoProjeto,
   resumoDosDadosDaNota,
+  resumoDosTributos,
   retencoesEstimadas,
+  tributosAproximados,
   ultimaOSDoTomador,
   validarOpcoes,
   type CamposDasOpcoes,
@@ -192,7 +198,8 @@ describe("os resumos na linha e a prévia", () => {
     expect(resumoDasRetencoes(comRetencoes)).toBe("ISS 5% e IRRF 1,5% retidos");
     expect(resumoDoPagamento(com({ condicaoPagamento: "S02" }), [{ codigo: "S02", descricao: "Para 30/60 dias", parcelas: 2 }], null)).toBe("Para 30/60 dias");
     expect(resumoDoPagamento(base, null, null)).toBe("o padrão do Omie");
-    expect(resumoDosDadosDaNota(com({ numeroPedido: "4512", cidadePrestacao: "JOINVILLE (SC)" }))).toBe("pedido 4512 · JOINVILLE (SC)");
+    // O nº do pedido saiu do grupo (MEL-1292): fica à vista no formulário.
+    expect(resumoDosDadosDaNota(com({ numeroPedido: "4512", cidadePrestacao: "JOINVILLE (SC)" }))).toBe("JOINVILLE (SC)");
     expect(resumoDoEmail(base)).toBe("o padrão da conta do Omie");
     expect(resumoDoEmail(com({ emailInformado: true, emailPara: "a@b.com; c@d.com", emailLink: true, emailCobranca: "boleto" }))).toBe("2 destinatários · link e boleto");
   });
@@ -207,5 +214,124 @@ describe("os resumos na linha e a prévia", () => {
     });
     expect(retencoesEstimadas(base, 450000)).toBeNull();
     expect(retencoesEstimadas(comRetencoes, null)).toBeNull();
+  });
+});
+
+// ─── MEL-1292 (09/12/2026): projeto, departamentos, reforma e tributos aproximados ──
+
+describe("projeto e rateio por departamento (MEL-1292)", () => {
+  const linhas = (...l: [string, string][]) => l.map(([codigo, percentual]) => ({ codigo, percentual }));
+
+  it("o rateio fecha 100%, sem linha sem departamento nem departamento repetido", () => {
+    expect(validarOpcoes(com({ departamentos: linhas(["301", "60"], ["302", "40"]) }))).toMatchObject({
+      ok: true,
+      opcoes: { departamentos: [{ codigo: "301", percentual: 60 }, { codigo: "302", percentual: 40 }] },
+    });
+    expect(validarOpcoes(com({ departamentos: linhas(["301", "60"], ["302", "30"]) }))).toEqual({
+      ok: false,
+      erro: "Os percentuais do rateio por departamento somam 90,00%: precisam fechar 100%.",
+    });
+    expect(validarOpcoes(com({ departamentos: linhas(["", "100"]) }))).toEqual({ ok: false, erro: "Escolha o departamento da linha 1 do rateio." });
+    expect(validarOpcoes(com({ departamentos: linhas(["301", "50"], ["301", "50"]) }))).toEqual({ ok: false, erro: "O mesmo departamento aparece duas vezes no rateio." });
+    expect(validarOpcoes(com({ departamentos: linhas(["301", "0"]) }))).toMatchObject({ ok: false });
+    // Linha toda em branco não conta.
+    expect(validarOpcoes(com({ departamentos: linhas(["", ""]) }))).toEqual({ ok: true, opcoes: null });
+  });
+
+  it("o projeto é o código do Omie (inteiro)", () => {
+    expect(validarOpcoes(com({ projeto: "7001" }))).toMatchObject({ ok: true, opcoes: { projeto: "7001" } });
+    expect(validarOpcoes(com({ projeto: "Obra" }))).toEqual({ ok: false, erro: "Projeto inválido: escolha na lista do Omie." });
+  });
+
+  it("vão no IncluirOS: nCodProj nas informações adicionais e Departamentos só com o percentual", () => {
+    const v = validarOpcoes(com({ projeto: "7001", departamentos: linhas(["301", "100"]) }));
+    if (!v.ok || !v.opcoes) throw new Error("inválido");
+    const b = blocosDasOpcoes(v.opcoes, null);
+    expect(b.informacoes).toEqual({ nCodProj: 7001 });
+    expect(b.departamentos).toEqual([{ cCodDepto: "301", nPerc: 100, nValorFixo: "N" }]);
+    expect(b.item).toEqual({});
+  });
+
+  it("a última OS do tomador traz o projeto e o rateio; rateio que não fecha 100% não vira sugestão", () => {
+    const os = {
+      Cabecalho: { nCodOS: 1, cNumOS: "000001" },
+      InformacoesAdicionais: { nCodProj: 7001 },
+      Departamentos: [
+        { cCodDepto: "301", nPerc: 60, nValor: 900, nValorFixo: "N" },
+        { cCodDepto: "302", nPerc: "40", nValorFixo: "N" },
+      ],
+    };
+    const r = opcoesDaOS(os);
+    expect(r?.campos.projeto).toBe("7001");
+    expect(r?.campos.departamentos).toEqual(linhas(["301", "60,00"], ["302", "40,00"]));
+    expect(departamentosDaOS([{ cCodDepto: "301", nPerc: 50 }])).toEqual([]);
+    expect(departamentosDaOS({ cCodDepto: "301", nPerc: 100 })).toEqual(linhas(["301", "100,00"]));
+  });
+
+  it("o resumo diz o projeto e os departamentos pelo nome", () => {
+    const projetos = [{ codigo: "7001", nome: "Obra Centro" }];
+    const deps = [
+      { codigo: "301", nome: "Operação" },
+      { codigo: "302", nome: "Comercial" },
+    ];
+    expect(resumoDoProjeto(opcoesVazias(), projetos, deps)).toBe("nenhum");
+    expect(resumoDoProjeto(com({ projeto: "7001", departamentos: linhas(["301", "60,00"], ["302", "40,00"]) }), projetos, deps)).toBe(
+      "Obra Centro · Operação 60% e Comercial 40%"
+    );
+    expect(resumoDoProjeto(com({ departamentos: linhas(["999", "100,00"]) }), projetos, deps)).toBe("999");
+  });
+});
+
+describe("reforma tributária (MEL-1292)", () => {
+  const reforma = (parte: Partial<CamposDasOpcoes["reforma"]>) => com({ reformaInformada: true, reforma: { ...opcoesVazias().reforma, ...parte } });
+
+  it("NBS com ou sem pontos vira 9 dígitos; CST, cClassTrib e indicador no tamanho da documentação", () => {
+    expect(nbsDoCampo("1.0101.11.00")).toBe("101011100");
+    expect(nbsDoCampo("12345")).toBeNull();
+    expect(validarOpcoes(reforma({ nbs: "1.0101.11.00", cst: "000", classTrib: "000001", aliqIbsUf: "0,1", aliqCbs: "0,9" }))).toMatchObject({
+      ok: true,
+      opcoes: { reforma: { nbs: "101011100", cst: "000", classTrib: "000001", indOperacao: null, aliqIbsUf: 0.1, aliqIbsMun: null, aliqCbs: 0.9 } },
+    });
+    expect(validarOpcoes(reforma({ nbs: "123" }))).toMatchObject({ ok: false, erro: expect.stringContaining("NBS inválida") });
+    expect(validarOpcoes(reforma({ cst: "01" }))).toMatchObject({ ok: false, erro: expect.stringContaining("CST") });
+    expect(validarOpcoes(reforma({ classTrib: "1" }))).toMatchObject({ ok: false, erro: expect.stringContaining("cClassTrib") });
+    expect(validarOpcoes(reforma({ indOperacao: "abc" }))).toMatchObject({ ok: false, erro: expect.stringContaining("Indicador de operação") });
+    expect(validarOpcoes(reforma({ aliqCbs: "200" }))).toMatchObject({ ok: false, erro: expect.stringContaining("Alíquota da CBS") });
+    // Grupo aberto sem nada preenchido: vale o cadastro, como fechado.
+    expect(validarOpcoes(reforma({}))).toEqual({ ok: true, opcoes: null });
+  });
+
+  it("vai no item: cNbs, e o resto em impostos, junto das retenções; nada dos valores só de consulta", () => {
+    const c = reforma({ nbs: "101011100", cst: "000", classTrib: "000001", indOperacao: "100301", aliqIbsMun: "0,1", reducaoCbs: "60" });
+    c.retencoesInformadas = true;
+    c.retencoes.ISS = { retem: false, aliquota: "5" };
+    const v = validarOpcoes(c);
+    if (!v.ok || !v.opcoes) throw new Error("inválido");
+    const b = blocosDasOpcoes(v.opcoes, null);
+    expect(b.item).toMatchObject({ cRetemISS: "N", cNbs: "101011100" });
+    expect(b.item.impostos).toMatchObject({ nAliqISS: 5, cCST: "000", cClassTrib: "000001", cIndOPer: "100301", nAliqIbsMun: 0.1, nPercReducaoCbs: 60 });
+    expect(Object.keys(b.item.impostos as object)).not.toContain("nValorCbs");
+    expect(resumoDaReforma(c)).toBe("NBS 1.0101.11.00 · CST 000 · cClassTrib 000001 · IBS");
+    expect(resumoDaReforma(opcoesVazias())).toBe("do cadastro do serviço");
+  });
+});
+
+describe("tributos aproximados — Lei 12.741/2012 (MEL-1292)", () => {
+  const trib = (t: Partial<CamposDasOpcoes["tributos"]>) => com({ tributosInformados: true, tributos: { ...opcoesVazias().tributos, ...t } });
+
+  it("as alíquotas do IBPT vão em impostos; vazio não vai", () => {
+    const v = validarOpcoes(trib({ federal: "9,5", municipal: "3,95" }));
+    if (!v.ok || !v.opcoes) throw new Error("inválido");
+    expect(blocosDasOpcoes(v.opcoes, null).item).toEqual({ impostos: { nAliqFederalIBPT: 9.5, nAliqMunicipalIBPT: 3.95 } });
+    expect(validarOpcoes(trib({}))).toEqual({ ok: true, opcoes: null });
+    expect(validarOpcoes(trib({ estadual: "x" }))).toMatchObject({ ok: false, erro: expect.stringContaining("estadual") });
+  });
+
+  it("o valor aproximado sai da soma das alíquotas sobre a base da nota", () => {
+    expect(tributosAproximados(trib({ federal: "9,5", municipal: "3,95" }), 140000)).toEqual({ centavos: 18830, percentual: 13.45 });
+    expect(tributosAproximados(opcoesVazias(), 140000)).toBeNull();
+    expect(tributosAproximados(trib({ federal: "9,5" }), null)).toBeNull();
+    expect(resumoDosTributos(trib({ federal: "9,5", municipal: "3,95" }))).toBe("13,45% (federal 9,5%, municipal 3,95%)");
+    expect(resumoDosTributos(opcoesVazias())).toBe("o padrão do Omie");
   });
 });

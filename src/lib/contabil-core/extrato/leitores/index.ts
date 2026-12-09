@@ -5,6 +5,7 @@ import { strip } from "../py";
 import { bb } from "./bb";
 import { bbc } from "./bbc";
 import { bradesco } from "./bradesco";
+import { btg } from "./btg";
 import { c6 } from "./c6";
 import { caixa } from "./caixa";
 import { cora } from "./cora";
@@ -29,7 +30,7 @@ import type { Leitor } from "./tipos";
 export type { Leitor } from "./tipos";
 
 export const LEITORES: readonly Leitor[] = [
-  bb, bbc, bradesco, c6, caixa, cora, cresol, daycoval, fitbank, grafeno, inter,
+  bb, bbc, bradesco, btg, c6, caixa, cora, cresol, daycoval, fitbank, grafeno, inter,
   itau, iugu, mercadopago, nubank, safra, santander, sicoob, sicredi, stone, unicred, viacredi,
 ];
 

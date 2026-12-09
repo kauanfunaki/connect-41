@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { Aviso } from "@/components/ui/Aviso";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
@@ -23,17 +24,25 @@ export function Reclassificar({ empresaId, transacaoId, contas }: { empresaId: s
   const base = useId();
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // O aviso que pede confirmação (09/12/2026): com ele na tela, o próximo envio confirma.
+  const [aviso, setAviso] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
   const router = useRouter();
   const toast = useToast();
+
+  function fechar() {
+    setAberto(false);
+    setAviso(null);
+  }
 
   function enviar(form: FormData) {
     setErro(null);
     const dados = Object.fromEntries(["contaId", "descricao", "motivo"].map((k) => [k, String(form.get(k) ?? "")]));
     startTransition(async () => {
-      const r = await reclassificarAction(empresaId, { ...dados, transacaoId });
+      const r = await reclassificarAction(empresaId, { ...dados, transacaoId, confirmarAviso: aviso !== null });
+      if ("aviso" in r) return setAviso(r.aviso);
       if ("error" in r) return setErro(r.error);
-      setAberto(false);
+      fechar();
       toast.success("Transação reclassificada.");
       router.refresh();
     });
@@ -44,10 +53,10 @@ export function Reclassificar({ empresaId, transacaoId, contas }: { empresaId: s
       <Button type="button" size="xs" variant="ghost" onClick={() => setAberto(true)}>
         Reclassificar
       </Button>
-      <Modal open={aberto} onClose={() => setAberto(false)} title="Reclassificar a transação" maxWidth="max-w-lg">
+      <Modal open={aberto} onClose={fechar} title="Reclassificar a transação" maxWidth="max-w-lg">
         <form action={enviar} className="flex flex-col gap-4">
           <CampoForm label="Conta contábil" htmlFor={`${base}-conta`} required>
-            <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} placeholder="Escolha a conta" />
+            <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} placeholder="Escolha a conta" onChange={() => setAviso(null)} />
           </CampoForm>
           <CampoForm label="Histórico do lançamento" htmlFor={`${base}-hist`} required>
             <Input id={`${base}-hist`} name="descricao" maxLength={500} autoComplete="off" required />
@@ -55,7 +64,8 @@ export function Reclassificar({ empresaId, transacaoId, contas }: { empresaId: s
           <CampoForm label="Motivo" htmlFor={`${base}-mot`} required dica="Fica nas partidas canceladas e na auditoria.">
             <Input id={`${base}-mot`} name="motivo" maxLength={300} autoComplete="off" required />
           </CampoForm>
-          <FormFooter pending={pendente} submitLabel="Reclassificar" onCancel={() => setAberto(false)} erro={erro} />
+          {aviso && <Aviso tom="atencao">{aviso}</Aviso>}
+          <FormFooter pending={pendente} submitLabel={aviso ? "Reclassificar mesmo assim" : "Reclassificar"} onCancel={fechar} erro={erro} />
         </form>
       </Modal>
     </>
@@ -70,6 +80,7 @@ export function Compor({ empresaId, transacaoId, contas }: { empresaId: string; 
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [motivo, setMotivo] = useState("");
   const [cabecalho, setCabecalho] = useState<{ historico: string; valor: string; vigente: string } | null>(null);
   const [pendente, startTransition] = useTransition();
@@ -79,6 +90,7 @@ export function Compor({ empresaId, transacaoId, contas }: { empresaId: string; 
   async function abrir() {
     setAberto(true);
     setErro(null);
+    setAviso(null);
     setCarregando(true);
     const r = await obterComposicaoAction(empresaId, transacaoId);
     setCarregando(false);
@@ -91,13 +103,17 @@ export function Compor({ empresaId, transacaoId, contas }: { empresaId: string; 
   const valores = linhas.map((l) => valorDoComponente(l.valor));
   const total: Dec | null = valores.every((v): v is Dec => v !== null) ? somaTodos(valores as Dec[]) : null;
   const fecha = !!cabecalho && total !== null && igual(total, dec(cabecalho.valor));
-  const muda = (i: number, campo: keyof Linha, v: string) => setLinhas((ls) => ls.map((l, j) => (j === i ? { ...l, [campo]: v } : l)));
+  const muda = (i: number, campo: keyof Linha, v: string) => {
+    if (campo === "contaId") setAviso(null);
+    setLinhas((ls) => ls.map((l, j) => (j === i ? { ...l, [campo]: v } : l)));
+  };
 
   function salvar() {
     if (!cabecalho) return;
     setErro(null);
     startTransition(async () => {
-      const r = await alterarComposicaoAction(empresaId, { transacaoId, lancamentoVigenteId: cabecalho.vigente, motivo, componentes: linhas });
+      const r = await alterarComposicaoAction(empresaId, { transacaoId, lancamentoVigenteId: cabecalho.vigente, motivo, componentes: linhas, confirmarAviso: aviso !== null });
+      if ("aviso" in r) return setAviso(r.aviso);
       if ("error" in r) return setErro(r.error);
       setAberto(false);
       toast.success("Composição salva.");
@@ -151,7 +167,8 @@ export function Compor({ empresaId, transacaoId, contas }: { empresaId: string; 
             <CampoForm label="Motivo" htmlFor={`${base}-mot`} required>
               <Input id={`${base}-mot`} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} autoComplete="off" />
             </CampoForm>
-            <FormFooter pending={pendente} submitLabel="Salvar composição" submitDisabled={!fecha || motivo.trim().length < 3} onCancel={() => setAberto(false)} erro={erro} />
+            {aviso && <Aviso tom="atencao">{aviso}</Aviso>}
+            <FormFooter pending={pendente} submitLabel={aviso ? "Salvar mesmo assim" : "Salvar composição"} submitDisabled={!fecha || motivo.trim().length < 3} onCancel={() => setAberto(false)} erro={erro} />
           </form>
         ) : (
           erro && (

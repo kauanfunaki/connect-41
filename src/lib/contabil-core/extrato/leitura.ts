@@ -129,13 +129,19 @@ export function documentoDeOutroTipo(linhas: readonly string[]): string | null {
 }
 
 /** `_recusa_de_adaptador_vazio`: o leitor do banco foi acionado e não achou a tabela. */
-export function recusaDeAdaptadorVazio(nome: string, reconhecido: boolean): string {
+export function recusaDeAdaptadorVazio(nome: string, reconhecido: boolean, outroQueReconhece: string | null = null): string {
   const n = nome.toUpperCase();
   if (reconhecido) {
     return (
       `O leitor do ${n} reconheceu o extrato, mas não encontrou a tabela de lançamentos — provavelmente é um layout novo deste ` +
       "banco. Nenhum lançamento foi importado; envie este arquivo ao suporte para que o leitor seja ajustado."
     );
+  }
+  // Com outro leitor reconhecendo o arquivo (08/12/2026, `1f8ca9f`), a resposta deixa de ser um
+  // "confira": o extrato é de outro banco, e o nome dele ajuda a achar a conta certa.
+  if (outroQueReconhece && outroQueReconhece !== nome) {
+    const o = outroQueReconhece.toUpperCase();
+    return `Este extrato parece ser do ${o}, e a conta escolhida é do ${n}. Nenhum lançamento foi importado. Escolha a conta do ${o} ou envie o extrato desta conta.`;
   }
   return (
     `O leitor do ${n} foi usado porque é o banco cadastrado na agência, mas o arquivo não tem o layout dele e nenhum lançamento foi ` +

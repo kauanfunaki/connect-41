@@ -33,7 +33,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
-import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
+import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { EsqueletoDoEstoque } from "@/components/omie/EsqueletoDoEstoque";
 import { AcompanharLeituraDoEstoque } from "@/components/omie/AcompanharLeituraDoEstoque";
@@ -118,7 +118,7 @@ export default async function ComprasPorCategoriaPage({ searchParams }: { search
   };
   const pagina = Math.max(1, Number.parseInt(sp.pagina ?? "1", 10) || 1);
   const veNotas = await podeNoModulo(ctx, MODULO_NOTAS_A_RECEBER, "ver");
-  const janela = inicioDaJanela(hojeKey).slice(0, 7);
+  const janela = inicioDaJanela(hojeKey);
 
   const categorias = categoriasDasCompras(doPeriodo);
   const campos: CampoDeFiltro[] = [
@@ -133,8 +133,9 @@ export default async function ComprasPorCategoriaPage({ searchParams }: { search
   const barra = (
     <>
       <FiltrosDaTela campos={campos} naBarra />
-      {/* O mês da emissão (a pílula de Competência, MEL-1214): o padrão é o ano até hoje. */}
-      <PilulaDeCompetencia de={filtros.de} ate={filtros.ate} nomeDe="de" nomeAte="ate" ligada aceitaAno tambemTira={["pagina"]} />
+      {/* A emissão por dia (a pílula de Período com os atalhos de mês e ano,
+          09/12/2026, MEL-1291): o padrão é este ano. */}
+      <PilulaDePeriodo rotulo="Emissão" de={filtros.de} ate={filtros.ate} ligada comMeses tambemTira={["pagina"]} />
     </>
   );
 
@@ -186,7 +187,7 @@ export default async function ComprasPorCategoriaPage({ searchParams }: { search
           )}
           {filtros.de < janela && (
             <Aviso tom="info" className="mb-3">
-              A leitura do Omie guarda as notas emitidas desde {janela.slice(5, 7)}/{janela.slice(0, 4)}: antes disso o relatório fica vazio.
+              A leitura do Omie guarda as notas emitidas desde {janela.slice(8, 10)}/{janela.slice(5, 7)}/{janela.slice(0, 4)}: antes disso o relatório fica vazio.
             </Aviso>
           )}
           {dados.aConferir > 0 && (

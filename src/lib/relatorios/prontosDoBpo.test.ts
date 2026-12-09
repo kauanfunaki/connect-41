@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   RELATORIOS_DO_BPO,
@@ -87,19 +89,20 @@ describe("parcelas a faturar", () => {
 });
 
 describe("filtros dos pedidos", () => {
-  it("lê o endereço, ignora o que não vale e põe o período em ordem", () => {
+  it("lê o endereço, ignora o que não vale e põe o período em ordem; o endereço antigo por mês abre os meses inteiros (MEL-1291)", () => {
     expect(lerFiltrosDosPedidos({})).toEqual({ etapa: null, situacao: null, de: null, ate: null });
     expect(lerFiltrosDosPedidos({ etapa: "50", situacao: "atrasado", de: "2027-01", ate: "2026-11" })).toEqual({
       etapa: "50",
       situacao: "atrasado",
-      de: "2026-11",
-      ate: "2027-01",
+      de: "2026-11-01",
+      ate: "2027-01-31",
     });
+    expect(lerFiltrosDosPedidos({ de: "2026-12-05", ate: "2026-12-20" })).toMatchObject({ de: "2026-12-05", ate: "2026-12-20" });
     expect(lerFiltrosDosPedidos({ etapa: "<script>", situacao: "faturado", de: "2026-13" })).toEqual({ etapa: null, situacao: null, de: null, ate: null });
-    expect(paramsDosPedidos({ etapa: "50", situacao: null, de: "2026-12", ate: "2026-12" }, "emp-1").toString()).toBe("empresa=emp-1&etapa=50&de=2026-12&ate=2026-12");
+    expect(paramsDosPedidos({ etapa: "50", situacao: null, de: "2026-12-01", ate: "2026-12-31" }, "emp-1").toString()).toBe("empresa=emp-1&etapa=50&de=2026-12-01&ate=2026-12-31");
   });
 
-  it("recorta pela etapa, pela situação e pelo mês da previsão; sem previsão sai quando há período", () => {
+  it("recorta pela etapa, pela situação e pelo dia da previsão; sem previsão sai quando há período", () => {
     const linhas = parcelasAFaturar(
       [
         pedido({ id: "a", etapaCodigo: "20", previsao: "2026-11-30" }),
@@ -114,8 +117,11 @@ describe("filtros dos pedidos", () => {
     expect(ids(nada)).toEqual(["a", "b", "c"]);
     expect(ids({ ...nada, etapa: "50" })).toEqual(["b", "c"]);
     expect(ids({ ...nada, situacao: "atrasado" })).toEqual(["a"]);
-    expect(ids({ ...nada, de: "2026-12", ate: "2026-12" })).toEqual(["b"]);
-    expect(ids({ ...nada, de: "2026-12", ate: null })).toEqual(["b"]);
+    expect(ids({ ...nada, de: "2026-12-01", ate: "2026-12-31" })).toEqual(["b"]);
+    expect(ids({ ...nada, de: "2026-12-01", ate: null })).toEqual(["b"]);
+    // Por dia: a previsão de 20/12 fica fora de 01 a 19/12, e a de 30/11 entra no dia exato.
+    expect(ids({ ...nada, de: "2026-12-01", ate: "2026-12-19" })).toEqual([]);
+    expect(ids({ ...nada, de: "2026-11-30", ate: "2026-11-30" })).toEqual(["a"]);
   });
 });
 
@@ -211,12 +217,13 @@ describe("faturamento do mês", () => {
     ...n,
   });
 
-  it("abre no mês passado; o período vem do endereço, em ordem", () => {
-    expect(lerFiltrosDoFaturamento({}, HOJE)).toEqual({ tipo: null, de: "2026-11", ate: "2026-11" });
-    expect(lerFiltrosDoFaturamento({}, "2026-01-15")).toEqual({ tipo: null, de: "2025-12", ate: "2025-12" });
-    expect(lerFiltrosDoFaturamento({ tipo: "NFSE", de: "2026-10", ate: "2026-09" }, HOJE)).toEqual({ tipo: "NFSE", de: "2026-09", ate: "2026-10" });
-    expect(lerFiltrosDoFaturamento({ tipo: "CTE", ate: "2026-07" }, HOJE)).toEqual({ tipo: null, de: "2026-07", ate: "2026-07" });
-    expect(paramsDoFaturamento({ tipo: null, de: "2026-11", ate: "2026-11" }, "emp-1").toString()).toBe("empresa=emp-1&de=2026-11&ate=2026-11");
+  it("abre no mês passado, em dias; o período vem do endereço, em ordem, e o endereço antigo por mês ainda vale (MEL-1291)", () => {
+    expect(lerFiltrosDoFaturamento({}, HOJE)).toEqual({ tipo: null, de: "2026-11-01", ate: "2026-11-30" });
+    expect(lerFiltrosDoFaturamento({}, "2026-01-15")).toEqual({ tipo: null, de: "2025-12-01", ate: "2025-12-31" });
+    expect(lerFiltrosDoFaturamento({ tipo: "NFSE", de: "2026-10", ate: "2026-09" }, HOJE)).toEqual({ tipo: "NFSE", de: "2026-09-01", ate: "2026-10-31" });
+    expect(lerFiltrosDoFaturamento({ tipo: "CTE", ate: "2026-07" }, HOJE)).toEqual({ tipo: null, de: "2026-07-01", ate: "2026-07-31" });
+    expect(lerFiltrosDoFaturamento({ de: "2026-11-10", ate: "2026-11-20" }, HOJE)).toEqual({ tipo: null, de: "2026-11-10", ate: "2026-11-20" });
+    expect(paramsDoFaturamento({ tipo: null, de: "2026-11-01", ate: "2026-11-30" }, "emp-1").toString()).toBe("empresa=emp-1&de=2026-11-01&ate=2026-11-30");
   });
 
   it("entrada é o CFOP que começa por 1, 2 ou 3; sem CFOP é saída", () => {
@@ -264,9 +271,25 @@ describe("faturamento do mês", () => {
 
 describe("catálogo e período por extenso", () => {
   it("os cartões apontam para telas dos Relatórios, um por modelo", () => {
-    expect(RELATORIOS_DO_BPO.map((r) => r.caminho)).toEqual(["/tabela-dinamica/pedidos-a-faturar", "/tabela-dinamica/faturamento-do-mes", "/tabela-dinamica/compras-por-categoria"]);
-    // Compras por categoria (08/12/2026, módulo 5 do plano do BPO) na seção própria.
-    expect(RELATORIOS_DO_BPO.map((r) => r.secao)).toEqual(["vendas", "vendas", "compras"]);
+    expect(RELATORIOS_DO_BPO.map((r) => r.caminho)).toEqual([
+      "/tabela-dinamica/pedidos-a-faturar",
+      "/tabela-dinamica/faturamento-do-mes",
+      "/tabela-dinamica/faturamento-das-notas",
+      "/tabela-dinamica/compras-por-categoria",
+      "/tabela-dinamica/notas-de-compra",
+      "/tabela-dinamica/produtos-e-estoque",
+    ]);
+    // Compras por categoria (08/12/2026, módulo 5 do plano do BPO) na seção
+    // própria; os três de 09/12/2026 (MEL-1291), cada um na sua.
+    expect(RELATORIOS_DO_BPO.map((r) => r.secao)).toEqual(["vendas", "vendas", "vendas", "compras", "compras", "estoque"]);
+  });
+
+  it("todo cartão tem a tela e a exportação (rota sem page.tsx quebra a navegação)", () => {
+    const raiz = path.resolve(__dirname, "../../app/(app)");
+    for (const r of RELATORIOS_DO_BPO) {
+      expect(existsSync(path.join(raiz, r.caminho, "page.tsx")), r.caminho).toBe(true);
+      expect(existsSync(path.join(raiz, r.caminho, "exportar", "route.ts")), r.caminho).toBe(true);
+    }
   });
 
   it("período por extenso", () => {

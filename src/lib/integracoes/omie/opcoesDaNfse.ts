@@ -35,6 +35,31 @@
 // - E-mail: `Email.cEnviarPara` (texto; o separador não está na documentação,
 //   por isso vai como a pessoa escreveu), `cEnvLink`, e `cEnvBoleto` ou
 //   `cEnvPix` — só um dos dois.
+//
+// ── O que o MEL-1292 juntou (retorno do BPO no CHA-21, 09/12/2026) ──────────
+//
+// Conferido na documentação pública de servicos/os
+// (https://app.omie.com.br/api/v1/servicos/os/, tipo `osCadastro`, lida em
+// 09/12/2026), e não em resposta real:
+//
+// - Projeto: `InformacoesAdicionais.nCodProj` (inteiro) — o `codigo` de
+//   geral/projetos, que o espelho grava em `FinanceProject.omieCode`.
+// - Departamentos: `Departamentos[]` na raiz da OS, com `cCodDepto` (40, o
+//   `codigo` de geral/departamentos, em `CostCenter.omieCode`), `nPerc`,
+//   `nValor` e `nValorFixo` ("S"/"N"). A documentação não diz se a soma dos
+//   percentuais precisa fechar 100: o Connect exige, que é o que o rateio quer
+//   dizer. Vai só o percentual, com `nValorFixo` "N" — o Omie distribui o valor.
+// - Reforma tributária, no item: `cNbs` (9) e, em `impostos`, `cCST` (3, a
+//   CST do IBS/CBS), `cClassTrib` (6), `cIndOPer` (6, o indicador de
+//   operação), `nAliqIbsUf`, `nAliqIbsMun`, `nAliqCbs`, `nPercReducaoIbsUf`,
+//   `nPercReducaoIbsMun` e `nPercReducaoCbs`. Em branco, a documentação diz que
+//   valem o cadastro do serviço ou a configuração padrão da reforma no Omie.
+//   Os valores de IBS e CBS (`nValorIbsUf`, `nValorCbs`, `nBaseCalcIbsCbs`…)
+//   são "apenas para consulta": não se mandam.
+// - Valor aproximado dos tributos (Lei 12.741/2012): em `impostos`,
+//   `nAliqFederalIBPT`, `nAliqEstadualIBPT` e `nAliqMunicipalIBPT` — a carga
+//   aproximada em percentual, como a tabela do IBPT publica. O Omie não tem
+//   campo para o valor em reais: ele sai das alíquotas.
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -63,7 +88,31 @@ export const CONDICAO_CUSTOMIZADA = "999";
 
 // ─── O formulário ───────────────────────────────────────────────────────────
 
-/** Os campos dos quatro grupos como estão na tela. */
+/** A reforma tributária do item, como está na tela (MEL-1292). */
+export type CamposDaReforma = {
+  /** `cNbs`: 9 dígitos, com ou sem os pontos ("1.0101.11.00"). */
+  nbs: string;
+  /** `cCST` do IBS/CBS: 3 dígitos. */
+  cst: string;
+  /** `cClassTrib`: 6 dígitos. */
+  classTrib: string;
+  /** `cIndOPer`: 6 dígitos. */
+  indOperacao: string;
+  aliqIbsUf: string;
+  aliqIbsMun: string;
+  aliqCbs: string;
+  reducaoIbsUf: string;
+  reducaoIbsMun: string;
+  reducaoCbs: string;
+};
+
+/** As alíquotas aproximadas do IBPT (Lei 12.741/2012), em percentual. */
+export type CamposDosTributos = { federal: string; estadual: string; municipal: string };
+
+/** Uma linha do rateio por departamento: o `cCodDepto` e o percentual digitado. */
+export type LinhaDeDepartamento = { codigo: string; percentual: string };
+
+/** Os campos dos grupos como estão na tela. */
 export type CamposDasOpcoes = {
   /** O grupo Retenções vai na nota. Falso: vale o cadastro do serviço no Omie. */
   retencoesInformadas: boolean;
@@ -82,10 +131,28 @@ export type CamposDasOpcoes = {
   emailPara: string;
   emailLink: boolean;
   emailCobranca: "" | "boleto" | "pix";
+  /** `nCodProj` — o código do projeto no Omie; vazio: sem projeto (MEL-1292). */
+  projeto: string;
+  /** O rateio por departamento; vazio: sem departamento (MEL-1292). */
+  departamentos: LinhaDeDepartamento[];
+  /** O grupo Reforma tributária vai na nota. Falso: vale o cadastro do serviço no Omie. */
+  reformaInformada: boolean;
+  reforma: CamposDaReforma;
+  /** O grupo Tributos aproximados vai na nota. Falso: vale o que o Omie já faz. */
+  tributosInformados: boolean;
+  tributos: CamposDosTributos;
 };
 
 function retencoesVazias(): CamposDasOpcoes["retencoes"] {
   return Object.fromEntries(IMPOSTOS_RETIDOS.map((i) => [i, { retem: false, aliquota: "" }])) as CamposDasOpcoes["retencoes"];
+}
+
+export function reformaVazia(): CamposDaReforma {
+  return { nbs: "", cst: "", classTrib: "", indOperacao: "", aliqIbsUf: "", aliqIbsMun: "", aliqCbs: "", reducaoIbsUf: "", reducaoIbsMun: "", reducaoCbs: "" };
+}
+
+export function tributosVazios(): CamposDosTributos {
+  return { federal: "", estadual: "", municipal: "" };
 }
 
 export function opcoesVazias(): CamposDasOpcoes {
@@ -103,6 +170,12 @@ export function opcoesVazias(): CamposDasOpcoes {
     emailPara: "",
     emailLink: false,
     emailCobranca: "",
+    projeto: "",
+    departamentos: [],
+    reformaInformada: false,
+    reforma: reformaVazia(),
+    tributosInformados: false,
+    tributos: tributosVazios(),
   };
 }
 
@@ -133,9 +206,121 @@ export type OpcoesDaNfse = {
   cidadePrestacao: string | null;
   cidadeIncidencia: string | null;
   email: { para: string | null; link: boolean; cobranca: "boleto" | "pix" | null } | null;
+  /** `nCodProj`. */
+  projeto: string | null;
+  /** O rateio, com os percentuais fechando 100. */
+  departamentos: { codigo: string; percentual: number }[] | null;
+  reforma: {
+    nbs: string | null;
+    cst: string | null;
+    classTrib: string | null;
+    indOperacao: string | null;
+    aliqIbsUf: number | null;
+    aliqIbsMun: number | null;
+    aliqCbs: number | null;
+    reducaoIbsUf: number | null;
+    reducaoIbsMun: number | null;
+    reducaoCbs: number | null;
+  } | null;
+  tributos: { federal: number | null; estadual: number | null; municipal: number | null } | null;
 };
 
 export const MAXIMO_DOS_DADOS_ADICIONAIS = 2000;
+/** Linhas de rateio por departamento numa nota — folga sobre o que a carteira usa. */
+export const MAXIMO_DE_DEPARTAMENTOS = 20;
+/** O `cCodDepto` (string40) como o Omie o tem. */
+const CODIGO_DO_DEPARTAMENTO = /^[0-9A-Za-z._\-/]{1,40}$/;
+
+/** "1.0101.11.00" ou "101011100" → "101011100"; vazio → ""; fora do formato → null. */
+export function nbsDoCampo(t: string): string | null {
+  const s = t.trim();
+  if (!s) return "";
+  if (!/^[\d.\s]+$/.test(s)) return null;
+  const d = s.replace(/\D/g, "");
+  return d.length === 9 ? d : null;
+}
+
+/** "101011100" → "1.0101.11.00", o jeito que a tabela da NBS escreve. */
+export function nbsFormatada(d: string): string {
+  return /^\d{9}$/.test(d) ? `${d[0]}.${d.slice(1, 5)}.${d.slice(5, 7)}.${d.slice(7)}` : d;
+}
+
+/** Soma dos percentuais digitados (os ilegíveis valem zero). */
+export function somaDosDepartamentos(linhas: LinhaDeDepartamento[]): number {
+  return Math.round(linhas.reduce((s, l) => s + (aliquotaDoCampo(l.percentual) || 0), 0) * 10000) / 10000;
+}
+
+function validarDepartamentos(linhas: LinhaDeDepartamento[] | undefined): { ok: true; departamentos: OpcoesDaNfse["departamentos"] } | { ok: false; erro: string } {
+  const lista = (linhas ?? []).filter((l) => (l.codigo ?? "").trim() || (l.percentual ?? "").trim());
+  if (lista.length === 0) return { ok: true, departamentos: null };
+  if (lista.length > MAXIMO_DE_DEPARTAMENTOS) return { ok: false, erro: `Departamentos: até ${MAXIMO_DE_DEPARTAMENTOS} linhas.` };
+  const vistos = new Set<string>();
+  const saida: { codigo: string; percentual: number }[] = [];
+  for (const [i, l] of lista.entries()) {
+    const codigoDep = (l.codigo ?? "").trim();
+    if (!codigoDep) return { ok: false, erro: `Escolha o departamento da linha ${i + 1} do rateio.` };
+    if (!CODIGO_DO_DEPARTAMENTO.test(codigoDep)) return { ok: false, erro: "Departamento inválido: escolha na lista do Omie." };
+    if (vistos.has(codigoDep)) return { ok: false, erro: "O mesmo departamento aparece duas vezes no rateio." };
+    vistos.add(codigoDep);
+    const p = aliquotaDoCampo(l.percentual ?? "");
+    if (p === null || Number.isNaN(p) || p <= 0) return { ok: false, erro: `Percentual da linha ${i + 1} do rateio inválido: de 0,01 a 100.` };
+    saida.push({ codigo: codigoDep, percentual: p });
+  }
+  const soma = somaDosDepartamentos(lista);
+  if (Math.abs(soma - 100) > 0.001) {
+    return { ok: false, erro: `Os percentuais do rateio por departamento somam ${aliquotaParaCampo(soma)}%: precisam fechar 100%.` };
+  }
+  return { ok: true, departamentos: saida };
+}
+
+/** Uma alíquota opcional do grupo: vazio é nulo; ilegível volta o erro com o rótulo. */
+function aliquotaOpcional(rotulo: string, t: string | undefined): { ok: true; n: number | null } | { ok: false; erro: string } {
+  const n = aliquotaDoCampo(t ?? "");
+  if (Number.isNaN(n)) return { ok: false, erro: `${rotulo} inválida: um percentual de 0 a 100 (ex.: 0,90).` };
+  return { ok: true, n };
+}
+
+function validarReforma(c: CamposDasOpcoes): { ok: true; reforma: OpcoesDaNfse["reforma"] } | { ok: false; erro: string } {
+  if (!c.reformaInformada) return { ok: true, reforma: null };
+  const r = { ...reformaVazia(), ...(c.reforma ?? {}) };
+  const nbs = nbsDoCampo(r.nbs ?? "");
+  if (nbs === null) return { ok: false, erro: "NBS inválida: 9 dígitos, como na tabela da NBS (ex.: 1.0101.11.00)." };
+  const cst = (r.cst ?? "").trim();
+  if (cst && !/^\d{3}$/.test(cst)) return { ok: false, erro: "CST do IBS/CBS inválida: 3 dígitos (ex.: 000)." };
+  const classTrib = (r.classTrib ?? "").trim();
+  if (classTrib && !/^\d{6}$/.test(classTrib)) return { ok: false, erro: "cClassTrib inválido: 6 dígitos (ex.: 000001)." };
+  const indOperacao = (r.indOperacao ?? "").trim();
+  if (indOperacao && !/^\d{6}$/.test(indOperacao)) return { ok: false, erro: "Indicador de operação inválido: 6 dígitos." };
+  const campos = [
+    ["aliqIbsUf", "Alíquota do IBS estadual"],
+    ["aliqIbsMun", "Alíquota do IBS municipal"],
+    ["aliqCbs", "Alíquota da CBS"],
+    ["reducaoIbsUf", "Redução do IBS estadual"],
+    ["reducaoIbsMun", "Redução do IBS municipal"],
+    ["reducaoCbs", "Redução da CBS"],
+  ] as const;
+  const numeros = {} as Record<(typeof campos)[number][0], number | null>;
+  for (const [chave, rotulo] of campos) {
+    const a = aliquotaOpcional(rotulo, r[chave]);
+    if (!a.ok) return a;
+    numeros[chave] = a.n;
+  }
+  const reforma = { nbs: nbs || null, cst: cst || null, classTrib: classTrib || null, indOperacao: indOperacao || null, ...numeros };
+  return { ok: true, reforma: Object.values(reforma).some((v) => v !== null) ? reforma : null };
+}
+
+function validarTributos(c: CamposDasOpcoes): { ok: true; tributos: OpcoesDaNfse["tributos"] } | { ok: false; erro: string } {
+  if (!c.tributosInformados) return { ok: true, tributos: null };
+  const t = { ...tributosVazios(), ...(c.tributos ?? {}) };
+  const federal = aliquotaOpcional("Alíquota federal aproximada", t.federal);
+  if (!federal.ok) return federal;
+  const estadual = aliquotaOpcional("Alíquota estadual aproximada", t.estadual);
+  if (!estadual.ok) return estadual;
+  const municipal = aliquotaOpcional("Alíquota municipal aproximada", t.municipal);
+  if (!municipal.ok) return municipal;
+  if (federal.n === null && estadual.n === null && municipal.n === null) return { ok: true, tributos: null };
+  return { ok: true, tributos: { federal: federal.n, estadual: estadual.n, municipal: municipal.n } };
+}
 const MAXIMO_DOS_EMAILS = 500;
 const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
@@ -198,6 +383,17 @@ export function validarOpcoes(c: CamposDasOpcoes | null | undefined): { ok: true
     email = { para: para || null, link: c.emailLink === true, cobranca };
   }
 
+  // Projeto, departamentos, reforma tributária e tributos aproximados (MEL-1292).
+  const projetoTexto = (c.projeto ?? "").trim();
+  const projeto = projetoTexto ? codigo(projetoTexto) : null;
+  if (projetoTexto && !projeto) return { ok: false, erro: "Projeto inválido: escolha na lista do Omie." };
+  const departamentos = validarDepartamentos(c.departamentos);
+  if (!departamentos.ok) return departamentos;
+  const reforma = validarReforma(c);
+  if (!reforma.ok) return reforma;
+  const tributos = validarTributos(c);
+  if (!tributos.ok) return tributos;
+
   const opcoes: OpcoesDaNfse = {
     retencoes,
     condicaoPagamento: condicao || null,
@@ -208,6 +404,10 @@ export function validarOpcoes(c: CamposDasOpcoes | null | undefined): { ok: true
     cidadePrestacao: cidadePrestacao || null,
     cidadeIncidencia: cidadeIncidencia || null,
     email,
+    projeto,
+    departamentos: departamentos.departamentos,
+    reforma: reforma.reforma,
+    tributos: tributos.tributos,
   };
   const algumaCoisa = Object.values(opcoes).some((v) => v !== null);
   return { ok: true, opcoes: algumaCoisa ? opcoes : null };
@@ -228,7 +428,7 @@ const sn = (b: boolean) => (b ? "S" : "N");
 export function blocosDasOpcoes(
   o: OpcoesDaNfse,
   parcelasDaCondicao: number | null
-): { cabecalho: Obj; informacoes: Obj; email: Obj | null; item: Obj } {
+): { cabecalho: Obj; informacoes: Obj; email: Obj | null; item: Obj; departamentos: Obj[] | null } {
   const cabecalho: Obj = {};
   if (o.condicaoPagamento) {
     cabecalho.cCodParc = o.condicaoPagamento;
@@ -242,6 +442,12 @@ export function blocosDasOpcoes(
   if (o.dadosAdicionais) informacoes.cDadosAdicNF = o.dadosAdicionais;
   if (o.cidadePrestacao) informacoes.cCidPrestServ = o.cidadePrestacao;
   if (o.cidadeIncidencia) informacoes.DetalhesNfse = { cCidIncidencia: o.cidadeIncidencia };
+  if (o.projeto) informacoes.nCodProj = Number(o.projeto);
+
+  // O rateio vai só pelo percentual; o Omie distribui o valor (`nValorFixo` "N").
+  const departamentos = o.departamentos?.length
+    ? o.departamentos.map((d) => ({ cCodDepto: d.codigo, nPerc: d.percentual, nValorFixo: "N" }))
+    : null;
 
   let email: Obj | null = null;
   if (o.email) {
@@ -250,24 +456,57 @@ export function blocosDasOpcoes(
   }
 
   const item: Obj = {};
+  const impostos: Obj = {};
   if (o.retencoes) {
     const r = o.retencoes;
     item.cRetemISS = sn(r.ISS.retem);
-    const impostos: Obj = {};
     if (r.ISS.aliquota !== null) impostos.nAliqISS = r.ISS.aliquota;
     for (const imposto of ["IRRF", "PIS", "COFINS", "CSLL", "INSS"] as const) {
       impostos[`cRetem${imposto}`] = sn(r[imposto].retem);
       if (r[imposto].aliquota !== null) impostos[`nAliq${imposto}`] = r[imposto].aliquota;
     }
-    item.impostos = impostos;
   }
-  return { cabecalho, informacoes, email, item };
+  // A reforma tributária: só o que a pessoa informou; o resto, o cadastro do serviço.
+  if (o.reforma) {
+    const f = o.reforma;
+    if (f.nbs) item.cNbs = f.nbs;
+    const textos = [
+      ["cCST", f.cst],
+      ["cClassTrib", f.classTrib],
+      ["cIndOPer", f.indOperacao],
+    ] as const;
+    for (const [tag, v] of textos) if (v) impostos[tag] = v;
+    const numeros = [
+      ["nAliqIbsUf", f.aliqIbsUf],
+      ["nAliqIbsMun", f.aliqIbsMun],
+      ["nAliqCbs", f.aliqCbs],
+      ["nPercReducaoIbsUf", f.reducaoIbsUf],
+      ["nPercReducaoIbsMun", f.reducaoIbsMun],
+      ["nPercReducaoCbs", f.reducaoCbs],
+    ] as const;
+    for (const [tag, v] of numeros) if (v !== null) impostos[tag] = v;
+  }
+  // O valor aproximado dos tributos (Lei 12.741/2012): as alíquotas do IBPT.
+  if (o.tributos) {
+    if (o.tributos.federal !== null) impostos.nAliqFederalIBPT = o.tributos.federal;
+    if (o.tributos.estadual !== null) impostos.nAliqEstadualIBPT = o.tributos.estadual;
+    if (o.tributos.municipal !== null) impostos.nAliqMunicipalIBPT = o.tributos.municipal;
+  }
+  if (Object.keys(impostos).length > 0) item.impostos = impostos;
+  return { cabecalho, informacoes, email, item, departamentos };
 }
 
 // ─── As listas do Omie para os grupos ───────────────────────────────────────
 
 export type FormaDePagamento = { codigo: string; descricao: string; parcelas: number | null };
 export type ContaCorrente = { codigo: string; descricao: string };
+/**
+ * Um cadastro do Omie já espelhado no Connect (MEL-1292): a categoria de
+ * receita (`FinanceCategory.omieCode`), o projeto (`FinanceProject.omieCode`)
+ * e o departamento (`CostCenter.omieCode`) da empresa. Lidos do banco, sem
+ * chamar o Omie — chegam com a leitura das contas do Omie.
+ */
+export type CadastroEspelhado = { codigo: string; nome: string };
 
 /** Uma página de `ListarFormasPagVendas`. A condição customizada ("999") fica de fora. */
 export function formasDePagamentoDaPagina(corpo: unknown): { formas: FormaDePagamento[]; totalDePaginas: number } {
@@ -327,8 +566,12 @@ export type OpcoesDaUltimaOS = { numeroOS: string; campos: CamposDasOpcoes };
 
 /**
  * O que a última OS do tomador sugere para a próxima: as retenções do primeiro
- * item, a condição de pagamento, a conta, o contrato, as cidades e o e-mail.
- * O nº do pedido e os dados adicionais não: mudam de nota para nota.
+ * item, a condição de pagamento, a conta, o contrato, as cidades e o e-mail,
+ * e (MEL-1292) o projeto e o rateio por departamento — a conta que usa
+ * departamento põe em quase toda OS (96% na medição de 09/12/2026).
+ * O nº do pedido e os dados adicionais não: mudam de nota para nota. A reforma
+ * tributária e os tributos aproximados também não: vêm do cadastro do serviço,
+ * e copiá-los da OS passaria por cima de uma mudança no cadastro.
  */
 export function opcoesDaOS(bruta: unknown): OpcoesDaUltimaOS | null {
   const os = obj(bruta);
@@ -364,6 +607,8 @@ export function opcoesDaOS(bruta: unknown): OpcoesDaUltimaOS | null {
   campos.numeroContrato = texto(info.cNumContrato).slice(0, 20);
   campos.cidadePrestacao = texto(info.cCidPrestServ).slice(0, 40);
   campos.cidadeIncidencia = texto(umObjeto(info.DetalhesNfse).cCidIncidencia).slice(0, 40);
+  campos.projeto = codigo(info.nCodProj) ?? "";
+  campos.departamentos = departamentosDaOS(os.Departamentos);
 
   const para = texto(emailDaOS.cEnviarPara).slice(0, MAXIMO_DOS_EMAILS);
   if (para || ehSim(emailDaOS.cEnvLink) || ehSim(emailDaOS.cEnvBoleto) || ehSim(emailDaOS.cEnvPix)) {
@@ -373,6 +618,24 @@ export function opcoesDaOS(bruta: unknown): OpcoesDaUltimaOS | null {
     campos.emailCobranca = ehSim(emailDaOS.cEnvBoleto) ? "boleto" : ehSim(emailDaOS.cEnvPix) ? "pix" : "";
   }
   return { numeroOS, campos };
+}
+
+/**
+ * O rateio da OS como linhas da tela. Rateio que não fecha 100% (ou com
+ * linha sem código ou sem percentual) não vira sugestão: não passaria na
+ * validação, e a pessoa teria de desfazer.
+ */
+export function departamentosDaOS(v: unknown): LinhaDeDepartamento[] {
+  const lista = (Array.isArray(v) ? v : v && typeof v === "object" ? [v] : []).map(obj);
+  const linhas: LinhaDeDepartamento[] = [];
+  for (const d of lista) {
+    const cod = texto(d.cCodDepto).slice(0, 40);
+    const p = numero(d.nPerc);
+    if (!cod || p === null || p <= 0 || p > 100) return [];
+    linhas.push({ codigo: cod, percentual: aliquotaParaCampo(p) });
+  }
+  if (linhas.length > MAXIMO_DE_DEPARTAMENTOS || Math.abs(somaDosDepartamentos(linhas) - 100) > 0.01) return [];
+  return linhas;
 }
 
 // ─── Os resumos na linha de cada grupo e na prévia ──────────────────────────
@@ -395,9 +658,12 @@ export function resumoDoPagamento(c: CamposDasOpcoes, formas: FormaDePagamento[]
   return [forma, conta].filter(Boolean).join(" · ") || "o padrão do Omie";
 }
 
+/**
+ * O resumo do grupo "Dados da nota". O nº do pedido saiu do grupo (MEL-1292):
+ * ficou à vista, ao lado da categoria — 97% das OS de uma conta o têm.
+ */
 export function resumoDosDadosDaNota(c: CamposDasOpcoes): string {
   const partes = [
-    c.numeroPedido.trim() && `pedido ${c.numeroPedido.trim()}`,
     c.numeroContrato.trim() && `contrato ${c.numeroContrato.trim()}`,
     (c.cidadePrestacao.trim() || c.cidadeIncidencia.trim()) && (c.cidadePrestacao.trim() || c.cidadeIncidencia.trim()),
     c.dadosAdicionais.trim() && "dados adicionais",
@@ -411,6 +677,72 @@ export function resumoDoEmail(c: CamposDasOpcoes): string {
   const quem = n === 0 ? "e-mail do cadastro" : n === 1 ? "1 destinatário" : `${n} destinatários`;
   const anexos = [c.emailLink && "link", c.emailCobranca].filter(Boolean);
   return anexos.length ? `${quem} · ${anexos.join(" e ")}` : quem;
+}
+
+/** O nome do cadastro espelhado pelo código; sem par, o código como veio. */
+export function nomeDoCadastro(codigoDoOmie: string, lista: CadastroEspelhado[] | null | undefined): string {
+  return lista?.find((x) => x.codigo === codigoDoOmie)?.nome ?? codigoDoOmie;
+}
+
+/** "Obra Centro · Operação 60% e Comercial 40%", "Comercial" (100%) ou "nenhum". */
+export function resumoDoProjeto(c: CamposDasOpcoes, projetos: CadastroEspelhado[] | null, departamentos: CadastroEspelhado[] | null): string {
+  const projeto = c.projeto.trim() ? nomeDoCadastro(c.projeto.trim(), projetos) : null;
+  const linhas = c.departamentos.filter((l) => l.codigo.trim());
+  const nomes = linhas.map((l) => {
+    const nome = nomeDoCadastro(l.codigo.trim(), departamentos);
+    return linhas.length === 1 ? nome : `${nome} ${pct(l.percentual || "0")}`;
+  });
+  const deps = nomes.length <= 1 ? nomes.join("") : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+  return [projeto, deps].filter(Boolean).join(" · ") || "nenhum";
+}
+
+/** "NBS 1.0101.11.00 · CST 000 · cClassTrib 000001" ou "do cadastro do serviço". */
+export function resumoDaReforma(c: CamposDasOpcoes): string {
+  if (!c.reformaInformada) return "do cadastro do serviço";
+  const r = c.reforma;
+  const nbs = nbsDoCampo(r.nbs);
+  const partes = [
+    r.nbs.trim() && `NBS ${nbs ? nbsFormatada(nbs) : r.nbs.trim()}`,
+    r.cst.trim() && `CST ${r.cst.trim()}`,
+    r.classTrib.trim() && `cClassTrib ${r.classTrib.trim()}`,
+    (r.aliqIbsUf.trim() || r.aliqIbsMun.trim()) && "IBS",
+    r.aliqCbs.trim() && "CBS",
+  ].filter(Boolean);
+  return partes.length ? partes.join(" · ") : "nada informado";
+}
+
+/** A soma das alíquotas aproximadas informadas; `null` sem nenhuma legível. */
+export function percentualDosTributos(c: CamposDasOpcoes): number | null {
+  if (!c.tributosInformados) return null;
+  const valores = [c.tributos.federal, c.tributos.estadual, c.tributos.municipal].map((t) => aliquotaDoCampo(t)).filter((n): n is number => n !== null && !Number.isNaN(n));
+  return valores.length ? Math.round(valores.reduce((s, n) => s + n, 0) * 10000) / 10000 : null;
+}
+
+/** "13,45% (federal 9,5%, municipal 3,95%)" ou "o padrão do Omie". */
+export function resumoDosTributos(c: CamposDasOpcoes): string {
+  const total = percentualDosTributos(c);
+  if (total === null) return c.tributosInformados ? "nada informado" : "o padrão do Omie";
+  const partes = (
+    [
+      ["federal", c.tributos.federal],
+      ["estadual", c.tributos.estadual],
+      ["municipal", c.tributos.municipal],
+    ] as const
+  )
+    .filter(([, t]) => t.trim() && !Number.isNaN(aliquotaDoCampo(t)))
+    .map(([rotulo, t]) => `${rotulo} ${pct(t)}`);
+  return `${pct(aliquotaParaCampo(total))} (${partes.join(", ")})`;
+}
+
+/**
+ * O valor aproximado dos tributos (Lei 12.741/2012), estimado sobre a base da
+ * nota (o valor do serviço menos o desconto): as alíquotas do IBPT somadas. É
+ * a conta que a nota imprime; o Omie faz a dele ao faturar.
+ */
+export function tributosAproximados(c: CamposDasOpcoes, baseCentavos: number | null): { centavos: number; percentual: number } | null {
+  const percentual = percentualDosTributos(c);
+  if (percentual === null || baseCentavos === null || baseCentavos <= 0) return null;
+  return { centavos: Math.round((baseCentavos * percentual) / 100), percentual };
 }
 
 /** O valor de cada imposto retido e o líquido, estimados — o Omie recalcula ao faturar. */

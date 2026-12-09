@@ -5,6 +5,7 @@ import { CHAVE_DO_OMIE_SIMULADO, fetchDoOmieSimulado, ligarOmieSimuladoSePedido 
 import { motivoParaNaoSimular, respostaDaMemoria, respostaDoArquivo } from "./simuladoRegras";
 import { mapearMovimento, paginaDeMovimentos, type TituloDoOmie } from "./financeiro";
 import { ehPaginaVazia } from "./emissao";
+import { lerPaginaDeLocais, lerPaginaDeProdutos, lerPaginaDoEstoque } from "./estoque";
 import { lerCadastroDoOmie } from "./contrapartesDoCadastro";
 
 // O Omie simulado do localhost (08/12/2026, MEL-1150 fase 1): nada sai para o
@@ -77,9 +78,10 @@ describe("as respostas dos arquivos", () => {
     expect(lidos.map((c) => [c.codigo, c.fiscal ?? null, c.ieForaDoFormato ?? false])).toEqual([
       ["9001", { stateRegistration: "110042490114", icmsTaxpayer: "1", simplesNacional: "S" }, false],
       ["9002", { stateRegistration: null, icmsTaxpayer: "2", simplesNacional: null }, false],
-      ["9003", { stateRegistration: "12345678", icmsTaxpayer: "9", simplesNacional: null }, false],
+      ["9003", { stateRegistration: "9012345678", icmsTaxpayer: "9", simplesNacional: null }, false],
       ["9004", null, true],
       ["9005", null, false],
+      ["9006", null, false],
     ]);
   });
 });
@@ -150,9 +152,9 @@ describe("os boletos e o PIX no Omie de bolso (08/12/2026, FUN-1263)", () => {
     expect((await doTitulo(555105)).cNumBoleto).toBe("");
     const semConta = await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555107 }, { fetch: f }).catch((e: unknown) => e);
     expect((semConta as Error).message).toMatch(/não tem conta corrente/);
+    // A conta que não emite boleto: é o GerarBoleto que recusa (o Connect não consulta a conta antes, medição de 09/12).
     const semCobranca = await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555108 }, { fetch: f }).catch((e: unknown) => e);
     expect((semCobranca as Error).message).toMatch(/não está configurada para emitir boletos/);
-    expect(await chamarOmie(CRED, "geral/contacorrente", "ConsultarContaCorrente", { nCodCC: 4455002 }, { fetch: f })).toMatchObject({ bol_sn: "N" });
     const gerado = (await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555105 }, { fetch: f })) as { cNumBoleto: string; cCodStatus: string };
     expect(gerado.cCodStatus).toBe("0");
     expect((await doTitulo(555105)).cNumBoleto).toBe(gerado.cNumBoleto);
@@ -196,5 +198,23 @@ describe("os contratos de serviço no Omie de bolso (08/12/2026, FUN-1262)", () 
     // Erro de exemplo: número "ERRO".
     const erro = await chamarOmie(CRED, "servicos/contrato", "AlterarContrato", { cabecalho: { nCodCtr: 610001, cNumCtr: "ERRO" } }, { fetch: f }).catch((e: unknown) => e);
     expect((erro as Error).message).toMatch(/número do contrato \[ERRO\] é inválido/);
+  });
+});
+
+describe("o estoque de exemplo (09/12/2026, MEL-1291, relatório Produtos e estoque)", () => {
+  it("dois locais, a posição de cada um e o cadastro com a família", async () => {
+    const f = fetchDoOmieSimulado(PASTA);
+    const locais = lerPaginaDeLocais(await chamarOmie(CRED, "estoque/local", "ListarLocaisEstoque", { nPagina: 1 }, { fetch: f }));
+    expect(locais.locais.map((l) => l.id)).toEqual(["4400001", "4400002"]);
+    const deposito = lerPaginaDoEstoque(await chamarOmie(CRED, "estoque/consulta", "ListarPosEstoque", { nPagina: 1, codigo_local_estoque: 4400001 }, { fetch: f }));
+    expect(deposito.itens).toHaveLength(5);
+    expect(deposito.dataDaPosicao).toBe("2026-12-09");
+    const loja = lerPaginaDoEstoque(await chamarOmie(CRED, "estoque/consulta", "ListarPosEstoque", { nPagina: 1, codigo_local_estoque: 4400002 }, { fetch: f }));
+    expect(loja.itens.map((i) => i.local)).toEqual(["4400002", "4400002"]);
+    // Local sem produto: a página vazia do Omie.
+    const outro = await chamarOmie(CRED, "estoque/consulta", "ListarPosEstoque", { nPagina: 1, codigo_local_estoque: 1 }, { fetch: f }).catch((e: unknown) => e);
+    expect(ehPaginaVazia(outro)).toBe(true);
+    const produtos = lerPaginaDeProdutos(await chamarOmie(CRED, "geral/produtos", "ListarProdutos", { pagina: 1 }, { fetch: f }));
+    expect(produtos.produtos.find((p) => p.codigo === "CH-3MM")?.familia).toBe("Matéria-prima - aço");
   });
 });

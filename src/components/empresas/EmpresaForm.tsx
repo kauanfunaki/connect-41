@@ -20,9 +20,8 @@ import type { Opcao } from "@/components/shared/SearchableSelect";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { Aviso } from "@/components/ui/Aviso";
 import { DIAS_DA_SEMANA, descreverJornada, lerJornada } from "@/lib/empresas/jornada";
-import { ContatosNovosDaEmpresa, contatosNovosParaEnvio, contatosPreenchidos, type ContatoNovo } from "@/components/contatos/ContatosNovosDaEmpresa";
-import { rotuloDoPapel } from "@/lib/contatos/papeis";
-import { cargoDoFormulario } from "@/lib/contatos/cargos";
+import { ContatosNovosDaEmpresa } from "@/components/contatos/ContatosNovosDaEmpresa";
+import { contatosNovosParaEnvio, contatosPreenchidos, resumoDoContatoNovo, type ContatoNovo } from "@/lib/contatos/novosDaEmpresa";
 
 const STATUS_OPTIONS: { value: CompanyStatus; label: string }[] = [
   { value: "ACTIVE",   label: "Ativo" },
@@ -154,11 +153,11 @@ export function EmpresaForm({
   const alternarDia = (d: number) => setDias((atual) => (atual.includes(d) ? atual.filter((x) => x !== d) : [...atual, d].sort((a, b) => a - b)));
 
   // Os contatos que entram com a empresa (Notion 07/12/2026, ponto 7): uma
-  // lista, como os dias, e o envio vai no campo escondido `contatosNovos`. Na
-  // empresa nova, começa com uma linha em branco; na edição, vazia.
-  const [contatosNovos, setContatosNovos] = useState<ContatoNovo[]>(() =>
-    isEdit ? [] : [{ chave: 0, name: "", email: "", phone: "", roles: [], cargo: { escolha: "", outro: "" } }]
-  );
+  // lista, como os dias, e o envio vai no campo escondido `contatosNovos`.
+  // Começa vazia na empresa nova e na edição (09/12/2026, MEL-1284): o
+  // primeiro contato é o mesmo bloco que os seguintes, criado pelo mesmo
+  // "+ Adicionar contato".
+  const [contatosNovos, setContatosNovos] = useState<ContatoNovo[]>([]);
   const contatosDaRevisao = contatosPreenchidos(contatosNovos);
 
   const lastStep = STEP_LABELS.length - 1;
@@ -536,8 +535,16 @@ export function EmpresaForm({
         </div>
 
         {/* ── 3. Contato ────────────────────────────────── */}
+        {/* Duas coisas diferentes, e o desenho diz isso (09/12/2026, MEL-1284):
+            em cima, o e-mail, o telefone e o site da própria empresa (do cartão
+            CNPJ, vão no SPED); embaixo, a lista das pessoas, uma só para 0, 1
+            ou mais contatos. O título "Contato" na seção de cima a fazia passar
+            pelo "primeiro contato". */}
         <div data-step={2} className={step === 2 ? "" : "hidden"}>
-          <FormSection title="Contato">
+          <FormSection
+            title="Canais da empresa"
+            descricao="O e-mail, o telefone e o site da própria empresa. As pessoas que falam por ela vão nos contatos, abaixo."
+          >
             <FieldGrid columns="sm:grid-cols-2 lg:grid-cols-3">
               <CampoForm label="E-mail" htmlFor="email" dica={DICAS_SPED.email}>
                 <Input id="email" name="email" type="email" value={values.email} placeholder="contato@empresa.com.br" />
@@ -762,7 +769,7 @@ export function EmpresaForm({
               ]}
             />
             <ReviewBlock
-              title="Contato"
+              title="Canais da empresa"
               onEdit={() => goTo(2)}
               items={[
                 { label: "E-mail", value: values.email },
@@ -774,17 +781,7 @@ export function EmpresaForm({
               <ReviewBlock
                 title={isEdit ? "Novos contatos" : "Contatos da empresa"}
                 onEdit={() => goTo(2)}
-                items={contatosDaRevisao.map((c) => ({
-                  label: c.name,
-                  value: [
-                    c.roles.map(rotuloDoPapel).join(", "),
-                    cargoDoFormulario(c.cargo.escolha, c.cargo.outro),
-                    c.email.trim(),
-                    c.phone,
-                  ]
-                    .filter(Boolean)
-                    .join(" · "),
-                }))}
+                items={contatosDaRevisao.map((c) => ({ label: c.name, value: resumoDoContatoNovo(c) }))}
               />
             )}
             <ReviewBlock

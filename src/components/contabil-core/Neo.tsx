@@ -96,6 +96,8 @@ export function FilaDoNeo({
   const [aplicar, setAplicar] = useState(true);
   const [simulacao, setSimulacao] = useState<Simulacao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // O aviso que pede confirmação (09/12/2026): com ele na tela, o próximo "Classificar" confirma.
+  const [aviso, setAviso] = useState<string | null>(null);
   const [bloqueios, setBloqueios] = useState<{ transacaoId: string; motivo: string }[]>([]);
   const [pendente, startTransition] = useTransition();
   const router = useRouter();
@@ -110,6 +112,7 @@ export function FilaDoNeo({
   function marcar(ids: string[], ligar: boolean) {
     setSimulacao(null);
     setTextoDaRegra(null);
+    setAviso(null);
     setMarcadas((m) => {
       const n = new Set(m);
       for (const id of ids) {
@@ -132,10 +135,11 @@ export function FilaDoNeo({
   function classificar() {
     setErro(null);
     setBloqueios([]);
-    const pedido = { transacaoIds: selecionadas.map((p) => p.id), contaId, descricao: historico, manterHistorico: manter };
+    const pedido = { transacaoIds: selecionadas.map((p) => p.id), contaId, descricao: historico, manterHistorico: manter, confirmarAviso: aviso !== null };
     startTransition(async () => {
       if (criarRegra) {
         const r = await classificarComRegraAction(empresaId, { ...pedido, regra: { historico: regra, agenciaId: agenciaDaRegra, manterHistorico: manter, aplicarNosSemelhantes: aplicar } });
+        if ("aviso" in r) return setAviso(r.aviso);
         if ("error" in r) return setErro(r.error);
         const v = r.resultado;
         setBloqueios(v.bloqueadas);
@@ -146,6 +150,7 @@ export function FilaDoNeo({
         );
       } else {
         const r = await classificarManualAction(empresaId, pedido);
+        if ("aviso" in r) return setAviso(r.aviso);
         if ("error" in r) return setErro(r.error);
         const v = r.resultado;
         setBloqueios(v.bloqueadas);
@@ -154,6 +159,7 @@ export function FilaDoNeo({
       setMarcadas(new Set());
       setSimulacao(null);
       setTextoDaRegra(null);
+      setAviso(null);
       router.refresh();
     });
   }
@@ -235,7 +241,7 @@ export function FilaDoNeo({
         {lados.size > 1 && <Aviso tom="atencao">A seleção mistura débito e crédito. Confira se a mesma conta vale para os dois lados; regra não pode ser criada.</Aviso>}
         <div className="grid gap-3 sm:grid-cols-2">
           <CampoForm label="Conta contábil" htmlFor={`${base}-conta`} required>
-            <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} defaultValue={contaId} onChange={(v) => { setContaId(v); setSimulacao(null); }} placeholder="Escolha a conta" />
+            <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} defaultValue={contaId} onChange={(v) => { setContaId(v); setSimulacao(null); setAviso(null); }} placeholder="Escolha a conta" />
           </CampoForm>
           <CampoForm label="Histórico do lançamento" htmlFor={`${base}-hist`} required={!manter}>
             <Input id={`${base}-hist`} value={historico} onChange={(e) => setHistorico(e.target.value)} maxLength={500} disabled={manter} autoComplete="off" />
@@ -250,7 +256,7 @@ export function FilaDoNeo({
           <div className="mt-3 flex flex-col gap-3 rounded-md border border-border p-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <CampoForm label="Texto da regra" htmlFor={`${base}-regra`} required dica="Sugerido pelo trecho que todas as marcadas têm em comum.">
-                <Input id={`${base}-regra`} value={regra} onChange={(e) => { setTextoDaRegra(e.target.value); setSimulacao(null); }} maxLength={500} autoComplete="off" />
+                <Input id={`${base}-regra`} value={regra} onChange={(e) => { setTextoDaRegra(e.target.value); setSimulacao(null); setAviso(null); }} maxLength={500} autoComplete="off" />
               </CampoForm>
               <CampoForm label="Conta bancária da regra" htmlFor={`${base}-ag`}>
                 <SearchableSelect id={`${base}-ag`} name="agenciaId" options={agencias} defaultValue={agenciaDaRegra} onChange={(v) => { setAgenciaDaRegra(v); setSimulacao(null); }} placeholder="Todos os bancos" vazioLabel="Todos os bancos" />
@@ -274,9 +280,14 @@ export function FilaDoNeo({
           </div>
         )}
 
+        {aviso && (
+          <Aviso tom="atencao" className="mt-3">
+            {aviso}
+          </Aviso>
+        )}
         <div className="mt-3 flex justify-end">
           <Button type="button" onClick={classificar} disabled={!marcadas.size || !contaId || (criarRegra && regra.trim().length < 2)} loading={pendente} loadingLabel="Classificando…">
-            {criarRegra ? "Classificar e criar a regra" : "Classificar"}
+            {aviso ? "Classificar mesmo assim" : criarRegra ? "Classificar e criar a regra" : "Classificar"}
           </Button>
         </div>
         {erro && (

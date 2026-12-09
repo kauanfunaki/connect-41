@@ -18,18 +18,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { Contador } from "@/components/ui/Contador";
-import { ConfigurarTarefasButton, type AlvoDoMeuDia } from "@/components/tarefas/ConfigurarTarefasButton";
-import {
-  blocosDaPessoa,
-  blocosDisponiveis,
-  blocosDisponiveisNoSetor,
-  blocosDoSetor,
-  fixosDaPessoa,
-  podeConfigurarAPessoa,
-  setoresQueConfigura,
-  type ModulosDoMeuDia,
-  type QuemTemOMeuDia,
-} from "@/lib/meuDia/configuracao";
+import { blocosDaPessoa, blocosDisponiveis, type ModulosDoMeuDia } from "@/lib/meuDia/configuracao";
 import { meuDiaDasPessoas } from "@/lib/meuDia/configuracaoServidor";
 import { dadosDosBlocosDeAcao, ehBlocoDeAcao, type ChaveDeAcao, type DadosDoBlocoDeAcao } from "@/lib/meuDia/blocosServidor";
 import { BlocoDeAcao, ICONE_DO_BLOCO } from "@/components/tarefas/BlocoDeAcao";
@@ -38,9 +27,9 @@ import { SecaoDoDia } from "@/components/tarefas/SecaoDoDia";
 import { ID_DA_LISTA_DO_TIME, MatrizDoTime } from "@/components/tarefas/MatrizDoTime";
 import { PrazoItem } from "@/components/agenda/PrazoItem";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, isFullWrite, scopedSectors } from "@/lib/auth/context";
-import { getSectorMaps, getActiveSectors } from "@/lib/sectors";
-import { blocosNasColunas, fixosGravados, ordemGravada, padraoDoSetor, TASK_WIDGETS, type TaskWidgetKey } from "@/lib/taskWidgets";
+import { getAuthContext, scopedSectors } from "@/lib/auth/context";
+import { getSectorMaps } from "@/lib/sectors";
+import { blocosNasColunas, ordemGravada, padraoDoSetor, TASK_WIDGETS, type TaskWidgetKey } from "@/lib/taskWidgets";
 import { agendaDosSetores, agendaResolvida } from "@/lib/agendaDoSetorServidor";
 import { AGENDA_DO_SETOR_PADRAO } from "@/lib/agendaDoSetor";
 import { chaveDoItem, comTitulos, itensDaGestao, type ItemClassificado } from "@/lib/gestao/itens";
@@ -61,7 +50,7 @@ import {
 import { prazosDoPeriodo } from "@/lib/prazosDaAgenda";
 import { addDaysToKey, saoPauloParts, weekdayLabel } from "@/lib/agenda";
 import { formatCalendarDate, formatInstantDate, formatInstantTime, formatarNumero } from "@/lib/format";
-import { salvarWidgetsSetor, restaurarWidgetsSetor, salvarMeuDiaDaPessoa, restaurarMeuDiaDaPessoa, arrumarMeuDia, restaurarMeuDia } from "./actions";
+import { arrumarMeuDia, restaurarMeuDia } from "./actions";
 import { canActOnSector } from "@/lib/auth/papeis";
 import { getTenantModuleStates, isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { AVISO_EM_DIAS } from "@/lib/societario/licencas";
@@ -108,15 +97,21 @@ const POR_CELULA = 30;
 // transferência —, com a mesma régua de parado e de prazo (`classificar`).
 // "Meu" é onde a pessoa responde; "Meu time" são os setores que ela coordena.
 //
-// O que entra é configurável (SectorTaskView e UserTaskView, ver
+// O que entra é de cada pessoa (UserTaskView, ver
 // src/lib/meuDia/configuracao.ts): desde 10/11/2026 (pedido do Kauan) cada
 // origem das listas e cada bloco ao lado desliga, e o setor que não usa
 // reuniões nasce sem "Próximas reuniões". Bloco desligado nem é buscado.
 //
 // 02/12/2026 (FUN-948): o catálogo por setor — os blocos de ação do BPO e do
 // Fiscal (src/lib/meuDia/blocosServidor.ts), entre "Pede você agora" e as
-// listas do resto —, o cadeado do padrão do setor e os modelos por função. O
-// Início mostra o número; aqui fica a lista com a ação.
+// listas do resto — e os modelos por função. O Início mostra o número; aqui
+// fica a lista com a ação.
+//
+// 09/12/2026 (MEL-1282, pedido do Kauan): saiu o "Configurar", em que o
+// coordenador e o admin configuravam o Meu dia da equipe e o padrão do setor
+// (com o cadeado). Brigava com o "Personalizar" de cada um; agora o Meu dia é
+// só de quem abre, sobre o padrão do código. O padrão gravado por setor
+// (SectorTaskView) não é mais lido nem gravado — a tabela fica, sem migration.
 type ItemDoDia = ItemClassificado<ItemDeTrabalho>;
 
 /**
@@ -239,83 +234,31 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
       ? [ctx.activeSector]
       : "todos";
 
-  const [{ labels, colors }, taskViews, { porSetor: agendaPorSetor }, estadosDosModulos] = await Promise.all([
+  const [{ labels, colors }, { porSetor: agendaPorSetor }, estadosDosModulos, proprios] = await Promise.all([
     getSectorMaps(ctx.tenantId),
-    prisma.sectorTaskView.findMany({ where: { tenantId: ctx.tenantId }, select: { sectorCode: true, widgets: true } }),
     agendaDosSetores(ctx.tenantId),
     getTenantModuleStates(ctx.tenantId),
+    meuDiaDasPessoas(ctx.tenantId, ctx.userId ? [ctx.userId] : []),
   ]);
   // O padrão do código depende de o setor usar reuniões (10/11/2026).
   const usaDoSetor = (code: string) => (agendaPorSetor[code] ?? AGENDA_DO_SETOR_PADRAO).usaReunioes;
   const padraoDoSetorCode = (code: string) => padraoDoSetor(usaDoSetor(code));
-  const configBySector: Record<string, TaskWidgetKey[]> = {};
-  // O cadeado de cada setor (02/12/2026): o que o padrão fixou para todos.
-  const fixosBySector: Record<string, TaskWidgetKey[]> = {};
-  for (const v of taskViews) {
-    configBySector[v.sectorCode] = blocosDoSetor(v.widgets, usaDoSetor(v.sectorCode));
-    fixosBySector[v.sectorCode] = fixosGravados(v.widgets);
-  }
   // Cada bloco só existe para quem alcança o setor e o módulo dele (02/12/2026).
   const modulos: ModulosDoMeuDia = new Map(estadosDosModulos.map((e) => [e.code, { ligado: e.enabled, setores: e.sectorCodes }]));
-  /** O Meu dia de uma pessoa: os blocos dela, com os fixos dos setores dela e só o que ela alcança. */
-  const doMeuDia = (propria: string | undefined, quem: QuemTemOMeuDia) => {
-    const disponiveis = blocosDisponiveis(quem, modulos);
-    const fixos = fixosDaPessoa(quem.sectors, fixosBySector).filter((k) => disponiveis.includes(k));
-    const blocos = blocosDaPessoa(propria, [...quem.sectors], configBySector, padraoDoSetorCode, { fixos, disponiveis });
-    return { blocos, fixos, disponiveis };
+  // O Meu dia de quem abre (09/12/2026, MEL-1282): o que ela arrumou no
+  // "Personalizar" sobre o padrão do código, só com o que ela alcança.
+  const setoresDoMeuDia = scopedSectors(ctx) ?? ctx.sectors;
+  const disponiveisDoMeuDia = blocosDisponiveis(
+    { role: ctx.role, sectors: setoresDoMeuDia, subscriptionReadOnly: ctx.subscriptionReadOnly },
+    modulos
+  );
+  const meu = {
+    blocos: blocosDaPessoa(proprios.get(ctx.userId), [...setoresDoMeuDia], padraoDoSetorCode, disponiveisDoMeuDia),
+    disponiveis: disponiveisDoMeuDia,
   };
-
-  // Quem configura o Meu dia de quem (28/10/2026): cada um o seu, o
-  // coordenador o da equipe e, desde 10/11/2026, o padrão dos setores dele;
-  // Admin e Super Admin o de qualquer um e o padrão de cada setor. A
-  // configuração da pessoa vale mais que a do setor.
-  const daEquipe =
-    isFullWrite(ctx.role) || ctx.role === "SECTOR_ADMIN"
-      ? (
-          await prisma.user.findMany({
-            where: { tenantId: ctx.tenantId, active: true, id: { not: ctx.userId } },
-            orderBy: { name: "asc" },
-            select: { id: true, name: true, role: true, sectors: { select: { sectorCode: true } } },
-          })
-        )
-          .map((u) => ({ id: u.id, nome: u.name, role: u.role, sectors: u.sectors.map((x) => x.sectorCode) }))
-          .filter((u) => podeConfigurarAPessoa(ctx, u))
-      : [];
-  const proprios = await meuDiaDasPessoas(ctx.tenantId, [ctx.userId, ...daEquipe.map((u) => u.id)].filter(Boolean));
-  const meu = doMeuDia(proprios.get(ctx.userId), {
-    role: ctx.role,
-    sectors: scopedSectors(ctx) ?? ctx.sectors,
-    subscriptionReadOnly: ctx.subscriptionReadOnly,
-  });
   const visiveis = new Set(meu.blocos);
   const mostraReunioes = visiveis.has("reunioes");
   const mostraPrazos = visiveis.has("prazos-semana");
-  // O "Padrão do setor" do Configurar: o admin, todos; o coordenador, os dele.
-  const configuraSetor = !!ctx.userId && (isFullWrite(ctx.role) || ctx.role === "SECTOR_ADMIN");
-  const setoresDoPadrao = configuraSetor ? setoresQueConfigura(ctx, await getActiveSectors(ctx.tenantId)) : [];
-
-  // O próprio Meu dia se arruma na tela, no "Personalizar" (07/12/2026, Notion
-  // 07/12, MEL-1185); o "Configurar" fica para o da equipe e o padrão do setor.
-  const alvosDoMeuDia: AlvoDoMeuDia[] = ctx.userId
-    ? [
-        ...daEquipe.map((u): AlvoDoMeuDia => ({
-          tipo: "pessoa",
-          id: u.id,
-          rotulo: u.nome,
-          eu: false,
-          proprio: proprios.has(u.id),
-          ...doMeuDia(proprios.get(u.id), { role: u.role, sectors: u.sectors }),
-        })),
-        ...setoresDoPadrao.map((s): AlvoDoMeuDia => ({
-          tipo: "setor",
-          code: s.code,
-          rotulo: s.label,
-          blocos: configBySector[s.code] ?? padraoDoSetorCode(s.code),
-          disponiveis: blocosDisponiveisNoSetor(s.code, modulos),
-          fixos: fixosBySector[s.code] ?? [],
-        })),
-      ]
-    : [];
 
   const [todos, reunioes, prazos, deAcao] = await Promise.all([
     itensDaGestao(ctx.tenantId, setoresDaVisao, agora, visaoTime ? {} : { responsavel: ctx.userId }),
@@ -526,37 +469,29 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   const gravadoDaPessoa = ctx.userId ? proprios.get(ctx.userId) : undefined;
   const colunas = blocosNasColunas(meu.blocos, ordemGravada(gravadoDaPessoa));
 
-  const acoes = (
-    <>
-      {podeVerTime && (
-        <SegmentedControl
-          label="Visão"
-          active={visaoTime ? "time" : "meu"}
-          items={[
-            { key: "meu", label: "Meu dia", href: "/tarefas" },
-            { key: "time", label: "Meu time", href: "/tarefas?visao=time" },
-          ]}
-        />
-      )}
-      {alvosDoMeuDia.length > 0 && (
-        <ConfigurarTarefasButton
-          alvos={alvosDoMeuDia}
-          salvarPessoa={salvarMeuDiaDaPessoa}
-          restaurarPessoa={restaurarMeuDiaDaPessoa}
-          salvarSetor={salvarWidgetsSetor}
-          restaurarSetor={restaurarWidgetsSetor}
-        />
-      )}
-      {/* A Agenda saiu do menu por padrão (25/11/2026, melhoria-843):
-          o caminho fixo para ela passa a ser este botão — o único da tela
-          desde 02/12/2026, quando saiu o "Abrir agenda" dos Prazos. O
-          "Todas as tarefas" saiu no mesmo dia: quem quer o quadro entra
-          pelo Quadro de tarefas, e o "Ver todas" de cada bloco abre a
-          lista inteira aqui mesmo (decisões 2 e 5 dos Ajustes Gerais). */}
-      <Button href="/agenda" variant="secondary" size="sm">
-        <CalendarDays size={14} /> Agenda
-      </Button>
-    </>
+  // O cabeçalho, da esquerda para a direita: a troca de visão, o
+  // "Personalizar" (só no Meu dia; no lugar do antigo "Configurar", 09/12/2026,
+  // MEL-1282) e a Agenda.
+  const visao = podeVerTime && (
+    <SegmentedControl
+      label="Visão"
+      active={visaoTime ? "time" : "meu"}
+      items={[
+        { key: "meu", label: "Meu dia", href: "/tarefas" },
+        { key: "time", label: "Meu time", href: "/tarefas?visao=time" },
+      ]}
+    />
+  );
+  // A Agenda saiu do menu por padrão (25/11/2026, melhoria-843): o caminho
+  // fixo para ela passa a ser este botão — o único da tela desde 02/12/2026,
+  // quando saiu o "Abrir agenda" dos Prazos. O "Todas as tarefas" saiu no
+  // mesmo dia: quem quer o quadro entra pelo Quadro de tarefas, e o "Ver
+  // todas" de cada bloco abre a lista inteira aqui mesmo (decisões 2 e 5 dos
+  // Ajustes Gerais).
+  const agenda = (
+    <Button href="/agenda" variant="secondary" size="sm">
+      <CalendarDays size={14} /> Agenda
+    </Button>
   );
 
   const subtituloNaTela = <span className="first-letter:uppercase inline-block">{subtitulo}</span>;
@@ -606,16 +541,17 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
     const daPessoa = TASK_WIDGETS.filter((w) => meu.disponiveis.includes(w.key));
     const blocosDaGaleria: BlocoDoMeuDia[] = daPessoa
       .filter((w) => w.grupo === "bloco")
-      .map((w) => ({ key: w.key, rotulo: w.label, descricao: w.description, coluna: w.slot, fixo: meu.fixos.includes(w.key), comFontes: !!w.comFontes }));
+      .map((w) => ({ key: w.key, rotulo: w.label, descricao: w.description, coluna: w.slot, comFontes: !!w.comFontes }));
     const fontes: FonteDoMeuDia[] = daPessoa.filter((w) => w.grupo === "origem").map((w) => ({ key: w.key, rotulo: w.label, descricao: w.description }));
     return (
       <PageContainer>
         <MeuDiaEditavel
-          // Remonta quando o gravado muda (Concluir, Restaurar, o Configurar de outra aba).
+          // Remonta quando o gravado muda (Concluir, Restaurar, outra aba).
           key={`${gravadoDaPessoa ?? "padrao"}|${meu.blocos.join(",")}`}
           titulo="Meu dia"
           subtitulo={subtituloNaTela}
-          acoes={acoes}
+          antes={visao}
+          depois={agenda}
           topo={totais}
           colunas={colunas}
           fontesLigadas={meu.blocos.filter((k) => fontes.some((f) => f.key === k))}
@@ -633,7 +569,16 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   // O Meu time e o "Ver todas" de um bloco: sem a arrumação.
   return (
     <PageContainer>
-      <PageHeader title={visaoTime ? "Meu time" : "Meu dia"} subtitle={subtituloNaTela} action={<div className="flex flex-wrap items-center gap-2">{acoes}</div>} />
+      <PageHeader
+        title={visaoTime ? "Meu time" : "Meu dia"}
+        subtitle={subtituloNaTela}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {visao}
+            {agenda}
+          </div>
+        }
+      />
 
       {/* No Meu time, a matriz no lugar da faixa e das três listas (02/12/2026,
           melhoria-947): a linha "Time" dela já traz os totais. */}

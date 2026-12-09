@@ -26,7 +26,7 @@ import { ErroOfx, lerOfx, type TransacaoOfx } from "../motor/ofx";
 import { abrirPdf, lerExtratoPdf, type PdfAberto } from "../extrato/pdf";
 import { ErroDeLeitura } from "../extrato/leitura";
 import { ErroDePlanilha, EXTENSOES, lerLinhas, lerPlanilha } from "../extrato/planilha";
-import { strPy } from "../planilha/celula";
+import { strPy, type Celula } from "../planilha/celula";
 import { historicoPareceLinhaCrua, motivoValorNaoConfiavel } from "../motor/valorConfiavel";
 import { corta } from "@/lib/revisao-contabil/motor/py";
 import { dataDoDia, decDoBanco, dia, empresaDoTenant, falha, NAO_ENCONTRADA, ok, paraBanco, type Resultado } from "./base";
@@ -119,7 +119,7 @@ export async function importarExtrato(
     try {
       identidade = ehTexto(bytes)
         ? identidadeDaPlanilha(null, new TextDecoder("utf-8").decode(bytes))
-        : identidadeDaPlanilha(lerLinhas(bytes, nomeArquivo).map((l) => l.filter((c) => c !== null).map(strPy)), null);
+        : identidadeDaPlanilha(lerLinhas(bytes, nomeArquivo).map((l) => l.filter((c) => c !== null).map(textoDaCelula)), null);
     } catch (e) {
       return { ok: false, erro: `Planilha inválida: Não foi possível abrir a planilha: ${e instanceof Error ? e.message : String(e)}` };
     }
@@ -146,7 +146,9 @@ export async function importarExtrato(
     return {
       ok: false,
       precisaConfirmar: true,
-      erro: `O arquivo não diz todos os dados da conta. Confira se ele é mesmo de ${descricaoDaAgencia(agencia)} e confirme para importar.`,
+      // O motivo da dúvida vem da conferência (07/12/2026): dígito ou agência diferentes, dado que
+      // falta, formato de número desconhecido.
+      erro: `${conferencia.mensagens.join(" ") || "O arquivo não diz todos os dados da conta."} Confira se ele é mesmo de ${descricaoDaAgencia(agencia)} e confirme para importar.`,
     };
   }
 
@@ -344,6 +346,16 @@ export async function desfazerImportacao(
 }
 
 /** Para a conferência da conta, o original decide pelo conteúdo: nem zip nem OLE é texto (CSV). */
+/**
+ * O texto de uma célula do cabeçalho da planilha (`_texto_celula`). No .xls do Itaú Empresas a célula
+ * "Agência" é numérica e chega como 8488.0: com o `str` do Python o ponto entrava no número e a
+ * agência virava 84880 na conferência — o extrato da conta certa era recusado (07/12/2026).
+ */
+function textoDaCelula(c: Celula): string {
+  if (c !== null && typeof c !== "string" && c.tipo === "float" && Number.isInteger(c.valor)) return String(c.valor);
+  return strPy(c);
+}
+
 function ehTexto(bytes: Uint8Array): boolean {
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) return false;
   return !(bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0);

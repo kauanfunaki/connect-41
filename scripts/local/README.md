@@ -264,15 +264,29 @@ do Omie de mentira se faltar. O PDF e o XML de exemplo vêm de
 `scripts/omie-simulado/produtos/dfedocs/ObterNfe.json`.
 
 As contrapartes (BUG-1294): a leitura das contas espelha o cadastro inteiro de
-`geral/clientes/ListarClientes.json` — cinco clientes e fornecedores, dois deles
-(Delta e Epsilon) sem título em `financas/mf/ListarMovimentos.json`. Depois da leitura, os
-cinco aparecem no seletor do novo lançamento.
+`geral/clientes/ListarClientes.json` — seis clientes e fornecedores, três deles
+(Delta, Bloqueado e Epsilon) sem título em `financas/mf/ListarMovimentos.json`. Depois da
+leitura, os seis aparecem no seletor do novo lançamento. O mesmo arquivo dá os tomadores da
+NFS-e (abaixo).
 
 Os dados fiscais (MEL-1295) vêm do mesmo arquivo e só preenchem campo vazio da ficha:
 Alfa entra como contribuinte com IE e no Simples; Beta ("ISENTO") como isento, sem IE;
 Gama como não contribuinte, com a IE; Delta fica sem IE (a de lá está fora do formato de
-SP, e o contador `contrapartes_ie_fora_do_formato` diz quantas); Epsilon, sem nada. O
+PR, e o contador `contrapartes_ie_fora_do_formato` diz quantas); Bloqueado e Epsilon, sem nada. O
 "N" do Simples de lá não vem: o Omie grava "N" quando o campo chega vazio.
+
+## Emitir NFS-e com o Omie simulado (09/12/2026, MEL-1292)
+
+A Nova NFS-e (`/emitir-nfse`) no localhost, sem conta do Omie: `OMIE_SIMULADO="scripts/omie-simulado"`
+e `OMIE_SIMULADO_CNPJ="<CNPJ da empresa de teste>"` no `.env.localdev`, `next dev` com o banco
+local, uma empresa com conta do Omie (a de mentira do `producao-simulada.ts` serve) e o módulo
+"Emitir NFS-e" ligado. O `OMIE_SIMULADO_CNPJ` faz a conta simulada dizer que é daquela empresa
+(a nota só sai pela empresa dona da conta). Os tomadores vêm de
+`scripts/omie-simulado/geral/clientes/ListarClientes.json` (o Gama tem uma OS com projeto, rateio
+por departamento, IRRF retido e e-mail em `servicos/os/ListarOS.json`; o Delta não tem OS). As
+categorias, os projetos e os departamentos aparecem depois da leitura das contas do Omie
+(Integrações › Omie). A OS fica na memória do servidor: faturar autoriza na hora, em
+homologação (não entra no acervo fiscal). Erro de exemplo: nº do pedido "ERRO".
 
 ## Vídeos
 
