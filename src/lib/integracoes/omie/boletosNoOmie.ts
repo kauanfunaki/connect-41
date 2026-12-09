@@ -28,20 +28,30 @@
 //     (REGISTRADO, LIQUIDADO ou CANCELADO).
 //   CancelarPix: nIdPix ou cCodIntPix e `lDel` — **o padrão do Omie é true,
 //     que exclui a conta a receber junto**. O Connect manda sempre false.
-// `geral/contacorrente` ConsultarContaCorrente { nCodCC }: `bol_sn` (emite
-//   boleto), `cobr_sn` (cobrança bancária), `pix_sn`, `codigo_banco`.
 // `financas/mf` ListarMovimentos: `detalhes.cNumBoleto` e
 //   `detalhes.cCodigoBarras` — é por eles que a leitura acha o boleto gerado
 //   direto no Omie.
 // `financas/contareceber` ConsultarContaReceber: a estrutura `boleto`
 //   (cGerado, dDtEmBol, cNumBoleto, cNumBancario).
 //
-// **Nada disto foi visto numa resposta real ainda.** Também não está na
-// documentação: a situação da remessa ou do registro do boleto no banco — por
-// isso o "Esperando remessa" é a marca que a pessoa põe no Connect depois de
-// gerar a remessa no Omie (`remittanceMarkedAt`); se o PIX do título usa a
-// conta do título ou a omie.CASH; e um envio do boleto por e-mail pela API (o
-// `cEnvBoleto` existe só na OS da NFS-e) — o Connect manda pelo e-mail dele.
+// A conta corrente não é consultada antes de gerar (medição de 09/12/2026,
+// decisão D4 do Kauan): o `bol_sn` do ConsultarContaCorrente não diz se a
+// conta emite boleto — na carteira medida, a única conta que gera boleto não
+// vem com `bol_sn` "S" —, e o `cobr_sn` vem "S" em contas que nunca geraram.
+// Quem sabe é o Omie: o GerarBoleto recusa a conta sem cobrança, e o erro
+// dele aparece traduzido, como nas outras gravações. O Connect só recusa
+// antes o título sem conta corrente.
+//
+// **Nada disto foi visto numa resposta real ainda**, fora o `cNumBoleto` do
+// ListarMovimentos e a estrutura `boleto` do ConsultarContaReceber (medição de
+// 09/12). Também não está na documentação: a situação da remessa ou do
+// registro do boleto no banco — por isso o "Esperando remessa" é a marca que a
+// pessoa põe no Connect depois de gerar a remessa no Omie (`remittanceMarkedAt`),
+// e só para o boleto que o Connect gerou ou prorrogou: o boleto gerado direto
+// no Omie entra já na remessa, que é feita lá (decisão D3, 09/12); se o PIX do
+// título usa a conta do título ou a omie.CASH; e um envio do boleto por e-mail
+// pela API (o `cEnvBoleto` existe só na OS da NFS-e) — o Connect manda pelo
+// e-mail dele.
 //
 // Puro e sem `node:` — a tela importa os tipos e a linha digitável.
 
@@ -180,6 +190,66 @@ export function boletoNoMovimento(item: unknown): { presente: boolean; numero: s
   return { presente, numero: numero && numero !== "0" ? numero : null, codigoBarras: digitos(d.cCodigoBarras).slice(0, 70) || null };
 }
 
+/** O boleto do título como está no espelho do Connect (a tabela `omie_boletos`). */
+export type BoletoNoEspelho = { status: string | null; number: string | null; barcode: string | null; origin: string };
+
+/** Os campos que a leitura grava no boleto (os nomes das colunas). */
+export type CamposDaLeitura = {
+  status: "GERADO";
+  number: string;
+  barcode?: string;
+  digitableLine?: string | null;
+  origin?: "OMIE";
+  remittanceMarkedAt?: Date;
+  remittanceMarkedById?: null;
+  sentAt?: null;
+  sentTo?: null;
+  sentById?: null;
+  pdfUrl?: null;
+  pdfUrlExpiresAt?: null;
+};
+
+export type MudancaDaLeitura = { tipo: "nada" } | { tipo: "criar"; campos: CamposDaLeitura } | { tipo: "atualizar"; campos: CamposDaLeitura } | { tipo: "cancelar" };
+
+/**
+ * O que a leitura das contas faz com o boleto de um título, pelo `cNumBoleto`
+ * do movimento (`lido`; título cujo movimento não trouxe o campo nem chega
+ * aqui — a leitura não mexe no que não sabe).
+ *
+ * - Boleto que o Connect não conhecia (título sem boleto no espelho, ou com um
+ *   número diferente, ou o de antes cancelado) **nasceu no Omie**: entra com
+ *   origem OMIE e **já na remessa**, na data da leitura — a remessa dele é
+ *   feita lá, onde ele nasceu (decisão D3 do Kauan; na medição de 09/12, a
+ *   conta que usa boleto tinha centenas em aberto, todos já na remessa do
+ *   Omie). A leitura não traz a data de emissão do boleto, por isso vale a da
+ *   leitura. Não aparece em "Esperando remessa": só o boleto gerado ou
+ *   prorrogado pelo Connect espera a marca.
+ * - O mesmo boleto, com o número ou o código de barras completado: só os
+ *   campos, e a remessa fica como estava.
+ * - Campo vazio: só o boleto que veio da leitura sai pela leitura. O gerado
+ *   pelo Connect só se cancela pelo Connect (o campo vazio no Omie ainda não
+ *   foi visto numa resposta real, e não vale apagar um boleto por ele).
+ */
+export function mudancaDaLeitura(atual: BoletoNoEspelho | null, lido: { numero: string | null; codigoBarras: string | null }, agora: Date): MudancaDaLeitura {
+  if (!lido.numero) return atual?.status === "GERADO" && atual.origin === "OMIE" ? { tipo: "cancelar" } : { tipo: "nada" };
+  if (atual?.status === "GERADO" && atual.number === lido.numero && (!lido.codigoBarras || atual.barcode === lido.codigoBarras)) return { tipo: "nada" };
+  // Cancelado pelo Connect e o Omie ainda mostra o mesmo número: vale o cancelamento.
+  if (atual?.status === "CANCELADO" && atual.number === lido.numero) return { tipo: "nada" };
+  const campos: CamposDaLeitura = {
+    status: "GERADO",
+    number: lido.numero,
+    ...(lido.codigoBarras ? { barcode: lido.codigoBarras, digitableLine: linhaDigitavel(lido.codigoBarras) } : {}),
+  };
+  const nasceuNoOmie = { origin: "OMIE", remittanceMarkedAt: agora, remittanceMarkedById: null } as const;
+  if (!atual) return { tipo: "criar", campos: { ...campos, ...nasceuNoOmie } };
+  const outro = atual.number !== null && atual.number !== lido.numero;
+  if (outro || atual.status !== "GERADO") {
+    // Boleto novo: o envio e o PDF do de antes não valem para ele.
+    return { tipo: "atualizar", campos: { ...campos, ...nasceuNoOmie, sentAt: null, sentTo: null, sentById: null, pdfUrl: null, pdfUrlExpiresAt: null } };
+  }
+  return { tipo: "atualizar", campos };
+}
+
 /** O boleto na resposta do ConsultarContaReceber (a estrutura `boleto`). `gerado` nulo: não veio. */
 export function boletoNaConsulta(corpo: unknown): { gerado: boolean | null; numero: string | null; numeroBancario: string | null; emissaoKey: string | null } {
   const raiz = obj(corpo);
@@ -222,24 +292,6 @@ export function pixDaResposta(corpo: unknown): PixDoOmie | null {
     link: /^https:\/\//i.test(link) ? link.slice(0, 500) : null,
     situacao: s === "LIQUIDADO" || s === "CANCELADO" ? s : "REGISTRADO",
   };
-}
-
-/** A cobrança da conta corrente no Omie (ConsultarContaCorrente). Nulo: o campo não veio. */
-export function cobrancaDaConta(corpo: unknown): { emiteBoleto: boolean | null; cobrancaBancaria: boolean | null; banco: string | null } {
-  const o = obj(corpo);
-  const sn = (v: unknown) => {
-    const t = texto(v).toUpperCase();
-    return t === "S" ? true : t === "N" ? false : null;
-  };
-  return { emiteBoleto: sn(o.bol_sn), cobrancaBancaria: sn(o.cobr_sn), banco: texto(o.codigo_banco).slice(0, 3) || null };
-}
-
-/** A conta corrente gera boleto? `null` quando o Omie não disse (o GerarBoleto decide). */
-export function recusaDaConta(nome: string, c: ReturnType<typeof cobrancaDaConta>): string | null {
-  if (c.emiteBoleto === false || c.cobrancaBancaria === false) {
-    return `A conta corrente ${nome} não emite boleto no Omie (a cobrança bancária está desligada nela). Ligue a cobrança da conta no Omie, ou troque a conta corrente do título lá, e use "Ler agora".`;
-  }
-  return null;
 }
 
 // ─── A prévia ───────────────────────────────────────────────────────────────

@@ -11686,8 +11686,10 @@ model OmieProductionOrder {
 ///
 /// A remessa CNAB continua no Omie (a API não tem remessa nem retorno): o
 /// Omie não diz pela API se o boleto já foi na remessa, então quem gera a
-/// remessa lá marca aqui (`remittanceMarkedAt`) — até isso, o boleto fica em
-/// "Esperando remessa". Um por título; o histórico fica na auditoria.
+/// remessa lá marca aqui (`remittanceMarkedAt`) — até isso, o boleto gerado ou
+/// prorrogado pelo Connect fica em "Esperando remessa". O achado na leitura
+/// (origem OMIE) entra já marcado, sem pessoa: a remessa dele é feita no Omie
+/// (09/12/2026). Um por título; o histórico fica na auditoria.
 model OmieBoleto {
   id          String @id @default(uuid())
   tenantId    String
@@ -11716,7 +11718,8 @@ model OmieBoleto {
   pdfUrl        String?   @db.VarChar(500)
   pdfUrlExpiresAt DateTime?
 
-  /// Quando alguém marcou que o boleto foi na remessa gerada no Omie.
+  /// Quando alguém marcou que o boleto foi na remessa gerada no Omie; no
+  /// boleto achado na leitura, a data da leitura (sem `remittanceMarkedById`).
   remittanceMarkedAt   DateTime?
   remittanceMarkedById String?
 

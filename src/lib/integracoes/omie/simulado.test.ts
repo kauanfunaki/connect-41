@@ -136,9 +136,9 @@ describe("os boletos e o PIX no Omie de bolso (08/12/2026, FUN-1263)", () => {
     expect((await doTitulo(555105)).cNumBoleto).toBe("");
     const semConta = await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555107 }, { fetch: f }).catch((e: unknown) => e);
     expect((semConta as Error).message).toMatch(/não tem conta corrente/);
+    // A conta que não emite boleto: é o GerarBoleto que recusa (o Connect não consulta a conta antes, medição de 09/12).
     const semCobranca = await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555108 }, { fetch: f }).catch((e: unknown) => e);
     expect((semCobranca as Error).message).toMatch(/não está configurada para emitir boletos/);
-    expect(await chamarOmie(CRED, "geral/contacorrente", "ConsultarContaCorrente", { nCodCC: 4455002 }, { fetch: f })).toMatchObject({ bol_sn: "N" });
     const gerado = (await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555105 }, { fetch: f })) as { cNumBoleto: string; cCodStatus: string };
     expect(gerado.cCodStatus).toBe("0");
     expect((await doTitulo(555105)).cNumBoleto).toBe(gerado.cNumBoleto);
