@@ -21,6 +21,7 @@ export const SIGLAS_DOS_BANCOS: Readonly<Record<string, readonly string[]>> = {
   bb: ["BB", "BANCO DO BRASIL", "001"],
   bbc: ["BBC", "BBCDIGITAL"],
   bradesco: ["BRADESCO", "237"],
+  btg: ["BTG", "BTG PACTUAL", "BTGPACTUAL", "208"],
   c6: ["C6", "C6BANK", "336"],
   caixa: ["CAIXA", "CEF", "104"],
   cora: ["CORA", "403"],
