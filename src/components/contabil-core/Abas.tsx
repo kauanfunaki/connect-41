@@ -15,6 +15,9 @@ import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } 
 import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao, ExcluirRegra } from "./Botoes";
 import { CorrigirContaDoRazao } from "./CorrigirContaDoRazao";
 import { EnvioDeExtrato } from "./EnvioDeExtrato";
+import { AplicarAosAnteriores, PedidosRetroativos } from "./RegraRetroativa";
+import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { listarPedidosRetroativos } from "@/lib/contabil-core/servidor/regraRetroativa";
 import { ImportarCadastro } from "./ImportarCadastro";
 import { Exportar, ExportarExtrato } from "./Exportar";
 import { Conciliacao } from "./Conciliacao";
@@ -51,6 +54,8 @@ import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type ContextoDaAba = {
   tenantId: string;
+  /** Quem está na tela: o pedido de aplicar a regra aos anteriores não é decidido por quem o fez (09/12/2026). */
+  userId: string;
   empresaId: string;
   podeAgir: boolean;
   podeGerir: boolean;
@@ -563,12 +568,32 @@ async function PendenciasDoNeo({ c, vistas }: { c: ContextoDaAba; vistas: React.
 // ─── Regras ───────────────────────────────────────────────────────────────
 
 export async function AbaRegras({ c }: { c: ContextoDaAba }) {
-  const [{ opcoesDeAgencia, opcoesDeConta }, { itens: regras, total, pagina }] = await Promise.all([
+  const [{ opcoesDeAgencia, opcoesDeConta }, { itens: regras, total, pagina }, pedidos] = await Promise.all([
     opcoes(c),
     listarRegras(c.tenantId, c.empresaId, { busca: c.busca ?? undefined, agenciaId: c.agenciaId, pagina: c.pagina }),
+    listarPedidosRetroativos(c.tenantId, c.empresaId),
   ]);
+  const pendentes = pedidos.filter((p) => p.status === "pendente").length;
   return (
     <div className="flex flex-col gap-3">
+      {/* Os pedidos de aplicar a regra aos lançamentos já classificados (09/12/2026, ADR-021): os pendentes abertos. */}
+      {pedidos.length > 0 && (
+        <BlocoRecolhivel
+          titulo={`Pedidos para aplicar regras aos lançamentos anteriores${pendentes ? ` (${pendentes} pendente${pendentes > 1 ? "s" : ""})` : ""}`}
+          abertoInicial={pendentes > 0}
+        >
+          <PedidosRetroativos
+            empresaId={c.empresaId}
+            podeDecidir={c.podeGerir}
+            pedidos={pedidos.map((p) => ({
+              id: p.id, status: p.status, dataDe: p.dataDe, dataAte: p.dataAte, motivo: p.motivo,
+              regra: { historico: p.regra.historico, descricao: p.regra.descricao, dc: p.regra.dc }, previa: p.previa,
+              solicitadoPor: p.solicitadoPor, doUsuario: p.solicitadoPorId === c.userId, decididoPor: p.decididoPor, decididoEm: p.decididoEm,
+              decisaoObservacao: p.decisaoObservacao, lancamentosAlterados: p.lancamentosAlterados,
+            }))}
+          />
+        </BlocoRecolhivel>
+      )}
       <CascoDaTabela
         contagem={contarItens(total, "regra", "regras")}
         filtros={<Filtros naBarra empresaId={c.empresaId} aba="regras" agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} />}
@@ -612,6 +637,7 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
                         {r.ativa && <FormularioDaRegra empresaId={c.empresaId} contas={opcoesDeConta} agencias={opcoesDeAgencia} regra={{ ...r }} />}
                         {/* Reativar com a conta excluída faria o NEO lançar nela: o servidor recusa, e a tela nem oferece. */}
                         {(r.ativa || !r.conta.deletedAt) && <AlternarRegra empresaId={c.empresaId} regraId={r.id} ativa={r.ativa} />}
+                        {r.ativa && r.tipo === "automatica" && <AplicarAosAnteriores empresaId={c.empresaId} regraId={r.id} texto={r.historico} />}
                         <ExcluirRegra empresaId={c.empresaId} regraId={r.id} texto={r.historico} />
                       </span>
                     )}

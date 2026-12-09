@@ -45,6 +45,14 @@ import {
   type Simulacao,
 } from "@/lib/contabil-core/servidor/neoAvancado";
 import { valorDoComponente } from "@/lib/contabil-core/motor/fila";
+import { TERMO_DE_RESPONSABILIDADE, type Previa } from "@/lib/contabil-core/motor/regraRetroativa";
+import {
+  aprovarRegraRetroativa,
+  cancelarRegraRetroativa,
+  previaDaRegraRetroativa,
+  rejeitarRegraRetroativa,
+  solicitarRegraRetroativa,
+} from "@/lib/contabil-core/servidor/regraRetroativa";
 import { definirIaParaDocumentos } from "@/lib/contabil-core/servidor/notas";
 
 // As ações do Contábil Core (Fase 2, 09/11/2026). Trabalhar (cadastrar regra e contraparte,
@@ -505,4 +513,98 @@ export async function definirIaParaDocumentosAction(ligada: unknown): Promise<Re
   }
   revalidatePath(ROTA);
   return { ok: true };
+}
+
+// ─── Aplicar a regra aos lançamentos já classificados (09/12/2026, ADR-021) ─
+// Pedir é de quem age no módulo; decidir, de quem gere o setor Contábil, e nunca de quem pediu.
+
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+function periodoDoPedido(f: Record<string, unknown>): { regraId: string; de: string; ate: string } | { error: string } {
+  const regraId = id(f.regraId);
+  const de = String(f.de ?? "");
+  const ate = String(f.ate ?? "");
+  if (!regraId) return { error: "Regra não informada." };
+  if (!DIA.test(de) || !DIA.test(ate)) return { error: "Informe o período, de e até." };
+  return { regraId, de, ate };
+}
+
+export async function previaRetroativaAction(empresaId: unknown, form: unknown): Promise<Retorno<{ previa: Previa }>> {
+  const c = await contexto("agir");
+  if (!c) return { error: SEM_ACESSO };
+  const e = id(empresaId);
+  if (!e) return { error: "Empresa não informada." };
+  const p = periodoDoPedido(objeto(form));
+  if ("error" in p) return p;
+  const r = await previaDaRegraRetroativa(c.tenantId, e, p.regraId, p.de, p.ate);
+  return r.ok ? { ok: true, previa: r.valor } : { error: r.erro };
+}
+
+export async function solicitarRetroativaAction(empresaId: unknown, form: unknown): Promise<Retorno> {
+  const c = await contexto("agir");
+  if (!c) return { error: SEM_ACESSO };
+  const e = id(empresaId);
+  if (!e) return { error: "Empresa não informada." };
+  const f = objeto(form);
+  const p = periodoDoPedido(f);
+  if ("error" in p) return p;
+  const r = await solicitarRegraRetroativa(c.tenantId, c.userId, e, { ...p, motivo: String(f.motivo ?? "") });
+  if (!r.ok) return { error: r.erro };
+  await logAudit({
+    tenantId: c.tenantId, userId: c.userId, action: "contabil.core.regra_retroativa.solicitada",
+    entityType: "CoreRegraRetroativa", entityId: r.valor.id,
+    metadata: { nome: r.valor.regra.historico, regra: r.valor.regra, periodo: [p.de, p.ate], total: r.valor.previa.total, emPeriodoExportado: r.valor.previa.emPeriodoExportado },
+  });
+  revalidatePath(ROTA);
+  return { ok: true };
+}
+
+export async function cancelarRetroativaAction(empresaId: unknown, pedidoId: unknown): Promise<Retorno> {
+  const c = await contexto("agir");
+  if (!c) return { error: SEM_ACESSO };
+  const e = id(empresaId);
+  const p = id(pedidoId);
+  if (!e || !p) return { error: "Pedido não informado." };
+  const r = await cancelarRegraRetroativa(c.tenantId, c.userId, e, p);
+  if (!r.ok) return { error: r.erro };
+  await logAudit({ tenantId: c.tenantId, userId: c.userId, action: "contabil.core.regra_retroativa.cancelada", entityType: "CoreRegraRetroativa", entityId: p, metadata: { nome: r.valor.regra } });
+  revalidatePath(ROTA);
+  return { ok: true };
+}
+
+export async function rejeitarRetroativaAction(empresaId: unknown, pedidoId: unknown, motivo: unknown): Promise<Retorno> {
+  const c = await contexto("gerir");
+  if (!c) return { error: "Só quem gere o setor Contábil decide estes pedidos." };
+  const e = id(empresaId);
+  const p = id(pedidoId);
+  if (!e || !p) return { error: "Pedido não informado." };
+  const r = await rejeitarRegraRetroativa(c.tenantId, c.userId, e, p, String(motivo ?? ""));
+  if (!r.ok) return { error: r.erro };
+  await logAudit({
+    tenantId: c.tenantId, userId: c.userId, action: "contabil.core.regra_retroativa.rejeitada", entityType: "CoreRegraRetroativa", entityId: p,
+    metadata: { nome: r.valor.regra, motivo: String(motivo ?? "").trim() },
+  });
+  revalidatePath(ROTA);
+  return { ok: true };
+}
+
+export async function aprovarRetroativaAction(empresaId: unknown, pedidoId: unknown, form: unknown): Promise<Retorno<{ lancamentosAlterados: number }>> {
+  const c = await contexto("gerir");
+  if (!c) return { error: "Só quem gere o setor Contábil decide estes pedidos." };
+  const e = id(empresaId);
+  const p = id(pedidoId);
+  if (!e || !p) return { error: "Pedido não informado." };
+  const f = objeto(form);
+  const observacao = typeof f.observacao === "string" ? f.observacao : null;
+  const r = await aprovarRegraRetroativa(c.tenantId, c.userId, e, p, { aceitoTermo: f.aceitoTermo === true || f.aceitoTermo === "on", observacao });
+  if (!r.ok) return { error: r.erro };
+  await logAudit({
+    tenantId: c.tenantId, userId: c.userId, action: "contabil.core.regra_retroativa.aprovada", entityType: "CoreRegraRetroativa", entityId: p,
+    metadata: {
+      nome: r.valor.regra, termoAceito: TERMO_DE_RESPONSABILIDADE, lancamentosAlterados: r.valor.lancamentosAlterados,
+      porOrigem: r.valor.porOrigem, emPeriodoExportado: r.valor.emPeriodoExportado, observacao: observacao?.trim() || null,
+    },
+  });
+  revalidatePath(ROTA);
+  return { ok: true, lancamentosAlterados: r.valor.lancamentosAlterados };
 }

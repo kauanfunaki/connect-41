@@ -183,6 +183,7 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
   const recorte = lerFiltroDaTransacao(q);
   const c: ContextoDaAba = {
     tenantId: ctx.tenantId,
+    userId: ctx.userId,
     empresaId: empresa.id,
     podeAgir,
     podeGerir,
