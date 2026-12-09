@@ -82,3 +82,9 @@ Vazio de grupo dentro do cartão é o `VazioDeSecao`.
 
 Arquivos: a empresa, as pastas do escritório e a aba Arquivos da ficha da
 empresa (`NavegadorDeArquivos`).
+
+## O "?" e o detalhe na linha de título (09/12/2026, MEL-1280)
+
+- `dica`: o "como funciona" no "?" ao lado do título, nunca em parágrafo embaixo.
+- `detalhe`: um dado curto em cinza na mesma linha ("Vale hoje a de março").
+- Os blocos do DP (`dp2/Secao`) passaram a ser esta peça, com o conteúdo num respiro de `p-4`. Ver [DP](./DESIGN-SYSTEM-DP.md).

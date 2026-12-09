@@ -42,7 +42,9 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `EmptyState`, `VazioDeSecao`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
   `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
   `EtiquetaRemovivel`,
-  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `BarraDeProgresso`
+  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `ValorComTrocar` (o valor
+  que o Connect deduz, com o "trocar") e `GradeEditavel` (faixas em grade, colar do
+  Excel), 09/12/2026, MEL-1280, `BarraDeProgresso`
   (quanto de um todo já foi feito; trilha na cor da borda, 06/12/2026,
   MEL-1134; `textoDoValor` quando o todo não é contagem, e a `BarraAndando`,
   o trecho que corre para o que não tem fim conhecido, 08/12/2026, BUG-1200), `LinhaDeAjuste` (o item de lista que liga e desliga, com o campo
@@ -92,6 +94,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-LISTA-COM-TITULO.md](./DESIGN-SYSTEM-LISTA-COM-TITULO.md) | Lista em cartão com a linha de título (`ListaComTitulo`, 06/12, MEL-1139): a contagem no `Contador` e a ação de criar ("+ Nova pasta") com a lista, não na barra do alto; contagem e estado em `Contador`/`Selo`, não em texto solto; baixar no "⋯" para não competir com o enviar; estado trocado em outra tela é rótulo; cabeçalho do registro numa linha com a busca; cada aba da ficha da empresa abre com o cartão de título — Contatos, SPED, Conversas, Histórico e Acesso ao portal (07/12, Notion 07/12, pontos 27 e 28, MEL-1204 e MEL-1205). |
 | [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, as exceções de planilha e a linha inteira que abre a ficha (05/12); coluna de prazo com selo só no que pede ação, `PrazoDaLinha` (06/12, D4, MEL-1083); o espaço entre colunas vem do casco, sem `px-3` em cada célula (07/12, Notion 07/12); a empresa numa coluna de outra lista em `EmpresaNaCelula` (logo + nome em texto, sublinha no passar do mouse) e categoria em selo neutro com ponto de cor (`Selo ponto=`), 08/12, tema 10A. |
 | [DESIGN-SYSTEM-CARTAO-DE-PERFIL.md](./DESIGN-SYSTEM-CARTAO-DE-PERFIL.md) | Todo nome ou foto de colega abre o cartão de perfil (`CartaoDaPessoa`, 08/12/2026, FUN-1193): um ponto de parada por pessoa (a foto com `repete`), gatilho sem caixa, nunca dentro de link ou botão, só usuário do escritório e só no app interno; o cartão no painel do `FilterButton` (foto, nome, setores, os campos ligados em caixa alta e as 3 conquistas mais raras); Sua conta › "O que os colegas veem", tudo desligado por padrão, opção sem dado travada com o caminho e a prévia ao lado. |
+| [DESIGN-SYSTEM-DP.md](./DESIGN-SYSTEM-DP.md) | As telas do DP (09/12/2026, MEL-1280, página de opções com 123 escolhas): o bloco `Secao` como a `ListaComTitulo`, o `FormularioDoDp2` só para ação de um botão com o resultado no aviso rápido, cadastro em janela, o valor deduzido com "trocar" (`ValorComTrocar`), faixas em grade com colar do Excel (`GradeEditavel`), um dono por dado (ficha × contrato), as tabelas oficiais nos Cálculos e as regras de lista, linha, empresa e termos técnicos. |
 | [DESIGN-SYSTEM-RECOLHIVEL.md](./DESIGN-SYSTEM-RECOLHIVEL.md) | O fundo do `BlocoRecolhivel`: cartão na página, tom de apoio dentro de cartão; nunca sem fundo (05/12, Ajustes Connect). Fechado, não deixa área em branco no fim da página: o `Accordion` recorta também o que é `absolute` (07/12, Notion 07/12). |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
