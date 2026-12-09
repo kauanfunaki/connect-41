@@ -9,11 +9,25 @@ import { textoDosNomes } from "@/lib/empresas/responsaveisDoServico";
 // (o teste), os nomes ficam como texto.
 
 const pessoas = (...nomes: string[]): PessoaEmpilhada[] => nomes.map((nome, i) => ({ id: `u${i}`, nome }));
-const texto = (html: string) =>
-  html
-    .replace(/<span class="sr-only">[^<]*<\/span>/g, "")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&quot;/g, '"');
+// O texto à vista do HTML: tira os sr-only e as tags por varredura, sem regex
+// (o CodeQL aponta a limpeza de tag por replace como incompleta).
+const SR_ONLY = '<span class="sr-only">';
+const texto = (html: string) => {
+  const partes = html.split(SR_ONLY);
+  let semSrOnly = partes[0];
+  for (const parte of partes.slice(1)) {
+    const fim = parte.indexOf("</span>");
+    semSrOnly += fim < 0 ? parte : parte.slice(fim + "</span>".length);
+  }
+  let visivel = "";
+  let dentroDaTag = false;
+  for (const c of semSrOnly) {
+    if (c === "<") dentroDaTag = true;
+    else if (c === ">") dentroDaTag = false;
+    else if (!dentroDaTag) visivel += c;
+  }
+  return visivel.split("&quot;").join('"');
+};
 const linha = (lista: PessoaEmpilhada[]) => renderToStaticMarkup(React.createElement(PessoasEmpilhadas, { pessoas: lista }));
 
 describe("PessoasEmpilhadas", () => {

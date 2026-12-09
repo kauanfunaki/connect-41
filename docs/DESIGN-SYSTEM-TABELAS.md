@@ -162,13 +162,14 @@ nas peças comuns, e vale em toda tabela sem a tela fazer nada:
   `linhas={2}` entra no nome e na descrição das telas tocadas.
 - Célula que não pode partir palavra (o nome de pessoa em Usuários, que
   quebra entre as palavras, BUG-1082) escreve `break-words` no texto, que
-  volta ao `break-word`.
+  volta ao `break-word`. O chip de setor (`SectorChip`) já traz o
+  `break-words`: o nome do setor quebra entre palavras, nunca no meio de uma.
 - Tabela fora do casco (`tabela-fora-do-casco`) não recebe a barreira 1 e 3.
   A lista de tarefas (`kanban/TaskListView`), a única lista de verdade nesse
-  grupo, segura o título com a trilha `minmax(0, 1fr)` (uma grade com
-  `gridTemplateColumns: "auto minmax(0, 1fr)"` no lugar do `flex`): o
-  `truncate` dentro de `flex` contava o título inteiro na largura mínima da
-  coluna, e a trilha que começa em zero não conta.
+  grupo, segura o título com teto no próprio título (`truncate max-w-80`,
+  20rem): o título comum aparece inteiro e o longo sem espaço para no teto e
+  corta. Uma trilha `minmax(0, 1fr)` no lugar do `flex` deixava a coluna sem
+  mínimo nenhum, e no tablet o título virava "F…".
 - Planilha e relatório largo (as exceções acima) continuam rolando de lado
   pelo `min-w` deles; o que não acontece mais é uma célula sozinha criar a
   rolagem.

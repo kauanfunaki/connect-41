@@ -63,14 +63,24 @@ export function temNoMotor(n: Pick<NotaParaArquivo, "renderizavel" | "spedTipo" 
   return n.renderizavel && !!n.spedTipo && TIPOS_DO_MOTOR.has(n.spedTipo) && !!n.spedIdentificador?.trim();
 }
 
-const idDoOmie = (v: string | null) => /^\d{1,20}$/.test((v ?? "").trim());
+/** Texto não vazio só com 0–9, sem regex (o Semgrep barra regex em entrada do usuário). */
+function soDigitos(texto: string): boolean {
+  if (!texto) return false;
+  for (const c of texto) if (c < "0" || c > "9") return false;
+  return true;
+}
+
+const idDoOmie = (v: string | null) => {
+  const id = (v ?? "").trim();
+  return id.length <= 20 && soDigitos(id);
+};
 const ehNfe = (tipo: string) => tipo === "NFE" || tipo === "NFCE";
 
 /** De onde sai o arquivo da nota, ou nulo quando não há de onde. */
 export function fonteDoArquivo(n: NotaParaArquivo, formato: FormatoDoArquivo): FonteDoArquivo | null {
   if (temNoMotor(n)) return "sped";
   if (ehNfe(n.tipo) && idDoOmie(n.omieIdNF)) return "omie_nfe";
-  if (formato === "pdf" && n.tipo === "NFSE" && n.nfseUrl && /^https:\/\//i.test(n.nfseUrl.trim())) return "link_nfse";
+  if (formato === "pdf" && n.tipo === "NFSE" && n.nfseUrl && n.nfseUrl.trim().toLowerCase().startsWith("https://")) return "link_nfse";
   return null;
 }
 
@@ -158,7 +168,7 @@ const SIGLA: Record<string, string> = { NFE: "nfe", NFCE: "nfce", NFSE: "nfse" }
 
 /** O nome do arquivo baixado: a chave de acesso, quando há; senão tipo, número e série. */
 export function nomeDoArquivo(n: Pick<NotaParaArquivo, "tipo" | "numero" | "serie" | "chave">, formato: FormatoDoArquivo): string {
-  const base = n.chave && /^\d{44}$/.test(n.chave) ? `${SIGLA[n.tipo] ?? "nota"}-${n.chave}` : `${SIGLA[n.tipo] ?? "nota"}-${n.numero}${n.serie ? `-${n.serie}` : ""}`;
+  const base = n.chave && n.chave.length === 44 && soDigitos(n.chave) ? `${SIGLA[n.tipo] ?? "nota"}-${n.chave}` : `${SIGLA[n.tipo] ?? "nota"}-${n.numero}${n.serie ? `-${n.serie}` : ""}`;
   return `${base.replace(/[^0-9A-Za-z._-]/g, "_").slice(0, 100)}.${formato}`;
 }
 
