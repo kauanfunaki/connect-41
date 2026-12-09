@@ -57,7 +57,23 @@ export type EmpresaParaAvaliacao = {
   taxRegimeKind: TaxRegimeKind | null;
   stateCode: string | null;
   city: string | null;
+  /** O CNAE principal do cadastro ("4721-1/02"), para sugerir a atividade e o anexo (09/12/2026). */
+  cnaePrincipal?: string | null;
 };
+
+/**
+ * A atividade e o anexo do Simples sugeridos pelo CNAE principal (09/12/2026). A avaliação nascia sempre como
+ * "Serviços" e Anexo III; para uma padaria (comércio) isso dava o Simples errado até alguém trocar. Pela divisão
+ * do CNAE (os dois primeiros dígitos): 10 a 33 é indústria (Anexo II) e 45 a 47 é comércio (Anexo I). O resto
+ * fica como no original (serviços, Anexo III), porque o anexo dos serviços depende da atividade exata.
+ */
+export function atividadeDoCnae(cnae: string | null | undefined): { activity: "commerce" | "industry"; annex: "I" | "II" } | null {
+  const divisao = Number((cnae ?? "").replace(/\D/g, "").slice(0, 2));
+  if (!divisao) return null;
+  if (divisao >= 45 && divisao <= 47) return { activity: "commerce", annex: "I" };
+  if (divisao >= 10 && divisao <= 33) return { activity: "industry", annex: "II" };
+  return null;
+}
 
 /**
  * Uma avaliação nova, no formato do motor. Com empresa, já vem com nome, CNPJ,
@@ -77,6 +93,11 @@ export function novaAvaliacao(
     estudo.currentRegime = regimeAtualDaEmpresa(e.taxRegimeKind);
     estudo.uf = (e.stateCode ?? "").trim().slice(0, 2).toUpperCase();
     estudo.city = (e.city ?? "").trim().slice(0, 100);
+    const sugerida = atividadeDoCnae(e.cnaePrincipal);
+    if (sugerida) {
+      estudo.activity = sugerida.activity;
+      estudo.base.annex = sugerida.annex;
+    }
   } else {
     estudo.name = origem.prospecto.trim().slice(0, 160) || estudo.name;
   }
