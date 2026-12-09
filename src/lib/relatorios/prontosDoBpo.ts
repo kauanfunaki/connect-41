@@ -22,15 +22,20 @@ import { vencimentoDaParcela, type ParcelaDoPedido } from "@/lib/integracoes/omi
 import { formatarCompetencia, formatarReaisDeCentavos } from "@/lib/format";
 import type { AbaDaTabela, ColunaDaTabela } from "@/lib/planilha/tabelaDoExcel";
 import type { BlocoDoPdf } from "@/lib/dp2/tabelaPdf";
+import { lerPeriodoEmDias, lerPeriodoOpcional, periodoDoAtalho } from "./periodoDosProntos";
 
 // ─── O catálogo ──────────────────────────────────────────────────────────────
 
-export type RelatorioDoBpo = "pedidos-a-faturar" | "faturamento-do-mes" | "compras-por-categoria";
+export type RelatorioDoBpo = "pedidos-a-faturar" | "faturamento-do-mes" | "faturamento-das-notas" | "compras-por-categoria" | "notas-de-compra" | "produtos-e-estoque";
 
-/** A seção da aba Prontos em que o cartão aparece (08/12/2026: "Compras" chegou com as notas de entrada). */
-export type SecaoDoBpo = "vendas" | "compras";
+/**
+ * A seção da aba Prontos em que o cartão aparece (08/12/2026: "Compras" chegou
+ * com as notas de entrada; 09/12/2026, MEL-1291: "Estoque", com a posição do
+ * Estoque do cliente).
+ */
+export type SecaoDoBpo = "vendas" | "compras" | "estoque";
 
-export const ROTULO_DA_SECAO: Record<SecaoDoBpo, string> = { vendas: "Vendas e faturamento", compras: "Compras" };
+export const ROTULO_DA_SECAO: Record<SecaoDoBpo, string> = { vendas: "Vendas e faturamento", compras: "Compras", estoque: "Estoque" };
 
 export type CartaoDoBpo = { id: RelatorioDoBpo; rotulo: string; descricao: string; caminho: string; secao: SecaoDoBpo };
 
@@ -51,6 +56,15 @@ export const RELATORIOS_DO_BPO: readonly CartaoDoBpo[] = [
     secao: "vendas",
   },
   {
+    // 09/12/2026, MEL-1291 (retorno do BPO no CHA-21): as NF-e e NFS-e
+    // emitidas, autorizadas e canceladas, por cliente e mês (`notasEmitidas.ts`).
+    id: "faturamento-das-notas",
+    rotulo: "Faturamento das notas emitidas",
+    descricao: "As NF-e e NFS-e emitidas no período, autorizadas e canceladas, com o total por cliente e por mês.",
+    caminho: "/tabela-dinamica/faturamento-das-notas",
+    secao: "vendas",
+  },
+  {
     // O quarto modelo (08/12/2026, módulo 5 do plano do BPO): chegou com a
     // leitura dos recebimentos de NF-e (`comprasPorCategoria.ts`).
     id: "compras-por-categoria",
@@ -59,10 +73,24 @@ export const RELATORIOS_DO_BPO: readonly CartaoDoBpo[] = [
     caminho: "/tabela-dinamica/compras-por-categoria",
     secao: "compras",
   },
+  {
+    // 09/12/2026, MEL-1291: as notas de entrada, uma por linha, por
+    // fornecedor e data — o mesmo espelho das Compras por categoria (`notasDeCompra.ts`).
+    id: "notas-de-compra",
+    rotulo: "Notas de compra",
+    descricao: "As notas de entrada recebidas no Omie, uma por linha, com o total por fornecedor.",
+    caminho: "/tabela-dinamica/notas-de-compra",
+    secao: "compras",
+  },
+  {
+    // 09/12/2026, MEL-1291: a posição do Estoque do cliente por produto (`produtosEEstoque.ts`).
+    id: "produtos-e-estoque",
+    rotulo: "Produtos e estoque",
+    descricao: "A posição de estoque por produto, com o saldo, o custo médio, o valor e o que está abaixo do mínimo.",
+    caminho: "/tabela-dinamica/produtos-e-estoque",
+    secao: "estoque",
+  },
 ];
-
-const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
-const mesDoEndereco = (v: string | undefined) => (v && MES.test(v) ? v : null);
 
 /** "AAAA-MM-DD" → "dd/mm/aaaa"; o resto como veio. */
 export function diaPorExtenso(chave: string | null): string {
@@ -75,12 +103,6 @@ export function periodoPorExtenso(de: string | null, ate: string | null, vazio: 
   if (!ate) return `${formatarCompetencia(de!)} em diante`;
   if (!de) return `até ${formatarCompetencia(ate)}`;
   return de === ate ? formatarCompetencia(de) : `${formatarCompetencia(de)} a ${formatarCompetencia(ate)}`;
-}
-
-function mesAnterior(hojeKey: string): string {
-  const [a, m] = hojeKey.slice(0, 7).split("-").map(Number) as [number, number];
-  const i = a * 12 + (m - 1) - 1;
-  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
 }
 
 // ─── Pedidos a faturar ───────────────────────────────────────────────────────
@@ -189,20 +211,25 @@ export type FiltrosDosPedidos = {
   /** O código da etapa, ou `null` (todas). */
   etapa: string | null;
   situacao: SituacaoDoPedido | null;
-  /** O mês da previsão de faturamento, "AAAA-MM"; sem os dois, todos os meses. */
+  /**
+   * A previsão de faturamento, em dias "AAAA-MM-DD" (desde 09/12/2026,
+   * MEL-1291; era o mês); sem os dois, todas as datas.
+   */
   de: string | null;
   ate: string | null;
 };
 
-/** Os filtros do endereço. Sem nada, todos os pedidos em aberto, como o modelo. */
+/**
+ * Os filtros do endereço. Sem nada, todos os pedidos em aberto, como o modelo.
+ * O endereço antigo, por mês (`de=2026-11`), abre o mês inteiro.
+ */
 export function lerFiltrosDosPedidos(p: Record<string, string | undefined>): FiltrosDosPedidos {
-  const de = mesDoEndereco(p.de);
-  const ate = mesDoEndereco(p.ate);
+  const periodo = lerPeriodoOpcional(p);
   return {
     etapa: p.etapa && /^[\w-]{1,4}$/.test(p.etapa) ? p.etapa : null,
     situacao: (ORDEM_DAS_SITUACOES as readonly string[]).includes(p.situacao ?? "") ? (p.situacao as SituacaoDoPedido) : null,
-    de: de && ate && de > ate ? ate : de,
-    ate: de && ate && de > ate ? de : ate,
+    de: periodo?.de ?? null,
+    ate: periodo?.ate ?? null,
   };
 }
 
@@ -218,18 +245,18 @@ export function paramsDosPedidos(f: FiltrosDosPedidos, empresa: string | null): 
 }
 
 /**
- * O recorte: etapa, situação e o mês da previsão. Com período, o pedido sem
- * previsão fica de fora (não tem mês para cair).
+ * O recorte: etapa, situação e o dia da previsão. Com período, o pedido sem
+ * previsão fica de fora (não tem dia para cair).
  */
 export function filtrarParcelas(parcelas: readonly ParcelaAFaturar[], f: FiltrosDosPedidos): ParcelaAFaturar[] {
   return parcelas.filter((p) => {
     if (f.etapa && p.etapaCodigo !== f.etapa) return false;
     if (f.situacao && p.situacao !== f.situacao) return false;
     if (f.de || f.ate) {
-      const mes = p.previsao?.slice(0, 7);
-      if (!mes) return false;
-      if (f.de && mes < f.de) return false;
-      if (f.ate && mes > f.ate) return false;
+      const dia = p.previsao;
+      if (!dia) return false;
+      if (f.de && dia < f.de) return false;
+      if (f.ate && dia > f.ate) return false;
     }
     return true;
   });
@@ -408,21 +435,20 @@ export type TipoDaNotaEmitida = "NFE" | "NFCE" | "NFSE";
 export const TIPOS_DO_FATURAMENTO: readonly TipoDaNotaEmitida[] = ["NFE", "NFSE", "NFCE"];
 export const ROTULO_DO_TIPO: Record<TipoDaNotaEmitida, string> = { NFE: "NF-e", NFCE: "NFC-e", NFSE: "NFS-e" };
 
+/** O período é a emissão da nota, em dias "AAAA-MM-DD" (desde 09/12/2026, MEL-1291; era a competência, por mês). */
 export type FiltrosDoFaturamento = { tipo: TipoDaNotaEmitida | null; de: string; ate: string };
 
 /**
  * Os filtros do endereço. Sem período, o mês passado: o fechamento é feito
  * depois que o mês acaba, como o modelo ("fechamento do faturamento de novembro",
- * aberto em dezembro).
+ * aberto em dezembro). O endereço antigo, por mês, abre o mês inteiro.
  */
 export function lerFiltrosDoFaturamento(p: Record<string, string | undefined>, hojeKey: string): FiltrosDoFaturamento {
-  const padrao = mesAnterior(hojeKey);
-  const de = mesDoEndereco(p.de) ?? mesDoEndereco(p.ate) ?? padrao;
-  const ate = mesDoEndereco(p.ate) ?? de;
+  const { de, ate } = lerPeriodoEmDias(p, periodoDoAtalho("Mês passado", hojeKey));
   return {
     tipo: (TIPOS_DO_FATURAMENTO as readonly string[]).includes(p.tipo ?? "") ? (p.tipo as TipoDaNotaEmitida) : null,
-    de: de <= ate ? de : ate,
-    ate: de <= ate ? ate : de,
+    de,
+    ate,
   };
 }
 

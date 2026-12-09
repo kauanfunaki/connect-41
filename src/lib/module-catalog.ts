@@ -35,6 +35,7 @@ export type IconeDeModulo =
   | "CheckCheck"
   | "ClipboardList"
   | "Clock"
+  | "DatabaseBackup"
   | "FileSpreadsheet"
   | "Factory"
   | "FolderOpen"
@@ -321,6 +322,17 @@ export type ModuleDef = {
   telaMae?: string;
   /** Módulo exclusivo do setor de origem; não permite transferência. */
   fixedSector?: boolean;
+  /**
+   * Tela nova, ainda só na Tech (09/12/2026, FUN-1169): o setor que vai usá-la
+   * quando estiver pronta. A tela nasce com `sectorCode: "tech"` — o menu, a
+   * busca e a porta da tela a tratam como tela da Tech, e ela não aparece para
+   * os outros setores nem para administrador e Diretoria de fora da Tech (ver
+   * src/lib/telasEscondidas.ts). Num escritório, ela é liberada quando alguém
+   * liga a tela a outro setor em Configurações › Setores e módulos ("Mover
+   * para…" ou "Compartilhar"). Liberada em todos, o PR troca o `sectorCode`
+   * por este setor e apaga o campo. Regra em docs/TELAS-ESCONDIDAS.md.
+   */
+  setorDeDestino?: string;
 };
 
 /** O modo das telas fiscais na descrição (23/10/2026): real com a integração do SPED, prévia sem ela. */
@@ -1305,9 +1317,21 @@ export function getModulesForSector(sectorCode: string): ModuleDef[] {
   return MODULE_CATALOG.filter((m) => m.sectorCode === sectorCode);
 }
 
-/** Grupo de um módulo pelo código. Código fora do catálogo cai em "Apoio". */
+/**
+ * Atalhos de plataforma no menu de um setor (09/12/2026, FUN-1296, escolha
+ * 4.1): uma tela que não é módulo de escritório — mora nas Configurações, área
+ * Plataforma — e ganha um item no menu do setor que cuida dela, só para quem
+ * pode abrir. Não é módulo: não liga nem desliga por escritório, não entra em
+ * plano nem no "Organizar menu". O Backup, no grupo Operação da Tech, só para o
+ * Super Admin (ver `comAtalhosDaPlataforma` em menuDoSetor.ts).
+ */
+export const ATALHOS_DA_PLATAFORMA: Readonly<Record<string, { label: string; href: string; setor: string; group: GrupoDeModulo; icon: IconeDeModulo; papel: "SUPER_ADMIN" }>> = {
+  plataforma_backup: { label: "Backup", href: "/admin/backup", setor: "tech", group: "Operação", icon: "DatabaseBackup", papel: "SUPER_ADMIN" },
+};
+
+/** Grupo de um módulo pelo código. Código fora do catálogo cai em "Apoio" (o atalho de plataforma, no grupo dele). */
 export function grupoDoModulo(code: string): GrupoDeModulo {
-  return getModuleDef(code)?.group ?? "Apoio";
+  return getModuleDef(code)?.group ?? ATALHOS_DA_PLATAFORMA[code]?.group ?? "Apoio";
 }
 
 /**

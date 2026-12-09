@@ -12,6 +12,7 @@ import path from "node:path";
 import { motivoParaNaoSimular, respostaDaMemoria, respostaDoArquivo, type MemoriaDoOmieSimulado, type RespostaSimulada } from "./simuladoRegras";
 import { ehChamadaDasContas, novoEstadoDasContas, respostaDasContas, semearDasContas, type EstadoDasContasSimuladas } from "./simuladoDasContas";
 import { ehChamadaDosContratos, novoEstadoDosContratos, respostaDosContratos, semearDosContratos, type EstadoDosContratosSimulados } from "./simuladoDosContratos";
+import { ehChamadaDasOS, novoEstadoDasOS, respostaDasOS, semearDasOS, type EstadoDasOSSimuladas } from "./simuladoDasOS";
 
 /** A chave do transporte em `globalThis` — a que `chamarOmie` procura. */
 export const CHAVE_DO_OMIE_SIMULADO = "__connectOmieSimulado";
@@ -38,7 +39,15 @@ export function fetchDoOmieSimulado(
   pasta: string,
   memoria: MemoriaDoOmieSimulado = new Map(),
   contas: EstadoDasContasSimuladas = novoEstadoDasContas(),
-  contratos: EstadoDosContratosSimulados = novoEstadoDosContratos()
+  contratos: EstadoDosContratosSimulados = novoEstadoDosContratos(),
+  ordens: EstadoDasOSSimuladas = novoEstadoDasOS(),
+  /**
+   * O CNPJ que a conta simulada diz ter (`OMIE_SIMULADO_CNPJ`, MEL-1292): a Nova
+   * NFS-e só emite pela empresa cujo documento está na conta
+   * (`conferirEmissor`), e o arquivo `geral/empresas/ListarEmpresas.json` tem
+   * um CNPJ inventado. Com ele, a empresa local de teste emite.
+   */
+  cnpjDaConta: string | null = null
 ): typeof fetch {
   const semearContas = async () => {
     if (contas.semeado) return;
@@ -51,7 +60,16 @@ export function fetchDoOmieSimulado(
     const { call, param } = JSON.parse(String(init?.body ?? "{}")) as { call: string; param?: Record<string, unknown>[] };
     const p = param?.[0] ?? {};
     let r: RespostaSimulada | null = null;
-    if (ehChamadaDosContratos(modulo)) {
+    if (ehChamadaDasOS(modulo)) {
+      // As ordens de serviço da Nova NFS-e (09/12/2026, MEL-1292): um Omie de
+      // bolso semeado com servicos/os/ListarOS.json, que confere a estrutura
+      // do IncluirOS contra a documentação.
+      if (!ordens.semeado) {
+        const lista = await lerArquivo(pasta, "servicos/os", "ListarOS");
+        semearDasOS(ordens, lista === undefined ? {} : (respostaDoArquivo(lista, {})?.corpo ?? {}));
+      }
+      r = respostaDasOS(ordens, modulo, call, p);
+    } else if (ehChamadaDosContratos(modulo)) {
       // Os contratos de serviço (08/12/2026, FUN-1262): um Omie de bolso como o
       // das contas, semeado com servicos/contrato/ListarContratos.json. Faturar
       // cria a conta a receber nas contas simuladas.
@@ -74,6 +92,13 @@ export function fetchDoOmieSimulado(
       const arquivo = await lerArquivo(pasta, modulo, call);
       r = (arquivo === undefined ? null : respostaDoArquivo(arquivo, p)) ?? respostaDaMemoria(memoria, modulo, call, p);
     }
+    const doc = (cnpjDaConta ?? "").replace(/\D/g, "");
+    if (doc.length === 14 && modulo === "geral/empresas" && call === "ListarEmpresas" && r.status === 200) {
+      const corpo = r.corpo as { empresas_cadastro?: Record<string, unknown>[] };
+      if (Array.isArray(corpo.empresas_cadastro) && corpo.empresas_cadastro[0]) {
+        r = { ...r, corpo: { ...corpo, empresas_cadastro: [{ ...corpo.empresas_cadastro[0], cnpj: doc }, ...corpo.empresas_cadastro.slice(1)] } };
+      }
+    }
     return new Response(JSON.stringify(r.corpo), { status: r.status, headers: { "Content-Type": "application/json" } });
   }) as typeof fetch;
 }
@@ -87,6 +112,6 @@ export function ligarOmieSimuladoSePedido(env: NodeJS.ProcessEnv = process.env):
     return;
   }
   const pasta = path.resolve(env.OMIE_SIMULADO);
-  (globalThis as Record<string, unknown>)[CHAVE_DO_OMIE_SIMULADO] = fetchDoOmieSimulado(pasta);
+  (globalThis as Record<string, unknown>)[CHAVE_DO_OMIE_SIMULADO] = fetchDoOmieSimulado(pasta, undefined, undefined, undefined, undefined, env.OMIE_SIMULADO_CNPJ ?? null);
   console.warn(`[Omie simulado] LIGADO: as chamadas ao Omie respondem de ${pasta}. Nada sai para o Omie de verdade.`);
 }

@@ -206,15 +206,16 @@ export type OpcoesDoOmie =
       centros: OpcaoComOmie[];
       projetos: OpcaoComOmie[];
       contas: OpcaoComOmie[];
-      contrapartes: (OpcaoComOmie & { documento: string })[];
+      contrapartes: (OpcaoComOmie & { documento: string | null; doOmie: boolean })[];
     }
   | { ok: false; erro: string };
 
 /**
  * Os cadastros que o Omie da empresa conhece (com o código do Omie): só eles
  * podem ir numa conta gravada lá. As contas bancárias são as ligadas a uma
- * conta corrente do Omie; os fornecedores e clientes, os com CNPJ/CPF (é por
- * ele que o Connect acha o código no Omie).
+ * conta corrente do Omie; os fornecedores e clientes, os do cadastro do Omie
+ * (com o código de lá, que a leitura das contas espelha desde 09/12/2026,
+ * BUG-1294) e os com CNPJ/CPF (é por ele que o Connect acha o código no Omie).
  */
 async function opcoesDaEmpresa(ctx: AuthContext, companyId: string, kind: LadoDaConta, comContrapartes: boolean): Promise<OpcoesDoOmie> {
   const acesso = await acessoDoModulo(ctx, SERVICO_DAS_CONTAS[kind].moduloDoConnect);
@@ -237,10 +238,11 @@ async function opcoesDaEmpresa(ctx: AuthContext, companyId: string, kind: LadoDa
     }),
     comContrapartes
       ? prisma.financeCounterparty.findMany({
-          where: { tenantId: ctx.tenantId, companyId, active: true, document: { not: null } },
-          select: { id: true, name: true, document: true },
+          where: { tenantId: ctx.tenantId, companyId, active: true, OR: [{ document: { not: null } }, { omieCode: { not: null } }] },
+          select: { id: true, name: true, document: true, omieCode: true },
           orderBy: { name: "asc" },
-          take: 2000,
+          // O cadastro do Omie vem inteiro (até 5.000, o teto da leitura).
+          take: 6000,
         })
       : [],
   ]);
@@ -251,7 +253,7 @@ async function opcoesDaEmpresa(ctx: AuthContext, companyId: string, kind: LadoDa
     centros: centros.map((c) => ({ id: c.id, nome: c.name })),
     projetos: projetos.map((p) => ({ id: p.id, nome: p.name })),
     contas: contas.map((c) => ({ id: c.id, nome: nomeDaContaBancaria(c) })),
-    contrapartes: contrapartes.map((c) => ({ id: c.id, nome: c.name, documento: c.document! })),
+    contrapartes: contrapartes.map((c) => ({ id: c.id, nome: c.name, documento: c.document, doOmie: Boolean(c.omieCode) })),
   };
 }
 

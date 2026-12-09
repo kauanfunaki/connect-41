@@ -16,7 +16,7 @@ import type { Distribuicoes } from "../cartoes/servico";
 import { ordemDeExclusao, validarFaixas } from "../cadastro/faixas";
 import type { FaixaDoPlano } from "../cadastro/loteDoPlano";
 import { ehDuplicado, empresaDoTenant, falha, NAO_ENCONTRADA, ok, type Resultado } from "./base";
-import { lerPagina } from "../tela";
+import { lerPagina, rotuloDaAgencia } from "../tela";
 import { POR_PAGINA } from "./consultas";
 
 export { descricaoDaAgencia };
@@ -249,7 +249,7 @@ export async function salvarAgencia(tenantId: string, empresaId: string, agencia
     if (!ehDuplicado(e)) throw e;
     const conta = d.contaContabilId && (await prisma.coreAgencia.findFirst({ where: { contaContabilId: d.contaContabilId, NOT: { id: agenciaId ?? "" } }, select: { id: true } }));
     if (conta) return falha("Esta conta do Plano de Contas já está vinculada a outra conta bancária.");
-    return falha(`Já existe a conta ${d.bancoSigla} ag.${d.agencia} c/c ${d.numero} nesta empresa.`);
+    return falha(`Já existe a conta ${rotuloDaAgencia({ ...d, digito: null })} nesta empresa.`);
   }
 }
 

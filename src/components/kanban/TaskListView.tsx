@@ -287,6 +287,11 @@ function Row({
         className={`c41-linha group hover:bg-surface-hover transition-colors [&>td]:border-b [&>td]:border-border/50 ${dragging ? "opacity-40" : ""} ${canAct ? "cursor-grab active:cursor-grabbing" : ""}`}
       >
         <td colSpan={2} className="py-2 pl-4 pr-2 min-w-0">
+          {/* O título cortado (`truncate`) conta na largura mínima da coluna, e um
+              título longo sem espaço esticava a tabela (BUG-1286). O teto vai no
+              próprio título (`max-w-80`, 20rem): o título comum aparece inteiro e
+              o longo para no teto e corta. Uma trilha `minmax(0, 1fr)` deixava a
+              coluna sem mínimo nenhum, e no tablet o título virava "F…". */}
           <div className="flex items-center min-w-0">
             <div
               className="flex items-center gap-1 flex-shrink-0"
@@ -344,7 +349,7 @@ function Row({
                 href={`${basePath}/itens/${segmentoDaTarefa(item)}`}
                 // Cortado, o nome inteiro sai na dica (o `DicaFlutuante` cuida do
                 // `.truncate` em tabela) — no 5º nível o recuo já come 100px dele.
-                className={`text-fs-3 text-fg group-hover:text-brand transition-colors truncate min-w-0 ${isTerminal ? "text-fg-muted" : ""}`}
+                className={`text-fs-3 text-fg group-hover:text-brand transition-colors truncate min-w-0 max-w-80 ${isTerminal ? "text-fg-muted" : ""}`}
               >
                 {item.entityName}
               </Link>

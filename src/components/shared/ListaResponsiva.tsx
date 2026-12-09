@@ -74,35 +74,70 @@ export function CabecalhoDeAcoes({ className = "" }: { className?: string }) {
  * centralizada, o bloco fica no centro da célula (`.c41-tabela … > .block`).
  * Era o título que, centralizado, quebrava em três linhas com a borda
  * irregular. `largura` troca o teto (padrão `max-w-64`).
+ *
+ * Valor longo (09/12/2026, BUG-1286): o teto de largura é a barreira — sem
+ * ele, a senha de 100 caracteres, a URL ou o e-mail esticavam a coluna e a
+ * tabela rolava de lado. Por tipo:
+ * - **valor técnico** (senha, token, chave, URL, e-mail): o padrão, uma linha
+ *   com reticências e a dica; o botão de copiar, quando a tela tem, fica ao
+ *   lado;
+ * - **nome e descrição**: `linhas={2}`, quebra em até duas linhas (também no
+ *   meio da palavra sem espaço) e corta com reticências na segunda, com a
+ *   dica.
+ * O `c41-cortavel` leva a dica também ao cartão do celular, fora da tabela.
  */
 export function TextoDaCelula({
   children,
   className = "",
   largura = "max-w-64",
   title,
+  linhas = 1,
 }: {
   children: ReactNode;
   className?: string;
   largura?: string;
   /** O texto da dica, quando o de dentro não é só texto (um link com ícone). */
   title?: string;
+  /** 1 (padrão): valor técnico, numa linha. 2: nome ou descrição, em até duas linhas. */
+  linhas?: 1 | 2;
 }) {
+  const corte = linhas === 2 ? CORTE_EM_DUAS_LINHAS : CORTE_NUMA_LINHA;
   return (
-    <span className={`block truncate ${largura} ${className}`.trim()} title={title}>
+    <span className={`${corte} ${largura} ${className}`.trim()} title={title}>
       {children}
     </span>
   );
 }
 
+/** O valor técnico numa linha, com a dica (BUG-1286). */
+export const CORTE_NUMA_LINHA = "block truncate c41-cortavel";
+
+/**
+ * O nome ou a descrição em até duas linhas, com a dica (BUG-1286). O
+ * `wrap-anywhere` parte a palavra sem espaço; o `c41-duas-linhas` é o que a
+ * dica e o casco (centralizar o bloco) procuram.
+ */
+export const CORTE_EM_DUAS_LINHAS = "c41-duas-linhas line-clamp-2 wrap-anywhere";
+
+/**
+ * O cartão do celular. `wrap-anywhere` (09/12/2026, BUG-1286): o valor sem
+ * espaço (a senha, a URL, o e-mail) quebra dentro da largura do cartão em vez
+ * de passar dela.
+ */
 export function Cartao({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`bg-surface border border-border rounded-lg shadow-xs px-3 py-2.5 ${className}`}>{children}</div>;
+  return <div className={`bg-surface border border-border rounded-lg shadow-xs px-3 py-2.5 min-w-0 wrap-anywhere ${className}`}>{children}</div>;
 }
 
-/** A primeira linha do cartão: o nome à esquerda, o valor à direita. É o par que se lê primeiro. */
+/**
+ * A primeira linha do cartão: o nome à esquerda, o valor à direita. É o par
+ * que se lê primeiro. O nome encolhe (`min-w-0`) e quebra a palavra longa: com
+ * o `break-words` de antes, o nome sem espaço empurrava o valor para fora do
+ * cartão (BUG-1286).
+ */
 export function TopoDoCartao({ nome, valor }: { nome: ReactNode; valor?: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-2">
-      <span className="font-medium break-words">{nome}</span>
+      <span className="min-w-0 font-medium wrap-anywhere">{nome}</span>
       {valor !== undefined && <span className="tabular-nums font-semibold whitespace-nowrap">{valor}</span>}
     </div>
   );
@@ -116,7 +151,7 @@ export function TopoDoCartao({ nome, valor }: { nome: ReactNode; valor?: ReactNo
  * saíam no menor tamanho do app justamente onde não há tabela para ler.
  */
 export function InfoDoCartao({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <span className={`block text-ui text-fg-muted break-words ${className}`}>{children}</span>;
+  return <span className={`block text-ui text-fg-muted wrap-anywhere ${className}`}>{children}</span>;
 }
 
 /** A faixa de selos e ações no pé do cartão. */

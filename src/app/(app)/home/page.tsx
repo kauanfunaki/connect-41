@@ -468,7 +468,8 @@ export default async function HomePage() {
     "painel-certificados": painelDoSetor("painel-certificados", PainelDeCertificados),
 
     "proxima-reuniao": nextMeeting && (
-      <div className="flex items-center justify-between gap-3 bg-brand-subtle border border-brand/20 rounded-lg px-4 py-3 mb-4">
+      // Sem o `mb-4` (09/12/2026, BUG-1285): o respiro é da faixa do topo, no InicioEditavel.
+      <div className="flex items-center justify-between gap-3 bg-brand-subtle border border-brand/20 rounded-lg px-4 py-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <Video size={16} className="text-brand flex-shrink-0" />
           <p className="text-body text-fg truncate">

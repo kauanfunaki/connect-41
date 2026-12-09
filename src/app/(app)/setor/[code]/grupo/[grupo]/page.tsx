@@ -9,6 +9,8 @@ import { ModulosDoSetor } from "@/components/setor/ModulosDoSetor";
 import { codigosDeTelasFixadas } from "@/lib/telasFixadas-data";
 import { semTelasDoGeralOcultas } from "@/lib/menuGeral";
 import { telasDoGeralDaPessoa } from "@/lib/menuGeralDb";
+import { semTelasEscondidas } from "@/lib/telasEscondidas";
+import { telasEscondidasParaQuem } from "@/lib/telasEscondidasServidor";
 
 // As telas de um grupo do setor — onde a sidebar cai ao clicar no grupo.
 //
@@ -47,7 +49,9 @@ export default async function GrupoDoSetorPage({
   // Conferido antes de tirar as telas do Geral escondidas: esconder do menu
   // não muda que endereço existe (14/10/2026).
   if (!modules.some((m) => m.group === grupo)) notFound();
-  const visiveis = semTelasDoGeralOcultas(modules, telasDoGeral);
+  // Sem as telas escondidas de quem não testa (09/12/2026, FUN-1169), como no
+  // menu — depois da conferência do endereço, pelo mesmo motivo do Geral.
+  const visiveis = semTelasEscondidas(semTelasDoGeralOcultas(modules, telasDoGeral), await telasEscondidasParaQuem(ctx, allModules));
 
   return (
     <PageContainer>

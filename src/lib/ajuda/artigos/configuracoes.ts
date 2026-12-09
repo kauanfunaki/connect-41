@@ -88,7 +88,8 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Plano de contas: é o plano padrão que toda empresa herda, e é o que classifica o lançamento gerado a partir de um documento fiscal. Cada empresa ajusta o dela — categoria própria, o que não usa escondido, outra linha da DRE — em Cadastros financeiros › Plano de contas.",
       "Cálculo de rescisão: o padrão do escritório vale para todas as empresas-cliente, e cada empresa sobrescreve o que for diferente na própria ficha. O cálculo é referência para conferência, não apuração oficial: serve para comparar com o TRCT que a contabilidade enviou. As constantes legais (1/3 constitucional, FGTS 8%, multa 40/20/0%, aviso de 30 + 3 dias por ano) vêm da lei e não se configuram.",
       "No cálculo de rescisão, desmarque “A contabilidade apresenta o 1/3 constitucional como item separado” quando ela envia o 1/3 embutido nas férias: o item deixa de acusar divergência.",
-      "Telas em manutenção, em “Setores e módulos”, ficam bloqueadas para todos. A Tech e os administradores abrem só para si, pelo próprio aviso, para testar.",
+      "Telas em manutenção, em “Setores e módulos”, ficam bloqueadas para todos. No modo Bloqueio, a tela também sai do menu, da busca e das telas fixadas de quem não é da Tech. A Tech e o Super Admin abrem só para si, pelo próprio aviso, para testar; o administrador coloca e libera a manutenção, mas não abre a tela bloqueada.",
+      "Tela nova chega ligada só ao setor Tech, com a etiqueta “Só na Tech”: ela não aparece para os outros setores, nem para administradores e Diretoria de fora da Tech. Para liberar, ligue a tela ao setor que vai usá-la, em “Compartilhar” ou “Mover para…”.",
       "“Trabalhar numa empresa por vez”, nas “Regras do setor”: quem é do setor escolhe a empresa na faixa “Trabalhando em”, acima das telas (ou na ficha dela), e as telas passam a mostrar e gravar só ela, com a matriz e as filiais. Desligada, a faixa some para o setor.",
       "Agenda do setor: sem reuniões, a Agenda de quem é do setor abre em Prazos, sem convite para marcar reunião, e o Meu dia começa sem “Próximas reuniões” — cada pessoa ainda pode abrir a Semana e ligar o bloco no Meu dia dela. As fontes padrão valem para quem nunca escolheu as próprias; quem está em mais de um setor vê a soma, e cada fonte só aparece para quem abre a tela de onde ela vem.",
       "Ordem no menu: só o Super Admin muda, e vale para todos do setor. Uma tela fica sempre no grupo dela, a que veio de outra fica embaixo da tela de origem, e as que se ligarem depois entram no fim do grupo. O olho, na ponta de cada linha, esconde do menu do setor uma tela, um item do Geral ou uma tela de dentro de um menu (como Robôs, no Orquestrador) sem tirá-la do lugar: escondida, ela continua na lista com o olho fechado e o nome apagado, e um clique a mostra de novo. Esconder não bloqueia — quem tiver o endereço ainda abre.",
@@ -101,7 +102,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "“Usar a cor principal também no Connect da equipe”: desligado, a equipe segue no azul do Connect onde a tela não tem área de uso. As cores das áreas valem para a equipe de qualquer jeito.",
       "Integrações › IA: a chave serve a todos os agentes de IA do Connect (triagem de currículo, atendimento do WhatsApp, resumos). Cada escritório usa a própria conta; sem a chave, a IA fica desligada. Os agentes, os tetos e o gasto ficam na Ceci, no menu da Tech (aba Agentes).",
       "Integrações › reuniões: a conta pessoal do Google Meet ou do Microsoft Teams serve para agendar reuniões direto das atividades do Quadro de tarefas, e vale só para quem conectou.",
-      "Integrações › Omie: uma conta para cada empresa cliente do BPO. A App Key e o App Secret ficam no Omie da empresa, em Configurações › Aplicativos — login e senha não servem para a API. “Testar” lê a empresa no Omie e confere o CNPJ. As notas de saída entram no acervo fiscal a cada 30 minutos (ou em “Importar notas”), inclusive as das filiais cadastradas com ela como matriz: cadastre a conta na matriz. As contas a pagar e a receber entram em “Importar contas”, depois da prévia, e daí se atualizam sozinhas a cada 6 horas. Só leitura: nada muda no Omie.",
+      "Integrações › Omie: uma conta para cada empresa cliente do BPO. A App Key e o App Secret ficam no Omie da empresa, em Configurações › Aplicativos — login e senha não servem para a API. Em “Abrir”, a empresa mostra as etapas: 1 Testar lê a empresa no Omie e confere o CNPJ; 2 Prévia mostra, em números, o que entraria, sem gravar; 3 Importar grava as contas a pagar e a receber, que daí se atualizam sozinhas a cada 6 horas. As notas de saída entram no acervo fiscal a cada 30 minutos (ou em “Importar notas”, no “⋯” da empresa), inclusive as das filiais cadastradas com ela como matriz: cadastre a conta na matriz. Só leitura: nada muda no Omie.",
       // SPED, Orquestrador e GitHub: só o Super Admin vê os blocos (02/12/2026, MEL-945).
       "Integrações › Motor SPED, Orquestrador e GitHub: são serviços do próprio Connect, não do escritório, e só o Super Admin (o suporte do Connect) vê esses blocos na tela.",
       "Integrações › GitHub: a autorização pede o escopo “repo”, mas o Connect só faz leituras. Ao trocar a conta, ela precisa ser autorizada de novo; o histórico é preservado.",
@@ -148,6 +149,59 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "A Evolution não é oficial: serve para testes e para a transição até o número ir para a Meta, e não tem custo por mensagem. Número pessoal corre risco de bloqueio por volume.",
       "“Com problema” conta os números ligados que não estão funcionando: desconectados, com o provedor fora do ar ou faltando configurar. Número desligado é escolha, não problema.",
       "A tabela de preço é do escritório e vale para todos os números da Meta: a Meta cobra pela categoria e pelo país de quem recebe, igual para todos os números da mesma empresa.",
+    ],
+  },
+
+  // ─── Backup da plataforma (09/12/2026, FUN-1296) ───────────────────────────
+  {
+    chave: "geral:backup",
+    titulo: "Backup",
+    caminhos: ["/admin/backup"],
+    resumo:
+      "O backup do banco e dos arquivos do Connect inteiro: se a cópia de hoje deu certo, quanto ocupa, quando é a próxima, os testes de restauração, o backup manual e os passos que só uma pessoa faz. Só o Super Admin vê.",
+    secoes: [
+      {
+        titulo: "Como pedir uma cópia ou um teste agora",
+        passos: [
+          "Em “Configurações”, abra “Plataforma” e clique em “Backup” (ou no item “Backup” do menu da Tech).",
+          "Clique em “Fazer cópia agora”, ou no “⋯” e em “Teste de restauração agora”.",
+          "Leia o aviso: a cópia deixa o banco mais lento por alguns minutos e não pode coincidir com um migrate deploy. Escreva o motivo, se quiser, e clique em “Pedir a cópia” (ou “Pedir o teste”).",
+          "O serviço de backup pega o pedido em até 5 minutos. O resultado aparece nas abas “Cópias” ou “Testes”; enquanto o serviço não pegou, “Cancelar pedido” tira da fila.",
+        ],
+      },
+      {
+        titulo: "Como baixar ou restaurar uma cópia",
+        passos: [
+          "Na aba “Cópias”, clique em “Ver o que entrou” na linha da cópia.",
+          "Confira o banco (a última migration e as contagens) e as pastas: a que faltou aparece em vermelho.",
+          "Copie os comandos com “Copiar” e rode no notebook, no PowerShell, com o Docker Desktop aberto e as chaves do restic tiradas do gerenciador de senhas.",
+          "Para restaurar de verdade, siga o roteiro do incidente logo abaixo dos comandos: o Connect não restaura sozinho.",
+        ],
+      },
+      {
+        titulo: "Como registrar o backup manual",
+        passos: [
+          "Rode o backup-manual.ps1 no notebook. Ele grava um .json ao lado do .sql.gz.",
+          "Na aba “Backup manual”, clique em “Registrar backup manual”.",
+          "Arraste o .json para a janela (ou clique para escolher). Os campos se preenchem sozinhos: confira o arquivo, o SHA-256 e em que o script terminou.",
+          "Diga onde a cópia cifrada ficou e clique em “Registrar”. Só os dados do arquivo sobem, nunca o dump.",
+        ],
+      },
+      {
+        titulo: "Como ligar o serviço de backup ao Connect",
+        passos: [
+          "Na aba “Como está configurado”, em “Chave do serviço”, clique em “Criar chave”.",
+          "Copie a chave na hora: ela não aparece de novo.",
+          "No EasyPanel, no serviço de backup, cole a chave em CONNECT_TOKEN e o endereço do Connect em CONNECT_URL, e reinicie o serviço.",
+          "Volte à tela e confira o “Último contato do serviço”: ele pergunta por pedidos a cada 5 minutos.",
+        ],
+      },
+    ],
+    dicas: [
+      "O Connect nunca guarda a senha do restic nem a chave do R2: por isso baixar e restaurar não são botões.",
+      "A falha de uma cópia ou de um teste avisa no sino de todo Super Admin. Se o serviço parar de vez, quem avisa é o Healthchecks, no Slack.",
+      "A retenção (14 diárias, 8 semanais, 12 mensais) e o horário só mudam nas variáveis do serviço de backup no EasyPanel.",
+      "Em “Passos à mão”, “Feito hoje” grava a data e quem marcou; o passo que passou do prazo aparece como atrasado.",
     ],
   },
 

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { lerPagina, paginaNoIntervalo } from "./tela";
+import { lerPagina, motivoParaATela, paginaNoIntervalo } from "./tela";
 
 // A paginação das abas Regras, Contrapartes e NEO (27/11/2026, melhoria-571).
 
@@ -44,5 +44,13 @@ describe("lerPagina", () => {
     const r = await lerPagina(1, 500, async () => 0, buscar);
     expect(r).toEqual({ itens: [], total: 0, pagina: 1 });
     expect(buscar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("motivo do NEO para a tela (09/12/2026)", () => {
+  test("(dc=D) e (dc=C) viram a palavra; o resto passa como veio", () => {
+    expect(motivoParaATela("Nenhuma regra encontrada para 'ALGO NOVO' (dc=D)")).toBe("Nenhuma regra encontrada para 'ALGO NOVO' (débito)");
+    expect(motivoParaATela("Nenhuma regra encontrada para 'PIX' (dc=C). Outra coisa")).toBe("Nenhuma regra encontrada para 'PIX' (crédito). Outra coisa");
+    expect(motivoParaATela(null)).toBeNull();
   });
 });

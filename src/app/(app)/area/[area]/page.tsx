@@ -12,6 +12,8 @@ import { semTelasDoGeralOcultas } from "@/lib/menuGeral";
 import { telasDoGeralDaPessoa } from "@/lib/menuGeralDb";
 import { GRUPOS, ehGrupoDeCor } from "@/lib/aparencia/cores";
 import { telasDaArea } from "@/lib/aparencia/telasDaArea";
+import { semTelasEscondidas } from "@/lib/telasEscondidas";
+import { telasEscondidasParaQuem } from "@/lib/telasEscondidasServidor";
 
 /**
  * A página de uma área de uso (28/10/2026): todas as telas dela que a pessoa
@@ -28,7 +30,10 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
     getSectorMaps(ctx.tenantId),
     telasDoGeralDaPessoa(ctx),
   ]);
-  const blocos = telasDaArea(area, semTelasDoGeralOcultas(modulos, telasDoGeral), (setor) => canViewSector(ctx, setor));
+  // Sem as telas escondidas de quem não testa (09/12/2026, FUN-1169): a tela em
+  // Bloqueio e a tela nova ainda só na Tech, como no menu.
+  const escondidas = await telasEscondidasParaQuem(ctx, modulos);
+  const blocos = telasDaArea(area, semTelasEscondidas(semTelasDoGeralOcultas(modulos, telasDoGeral), escondidas), (setor) => canViewSector(ctx, setor));
   const { rotulo } = GRUPOS[area];
 
   return (

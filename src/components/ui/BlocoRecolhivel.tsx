@@ -7,6 +7,13 @@ type Props = {
   titulo: React.ReactNode;
   /** O resumo na linha, à direita do título: "6 de 9 ligados". */
   resumo?: React.ReactNode;
+  /**
+   * Resumo de texto que pode passar da linha (o cadastro da empresa: "CNPJ ·
+   * regime · cidade", 09/12/2026, MEL-1283): o título fica inteiro e o resumo
+   * corta com "…", com o texto inteiro na dica. Sem ele, o resumo curto ("6 de
+   * 9 ligados") nunca corta.
+   */
+  resumoLongo?: boolean;
   /** A bolinha antes do título, na cor do setor. */
   cor?: string;
   /**
@@ -45,6 +52,7 @@ type Props = {
 export function BlocoRecolhivel({
   titulo,
   resumo,
+  resumoLongo = false,
   cor,
   acao,
   espacoDaAcao = "pr-16",
@@ -70,8 +78,18 @@ export function BlocoRecolhivel({
         titulo={
           <span className="flex w-full min-w-0 items-center gap-2">
             {cor && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: cor }} />}
-            <span className="min-w-0 font-semibold text-fg">{titulo}</span>
-            {resumo != null && <span className="ml-auto shrink-0 text-ui text-fg-muted tabular-nums">{resumo}</span>}
+            <span className={`${resumoLongo ? "shrink-0" : "min-w-0"} font-semibold text-fg`}>{titulo}</span>
+            {resumo != null &&
+              (resumoLongo ? (
+                <span
+                  className="ml-auto min-w-0 truncate pl-2 text-right text-ui text-fg-muted tabular-nums"
+                  data-dica={typeof resumo === "string" ? resumo : undefined}
+                >
+                  {resumo}
+                </span>
+              ) : (
+                <span className="ml-auto shrink-0 text-ui text-fg-muted tabular-nums">{resumo}</span>
+              ))}
           </span>
         }
       >

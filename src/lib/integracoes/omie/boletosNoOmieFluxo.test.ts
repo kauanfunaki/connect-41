@@ -37,10 +37,6 @@ function omie() {
     chamadas.push({ modulo, call, param: param[0]! });
     const responder = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
     if (recusar.has(call)) return responder({ faultstring: recusar.get(call), faultcode: "SOAP-ENV:Client-8" }, 500);
-    if (modulo === "geral/contacorrente") {
-      const emite = String(param[0]!.nCodCC) === "4455001";
-      return responder({ nCodCC: param[0]!.nCodCC, codigo_banco: emite ? "999" : "998", cobr_sn: emite ? "S" : "N", bol_sn: emite ? "S" : "N" });
-    }
     const r = respostaDasContas(estado, modulo, call, param[0]!);
     return responder(r.corpo, r.status);
   }) as unknown as typeof fetch;
@@ -129,6 +125,7 @@ function banco() {
       }
       if (p.vencimentoKey) b.vencimentoKey = p.vencimentoKey;
       if (p.limparRemessa) b.remessaEm = null;
+      if (p.jaNaRemessaEm) b.remessaEm = p.jaNaRemessaEm;
       if (p.situacao === "CANCELADO") Object.assign(b, { link: null, linkAte: null });
       t.boleto = b;
     },
@@ -177,7 +174,6 @@ const deps = () => ({ dados: b.dados, hojeKey: "2026-12-08", fetch: o.f, enviarE
 
 beforeEach(() => {
   esquecerFilasEPausas();
-  fluxo.esquecerCobrancas();
   logAudit.mockClear();
   enviarEmail.mockClear();
   o = omie();
@@ -228,13 +224,24 @@ describe("gerar o boleto pelo Omie", () => {
     const { r } = await gerar("e-106");
     expect(r).toMatchObject({ ok: true, mensagem: expect.stringMatching(/já tinha boleto no Omie \(nº 00000777\)/) });
     expect(o.gravacoes("GerarBoleto")).toEqual([]);
-    expect(b.titulos.get("e-106")!.boleto).toMatchObject({ situacao: "GERADO", origem: "OMIE", numero: "00000777" });
+    expect(r).toMatchObject({ mensagem: expect.stringMatching(/não entra em "Esperando remessa"/) });
+    // Nasceu no Omie: a remessa dele é feita lá (medição de 09/12, D3).
+    expect(b.titulos.get("e-106")!.boleto).toMatchObject({ situacao: "GERADO", origem: "OMIE", numero: "00000777", remessaEm: new Date("2026-12-08T15:00:00Z") });
   });
 
-  it("título sem conta corrente, ou com conta que não emite boleto, é recusado com a mensagem — sem chegar ao GerarBoleto", async () => {
+  it("título sem conta corrente é recusado antes do GerarBoleto", async () => {
     expect(await fluxo.prepararBoleto(deps(), ctx(), "e-107")).toMatchObject({ ok: false, erro: expect.stringMatching(/não tem conta corrente com cobrança/) });
-    expect(await fluxo.prepararBoleto(deps(), ctx(), "e-108")).toMatchObject({ ok: false, erro: expect.stringMatching(/não emite boleto no Omie/) });
     expect(o.gravacoes("GerarBoleto")).toEqual([]);
+  });
+
+  it("a conta que não emite boleto não é consultada antes (o bol_sn não diz isso, medição de 09/12): o Omie recusa no GerarBoleto, com o erro dele traduzido", async () => {
+    const previa = await fluxo.prepararBoleto(deps(), ctx(), "e-108");
+    if (!previa.ok) throw new Error(previa.erro);
+    const r = await fluxo.gerarBoleto(deps(), ctx(), "e-108", previa.versao);
+    expect(r).toMatchObject({ ok: false, erro: expect.stringMatching(/^O Omie recusou a gravação: A conta corrente do título não está configurada para emitir boletos!/) });
+    expect(o.gravacoes("GerarBoleto")).toEqual([expect.objectContaining({ param: { nCodTitulo: 555108 } })]);
+    expect(o.chamadas.filter((c) => c.modulo === "geral/contacorrente")).toEqual([]);
+    expect(b.titulos.get("e-108")!.boleto).toBeNull();
   });
 
   it("o erro do Omie volta traduzido, sem o \"ERROR:\", e a recusa fica na auditoria", async () => {
@@ -261,17 +268,23 @@ describe("gerar o boleto das marcadas", () => {
     o.chamadas.length = 0;
     const previa = await fluxo.prepararLoteDeBoletos(deps(), ctx(), ["e-105", "e-106", "e-107", "e-108"]);
     if (!previa.ok) throw new Error(previa.erro);
-    expect(previa.previas).toHaveLength(1);
+    // A conta do SIM-108 não emite boleto, mas quem diz é o Omie no GerarBoleto.
+    expect(previa.previas).toHaveLength(2);
     expect(previa.fora.map((x) => [x.id, x.motivo.slice(0, 30)])).toEqual([
       ["e-106", expect.stringMatching(/^Este título já tem boleto/)],
       ["e-107", expect.stringMatching(/^Este título não tem conta corr/)],
-      ["e-108", expect.stringMatching(/^A conta corrente Banco sem co/)],
     ]);
     const r = await fluxo.gerarLoteDeBoletos(deps(), ctx(), previa.versao);
-    expect(r).toEqual({ ok: true, gerados: 1, recusados: [] });
+    expect(r).toEqual({
+      ok: true,
+      gerados: 1,
+      recusados: [{ id: "e-108", contraparte: "CLIENTE GAMA", numero: "SIM", motivo: expect.stringMatching(/não está configurada para emitir boletos/) }],
+    });
+    expect(b.titulos.get("e-108")!.boleto).toBeNull();
     // Repetir o mesmo lote não gera de novo.
-    expect(await fluxo.gerarLoteDeBoletos(deps(), ctx(), previa.versao)).toMatchObject({ ok: true, gerados: 0, recusados: [expect.objectContaining({ id: "e-105" })] });
-    expect(o.gravacoes("GerarBoleto")).toHaveLength(1);
+    expect(await fluxo.gerarLoteDeBoletos(deps(), ctx(), previa.versao)).toMatchObject({ ok: true, gerados: 0, recusados: [expect.objectContaining({ id: "e-105" }), expect.objectContaining({ id: "e-108" })] });
+    expect(o.gravacoes("GerarBoleto").filter((c) => c.param.nCodTitulo === 555105)).toHaveLength(1);
+    expect(o.chamadas.filter((c) => c.modulo === "geral/contacorrente")).toEqual([]);
   });
 });
 

@@ -19,7 +19,7 @@ export const metadata = { title: "Tela em manutenção" };
  * mostra esta página no lugar da tela em manutenção, sem mudar o endereço
  * (`?tela=` diz qual é). O motivo e a previsão vêm do banco, frescos — a
  * lista do proxy pode estar alguns segundos atrás. A tela fica bloqueada para
- * todos: quem conserta (Tech e administrador) vê aqui o "Abrir para testar".
+ * todos: quem conserta (Tech e Super Admin) vê aqui o "Abrir para testar".
  *
  * O título no `PageHeader` desde 04/12/2026 (MEL-1068), como toda tela: era um
  * `<h1>` à mão no meio do cartão, com o disco da ferramenta em cima. O "em
@@ -98,7 +98,7 @@ export default async function TelaEmManutencao({ searchParams }: { searchParams:
             </Button>
           </div>
 
-          {conserta && (
+          {conserta ? (
             <div className="border-t border-border pt-5">
               <p className="text-fs-2 text-fg-secondary leading-relaxed">
                 Para conferir a correção antes de liberar, abra a tela só para você. Os setores continuam vendo este aviso, e ele
@@ -113,6 +113,21 @@ export default async function TelaEmManutencao({ searchParams }: { searchParams:
                 )}
               </div>
             </div>
+          ) : (
+            // O administrador de fora da Tech (09/12/2026, FUN-1169) não abre a
+            // tela bloqueada, mas continua liberando em Setores e módulos.
+            podeLiberar && (
+              <div className="border-t border-border pt-5">
+                <p className="text-fs-2 text-fg-secondary leading-relaxed">
+                  Só a Tech abre a tela enquanto ela está em manutenção. Quando a correção estiver pronta, libere em Setores e módulos.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button href={`/admin/setores?setor=${encodeURIComponent(def.sectorCode)}`} variant="ghost" size="sm">
+                    Liberar a tela
+                  </Button>
+                </div>
+              </div>
+            )
           )}
         </div>
       </Card>

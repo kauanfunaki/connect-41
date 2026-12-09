@@ -88,3 +88,27 @@ Setores (cada foto abre o cartão; o círculo do fim leva a Usuários).
 Ficaram de fora, por estarem dentro de um link ou de um botão: a Atividade do
 Início, o cartão da lista de chamados, o Quadro de tarefas, o seletor de
 responsável e o menu do usuário.
+
+## Várias pessoas numa linha (09/12/2026, MEL-1283)
+
+Mais de um responsável no mesmo lugar (os Serviços contratados da ficha da
+empresa, escolha 1.1 A) é o `shared/PessoasEmpilhadas`:
+
+- **Avatares empilhados** (22 px, `-space-x-1.5`, anel na cor da superfície),
+  até três e o "+N". Mostram num relance que são várias pessoas.
+- **Os nomes escritos ao lado**, numa linha só: "Bruno Lima", "Bruno Lima e
+  Carla Melo", "Bruno Lima, Carla Melo e mais 3" (`textoDosNomes`, em
+  `lib/empresas/responsaveisDoServico.ts`). O nome não depende de dica, que não
+  existe no toque, e o cartão não muda de altura — os cartões lado a lado
+  continuam alinhados.
+- **O cartão de perfil vale para todos**: cada foto com `repete` e cada nome
+  escrito como botão. Quem fica no "e mais N" vai por extenso no `sr-only`.
+- **Sem ninguém**, a frase do vazio em `text-fg-muted` ("Sem responsável").
+- **Escolher** é o lápis do cartão (`IconButton` com dica) abrindo a
+  `EscolhaMultipla` num `Popover`, com o rótulo em caixa alta: etiquetas com
+  "×", digitar filtra, o ✓ marca, e cada marca grava na hora com o aviso
+  "Responsáveis atualizados.". Quem não pode escolher só vê os nomes.
+
+Não use etiquetas com avatar e nome para cada pessoa (com quatro pessoas o
+cartão dobra de altura) nem só os avatares com a contagem (as iniciais não
+dizem quem é, e no celular não há dica).

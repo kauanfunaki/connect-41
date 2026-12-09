@@ -11,8 +11,10 @@
 //   e a linha digitável com "Copiar"; "Abrir PDF", "Mandar ao cliente",
 //   "Prorrogar" e "Marcar remessa gerada". Cancelar fica no "⋯" (o que
 //   encerra vai no menu) e é do administrador do setor.
-// - A remessa CNAB continua no Omie: o selo diz "Esperando remessa" até
-//   alguém marcar que o boleto foi na remessa gerada lá.
+// - A remessa CNAB continua no Omie: o boleto gerado ou prorrogado pelo
+//   Connect leva o selo "Esperando remessa" até alguém marcar que foi na
+//   remessa gerada lá. O gerado direto no Omie leva só "Gerado no Omie": a
+//   remessa dele é feita lá (medição de 09/12, decisão D3).
 
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { CalendarClock, ExternalLink, Mail, QrCode, Receipt, Send, Undo2 } from "lucide-react";
@@ -339,14 +341,18 @@ export function BoletoDoTitulo({ entryId, hojeISO }: { entryId: string; hojeISO:
         {b ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              {b.remessaEm ? (
-                <Selo tom="neutro">Foi na remessa em {formatInstantDate(b.remessaEm)}</Selo>
-              ) : (
+              {!b.remessaEm ? (
                 <Selo tom="atencao" dica="Gere a remessa de cobrança no Omie e mande ao banco; depois marque aqui.">
                   Esperando remessa
                 </Selo>
+              ) : b.origem !== "OMIE" ? (
+                <Selo tom="neutro">Foi na remessa em {formatInstantDate(b.remessaEm)}</Selo>
+              ) : null}
+              {b.origem === "OMIE" && (
+                <Selo tom="neutro" dica={b.remessaEm ? "Gerado direto no Omie: a remessa dele é feita lá." : undefined}>
+                  Gerado no Omie
+                </Selo>
               )}
-              {b.origem === "OMIE" && <Selo tom="neutro">Gerado no Omie</Selo>}
             </div>
             <Pares
               itens={[

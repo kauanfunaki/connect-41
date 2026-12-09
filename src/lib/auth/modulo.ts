@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getAuthContext, canViewSector, canActOnSector, canManageSector, type AuthContext } from "@/lib/auth/context";
 import { podeExportar } from "@/lib/auth/papeis";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
+import { abreTelaNova } from "@/lib/telasEscondidas";
 
 // Porta de entrada das telas e das ações de um módulo (02/10/2026).
 //
@@ -42,7 +43,7 @@ async function situacaoDoModulo(tenantId: string, modulo: string) {
 export async function podeNoModulo(ctx: AuthContext, modulo: string, nivel: NivelNoModulo): Promise<boolean> {
   if (!ctx.tenantId) return false;
   const { setor, ligado } = await situacaoDoModulo(ctx.tenantId, modulo);
-  return setor !== null && alcancaModulo(ctx, setor, ligado, nivel);
+  return setor !== null && alcancaModulo(ctx, setor, ligado, nivel) && abreTelaNova(ctx, modulo, setor);
 }
 
 /**
@@ -54,6 +55,8 @@ export async function abrirTelaDoModulo(modulo: string): Promise<{ ctx: AuthCont
   const ctx = await getAuthContext();
   if (!ctx.tenantId) notFound();
   const { setor, ligado } = await situacaoDoModulo(ctx.tenantId, modulo);
-  if (setor === null || !alcancaModulo(ctx, setor, ligado, "ver")) notFound();
+  // A tela nova ainda só na Tech (09/12/2026, FUN-1169) não abre para o
+  // administrador e a Diretoria de fora da Tech — ver src/lib/telasEscondidas.ts.
+  if (setor === null || !alcancaModulo(ctx, setor, ligado, "ver") || !abreTelaNova(ctx, modulo, setor)) notFound();
   return { ctx, setor };
 }

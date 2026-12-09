@@ -120,6 +120,70 @@ Nas tabelas que **já** estão no casco, o texto longo e a coluna de ações seg
 o desenho antigo até cada tela ser tocada: a regra vale para tela nova e para a
 que for mexida.
 
+## Valor longo: a barreira (09/12/2026, BUG-1286)
+
+Um valor sem espaço — a senha de 100 caracteres do cofre de Senhas, uma URL,
+um e-mail, uma observação colada — esticava a coluna até caber, a tabela
+ganhava rolagem lateral e as colunas desregulavam. A barreira mora no casco e
+nas peças comuns, e vale em toda tabela sem a tela fazer nada:
+
+1. **O texto da célula parte a palavra que não cabe.** Todo `<td>` da
+   `.c41-tabela` tem `overflow-wrap: anywhere` (`globals.css`). Ao contrário
+   do `break-words`, o `anywhere` tira a palavra longa da largura mínima da
+   coluna — é isso que segura a tabela na largura da tela.
+2. **A coluna curta não quebra.** Data, valor, selo e ações com
+   `COLUNA_PELO_CONTEUDO` (`w-px whitespace-nowrap`) seguem numa linha: o
+   nowrap vence o `anywhere`. Número e data em coluna sem o
+   `COLUNA_PELO_CONTEUDO` podem partir quando a tabela aperta: ponha a
+   constante (já era a regra de 04/12).
+3. **O corte numa linha tem teto.** O `.truncate` dentro da célula sem
+   `max-w-*` ganha `max-width: 20rem` (na camada de componentes: o `max-w-*`
+   da tela ganha). Sem teto, a coluna se media pelo texto inteiro e o corte
+   nunca acontecia. Fora da `table-fixed`, em que a largura vem do `<col>`.
+4. **No celular, o cartão.** `Cartao` tem `wrap-anywhere` e o nome do
+   `TopoDoCartao` encolhe (`min-w-0`): o valor sem espaço quebra dentro do
+   cartão em vez de empurrar o valor à direita para fora da tela.
+
+**Por tipo de coluna** (`TextoDaCelula`, `shared/ListaResponsiva`):
+
+| Tipo | Como sai | Peça |
+|---|---|---|
+| Nome, título, descrição | Até **duas linhas**, partindo a palavra sem espaço; corta com reticências na segunda; o texto inteiro na dica | `<TextoDaCelula linhas={2}>` (`CORTE_EM_DUAS_LINHAS`) |
+| Valor técnico — senha revelada, token, chave, URL, e-mail, usuário | **Uma linha** com reticências e a dica; o botão de copiar ao lado, quando a tela tem | `<TextoDaCelula>` (padrão; `CORTE_NUMA_LINHA` para um link) |
+| Data, valor, selo, ações | Uma linha, sem quebrar, com a largura do conteúdo | `COLUNA_PELO_CONTEUDO` |
+| Texto solto na célula, sem peça | Quebra onde precisar, sem limite de linhas (a barreira 1) | — |
+
+- A dica é a de sempre (`DicaFlutuante`): só abre quando o texto foi cortado
+  — na largura, no `.truncate`; na altura, no `c41-duas-linhas`. O
+  `c41-cortavel` do `TextoDaCelula` leva a dica também ao cartão do celular,
+  fora da tabela.
+- O `TextoDaCelula` sem `linhas` continua numa linha (escolha A do
+  alinhamento, MEL-1067): as telas que já o usavam no nome não mudaram. O
+  `linhas={2}` entra no nome e na descrição das telas tocadas.
+- Célula que não pode partir palavra (o nome de pessoa em Usuários, que
+  quebra entre as palavras, BUG-1082) escreve `break-words` no texto, que
+  volta ao `break-word`. O chip de setor (`SectorChip`) já traz o
+  `break-words`: o nome do setor quebra entre palavras, nunca no meio de uma.
+- Tabela fora do casco (`tabela-fora-do-casco`) não recebe a barreira 1 e 3.
+  A lista de tarefas (`kanban/TaskListView`), a única lista de verdade nesse
+  grupo, segura o título com teto no próprio título (`truncate max-w-80`,
+  20rem): o título comum aparece inteiro e o longo sem espaço para no teto e
+  corta. Uma trilha `minmax(0, 1fr)` no lugar do `flex` deixava a coluna sem
+  mínimo nenhum, e no tablet o título virava "F…".
+- Planilha e relatório largo (as exceções acima) continuam rolando de lado
+  pelo `min-w` deles; o que não acontece mais é uma célula sozinha criar a
+  rolagem.
+
+Telas conferidas em 09/12/2026: Senhas do Apoio (título e empresa em duas
+linhas, usuário, URL e a senha revelada numa linha com a dica, ao lado do
+copiar), contas do Omie nas Integrações (empresa em duas linhas, App Key numa
+linha), a lista de tarefas e os nomes de arquivo cortados do Arquivos (com a
+dica). Usuários, Contatos, Chaves de API e Webhooks já usavam o
+`TextoDaCelula` nos valores técnicos; Empresas, Contas a pagar e a receber,
+Documentos fiscais e a busca do Arquivos são `table-fixed`, com o corte na
+largura da coluna; o Controle interno e as categorias dos Chamados ficam com a
+barreira do casco; a lista de Chamados é de cartões com `min-w-0`.
+
 ## A linha que abre a ficha (05/12/2026, Ajustes Connect, ponto 21)
 
 Na lista de Documentos fiscais só o número abria a nota, e nem quem usa a tela
