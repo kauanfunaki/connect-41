@@ -489,6 +489,26 @@ export async function salvarRegra(tenantId: string, empresaId: string, regraId: 
   }
 }
 
+/**
+ * Exclui a regra (exclusão lógica; porte de `RegraService.excluir`, `4ce6abd`, 07/12/2026). A regra sai
+ * da lista, o NEO deixa de usá-la e o mesmo padrão pode ser cadastrado de novo (`chaveAtiva` nula). A
+ * linha fica no banco porque as decisões do NEO apontam para ela: apagar quebraria a trilha que explica
+ * por que um lançamento antigo foi classificado como foi. Os lançamentos já classificados não mudam.
+ */
+export async function excluirRegra(tenantId: string, empresaId: string, regraId: string): Promise<Resultado<{ nome: string; ativa: boolean }>> {
+  if (!(await empresaDoTenant(tenantId, empresaId))) return falha(NAO_ENCONTRADA);
+  const prisma = getPrisma();
+  const r = await prisma.coreRegra.findFirst({ where: { id: regraId, tenantId, empresaId, deletedAt: null }, select: { id: true, historico: true, ativa: true } });
+  if (!r) return falha("Regra não encontrada nesta empresa.");
+  // `updateMany` condicionado à regra ainda viva: duas exclusões ao mesmo tempo não contam duas vezes.
+  const feito = await prisma.coreRegra.updateMany({
+    where: { id: r.id, tenantId, empresaId, deletedAt: null },
+    data: { ativa: false, deletedAt: new Date(), chaveAtiva: null },
+  });
+  if (!feito.count) return falha("Regra não encontrada nesta empresa.");
+  return ok({ nome: r.historico, ativa: r.ativa });
+}
+
 /** Desativar é preferível a apagar: a regra inativa não é aplicada pelo NEO, e as decisões antigas continuam apontando para ela. */
 export async function mudarAtivaDaRegra(tenantId: string, empresaId: string, regraId: string, ativa: boolean): Promise<Resultado<{ nome: string }>> {
   if (!(await empresaDoTenant(tenantId, empresaId))) return falha(NAO_ENCONTRADA);

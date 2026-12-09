@@ -6,6 +6,7 @@ import {
   definirIaParaDocumentosAction,
   desfazerImportacaoAction,
   excluirContaAction,
+  excluirRegraAction,
   liberarParaAutomaticoAction,
   mudarAtivaDaAgenciaAction,
   mudarAtivaDaRegraAction,
@@ -21,6 +22,25 @@ export function AlternarRegra({ empresaId, regraId, ativa }: { empresaId: string
       variante="ghost"
       sucesso={ativa ? "Regra desativada: o NEO não a aplica mais." : "Regra reativada."}
       acao={() => mudarAtivaDaRegraAction(empresaId, regraId, !ativa)}
+    />
+  );
+}
+
+/** Excluir regra (07/12/2026, como no original): a confirmação diz o que muda e sugere desativar para pausa. */
+export function ExcluirRegra({ empresaId, regraId, texto }: { empresaId: string; regraId: string; texto: string }) {
+  return (
+    <BotaoDeAcao
+      rotulo="Excluir"
+      variante="ghost"
+      sucesso="Regra excluída. Os lançamentos já classificados por ela não mudaram."
+      confirmar={{
+        titulo: `Excluir a regra "${texto}"?`,
+        texto:
+          "A regra sai da lista e o NEO deixa de usá-la. Os lançamentos já classificados por ela não mudam. " +
+          "Para só pausar a regra, use Desativar.",
+        destrutivo: true,
+      }}
+      acao={() => excluirRegraAction(empresaId, regraId)}
     />
   );
 }
