@@ -1196,6 +1196,7 @@
   "src/app/api/contabil-core/concilpro/resumo/[arquivoId]/route.ts#GET": "generico",
   "src/app/api/contabil-core/concilpro/upload/route.ts#POST": "generico",
   "src/app/api/contabil-core/exportacao/route.ts#GET": "generico",
+  "src/app/api/contabil-core/extrato-sispag/route.ts#POST": "generico",
   "src/app/api/contabil-core/importacoes/route.ts#POST": "generico",
   "src/app/api/contabil-core/neo/divergencias/route.ts#GET": "generico",
   "src/app/api/contabil-core/notas/[id]/associar/route.ts#DELETE": "generico",
