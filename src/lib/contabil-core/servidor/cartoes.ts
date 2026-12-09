@@ -19,7 +19,7 @@ import "server-only";
 import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { texto, reescala, type Dec } from "../motor/decimal";
-import { decDoBanco, dia, ehDuplicado, empresaDoTenant, NAO_ENCONTRADA, paraBanco } from "./base";
+import { decDoBanco, dia, ehDuplicado, empresaDoTenant, historicoComABusca, NAO_ENCONTRADA, paraBanco } from "./base";
 import {
   CARTAO_NAO_ENCONTRADO,
   CONTA_NAO_ENCONTRADA,
@@ -414,7 +414,7 @@ export async function pagamentosPossiveis(tenantId: string, empresaId: string, c
   const linhas = await getPrisma().coreTransacao.findMany({
     where: {
       tenantId, empresaId, deletedAt: null, dc: "D", status: { in: ["pendente", "processada"] }, valor: f.valor.valorTotal, faturas: { none: {} },
-      ...(busca?.trim() ? { historico: { contains: busca.trim().slice(0, 100) } } : {}),
+      ...historicoComABusca(busca),
     },
     select: { id: true, data: true, historico: true, valor: true, status: true, agencia: { select: { bancoSigla: true, agencia: true, numero: true, digito: true } } },
     orderBy: [{ data: "desc" }, { id: "asc" }],

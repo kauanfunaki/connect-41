@@ -244,6 +244,6 @@ export async function dadosDaVersao(tenantId: string, avaliacaoId: string, versa
 export async function empresaParaAvaliacao(tenantId: string, companyId: string) {
   return getPrisma().company.findFirst({
     where: { id: companyId, tenantId },
-    select: { id: true, name: true, displayName: true, cnpj: true, taxRegimeKind: true, stateCode: true, city: true },
+    select: { id: true, name: true, displayName: true, cnpj: true, taxRegimeKind: true, stateCode: true, city: true, cnaePrincipal: true },
   });
 }

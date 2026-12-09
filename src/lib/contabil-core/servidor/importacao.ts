@@ -109,6 +109,23 @@ export async function importarExtrato(
   const agencia = await prisma.coreAgencia.findFirst({ where: { id: agenciaId, tenantId, empresaId, deletedAt: null } });
   if (!agencia) return { ok: false, erro: "Conta bancária não encontrada nesta empresa." };
 
+  // 1. O mesmo arquivo já está no sistema? Vem antes da conta (09/12/2026): reenviar um arquivo já
+  // importado pedia a confirmação da conta e só depois dizia que ele já estava lá. Também não abre o arquivo.
+  const hashArquivo = hashDoArquivo(bytes);
+  const anterior = await prisma.coreImportacao.findFirst({
+    where: { empresaId, hashArquivo, deletedAt: null, canceladaEm: null, transacoes: { some: { deletedAt: null } } },
+    include: { agencia: true, _count: { select: { transacoes: { where: { deletedAt: null } } } } },
+    orderBy: { createdAt: "asc" },
+  });
+  if (anterior) {
+    return {
+      ok: false,
+      erro:
+        `Este arquivo já foi importado em ${formatInstantDate(anterior.createdAt)} na conta ${rotuloDaAgencia(anterior.agencia)} ` +
+        `(${anterior.nomeArquivo}, ${anterior._count.transacoes} transações no sistema). Para importá-lo de novo, desfaça aquela importação na aba Importações.`,
+    };
+  }
+
   // O tipo vem do conteúdo, não da extensão.
   const ehPdf = parecePdf(bytes);
   const ehPlanilha = !ehPdf && parecePlanilha(bytes, nomeArquivo);
@@ -139,7 +156,7 @@ export async function importarExtrato(
     identidade = identidadeDoOfx(texto);
   }
 
-  // 1. A conta do arquivo.
+  // 2. A conta do arquivo.
   const conferencia = conferirIdentidade(identidade, agencia);
   if (conferencia.estado === "DIVERGENTE") return { ok: false, erro: `Extrato de outra conta. ${conferencia.mensagens.join(" ")}` };
   if (conferencia.estado === "CONFIRMAR" && !confirmarConta) {
@@ -149,22 +166,6 @@ export async function importarExtrato(
       // O motivo da dúvida vem da conferência (07/12/2026): dígito ou agência diferentes, dado que
       // falta, formato de número desconhecido.
       erro: `${conferencia.mensagens.join(" ") || "O arquivo não diz todos os dados da conta."} Confira se ele é mesmo de ${rotuloDaAgencia(agencia)} e confirme para importar.`,
-    };
-  }
-
-  // 2. O mesmo arquivo já está no sistema?
-  const hashArquivo = hashDoArquivo(bytes);
-  const anterior = await prisma.coreImportacao.findFirst({
-    where: { empresaId, hashArquivo, deletedAt: null, canceladaEm: null, transacoes: { some: { deletedAt: null } } },
-    include: { agencia: true, _count: { select: { transacoes: { where: { deletedAt: null } } } } },
-    orderBy: { createdAt: "asc" },
-  });
-  if (anterior) {
-    return {
-      ok: false,
-      erro:
-        `Este arquivo já foi importado em ${formatInstantDate(anterior.createdAt)} na conta ${rotuloDaAgencia(anterior.agencia)} ` +
-        `(${anterior.nomeArquivo}, ${anterior._count.transacoes} transações no sistema). Para importá-lo de novo, desfaça aquela importação na aba Importações.`,
     };
   }
 

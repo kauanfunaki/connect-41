@@ -52,3 +52,25 @@ export async function avisoDeReduzidoRepetido(tenantId: string, empresaId: strin
   const quais = outras.map((c) => `${c.codigo} · ${c.descricao}`).join("; ");
   return `O código reduzido ${contaNumero} já é usado por ${outras.length > 1 ? "estas contas" : "esta conta"}: ${quais}. No Domínio, os lançamentos das duas caem na mesma conta. Confira o número no plano do Domínio.`;
 }
+
+/**
+ * Conta contábil do banco fora do Ativo analítico (09/12/2026). A conta do banco é a perna fixa de todo
+ * lançamento do extrato: se for de outro grupo (uma despesa, um passivo) ou sintética (que não recebe
+ * lançamento no Domínio), o saldo do banco some do balanço. O original aceitava qualquer conta; aqui avisa.
+ */
+export async function avisoDeContaDoBancoForaDoAtivo(tenantId: string, empresaId: string, contaId: string | null): Promise<string | null> {
+  if (!contaId) return null;
+  const conta = await getPrisma().corePlanoConta.findFirst({
+    where: { id: contaId, tenantId, empresaId, deletedAt: null },
+    select: { codigo: true, descricao: true, tipo: true, tipoSa: true },
+  });
+  if (!conta) return null;
+  const nome = `${conta.codigo} · ${conta.descricao}`;
+  if (conta.tipo !== "ativo") {
+    return `A conta ${nome} não é do Ativo. A conta do banco entra em todo lançamento do extrato, e o saldo do banco ficaria fora do grupo Disponível no balanço. Escolha uma conta do Ativo (ex.: 1.1.1.02 Bancos conta movimento).`;
+  }
+  if (conta.tipoSa === "S") {
+    return `A conta ${nome} é sintética (agrupa outras contas). O Domínio não aceita lançamento em conta sintética: escolha a conta analítica do banco, embaixo dela.`;
+  }
+  return null;
+}
