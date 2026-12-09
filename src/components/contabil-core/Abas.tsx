@@ -15,6 +15,8 @@ import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } 
 import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao, ExcluirRegra } from "./Botoes";
 import { CorrigirContaDoRazao } from "./CorrigirContaDoRazao";
 import { EnvioDeExtrato } from "./EnvioDeExtrato";
+import { PlanilhaManual } from "./PlanilhaManual";
+import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { ImportarCadastro } from "./ImportarCadastro";
 import { Exportar, ExportarExtrato } from "./Exportar";
 import { Conciliacao } from "./Conciliacao";
@@ -146,7 +148,13 @@ export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
     <div className="flex flex-col gap-4">
       {c.podeAgir &&
         (opcoesDeAgencia.length ? (
-          <EnvioDeExtrato empresaId={c.empresaId} agencias={opcoesDeAgencia} />
+          <>
+            <EnvioDeExtrato empresaId={c.empresaId} agencias={opcoesDeAgencia} />
+            {/* A planilha digitada pelo escritório no lugar do extrato (09/12/2026): fechada, porque é a exceção. */}
+            <BlocoRecolhivel titulo="Planilha manual (no lugar do extrato do banco)">
+              <PlanilhaManual empresaId={c.empresaId} agencias={opcoesDeAgencia} />
+            </BlocoRecolhivel>
+          </>
         ) : (
           <Aviso tom="atencao">Cadastre uma conta bancária em Configurações antes de importar extratos.</Aviso>
         ))}
@@ -172,6 +180,11 @@ export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
                 <tr key={l.id} className={LINHA}>
                   <td className="py-2 pr-3">
                     {l.nomeArquivo}
+                    {l.origem === "planilha_manual" && (
+                      <span className="ml-2">
+                        <Selo tom="atencao">Planilha manual</Selo>
+                      </span>
+                    )}
                     {l.alertaSaldo && <span className="mt-1 block text-micro text-warning-fg">{l.alertaSaldo}</span>}
                   </td>
                   <td className="py-2 pr-3 whitespace-nowrap">{rotuloDaAgencia(l.agencia)}</td>

@@ -357,6 +357,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.core.plano.faixas_salvas": e("salvou as faixas de código por tipo do plano de contas da empresa"),
   "contabil.core.extrato.importado": c("importou no Contábil Core o extrato"),
   "contabil.core.extrato.importado_com_confirmacao": c("confirmou a conta e importou no Contábil Core o extrato"),
+  "contabil.core.extrato.planilha_manual_importada": c("importou no Contábil Core a planilha manual (no lugar do extrato)"),
   "contabil.core.importacao.desfeita": x("desfez a importação do extrato"),
   "contabil.core.neo.processado": o("rodou o NEO do Contábil Core", { comNome: false }),
   "contabil.core.neo.classificacao_manual": e("classificou à mão transações do Contábil Core", { comNome: false }),
