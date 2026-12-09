@@ -222,7 +222,7 @@ function FormularioDaContraparte({
           o Simples vem da Receita quando ela diz. */}
       <BlocoRecolhivel titulo="Dados fiscais" resumo={resumoFiscal(ficha)}>
         <div className="flex flex-col gap-4 pt-1">
-          <FieldGrid columns="sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <FieldGrid>
             <CampoForm
               label="Contribuinte do ICMS"
               htmlFor={`${id}-icmsTaxpayer`}
