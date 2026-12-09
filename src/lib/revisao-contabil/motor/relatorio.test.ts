@@ -3,7 +3,7 @@
 // sessão do navegador, que não vêm para o Connect. A frase da identificação mudou (sem a marca KPMG).
 
 import { describe, expect, test } from "vitest";
-import { contextKey, IDENTIFICACAO, inputKey, reportMarkdown, validRun } from "./relatorio";
+import { contextKey, horaLocal, IDENTIFICACAO, inputKey, reportMarkdown, validRun } from "./relatorio";
 import type { ItemDoManual, Teste } from "./tipos";
 
 const co = { id: "company", name: "Teste", cnpj: "123", sector: "Não informado" };
@@ -124,5 +124,12 @@ describe("relatório em Markdown", () => {
     const md = reportMarkdown({ ...base, version: "R_12", summary: {}, documents: [], tests: [] }, [], {});
     expect(md).toContain(IDENTIFICACAO);
     expect(md).not.toMatch(/KPMG/i);
+  });
+});
+
+describe("hora da execução no relatório (09/12/2026)", () => {
+  test("no fuso do escritório, e o texto que não é data passa como veio", () => {
+    expect(horaLocal("2026-12-09T15:07:22Z")).toBe("09/12/2026 12:07 (horário de Brasília)");
+    expect(horaLocal("agora")).toBe("agora");
   });
 });

@@ -12,7 +12,7 @@ import { listarExtrato, listarRegistros, POR_PAGINA, TAMANHOS_DE_PAGINA_DO_EXTRA
 import { moeda, moedaComSinal, rotuloDaAgencia, rotuloDaConta } from "@/lib/contabil-core/tela";
 import { paramsDoFiltro, type FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } from "@/lib/contabil-core/servidor/historicoDoNeo";
-import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao } from "./Botoes";
+import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao, ExcluirRegra } from "./Botoes";
 import { CorrigirContaDoRazao } from "./CorrigirContaDoRazao";
 import { EnvioDeExtrato } from "./EnvioDeExtrato";
 import { ImportarCadastro } from "./ImportarCadastro";
@@ -214,10 +214,10 @@ const ROTULO_STATUS: Record<string, { texto: string; tom: "neutro" | "sucesso" |
 };
 
 export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
-  const [{ opcoesDeAgencia, opcoesDeConta }, { itens, total, porPagina }] = await Promise.all([
+  const [{ opcoesDeAgencia, opcoesDeConta }, { itens, total, porPagina, pagina }] = await Promise.all([
     opcoes(c),
     c.recorteErro
-      ? { itens: [], total: 0, porPagina: POR_PAGINA }
+      ? { itens: [], total: 0, porPagina: POR_PAGINA, pagina: 1 }
       : listarExtrato(c.tenantId, c.empresaId, { agenciaId: c.agenciaId, mes: c.mes, busca: c.busca, status: c.status, pagina: c.pagina, recorte: c.recorte, porPagina: c.porPagina ?? undefined }),
   ]);
   return (
@@ -295,7 +295,7 @@ export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
         </TabelaPadrao>
       )}
       </CascoDaTabela>
-      <Paginacao c={c} aba="extrato" total={total} porPagina={porPagina} />
+      <Paginacao c={c} aba="extrato" total={total} pagina={pagina} porPagina={porPagina} />
     </div>
   );
 }
@@ -471,7 +471,9 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
                   <td className={`py-2 pr-3 text-right tabular-nums whitespace-nowrap ${d.transacao.dc === "D" ? "text-danger" : "text-success-fg"}`}>{moedaComSinal(d.transacao.valor, d.transacao.dc)}</td>
                   {vista === "classificadas" ? (
                     <>
-                      <td className="py-2 pr-3">{d.contaAplicada ? rotuloDaConta(d.contaAplicada) : "—"}</td>
+                      <td className="py-2 pr-3">
+                        {d.contaAplicada ? rotuloDaConta(d.contaAplicada) : d.lancamentosDaComposicao ? `Composição (${d.lancamentosDaComposicao} lançamentos)` : "—"}
+                      </td>
                       <td className="py-2 pr-3">
                         {ROTULO_DA_ESTRATEGIA[d.estrategia ?? ""] ?? d.estrategia ?? "—"}
                         {d.regra && <span className="block text-helper text-fg-muted">{d.regra.descricao}</span>}
@@ -602,7 +604,7 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
                   <td className="py-2 pr-3 font-medium">{r.historico}</td>
                   <td className="py-2 pr-3">{r.dc === "D" ? "Débito" : "Crédito"}</td>
                   <td className="py-2 pr-3">{rotuloDaConta(r.conta)}</td>
-                  <td className="py-2 pr-3">{r.manterHistorico ? <span className="text-fg-muted">o do banco</span> : r.descricao}</td>
+                  <td className="py-2 pr-3">{r.manterHistorico ? <span className="text-fg-muted">Usa o histórico do banco</span> : r.descricao}</td>
                   <td className="py-2 pr-3 whitespace-nowrap">{r.agencia ? rotuloDaAgencia(r.agencia) : "Todos"}</td>
                   <td className="py-2 whitespace-nowrap">
                     {!r.ativa && <Selo tom="neutro">Inativa</Selo>}
@@ -612,6 +614,7 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
                         {r.ativa && <FormularioDaRegra empresaId={c.empresaId} contas={opcoesDeConta} agencias={opcoesDeAgencia} regra={{ ...r }} />}
                         {/* Reativar com a conta excluída faria o NEO lançar nela: o servidor recusa, e a tela nem oferece. */}
                         {(r.ativa || !r.conta.deletedAt) && <AlternarRegra empresaId={c.empresaId} regraId={r.id} ativa={r.ativa} />}
+                        <ExcluirRegra empresaId={c.empresaId} regraId={r.id} texto={r.historico} />
                       </span>
                     )}
                   </td>
@@ -695,7 +698,7 @@ export async function AbaContrapartes({ c }: { c: ContextoDaAba }) {
 const ORIGEM: Record<string, string> = { automatica: "Regra", contraparte: "Contraparte", manual: "Manual" };
 
 export async function AbaRegistros({ c }: { c: ContextoDaAba }) {
-  const [{ opcoesDeAgencia }, { itens, total }, ultimoMes] = await Promise.all([
+  const [{ opcoesDeAgencia }, { itens, total, pagina }, ultimoMes] = await Promise.all([
     opcoes(c),
     listarRegistros(c.tenantId, c.empresaId, { mes: c.mes, agenciaId: c.agenciaId, pagina: c.pagina }),
     ultimoMesComLancamento(c.tenantId, c.empresaId),
@@ -742,7 +745,7 @@ export async function AbaRegistros({ c }: { c: ContextoDaAba }) {
           </TabelaPadrao>
         )}
         </CascoDaTabela>
-        <Paginacao c={c} aba="registros" total={total} />
+        <Paginacao c={c} aba="registros" total={total} pagina={pagina} />
       </div>
     </div>
   );
