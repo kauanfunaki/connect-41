@@ -98,6 +98,16 @@ export type FiltrosDasCompras = {
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const mesDoEndereco = (v: string | undefined) => (v && MES.test(v) ? v : null);
 
+/** Código de categoria do Omie vindo do endereço (2.04.01): até 20 letras, dígitos, "_", "." ou "-". Conferido letra a letra, sem regex sobre o texto de fora. */
+function codigoDeCategoriaValido(v: string): boolean {
+  if (v.length < 1 || v.length > 20) return false;
+  for (const c of v) {
+    const ok = (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c === "_" || c === "." || c === "-";
+    if (!ok) return false;
+  }
+  return true;
+}
+
 /**
  * Os filtros do endereço. Sem período, o ano até o mês de hoje: o relatório do
  * BPO é de anos, e o ano corrente é o recorte que ele mais olha.
@@ -107,7 +117,7 @@ export function lerFiltrosDasCompras(p: Record<string, string | undefined>, hoje
   const padraoAte = hojeKey.slice(0, 7);
   const de = mesDoEndereco(p.de) ?? (mesDoEndereco(p.ate) ? mesDoEndereco(p.ate)! : padraoDe);
   const ate = mesDoEndereco(p.ate) ?? (mesDoEndereco(p.de) ? de : padraoAte);
-  const categoria = p.categoria && /^[\w.\-]{1,20}$/.test(p.categoria) ? p.categoria : null;
+  const categoria = p.categoria && codigoDeCategoriaValido(p.categoria) ? p.categoria : null;
   return { de: de <= ate ? de : ate, ate: de <= ate ? ate : de, categoria };
 }
 
