@@ -193,6 +193,33 @@ function textoDoPydantic(erros: readonly ErroDeCampo[]): string {
   return linhas.join("\n");
 }
 
+const CAMPO_EM_PORTUGUES: Record<string, string> = { codigo: "Código", descricao: "Descrição", tipo: "Tipo", tipo_sa: "S/A" };
+
+/**
+ * O erro de validação do pydantic que o original mostrava ("1 validation error for PlanoContaCreate…", em
+ * inglês, com link) em português comum, para a tela (09/12/2026). O lote guarda o texto do original (o
+ * gabarito compara); a tradução é só na saída. Outro texto passa como veio.
+ */
+export function erroDoPlanoParaATela(erro: string): string {
+  if (!/^\d+ validation errors? for PlanoContaCreate\n/.test(erro)) return erro;
+  const partes: string[] = [];
+  const linhas = erro.split("\n").slice(1);
+  for (let i = 0; i < linhas.length; i++) {
+    const campo = linhas[i];
+    if (campo.startsWith(" ")) continue;
+    const msg = (linhas[i + 1] ?? "").trim().replace(/ \[type=.*$/, "");
+    const longo = /^String should have at most (\d+) characters?$/.exec(msg);
+    const curto = /^String should have at least (\d+) characters?$/.exec(msg);
+    const texto = longo
+      ? `passa de ${longo[1]} caracteres.`
+      : curto
+        ? `precisa de ao menos ${curto[1]} caracteres.`
+        : msg.replace(/^Value error, /, "").replace(/^tipo_sa deve ser/, "deve ser");
+    partes.push(`${CAMPO_EM_PORTUGUES[campo] ?? campo}: ${texto}`);
+  }
+  return partes.join(" ");
+}
+
 const tamanho = (s: string) => [...s].length;
 const ALIASES_TIPO: Record<string, string> = { pl: "patrimonio_liquido" };
 

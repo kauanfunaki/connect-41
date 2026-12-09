@@ -9,7 +9,7 @@ import { listarPendencias, PENDENCIAS_POR_PAGINA } from "@/lib/contabil-core/ser
 import { filaAgrupada } from "@/lib/contabil-core/servidor/neoAvancado";
 import { texto as textoDec } from "@/lib/contabil-core/motor/decimal";
 import { listarExtrato, listarRegistros, POR_PAGINA, TAMANHOS_DE_PAGINA_DO_EXTRATO, ultimoMesComLancamento } from "@/lib/contabil-core/servidor/consultas";
-import { moeda, moedaComSinal, rotuloDaAgencia, rotuloDaConta } from "@/lib/contabil-core/tela";
+import { moeda, moedaComSinal, rotuloDaAgencia, motivoParaATela, rotuloDaConta } from "@/lib/contabil-core/tela";
 import { paramsDoFiltro, type FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } from "@/lib/contabil-core/servidor/historicoDoNeo";
 import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao } from "./Botoes";
@@ -414,7 +414,7 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
                     </td>
                     <td className={`py-2 pr-3 text-right tabular-nums whitespace-nowrap ${d.transacao.dc === "D" ? "text-danger" : "text-success-fg"}`}>{moedaComSinal(d.transacao.valor, d.transacao.dc)}</td>
                     <td className="py-2 pr-3">{d.contas.map((x) => rotuloDaConta(x)).join("; ") || "—"}</td>
-                    <td className="py-2 pr-3">{d.motivo ?? "—"}</td>
+                    <td className="py-2 pr-3">{motivoParaATela(d.motivo) ?? "—"}</td>
                     <td className="py-2">
                       {d.transacao.status === "excluida" ? (
                         <Selo tom="neutro">Importação desfeita</Selo>
@@ -479,7 +479,7 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
                       </td>
                     </>
                   ) : (
-                    <td className="py-2 pr-3">{d.motivo ?? "—"}</td>
+                    <td className="py-2 pr-3">{motivoParaATela(d.motivo) ?? "—"}</td>
                   )}
                   <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{formatInstantDateTime(d.processadoEm)}</td>
                   {vista === "classificadas" && (
@@ -550,7 +550,7 @@ async function PendenciasDoNeo({ c, vistas }: { c: ContextoDaAba; vistas: React.
           historico: p.historico,
           dc: p.dc,
           valor: moedaComSinal(p.valor, p.dc),
-          motivo: p.decisoes[0]?.motivo ?? null,
+          motivo: motivoParaATela(p.decisoes[0]?.motivo ?? null),
           estrategia: p.decisoes[0]?.estrategia ?? null,
           recusadaPorPessoa: !!p.autoRecusadoEm,
         }))}

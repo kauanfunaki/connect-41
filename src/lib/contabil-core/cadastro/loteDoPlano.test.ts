@@ -7,6 +7,7 @@ import {
   classificarPorFaixa,
   codigoParaTupla,
   ErroDoLote,
+  erroDoPlanoParaATela,
   planejarLote,
   reprPy,
   validarConta,
@@ -92,5 +93,14 @@ describe("peças do lote", () => {
     expect(validarConta({ contaNumero: null, codigo: " 1.1 ", descricao: " Caixa ", tipo: "PL", tipoSa: " s " })).toEqual({
       conta: { contaNumero: null, codigo: "1.1", descricao: "Caixa", tipo: "patrimonio_liquido", tipoSa: "S" },
     });
+  });
+
+  it("o erro do pydantic sai em português para a tela (09/12/2026)", () => {
+    const r = validarConta({ contaNumero: null, codigo: "1.a", descricao: "x", tipo: "qualquer", tipoSa: "Z" });
+    expect("erro" in r && erroDoPlanoParaATela(r.erro)).toBe(
+      "Código: Código inválido. Use dígitos separados por ponto. Ex: 1, 1.1, 4.2.01 Descrição: precisa de ao menos 2 caracteres. " +
+        "Tipo: Tipo inválido. Opções: ('ativo', 'passivo', 'patrimonio_liquido', 'receita', 'despesa', 'custo', 'resultado') S/A: deve ser 'S' (Sintética) ou 'A' (Analítica).",
+    );
+    expect(erroDoPlanoParaATela("Conta ancestral '1' não encontrada no plano ou no lote.")).toBe("Conta ancestral '1' não encontrada no plano ou no lote.");
   });
 });
