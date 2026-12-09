@@ -391,7 +391,8 @@ export async function gerarBoleto(deps: DependenciasDosBoletos, ctx: AuthContext
 
 // ─── Em lote ────────────────────────────────────────────────────────────────
 
-export type FicouDeFora = { id: string; contraparte: string; motivo: string };
+/** `numero`: o nº do documento (ou o do Omie), para distinguir títulos do mesmo cliente. */
+export type FicouDeFora = { id: string; contraparte: string; numero?: string | null; motivo: string };
 
 export type PreviaDoLoteDeBoletos = (Extract<PreviaParaATela, { ok: true }> & { fora: FicouDeFora[] }) | { ok: false; erro: string };
 
@@ -411,14 +412,14 @@ export async function prepararLoteDeBoletos(deps: DependenciasDosBoletos, ctx: A
     const m = await montarGerar(deps, ctx, id, null);
     if (!m.ok) {
       const t = await deps.dados.titulo(ctx.tenantId, id);
-      fora.push({ id, contraparte: t?.contraparte ?? "Conta", motivo: m.erro });
+      fora.push({ id, contraparte: t?.contraparte ?? "Conta", numero: t?.numeroDocumento ?? t?.omieTitleId ?? null, motivo: m.erro });
       continue;
     }
     const recusaDaPorta = await porta(ctx, "gravar", m.t.companyId);
     if (recusaDaPorta) return { ok: false, erro: recusaDaPorta };
     const recusa = await recusaDaCobranca(deps, ctx, m.t, m.conta);
     if (recusa) {
-      fora.push({ id, contraparte: m.t.contraparte, motivo: recusa });
+      fora.push({ id, contraparte: m.t.contraparte, numero: m.t.numeroDocumento ?? m.t.omieTitleId ?? null, motivo: recusa });
       continue;
     }
     previas.push(m.previa);

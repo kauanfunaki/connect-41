@@ -22,6 +22,7 @@ function ListaDeFora({ fora, titulo }: { fora: FicouDeFora[]; titulo: string }) 
         {fora.map((f) => (
           <li key={f.id} className="py-2 text-ui">
             <span className="font-medium">{f.contraparte}</span>
+            {f.numero && <span className="text-fg-muted"> · nº {f.numero}</span>}
             <p className="text-helper text-fg-muted">{f.motivo}</p>
           </li>
         ))}
