@@ -904,9 +904,34 @@ input[type="search"]::-webkit-search-decoration {
   background-size: 1px 50%;
   background-position: left center;
 }
-/* Sublinha com largura máxima (descrição cortada) centraliza como bloco. */
-.c41-tabela > table > tbody > tr > td > .block {
+/* Sublinha com largura máxima (descrição cortada) centraliza como bloco. O
+   nome em até duas linhas (`TextoDaCelula linhas={2}`) é bloco também. */
+.c41-tabela > table > tbody > tr > td > :is(.block, .c41-duas-linhas) {
   margin-inline: auto;
+}
+/* A barreira do valor longo (09/12/2026, BUG-1286). Um valor sem espaço — a
+   senha de 100 caracteres do cofre, uma URL, um e-mail, uma observação colada
+   — esticava a coluna até caber, e a tabela inteira ganhava rolagem lateral.
+   1) O texto da célula parte a palavra que não cabe (`overflow-wrap:
+      anywhere`). Ao contrário do `break-word`, o `anywhere` tira a palavra
+      longa da largura mínima da coluna: é isso que segura a tabela. A coluna
+      curta (`COLUNA_PELO_CONTEUDO`, `whitespace-nowrap`) não quebra: o nowrap
+      vence. Célula que não pode partir palavra (o nome de pessoa da lista de
+      Usuários) escreve `break-words` no texto, que volta ao `break-word`.
+   2) O texto cortado numa linha (`.truncate`) sem teto de largura ganha um:
+      sem ele, a coluna se media pelo texto inteiro e o corte nunca
+      acontecia. Na camada de componentes, para o `max-w-*` da tela ganhar; e
+      fora da `table-fixed`, em que a largura já vem da coluna.
+   A tabela que rola de lado de propósito (planilha, relatório largo) continua
+   rolando pelo `min-w` dela; o que não acontece mais é uma célula sozinha
+   criar a rolagem. */
+.c41-tabela > table > tbody > tr > td {
+  overflow-wrap: anywhere;
+}
+@layer components {
+  .c41-tabela > table:not(.table-fixed) > tbody > tr > td .truncate {
+    max-width: 20rem;
+  }
 }
 
 /* ==========================================================================
