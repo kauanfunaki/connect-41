@@ -54,6 +54,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ManutencaoDaTela } from "@/components/admin/ManutencaoDaTela";
 import { lerTelasEmManutencao, type TelaEmManutencao } from "@/lib/manutencao/leitura";
 import { diaDoTesteAte, modoQueVale, quandoNoAviso } from "@/lib/manutencao/regras";
+import { aindaSoNaTech } from "@/lib/telasEscondidas";
 import { toSaoPauloDateTimeLocal } from "@/lib/agenda";
 import { colocarEmManutencao, tirarDaManutencao } from "./manutencao-actions";
 
@@ -430,6 +431,15 @@ export default async function SetoresPage({
                                 <Badge variant="neutral">Veio de {rotuloDo(m.catalogSectorCode)}</Badge>
                               </span>
                             )
+                          )}
+                          {/* A tela nova ainda só na Tech (09/12/2026, FUN-1169): ninguém
+                              de fora da Tech a vê até ela ser ligada a outro setor. */}
+                          {aindaSoNaTech(m.code, m.sectorCodes) && (
+                            <span
+                              data-dica={`Tela nova, escondida de quem não é da Tech. Para liberar, use “Compartilhar” ou “Mover para…”${m.setorDeDestino ? ` com ${rotuloDo(m.setorDeDestino)}` : ""}.`}
+                            >
+                              <Selo tom="marca">Só na Tech</Selo>
+                            </span>
                           )}
                         </p>
                       </div>

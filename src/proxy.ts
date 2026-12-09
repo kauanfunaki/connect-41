@@ -230,7 +230,7 @@ function applyIdentityHeaders(headers: Headers, payload: AccessTokenPayload, req
 // Uma tela de setor em manutenção abre o aviso no lugar dela, no mesmo
 // endereço — inclusive pela navegação do menu, que não recarrega o layout.
 // Por isso a regra mora aqui, e não em cada página. A tela fica bloqueada para
-// todos; quem conserta (Tech e administrador) entra só depois de "Abrir para
+// todos; quem conserta (Tech e Super Admin) entra só depois de "Abrir para
 // testar", no aviso (o cookie de `COOKIE_DE_TESTE`). A lista vem da rota
 // `/api/manutencao/telas`, guardada por alguns segundos (src/lib/manutencao/noProxy.ts):
 // o proxy continua sem ir ao banco. Qualquer falha deixa a tela abrir.

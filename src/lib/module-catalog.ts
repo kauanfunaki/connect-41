@@ -313,6 +313,17 @@ export type ModuleDef = {
   telaMae?: string;
   /** Módulo exclusivo do setor de origem; não permite transferência. */
   fixedSector?: boolean;
+  /**
+   * Tela nova, ainda só na Tech (09/12/2026, FUN-1169): o setor que vai usá-la
+   * quando estiver pronta. A tela nasce com `sectorCode: "tech"` — o menu, a
+   * busca e a porta da tela a tratam como tela da Tech, e ela não aparece para
+   * os outros setores nem para administrador e Diretoria de fora da Tech (ver
+   * src/lib/telasEscondidas.ts). Num escritório, ela é liberada quando alguém
+   * liga a tela a outro setor em Configurações › Setores e módulos ("Mover
+   * para…" ou "Compartilhar"). Liberada em todos, o PR troca o `sectorCode`
+   * por este setor e apaga o campo. Regra em docs/TELAS-ESCONDIDAS.md.
+   */
+  setorDeDestino?: string;
 };
 
 /** O modo das telas fiscais na descrição (23/10/2026): real com a integração do SPED, prévia sem ela. */
