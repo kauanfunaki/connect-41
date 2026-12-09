@@ -15,13 +15,14 @@ import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } 
 import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao, ExcluirRegra } from "./Botoes";
 import { CorrigirContaDoRazao } from "./CorrigirContaDoRazao";
 import { EnvioDeExtrato } from "./EnvioDeExtrato";
+import { ExtratoSispag } from "./ExtratoSispag";
 import { ImportarCadastro } from "./ImportarCadastro";
 import { Exportar, ExportarExtrato } from "./Exportar";
 import { Conciliacao } from "./Conciliacao";
 import { ConciliacaoFinanceiro } from "./ConciliacaoFinanceiro";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, ListTodo, Scale, Shuffle, TriangleAlert, Truck, Undo2, Wallet } from "lucide-react";
+import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, ListChecks, ListTodo, Scale, Shuffle, TriangleAlert, Truck, Undo2, Wallet } from "lucide-react";
 import { Filtros } from "./Filtros";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { CABECALHO, LINHA, SemLinhas, TH } from "./Tabela";
@@ -789,7 +790,8 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
   // As três vistas da Conciliação Bancária do original, na URL para dar para voltar a elas: o Razão × extrato
   // (abre), a conferência do financeiro (Fase B4) e o Razão de fornecedores (o ConcilPro, Fase D3b, que até
   // 01/12/2026 tinha aba própria).
-  const vista: "razao" | "financeiro" | "fornecedores" = c.vista === "financeiro" || c.vista === "fornecedores" ? c.vista : "razao";
+  const vista: "razao" | "financeiro" | "fornecedores" | "sispag" =
+    c.vista === "financeiro" || c.vista === "fornecedores" || c.vista === "sispag" ? c.vista : "razao";
   const href = (v: string | null) => `/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "conciliacao", ...(v ? { vista: v } : {}) })}`;
   // Três ferramentas, cada uma com a sua tela: é navegação, no desenho de aba do Connect (02/12/2026, MEL-978).
   const vistas = (
@@ -801,6 +803,8 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
         { chave: "razao", rotulo: "Razão × extrato", icone: <ArrowLeftRight aria-hidden />, href: href(null) },
         { chave: "financeiro", rotulo: "Conciliação do financeiro", icone: <Wallet aria-hidden />, href: href("financeiro") },
         { chave: "fornecedores", rotulo: "Razão de fornecedores", icone: <Truck aria-hidden />, href: href("fornecedores") },
+        // A conferência do SISPAG do Itaú (09/12/2026, ferramenta do Concilia BPO trazida pelo contabil-core).
+        { chave: "sispag", rotulo: "Extrato × SISPAG", icone: <ListChecks aria-hidden />, href: href("sispag") },
       ]}
     />
   );
@@ -822,6 +826,8 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
       {vistas}
       {opcoesDeConta.length === 0 ? (
         <Aviso tom="atencao">Cadastre uma conta bancária em Configurações e importe o extrato dela antes de conciliar.</Aviso>
+      ) : vista === "sispag" ? (
+        <ExtratoSispag key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} />
       ) : vista === "financeiro" ? (
         /* A chave zera a tela ao trocar de empresa, como o `useEffect` do original. */
         <ConciliacaoFinanceiro key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} podeAgir={c.podeAgir} />
