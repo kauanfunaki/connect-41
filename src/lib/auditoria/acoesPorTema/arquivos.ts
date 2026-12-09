@@ -46,6 +46,8 @@ export const ACOES_DE_ARQUIVOS: Readonly<Record<string, DescricaoDaAcao>> = {
 
   // ─── BPO ───────────────────────────────────────────────────────────────────
   "financeiro.download.anexo_lancamento": o("baixou o anexo do lançamento", doArquivo),
+  "financeiro.download.pdf_nota_emitida": o("baixou o PDF da nota emitida", semNome),
+  "financeiro.download.xml_nota_emitida": o("baixou o XML da nota emitida", semNome),
   "dre.exportacao.planilha_bpo": o("exportou a DRE no modelo do BPO", semNome),
   "financeiro.exportacao.fluxo_previsto": o("exportou o fluxo de caixa previsto", semNome),
   "financeiro.exportacao.tabela_dinamica": o("exportou a tabela dinâmica", semNome),

@@ -4962,6 +4962,13 @@ model FinanceCounterparty {
   /// Para onde vai o lembrete da régua de cobrança. Opcional: sacado sem e-mail
   /// fica fora da régua, e a fila diz isso em vez de pular em silêncio.
   email     String? @db.VarChar(180)
+  /// O código do cliente/fornecedor no Omie da empresa (`codigo_cliente`), quando
+  /// a contraparte veio do cadastro de lá (09/12/2026, BUG-1294). A leitura das
+  /// contas espelha o cadastro inteiro (`ListarClientesResumido`), e não só quem
+  /// tem título: o seletor do novo lançamento oferece quem já existe no Omie, e
+  /// o "Incluir no Omie" grava com este código em vez de procurar pelo CNPJ.
+  /// Nulo na contraparte criada no Connect.
+  omieCode  String? @db.VarChar(30)
 
   /// A ficha como o Omie tem (19/10): fantasia, contato, endereço e para onde
   /// pagar. Tudo opcional — a busca pelo CNPJ preenche o que a Receita tem, e
@@ -5017,6 +5024,7 @@ model FinanceCounterparty {
 
   @@unique([tenantId, companyId, document])
   @@index([tenantId, companyId])
+  @@index([tenantId, companyId, omieCode])
   @@map("finance_counterparties")
 }
 

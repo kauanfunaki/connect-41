@@ -27,6 +27,8 @@ import { CamposDoParcelamento } from "./CamposDoParcelamento";
 import { CamposDasRetencoes, totalRetido, type ValoresDasRetencoes } from "./CamposDasRetencoes";
 import { formatarReaisDeCentavos } from "@/lib/format";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
+import { opcaoDaContraparte } from "@/lib/financeiro/opcaoDaContraparte";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 
 type Contraparte = {
   id: string;
@@ -34,6 +36,8 @@ type Contraparte = {
   documento: string | null;
   defaultCategoryId: string | null;
   defaultCostCenterId?: string | null;
+  /** Veio do cadastro do Omie da empresa (BUG-1294). */
+  doOmie?: boolean;
 };
 type Centro = { id: string; nome: string; codigo: string | null };
 type Projeto = { id: string; nome: string };
@@ -226,6 +230,7 @@ export function FormLancamentoManual({
   }
 
   const semCentro = centros.length === 0;
+  const opcoesDaContraparte = [{ value: NOVA, label: "+ Cadastrar nova contraparte", descricao: "Não está na lista: cadastre aqui." }, ...contrapartes.map(opcaoDaContraparte)];
   const nomeDaContraparte = contrapartes.find((c) => c.id === contraparte)?.nome ?? (contraparte === NOVA ? leitura?.beneficiario || "contraparte nova" : null);
   const nomeDaCategoria = rateando ? "rateada" : doTipo.find((c) => c.id === categoria)?.nome ?? null;
   const valorDigitado = centavosDeTexto(valorTexto);
@@ -294,19 +299,26 @@ export function FormLancamentoManual({
             required
             className="sm:col-span-2"
             helper={leitura && conferir("fornecedor") && contraparte !== NOVA ? "A leitura não achou o CNPJ do beneficiário — escolha o fornecedor." : undefined}
+            acao={
+              contraparte === NOVA ? undefined : (
+                <Button type="button" variant="link" size="xs" onClick={() => escolherContraparte(NOVA)}>
+                  <Plus size={12} aria-hidden /> Cadastrar novo
+                </Button>
+              )
+            }
           >
-            <Select id="lancamento-contraparte" name="counterpartyId" value={contraparte} onChange={(e) => escolherContraparte(e.target.value)} required>
-              <option value="" disabled>
-                Escolha…
-              </option>
-              <option value={NOVA}>+ Cadastrar nova contraparte</option>
-              {contrapartes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                  {c.documento ? ` · ${c.documento}` : ""}
-                </option>
-              ))}
-            </Select>
+            {/* Com busca (09/12/2026, BUG-1294): numa empresa lida do Omie a
+                lista traz o cadastro inteiro de lá, e o <select> não serve. */}
+            <EscolhaComBusca
+              id="lancamento-contraparte"
+              name="counterpartyId"
+              opcoes={opcoesDaContraparte}
+              value={contraparte}
+              onChange={(v) => escolherContraparte(v)}
+              placeholder="Busque pelo nome ou pelo CNPJ…"
+              required
+              mensagemObrigatoria={kind === "PAGAR" ? "Escolha o fornecedor." : "Escolha o cliente."}
+            />
           </CampoForm>
 
           {/* CNPJ primeiro (19/10): com ele, a Receita preenche o nome. */}

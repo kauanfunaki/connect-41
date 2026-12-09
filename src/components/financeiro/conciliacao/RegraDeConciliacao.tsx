@@ -33,6 +33,8 @@ import {
 import type { ItemDaPrevia } from "@/lib/financeiro/conciliacao/regrasServidor";
 import type { CamposDaRegra } from "@/lib/financeiro/conciliacao/regras";
 import { moeda } from "@/lib/financeiro/formato";
+import { opcaoDaContraparte } from "@/lib/financeiro/opcaoDaContraparte";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { dataCurta } from "./data";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
@@ -192,17 +194,16 @@ export function FormularioDaRegra({
           <legend className="px-1 text-label font-semibold text-fg">…lançar como</legend>
           <FieldGrid columns="sm:grid-cols-2">
             <CampoForm label={sentido === "SAIDA" ? "Fornecedor" : "Cliente (sacado)"} htmlFor="regra-contraparte" required>
-              <Select id="regra-contraparte" name="counterpartyId" defaultValue={inicial.counterpartyId} required>
-                <option value="" disabled>
-                  Escolha…
-                </option>
-                {opcoes.contrapartes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                    {c.documento ? ` · ${c.documento}` : ""}
-                  </option>
-                ))}
-              </Select>
+              {/* Com busca (09/12/2026, BUG-1294): a empresa lida do Omie tem o cadastro inteiro de lá. */}
+              <EscolhaComBusca
+                id="regra-contraparte"
+                name="counterpartyId"
+                opcoes={opcoes.contrapartes.map(opcaoDaContraparte)}
+                defaultValue={inicial.counterpartyId}
+                placeholder="Busque pelo nome ou pelo CNPJ…"
+                required
+                mensagemObrigatoria={sentido === "SAIDA" ? "Escolha o fornecedor." : "Escolha o cliente."}
+              />
             </CampoForm>
             <CampoForm label="Categoria" htmlFor="regra-categoria" required={sentido === "SAIDA"}>
               <Select id="regra-categoria" name="categoryId" value={categoria} onChange={(e) => setCategoria(e.target.value)} required={sentido === "SAIDA"}>

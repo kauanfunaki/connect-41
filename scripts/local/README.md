@@ -247,6 +247,27 @@ módulos. A primeira abertura lê as oito notas inventadas de
 categorias de compra (2.04.xx) aparecem depois da leitura das contas, que traz o
 `geral/categorias/ListarCategorias.json`.
 
+## Notas emitidas e contrapartes com o Omie simulado (09/12/2026)
+
+O "Baixar PDF" e o "Baixar XML" das Notas emitidas (MEL-1293) pedem o arquivo ao Omie
+(`produtos/dfedocs` › `ObterNfe`). Com `OMIE_SIMULADO="scripts/omie-simulado"` no
+`.env.localdev` e o `next dev` no banco local:
+
+```
+node scripts/local/com-banco-local.mjs npx tsx scripts/local/notas-emitidas-simuladas.ts
+node scripts/local/com-banco-local.mjs npx tsx scripts/local/notas-emitidas-simuladas.ts --limpar
+```
+
+Grava três notas fictícias do mês (duas NF-e lidas do Omie e uma NFS-e sem arquivo) na
+primeira empresa ativa com CNPJ (ou na do `--empresa <id>`), liga o módulo e cria a conta
+do Omie de mentira se faltar. O PDF e o XML de exemplo vêm de
+`scripts/omie-simulado/produtos/dfedocs/ObterNfe.json`.
+
+As contrapartes (BUG-1294): a leitura das contas espelha o cadastro inteiro de
+`geral/clientes/ListarClientesResumido.json` — cinco clientes e fornecedores, dois deles
+(Delta e Epsilon) sem título em `financas/mf/ListarMovimentos.json`. Depois da leitura, os
+cinco aparecem no seletor do novo lançamento.
+
 ## Vídeos
 
 Ver o cabeçalho de `scripts/videos/gravar.ts`: grupos `portal` e `equipe`, e
