@@ -1121,6 +1121,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   CoreAgencia: "conta bancária do Contábil Core",
   CoreContraparte: "contraparte do Contábil Core",
   CoreRegra: "regra do NEO",
+  CoreRegraRetroativa: "pedido de aplicar a regra do NEO aos lançamentos anteriores",
   CoreImportacao: "importação de extrato",
   CoreTransacao: "transação do extrato",
   CoreConciliacaoRevisao: "revisão da conciliação bancária",

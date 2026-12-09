@@ -68,7 +68,7 @@ export function ResumoDaPrevia({ previa }: { previa: Previa }) {
         </ul>
       </div>
       <TabelaPadrao>
-        <table className="w-full min-w-[640px] text-ui">
+        <table className="w-full min-w-160 text-ui">
           <thead>
             <tr className="text-left text-label text-fg-muted">
               <th className="py-2 pr-3 font-medium">Data</th>
@@ -316,7 +316,7 @@ function Cancelar({ empresaId, pedidoId }: { empresaId: string; pedidoId: string
 export function PedidosRetroativos({ empresaId, pedidos, podeDecidir }: { empresaId: string; pedidos: PedidoNaTela[]; podeDecidir: boolean }) {
   return (
     <TabelaPadrao>
-      <table className="w-full min-w-[860px] text-ui">
+      <table className="w-full min-w-215 text-ui">
         <thead>
           <tr className="text-left text-label text-fg-muted">
             <th className="py-2 pr-3 font-medium">Regra</th>

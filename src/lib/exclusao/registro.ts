@@ -684,6 +684,8 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "CoreContraparte", coluna: "confirmadoPorId", tratamento: "manter", motivo: "quem confirmou o cadastro da contraparte; trilha contábil" },
   { modelo: "CoreImportacao", coluna: "criadoPorId", tratamento: "manter", motivo: "quem enviou o extrato; trilha contábil" },
   { modelo: "CoreImportacao", coluna: "canceladaPorId", tratamento: "manter", motivo: "quem desfez a importação; trilha contábil" },
+  { modelo: "CoreRegraRetroativa", coluna: "solicitadoPorId", tratamento: "manter", motivo: "quem pediu para aplicar a regra aos lançamentos anteriores; trilha contábil" },
+  { modelo: "CoreRegraRetroativa", coluna: "decididoPorId", tratamento: "manter", motivo: "quem aprovou ou rejeitou o pedido (o termo aceito fica no pedido); trilha contábil" },
   { modelo: "CoreTransacao", coluna: "autoRecusadoPorId", tratamento: "manter", motivo: "quem recusou a classificação automática; trilha contábil" },
   { modelo: "CoreRegistro", coluna: "canceladoPorId", tratamento: "manter", motivo: "quem cancelou o lançamento; trilha contábil" },
   { modelo: "CoreExportacao", coluna: "criadoPorId", tratamento: "manter", motivo: "quem gerou o arquivo de exportação; trilha contábil" },

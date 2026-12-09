@@ -92,6 +92,9 @@ const PASSOS_DO_CONTABIL_CORE: Passo<AlvoEmpresa>[] = [
   apagarDoCore("CoreConcilproLancamento", (tx, where) => tx.coreConcilproLancamento.deleteMany({ where })),
   apagarDoCore("CoreConcilproFornecedor", (tx, where) => tx.coreConcilproFornecedor.deleteMany({ where })),
   apagarDoCore("CoreConcilproArquivo", (tx, where) => tx.coreConcilproArquivo.deleteMany({ where })),
+  // Aplicar a regra aos anteriores (09/12/2026): as alterações apontam para o pedido e a transação; o pedido, para a regra.
+  apagarDoCore("CoreRegraRetroativaAlteracao", (tx, where) => tx.coreRegraRetroativaAlteracao.deleteMany({ where })),
+  apagarDoCore("CoreRegraRetroativa", (tx, where) => tx.coreRegraRetroativa.deleteMany({ where })),
   apagarDoCore("CoreNeoDecisao", (tx, where) => tx.coreNeoDecisao.deleteMany({ where })),
   apagarDoCore("CoreRegistro", (tx, where) => tx.coreRegistro.deleteMany({ where })),
   apagarDoCore("CoreTransacao", (tx, where) => tx.coreTransacao.deleteMany({ where })),
