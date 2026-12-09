@@ -12,10 +12,13 @@ import { usuariosDoPortalDaEmpresa } from "@/lib/financeiro/pendencias/avisos";
 import { sendArquivosCompartilhadosEmail } from "@/lib/email/sendMail";
 import { avisarClientePorPush } from "@/lib/portal/avisos";
 import { MODULO_ARQUIVOS, textoDoEnvioDoCliente } from "./regras";
+import { destinatariosDaEmpresa } from "@/lib/empresas/responsaveisDoServico";
+import { responsaveisDasEmpresas } from "@/lib/empresas/responsaveisDoServicoServidor";
 
 /**
- * Avisa quem cuida da empresa que o cliente mandou arquivos: os responsáveis
- * de cada setor (CompanyService ativo) e o responsável da empresa. Sem nenhum
+ * Avisa quem cuida da empresa que o cliente mandou arquivos: todos os
+ * responsáveis de cada setor contratado (CompanyService ativo; mais de um por
+ * setor desde 09/12/2026, MEL-1283) e o responsável da empresa. Sem nenhum
  * deles, o setor que opera o módulo.
  */
 export async function avisarEquipeDoEnvio(input: {
@@ -26,15 +29,12 @@ export async function avisarEquipeDoEnvio(input: {
 }): Promise<void> {
   try {
     const prisma = getPrisma();
-    const [empresa, servicos] = await Promise.all([
+    const [empresa, responsaveis] = await Promise.all([
       prisma.company.findFirst({
         where: { id: input.companyId, tenantId: input.tenantId },
         select: { name: true, displayName: true, responsibleUserId: true },
       }),
-      prisma.companyService.findMany({
-        where: { tenantId: input.tenantId, companyId: input.companyId, status: "ACTIVE", responsibleUserId: { not: null } },
-        select: { responsibleUserId: true },
-      }),
+      responsaveisDasEmpresas(input.tenantId, [input.companyId]),
     ]);
     if (!empresa) return;
     const aviso: NotifyInput = {
@@ -44,9 +44,9 @@ export async function avisarEquipeDoEnvio(input: {
       entityType: "COMPANY",
       entityId: input.companyId,
     };
-    const ids = new Set(servicos.map((s) => s.responsibleUserId!).concat(empresa.responsibleUserId ?? []));
-    if (ids.size > 0) {
-      await Promise.all([...ids].map((id) => notifyUser(id, aviso)));
+    const ids = destinatariosDaEmpresa(responsaveis.get(input.companyId) ?? [], empresa.responsibleUserId);
+    if (ids.length > 0) {
+      await Promise.all(ids.map((id) => notifyUser(id, aviso)));
       return;
     }
     const setor =
