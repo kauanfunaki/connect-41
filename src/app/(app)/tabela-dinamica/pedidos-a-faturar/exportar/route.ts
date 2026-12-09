@@ -16,11 +16,11 @@ import {
   nomeDaEtapaDoPedido,
   ordenarParcelas,
   parcelasAFaturar,
-  periodoPorExtenso,
   resumirPedidos,
   tabelaDasParcelas,
 } from "@/lib/relatorios/prontosDoBpo";
 import { empresaDaExportacao, pedidosDoRelatorio } from "@/lib/relatorios/prontosDoBpoServidor";
+import { periodoDoRelatorioPorExtenso } from "@/lib/relatorios/periodoDosProntos";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
     ["Empresa", empresa.nome],
     ["Etapa", filtros.etapa ? nomeDaEtapaDoPedido(filtros.etapa, nomes) : "Todas"],
     ["Situação", filtros.situacao ? ROTULO_DA_SITUACAO[filtros.situacao] : "Todas"],
-    ["Previsão de faturamento", periodoPorExtenso(filtros.de, filtros.ate, "Todos os meses")],
+    ["Previsão de faturamento", periodoDoRelatorioPorExtenso(filtros.de && filtros.ate ? { de: filtros.de, ate: filtros.ate } : null, "Qualquer data")],
     ["Pedidos lidos do Omie em", dados.lidosEm ? formatInstantDateTime(dados.lidosEm) : "Ainda não lidos"],
     ["Gerado em", formatInstantDateTime(agora)],
   ];

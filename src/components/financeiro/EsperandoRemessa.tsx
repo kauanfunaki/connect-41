@@ -1,9 +1,11 @@
 "use client";
 
 // A aba "Esperando remessa" de Contas a receber (08/12/2026, FUN-1263, módulo
-// 6 do plano do BPO, caminho A): os boletos gerados — pelo Connect ou direto
-// no Omie — que ainda não foram na remessa, por conta corrente, porque é por
-// conta que o Omie gera o arquivo CNAB para o banco.
+// 6 do plano do BPO, caminho A): os boletos gerados ou prorrogados pelo
+// Connect que ainda não foram na remessa, por conta corrente, porque é por
+// conta que o Omie gera o arquivo CNAB para o banco. O boleto gerado direto
+// no Omie não entra: a remessa dele é feita lá (medição de 09/12, decisão D3)
+// — só volta para cá se o Connect o prorrogar.
 //
 // A remessa continua no Omie (a API dele não tem remessa nem retorno), e o
 // Omie não diz pela API se o boleto já foi nela: depois de gerar a remessa lá,
@@ -112,7 +114,7 @@ export function EsperandoRemessa({ grupos, hrefBase, podeMarcar }: { grupos: Gru
       </Aviso>
       {grupos.length === 0 ? (
         <div className="rounded-lg border border-border bg-surface">
-          <EmptyState title="Nenhum boleto esperando remessa" description="Os boletos gerados pelo Connect ou no Omie aparecem aqui até alguém marcar que foram na remessa." icon={<Send />} />
+          <EmptyState title="Nenhum boleto esperando remessa" description="Os boletos gerados ou prorrogados pelo Connect aparecem aqui até alguém marcar que foram na remessa. O gerado direto no Omie não entra: a remessa dele é feita lá." icon={<Send />} />
         </div>
       ) : (
         grupos.map((g) => <GrupoDeUmaConta key={g.chave || "sem-conta"} grupo={g} hrefDoTitulo={hrefDoTitulo} podeMarcar={podeMarcar} />)

@@ -63,10 +63,12 @@ import {
   opcoesDaOS,
   osTemItens,
   ultimaOSDoTomador,
+  type CadastroEspelhado,
   type ContaCorrente,
   type FormaDePagamento,
   type OpcoesDaUltimaOS,
 } from "./opcoesDaNfse";
+import { ondeDaEmpresa } from "@/lib/financeiro/planoDeContas";
 
 const MINUTO = 60_000;
 
@@ -320,7 +322,46 @@ export type ListasParaATela = {
   servicosCortados: boolean;
   lidasEm: Date;
   conferencia: ConferenciaDoEmissor;
+  /**
+   * Os cadastros do Omie já espelhados no Connect (MEL-1292), lidos do banco e
+   * não do Omie: as categorias de receita (para a descrição junto ao código),
+   * os projetos e os departamentos da empresa. Vazios até a primeira leitura
+   * das contas do Omie da empresa.
+   */
+  categorias: CadastroEspelhado[];
+  projetos: CadastroEspelhado[];
+  departamentos: CadastroEspelhado[];
 };
+
+/**
+ * As categorias de receita, os projetos e os departamentos do Omie que o
+ * espelho das contas já trouxe para a empresa (MEL-1292). A categoria da
+ * empresa vence a do plano padrão com o mesmo código, como nos Contratos.
+ * Inativo não entra: o Omie recusaria.
+ */
+export async function cadastrosEspelhados(
+  tenantId: string,
+  companyId: string
+): Promise<{ categorias: CadastroEspelhado[]; projetos: CadastroEspelhado[]; departamentos: CadastroEspelhado[] }> {
+  const prisma = getPrisma();
+  const [categorias, projetos, centros] = await Promise.all([
+    prisma.financeCategory.findMany({
+      where: { ...ondeDaEmpresa(tenantId, companyId, { kind: "RECEBER" }), omieCode: { not: null } },
+      select: { name: true, omieCode: true, companyId: true },
+    }),
+    prisma.financeProject.findMany({ where: { tenantId, companyId, active: true, omieCode: { not: null } }, select: { name: true, omieCode: true } }),
+    prisma.costCenter.findMany({ where: { tenantId, companyId, active: true, omieCode: { not: null } }, select: { name: true, omieCode: true } }),
+  ]);
+  const cats = new Map<string, string>();
+  for (const c of [...categorias].sort((a, b) => Number(a.companyId !== null) - Number(b.companyId !== null))) cats.set(c.omieCode!, c.name);
+  const porCodigo = (a: CadastroEspelhado, b: CadastroEspelhado) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true });
+  const porNome = (a: CadastroEspelhado, b: CadastroEspelhado) => a.nome.localeCompare(b.nome, "pt-BR");
+  return {
+    categorias: [...cats].map(([codigo, nome]) => ({ codigo, nome })).sort(porCodigo),
+    projetos: projetos.map((p) => ({ codigo: p.omieCode!, nome: p.name })).sort(porNome),
+    departamentos: centros.map((c) => ({ codigo: c.omieCode!, nome: c.name })).sort(porNome),
+  };
+}
 
 /** As listas para o formulário, e se esta empresa pode emitir por esta conta. Só leitura no Omie. */
 export async function listasParaEmitir(
@@ -331,6 +372,7 @@ export async function listasParaEmitir(
   const p = await preparar(tenantId, companyId, atualizar);
   if (!p.ok) return p;
   const { clientes, clientesBloqueados, servicos, categoriaSugerida, formasDePagamento, contasCorrentes, clientesCortados, servicosCortados, lidasEm } = p.listas;
+  const espelhados = await cadastrosEspelhados(tenantId, companyId);
   return {
     ok: true,
     listas: {
@@ -344,6 +386,7 @@ export async function listasParaEmitir(
       servicosCortados,
       lidasEm,
       conferencia: p.conferencia,
+      ...espelhados,
     },
   };
 }

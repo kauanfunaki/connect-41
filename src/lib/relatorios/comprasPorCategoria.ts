@@ -22,6 +22,7 @@ import type { Recebimento } from "@/lib/integracoes/omie/recebimentos";
 import type { AbaDaTabela, ColunaDaTabela } from "@/lib/planilha/tabelaDoExcel";
 import type { BlocoDoPdf } from "@/lib/dp2/tabelaPdf";
 import { diaPorExtenso } from "./prontosDoBpo";
+import { lerPeriodoEmDias, noPeriodo, periodoDoAtalho } from "./periodoDosProntos";
 
 /** O código do "sem categoria" no filtro (o vazio do painel é "todas"). */
 export const SEM_CATEGORIA = "sem";
@@ -88,15 +89,12 @@ export function itensDeCompra(notas: readonly Recebimento[], nomes: ReadonlyMap<
 // ─── Os filtros ──────────────────────────────────────────────────────────────
 
 export type FiltrosDasCompras = {
-  /** Os meses da emissão, "AAAA-MM". */
+  /** Os dias da emissão, "AAAA-MM-DD" (desde 09/12/2026, MEL-1291; eram os meses). */
   de: string;
   ate: string;
   /** O código da categoria, `SEM_CATEGORIA` ou `null` (todas). */
   categoria: string | null;
 };
-
-const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
-const mesDoEndereco = (v: string | undefined) => (v && MES.test(v) ? v : null);
 
 /** Código de categoria do Omie vindo do endereço (2.04.01): até 20 letras, dígitos, "_", "." ou "-". Conferido letra a letra, sem regex sobre o texto de fora. */
 function codigoDeCategoriaValido(v: string): boolean {
@@ -109,16 +107,14 @@ function codigoDeCategoriaValido(v: string): boolean {
 }
 
 /**
- * Os filtros do endereço. Sem período, o ano até o mês de hoje: o relatório do
- * BPO é de anos, e o ano corrente é o recorte que ele mais olha.
+ * Os filtros do endereço. Sem período, este ano: o relatório do BPO é de anos,
+ * e o ano corrente é o recorte que ele mais olha. O endereço antigo, por mês
+ * (`de=2026-01&ate=2026-12`), abre os meses inteiros.
  */
 export function lerFiltrosDasCompras(p: Record<string, string | undefined>, hojeKey: string): FiltrosDasCompras {
-  const padraoDe = `${hojeKey.slice(0, 4)}-01`;
-  const padraoAte = hojeKey.slice(0, 7);
-  const de = mesDoEndereco(p.de) ?? (mesDoEndereco(p.ate) ? mesDoEndereco(p.ate)! : padraoDe);
-  const ate = mesDoEndereco(p.ate) ?? (mesDoEndereco(p.de) ? de : padraoAte);
+  const { de, ate } = lerPeriodoEmDias(p, periodoDoAtalho("Este ano", hojeKey));
   const categoria = p.categoria && codigoDeCategoriaValido(p.categoria) ? p.categoria : null;
-  return { de: de <= ate ? de : ate, ate: de <= ate ? ate : de, categoria };
+  return { de, ate, categoria };
 }
 
 export function paramsDasCompras(f: FiltrosDasCompras, empresa: string | null): URLSearchParams {
@@ -132,14 +128,12 @@ export function paramsDasCompras(f: FiltrosDasCompras, empresa: string | null): 
 
 /** O primeiro e o último dia do período ("AAAA-MM-DD"), para a consulta. */
 export function diasDoPeriodo(f: Pick<FiltrosDasCompras, "de" | "ate">): { deKey: string; ateKey: string } {
-  const [a, m] = f.ate.split("-").map(Number) as [number, number];
-  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
-  return { deKey: `${f.de}-01`, ateKey: `${f.ate}-${String(ultimo).padStart(2, "0")}` };
+  return { deKey: f.de, ateKey: f.ate };
 }
 
 export function filtrarCompras(itens: readonly ItemDeCompra[], f: FiltrosDasCompras): ItemDeCompra[] {
   return itens.filter((i) => {
-    if (i.mes < f.de || i.mes > f.ate) return false;
+    if (!noPeriodo(i.emissao, f)) return false;
     if (f.categoria === SEM_CATEGORIA) return i.categoriaCodigo === null;
     if (f.categoria) return i.categoriaCodigo === f.categoria;
     return true;

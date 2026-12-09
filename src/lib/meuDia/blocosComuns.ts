@@ -42,15 +42,16 @@ export type DadosDoBlocoDeAcao = {
 /**
  * A carteira da pessoa num setor: as empresas em que ela é a responsável pelo
  * serviço do setor (CompanyService ativo — a "Carteira do BPO" usa o mesmo).
- * Uma leitura por requisição e setores.
+ * Com mais de um responsável por setor (09/12/2026, MEL-1283), qualquer um
+ * deles tem a empresa na carteira. Uma leitura por requisição e setores.
  */
 export const carteira = cache(async (tenantId: string, userId: string, setores: string): Promise<string[]> => {
-  const linhas = await getPrisma().companyService.findMany({
-    where: { tenantId, responsibleUserId: userId, status: "ACTIVE", sectorCode: { in: setores.split(",") } },
-    select: { companyId: true },
+  const linhas = await getPrisma().companyServiceResponsible.findMany({
+    where: { tenantId, userId, service: { status: "ACTIVE", sectorCode: { in: setores.split(",") } } },
+    select: { service: { select: { companyId: true } } },
     take: 2000,
   });
-  return linhas.map((l) => l.companyId);
+  return [...new Set(linhas.map((l) => l.service.companyId))];
 });
 
 export async function carteiraDoModulo(ctx: AuthContext, modulo: string, setorDoCatalogo: string): Promise<string[]> {

@@ -26,7 +26,7 @@ function telasDoMenu(quem: QuemConfigura): Record<string, string[]> {
 }
 
 describe("menu das configurações por papel", () => {
-  it("Super Admin vê as seis áreas e Clientes e planos, sem Minha assinatura", () => {
+  it("Super Admin vê as seis áreas e a Plataforma, sem Minha assinatura", () => {
     const menu = telasDoMenu(SUPER);
     expect(Object.keys(menu)).toEqual([
       "Escritório",
@@ -35,15 +35,16 @@ describe("menu das configurações por papel", () => {
       "Atendimento ao cliente",
       "Obrigações e cálculos",
       "Integrações e IA",
-      "Clientes e planos",
+      "Plataforma",
     ]);
     expect(menu["Escritório"]).toEqual(["Dados do escritório", "Feriados"]);
-    expect(menu["Clientes e planos"]).toEqual(["Workspaces", "Assinaturas", "Planos", "Auditoria"]);
+    // "Clientes e planos" virou "Plataforma" em 09/12/2026, com o Backup (FUN-1296).
+    expect(menu["Plataforma"]).toEqual(["Workspaces", "Assinaturas", "Planos", "Auditoria", "Backup"]);
     expect(menuDasConfiguracoes(SUPER)?.inicio).toBe(true);
   });
 
-  it("Administrador vê as seis áreas, sem Clientes e planos; Minha assinatura só em autoatendimento", () => {
-    expect(Object.keys(telasDoMenu(ADMIN))).not.toContain("Clientes e planos");
+  it("Administrador vê as seis áreas, sem a Plataforma; Minha assinatura só em autoatendimento", () => {
+    expect(Object.keys(telasDoMenu(ADMIN))).not.toContain("Plataforma");
     expect(Object.keys(telasDoMenu(ADMIN))).toHaveLength(6);
     expect(telasDoMenu(ADMIN)["Escritório"]).not.toContain("Minha assinatura");
     expect(telasDoMenu(ADMIN_AUTO)["Escritório"]).toEqual(["Dados do escritório", "Minha assinatura", "Feriados"]);
@@ -239,8 +240,10 @@ describe("trilha das configurações", () => {
     ]);
   });
 
-  it("a auditoria fica em Clientes e planos", () => {
-    expect(trilhaDasConfiguracoes("/admin/auditoria", null, SUPER).map((i) => i.rotulo)).toEqual(["Configurações", "Clientes e planos"]);
+  it("a auditoria e o backup ficam na Plataforma", () => {
+    expect(trilhaDasConfiguracoes("/admin/auditoria", null, SUPER).map((i) => i.rotulo)).toEqual(["Configurações", "Plataforma"]);
+    expect(trilhaDasConfiguracoes("/admin/backup", null, SUPER).map((i) => i.rotulo)).toEqual(["Configurações", "Plataforma"]);
+    expect(menuDasConfiguracoes(ADMIN)?.areas.flatMap((a) => a.telas.map((t) => t.chave))).not.toContain("backup");
   });
 
   it("Telas liberadas do Portal", () => {

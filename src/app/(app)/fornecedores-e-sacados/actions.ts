@@ -20,6 +20,7 @@ import { validarFicha, leitorDaFicha, CAMPOS_DA_FICHA } from "@/lib/financeiro/f
 import { validarProjeto, nomeEmUso } from "@/lib/financeiro/projeto";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 import { lerRegraDoFormulario } from "@/lib/financeiro/baixa/encargos";
+import { cpfValido } from "@/lib/dp2/esocial/documentos";
 
 /** Os juros e a multa da ficha (22/10/2026): os campos `encargosMulta`, `encargosJuros` e `encargosDesconto`. */
 function encargosDaFicha(formData: FormData) {
@@ -44,6 +45,16 @@ async function contexto(companyId: string) {
 
 function documentoValido(doc: string | null): boolean {
   return doc === null || doc.length === 11 || doc.length === 14;
+}
+
+/**
+ * CPF não tem consulta pública (MEL-1295): os dados vêm da própria pessoa, e o
+ * que o Connect confere é o dígito verificador — CPF errado não acha a pessoa
+ * no Omie nem na nota. O CNPJ segue só pelo tamanho: a busca na Receita já
+ * diz quando ele não existe.
+ */
+function erroDoCpf(doc: string | null): string | null {
+  return doc?.length === 11 && !cpfValido(doc) ? "CPF com dígito verificador inválido — confira os números." : null;
 }
 
 /** Categoria padrão só de despesa: a herança é regra de contas a pagar. */
@@ -87,6 +98,8 @@ export async function criarContraparte(formData: FormData): Promise<ResultadoDoC
   if (!nome) return { error: "Informe o nome." };
   if (nome.length > 180) return { error: "Nome com mais de 180 caracteres." };
   if (!documentoValido(documento)) return { error: "Documento não é CPF (11 dígitos) nem CNPJ (14)." };
+  const cpfErrado = erroDoCpf(documento);
+  if (cpfErrado) return { error: cpfErrado };
   const ficha = validarFicha(leitorDaFicha(formData));
   if (!ficha.ok) return { error: ficha.erro };
   const encargos = encargosDaFicha(formData);
@@ -166,6 +179,9 @@ export async function atualizarContraparte(formData: FormData): Promise<Resultad
       bankAgency: true,
       bankAccount: true,
       pixKey: true,
+      stateRegistration: true,
+      icmsTaxpayer: true,
+      simplesNacional: true,
       lateFinePercent: true,
       lateInterestPercent: true,
       earlyDiscountPercent: true,
@@ -190,6 +206,8 @@ export async function atualizarContraparte(formData: FormData): Promise<Resultad
   const novoDocumento = atual.document ? null : digitosDoDocumento(texto("documento"));
   if (!nome || nome.length > 180) return { error: "Nome obrigatório, até 180 caracteres." };
   if (!documentoValido(novoDocumento)) return { error: "Documento não é CPF (11 dígitos) nem CNPJ (14)." };
+  const cpfErrado = erroDoCpf(novoDocumento);
+  if (cpfErrado) return { error: cpfErrado };
   const ficha = validarFicha(leitorDaFicha(formData));
   if (!ficha.ok) return { error: ficha.erro };
   const encargos = encargosDaFicha(formData);

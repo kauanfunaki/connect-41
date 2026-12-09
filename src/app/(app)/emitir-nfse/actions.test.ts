@@ -49,7 +49,22 @@ vi.mock("@/lib/fiscal/nfse/emissores", () => ({
   emissorDaEmissao: async (_t: string, id: string) => (semEmissor || id === "nenhuma" ? null : { emissor: emissorSimulado, companyId: "c1" }),
 }));
 
-const { carregarListasAction, emitirNfseAction, cancelarEmissaoAction } = await import("./actions");
+// Os rascunhos (MEL-1292): o banco simulado é só o que as ações tocam.
+const rascunhos = {
+  salvarRascunho: vi.fn(async (p: { rascunhoId: string | null }) => ({ ok: true, id: p.rascunhoId ?? "r-novo", novo: !p.rascunhoId, atualizadoEm: new Date() })),
+  excluirRascunho: vi.fn(async () => 1),
+  empresaDoRascunho: vi.fn(async (_t: string, id: string) => (id === "r1" ? { companyId: "c1", tomadorNome: "Cliente Exemplo" } : null)),
+};
+vi.mock("@/lib/integracoes/omie/rascunhoDaNfseServidor", () => ({
+  salvarRascunho: (p: { rascunhoId: string | null }) => rascunhos.salvarRascunho(p),
+  excluirRascunho: (...a: [string, string, string]) => (rascunhos.excluirRascunho as (...a: unknown[]) => unknown)(...a),
+  empresaDoRascunho: (t: string, id: string) => rascunhos.empresaDoRascunho(t, id),
+}));
+vi.mock("@/lib/prisma", () => ({
+  getPrisma: () => ({ company: { findFirst: async ({ where }: { where: { id: string; tenantId: string } }) => (where.id === "c1" && where.tenantId === "t1" ? { id: "c1" } : null) } }),
+}));
+
+const { carregarListasAction, emitirNfseAction, cancelarEmissaoAction, salvarRascunhoAction, excluirRascunhoAction } = await import("./actions");
 
 function perfil(role: AuthContext["role"], sectors: string[]): AuthContext {
   return {
@@ -186,5 +201,62 @@ describe("as ações de Emitir NFS-e", () => {
     servidor.cancelarEmissao.mockResolvedValueOnce({ ok: false, erro: "ERROR: Prazo de cancelamento expirado" } as never);
     expect(await cancelarEmissaoAction("e1")).toEqual({ ok: false, erro: "ERROR: Prazo de cancelamento expirado" });
     expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "integration.omie.nfse_cancelar", metadata: { ok: false, erro: "ERROR: Prazo de cancelamento expirado" } }));
+  });
+});
+
+const { CAMPOS_VAZIOS } = await import("@/lib/integracoes/omie/previaDaNfse");
+const { opcoesVazias } = await import("@/lib/integracoes/omie/opcoesDaNfse");
+
+describe("os rascunhos da Nova NFS-e (MEL-1292)", () => {
+  const dados = (parte: Record<string, unknown> = {}) => ({
+    companyId: "c1",
+    rascunhoId: null,
+    campos: { ...CAMPOS_VAZIOS, tomador: "2485994", valor: "10,00" },
+    opcoes: opcoesVazias(),
+    tomadorNome: "Cliente Exemplo",
+    servicoDescricao: null,
+    ...parte,
+  });
+
+  it("quem emite salva e exclui, e as duas ficam no AuditLog", async () => {
+    ctx = perfil("SECTOR_USER", ["bpo"]);
+    const r = await salvarRascunhoAction(dados() as never);
+    expect(r).toMatchObject({ ok: true, rascunhoId: "r-novo", novo: true });
+    expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "integration.omie.nfse_rascunho_salvar", entityType: "OmieNfseRascunho", entityId: "r-novo" }));
+    expect(await excluirRascunhoAction("r1")).toEqual({ ok: true });
+    expect(rascunhos.excluirRascunho).toHaveBeenCalledWith("t1", "c1", "r1");
+    expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "integration.omie.nfse_rascunho_excluir", entityId: "r1" }));
+  });
+
+  it("quem não é do setor não salva nem exclui", async () => {
+    ctx = perfil("SECTOR_USER", ["dp"]);
+    expect(await salvarRascunhoAction(dados() as never)).toMatchObject({ ok: false });
+    expect(await excluirRascunhoAction("r1")).toMatchObject({ ok: false });
+    expect(rascunhos.salvarRascunho).not.toHaveBeenCalled();
+    expect(rascunhos.excluirRascunho).not.toHaveBeenCalled();
+  });
+
+  it("rascunho vazio, empresa de outro escritório e rascunho que não existe param antes do banco", async () => {
+    ctx = perfil("SECTOR_USER", ["bpo"]);
+    expect(await salvarRascunhoAction(dados({ campos: { ...CAMPOS_VAZIOS } }) as never)).toMatchObject({ ok: false, erro: expect.stringContaining("Preencha pelo menos") });
+    expect(await salvarRascunhoAction(dados({ companyId: "c-de-outro" }) as never)).toEqual({ ok: false, erro: "Empresa não encontrada." });
+    expect(rascunhos.salvarRascunho).not.toHaveBeenCalled();
+    expect(await excluirRascunhoAction("r-de-outro")).toEqual({ ok: false, erro: "Este rascunho já foi excluído ou emitido." });
+  });
+
+  it("a nota que vai ao Omie tira o rascunho da lista; a recusada o deixa", async () => {
+    ctx = perfil("SECTOR_USER", ["bpo"]);
+    await emitirNfseAction({ ...pedido(), rascunhoId: "r1" });
+    expect(rascunhos.excluirRascunho).toHaveBeenCalledWith("t1", "c1", "r1");
+    rascunhos.excluirRascunho.mockClear();
+    servidor.emitirNfse.mockResolvedValueOnce({ ok: true, emissaoId: "e2", estado: "REJEITADA", mensagem: "Recusada." } as never);
+    await emitirNfseAction({ ...pedido(), rascunhoId: "r1" });
+    expect(rascunhos.excluirRascunho).not.toHaveBeenCalled();
+  });
+
+  it("o desconto do tamanho do valor para antes do Omie", async () => {
+    ctx = perfil("SECTOR_USER", ["bpo"]);
+    expect(await emitirNfseAction({ ...pedido(), desconto: "10,00" })).toEqual({ ok: false, erro: "O desconto precisa ser menor que o valor do serviço." });
+    expect(servidor.emitirNfse).not.toHaveBeenCalled();
   });
 });

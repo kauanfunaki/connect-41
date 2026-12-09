@@ -116,7 +116,7 @@ export type DadosDasContasNoOmie = {
     companyId: string,
     q: { categoriaId?: string | null; projetoId?: string | null; centroIds?: string[] }
   ): Promise<{ categoria: CadastroComOmie | null; projeto: CadastroComOmie | null; centros: Map<string, CadastroComOmie> }>;
-  contraparte(tenantId: string, companyId: string, id: string): Promise<{ nome: string; documento: string | null } | null>;
+  contraparte(tenantId: string, companyId: string, id: string): Promise<ContraparteParaOOmie | null>;
   empresa(tenantId: string, companyId: string): Promise<{ nome: string; lidaDoOmie: boolean } | null>;
   /** O título relido no espelho: atualiza a conta (`entryId`) ou cria a que nasceu no Omie (`nova`). */
   espelharTitulo(p: {
@@ -796,6 +796,25 @@ export async function codigoDoFornecedor(cred: CredencialOmie, documento: string
   return null;
 }
 
+/** A contraparte do Connect como o Omie precisa dela: o nome, o CNPJ/CPF e, quando veio do cadastro de lá, o código. */
+export type ContraparteParaOOmie = { nome: string; documento: string | null; omieCode?: string | null };
+
+/**
+ * O código do cliente ou fornecedor no Omie (09/12/2026, BUG-1294): o que a
+ * leitura das contas guardou do cadastro do Omie (`omieCode`) — é o cadastro
+ * que a pessoa escolheu na lista —, ou, sem ele, achado pelo CNPJ/CPF.
+ */
+export async function codigoDaContraparteNoOmie(cred: CredencialOmie, c: ContraparteParaOOmie, f?: typeof fetch): Promise<string | null> {
+  const guardado = (c.omieCode ?? "").trim();
+  if (/^\d+$/.test(guardado)) return guardado;
+  return c.documento ? codigoDoFornecedor(cred, c.documento, f) : null;
+}
+
+/** Sem documento e sem código do Omie, não há como achar a contraparte lá. */
+export function semComoAcharNoOmie(c: ContraparteParaOOmie): boolean {
+  return !c.documento && !/^\d+$/.test((c.omieCode ?? "").trim());
+}
+
 async function montarInclusao(deps: DependenciasDasContas, ctx: AuthContext, pedido: PedidoDeInclusao, codigosDaPrevia: string[] | null) {
   const empresa = await deps.dados.empresa(ctx.tenantId, pedido.companyId);
   if (!empresa) return { ok: false as const, erro: "Empresa não encontrada." };
@@ -803,7 +822,7 @@ async function montarInclusao(deps: DependenciasDasContas, ctx: AuthContext, ped
   const s = SERVICO_DAS_CONTAS[pedido.kind];
   const contraparte = pedido.contraparteId ? await deps.dados.contraparte(ctx.tenantId, pedido.companyId, pedido.contraparteId) : null;
   if (!contraparte) return { ok: false as const, erro: `Escolha o ${s.contraparte.toLowerCase()}.` };
-  if (!contraparte.documento) return { ok: false as const, erro: `${contraparte.nome} está sem CNPJ ou CPF: é por ele que o Connect acha o ${s.contraparte.toLowerCase()} no Omie.` };
+  if (semComoAcharNoOmie(contraparte)) return { ok: false as const, erro: `${contraparte.nome} está sem CNPJ ou CPF: é por ele que o Connect acha o ${s.contraparte.toLowerCase()} no Omie.` };
   const vencimentoKey = dataValida(pedido.vencimento);
   if (!vencimentoKey) return { ok: false as const, erro: "Informe o vencimento." };
   const valorCentavos = centavosDeTexto(pedido.valor);
@@ -877,7 +896,7 @@ async function montarInclusao(deps: DependenciasDasContas, ctx: AuthContext, ped
       }),
     };
   });
-  return { ok: true as const, empresa, contraparte: { ...contraparte, documento: contraparte.documento }, itens, codigos, numeroDocumento, observacao };
+  return { ok: true as const, empresa, contraparte, itens, codigos, numeroDocumento, observacao };
 }
 
 function repartirNomes(nomes: { nome: string; centavos: number }[], total: number) {
@@ -920,7 +939,7 @@ export async function incluirNoOmie(deps: DependenciasDasContas, ctx: AuthContex
       gravacao: { modulo: s.modulo, metodo: s.incluir, param: item.param },
       // O código do fornecedor no Omie, depois da porta e antes de gravar.
       conferirAntes: async (cred) => {
-        const codigo = await codigoDoFornecedor(cred, m.contraparte.documento, deps.fetch);
+        const codigo = await codigoDaContraparteNoOmie(cred, m.contraparte, deps.fetch);
         if (!codigo) return `${m.contraparte.nome} não está cadastrado no Omie desta empresa (procurado pelo CNPJ/CPF). Cadastre lá e tente de novo; nada foi gravado.`;
         item.param.codigo_cliente_fornecedor = /^\d+$/.test(codigo) ? Number(codigo) : codigo;
         return null;

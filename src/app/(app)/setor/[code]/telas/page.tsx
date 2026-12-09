@@ -12,6 +12,8 @@ import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { semTelasDoGeralOcultas } from "@/lib/menuGeral";
 import { telasDoGeralDaPessoa } from "@/lib/menuGeralDb";
 import { MODULOS_FORA_DO_MENU } from "@/lib/module-catalog";
+import { semTelasEscondidas } from "@/lib/telasEscondidas";
+import { telasEscondidasParaQuem } from "@/lib/telasEscondidasServidor";
 
 /**
  * Todas as telas de um setor, em cartões por grupo — onde se fixa uma tela na
@@ -37,9 +39,14 @@ export default async function TelasDoSetorPage({ params }: { params: Promise<{ c
   // (Configurações › Setores, 14/10/2026), também não se oferecem para fixar.
   // Cadastros financeiros (era Fornecedores e sacados) voltou ao menu do BPO
   // em 04/12/2026 (MEL-1065), e por isso volta a aparecer aqui.
-  const modulos = semTelasDoGeralOcultas(
-    allModules.filter((m) => m.sectorCodes.includes(code) && m.enabled && !MODULOS_FORA_DO_MENU.has(m.code)),
-    telasDoGeral,
+  // Sem as telas escondidas de quem não testa (09/12/2026, FUN-1169), como no menu.
+  const escondidas = await telasEscondidasParaQuem(ctx, allModules);
+  const modulos = semTelasEscondidas(
+    semTelasDoGeralOcultas(
+      allModules.filter((m) => m.sectorCodes.includes(code) && m.enabled && !MODULOS_FORA_DO_MENU.has(m.code)),
+      telasDoGeral,
+    ),
+    escondidas,
   );
 
   return (

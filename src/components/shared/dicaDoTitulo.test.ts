@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AFASTAMENTO_A_DIREITA, devolverTitulo, posicaoDaDica, suspenderTitulo, textoDaDica, type ElementoDaDica } from "./dicaDoTitulo";
+import { AFASTAMENTO_A_DIREITA, SELETOR_DOS_ALVOS, cortaNaAltura, devolverTitulo, posicaoDaDica, suspenderTitulo, textoDaDica, type ElementoDaDica } from "./dicaDoTitulo";
 
 /** Elemento falso: só atributos e texto, o que a dica lê e mexe. */
 function elemento(tag: string, atributos: Record<string, string>, texto = ""): ElementoDaDica & { atributos: Map<string, string> } {
@@ -34,6 +34,15 @@ describe("textoDaDica", () => {
     const comTitulo = elemento("span", { class: "truncate", title: "Nome completo" }, "Nome…");
     expect(textoDaDica(comTitulo, sempreCortado)).toBe("Nome completo");
     expect(textoDaDica(comTitulo, nuncaCortado)).toBeNull();
+  });
+
+  it("o nome em até duas linhas (BUG-1286) só tem dica quando foi cortado, como o .truncate", () => {
+    const nome = elemento("span", { class: "c41-duas-linhas line-clamp-2 wrap-anywhere max-w-64" }, "x".repeat(100));
+    expect(cortaNaAltura(nome)).toBe(true);
+    expect(textoDaDica(nome, nuncaCortado)).toBeNull();
+    expect(textoDaDica(nome, sempreCortado)).toBe("x".repeat(100));
+    expect(cortaNaAltura(elemento("span", { class: "block truncate" }))).toBe(false);
+    expect(SELETOR_DOS_ALVOS).toContain(".c41-duas-linhas");
   });
 
   it("sem nada, sem dica", () => {

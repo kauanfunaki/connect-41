@@ -59,6 +59,9 @@ vi.mock("@/lib/prisma", () => ({
           bankAgency: null,
           bankAccount: null,
           pixKey: null,
+          stateRegistration: null,
+          icmsTaxpayer: null,
+          simplesNacional: null,
           ...estado.regraDaContraparte,
         };
       },
@@ -168,5 +171,30 @@ describe("regra própria na ficha do fornecedor ou cliente", () => {
     await criarContraparte(form({ companyId: "c1", nome: "Outro" }));
     expect(estado.contraparteCriada[0]).toMatchObject({ lateFinePercent: "2.0000", lateInterestPercent: null, earlyDiscountPercent: null });
     expect(estado.contraparteCriada[1]).toMatchObject({ lateFinePercent: null, lateInterestPercent: null, earlyDiscountPercent: null });
+  });
+});
+
+describe("dados fiscais e CPF (MEL-1295)", () => {
+  it("o cadastro grava IE, contribuinte e Simples; a edição diz na auditoria que mudaram", async () => {
+    await criarContraparte(form({ companyId: "c1", nome: "Novo", stateCode: "PR", stateRegistration: "90.123.456-78", icmsTaxpayer: "1", simplesNacional: "S" }));
+    expect(estado.contraparteCriada[0]).toMatchObject({ stateRegistration: "9012345678", icmsTaxpayer: "1", simplesNacional: "S" });
+    await atualizarContraparte(form({ id: "cp1", nome: "Moinho", ativo: "1", icmsTaxpayer: "9" }));
+    expect(estado.contraparteAtualizada[0].data).toMatchObject({ stateRegistration: null, icmsTaxpayer: "9", simplesNacional: null });
+    expect(estado.auditoria.at(-1)?.metadata?.fichaAlterada).toEqual(["icmsTaxpayer"]);
+  });
+
+  it("IE fora do formato da UF não grava", async () => {
+    expect(await criarContraparte(form({ companyId: "c1", nome: "Novo", stateCode: "PR", stateRegistration: "123" }))).toMatchObject({
+      error: expect.stringContaining("PR tem 10 dígitos"),
+    });
+    expect(estado.contraparteCriada).toEqual([]);
+  });
+
+  it("CPF com dígito errado não grava; o certo grava", async () => {
+    expect(await criarContraparte(form({ companyId: "c1", nome: "Maria", documento: "529.982.247-24" }))).toMatchObject({
+      error: expect.stringContaining("CPF com dígito verificador inválido"),
+    });
+    expect(await criarContraparte(form({ companyId: "c1", nome: "Maria", documento: "529.982.247-25" }))).toEqual({ ok: true });
+    expect(estado.contraparteCriada).toHaveLength(1);
   });
 });

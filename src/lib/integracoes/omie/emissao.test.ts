@@ -532,3 +532,36 @@ describe("filtrosDeBuscaDeCliente", () => {
     expect(clienteDaConsulta({ codigo_cliente_omie: 7, razao_social: "X", bloquear_faturamento: "S" })).toEqual({ cliente: null, bloqueado: true });
   });
 });
+
+describe("o desconto no item (MEL-1292)", () => {
+  const bruto = {
+    tomadorCodigo: "2485994",
+    servicoCodigo: "2342423",
+    valorCentavos: 150000,
+    competencia: "2026-10",
+    descricao: "",
+    categoria: "1.01.02",
+    codigoServicoMunicipal: "",
+    codigoLC116: "",
+  };
+
+  it("vai em reais, com cTpDesconto V; sem desconto, nada muda no item", () => {
+    const v = validarPedido({ ...bruto, descontoCentavos: 12345 }, "2026-10");
+    if (!v.ok) throw new Error(v.erro);
+    expect(v.pedido.descontoCentavos).toBe(12345);
+    const item = (parametrosDoIncluirOS({ emissaoId: "e", pedido: v.pedido, hoje: "01/10/2026" }).ServicosPrestados as Record<string, unknown>[])[0];
+    expect(item).toMatchObject({ nValUnit: 1500, cTpDesconto: "V", nValorDesconto: 123.45 });
+    const sem = validarPedido({ ...bruto, descontoCentavos: 0 }, "2026-10");
+    if (!sem.ok) throw new Error(sem.erro);
+    expect(sem.pedido.descontoCentavos).toBeUndefined();
+    const itemSem = (parametrosDoIncluirOS({ emissaoId: "e", pedido: sem.pedido, hoje: "01/10/2026" }).ServicosPrestados as Record<string, unknown>[])[0];
+    expect(itemSem).not.toHaveProperty("nValorDesconto");
+    expect(itemSem).not.toHaveProperty("cTpDesconto");
+  });
+
+  it("desconto ilegível, negativo ou do tamanho do valor é recusado", () => {
+    expect(validarPedido({ ...bruto, descontoCentavos: null }, "2026-10")).toEqual({ ok: false, erro: "Desconto inválido: o valor em reais (ex.: 150,00)." });
+    expect(validarPedido({ ...bruto, descontoCentavos: -1 }, "2026-10")).toMatchObject({ ok: false });
+    expect(validarPedido({ ...bruto, descontoCentavos: 150000 }, "2026-10")).toEqual({ ok: false, erro: "O desconto precisa ser menor que o valor do serviço." });
+  });
+});

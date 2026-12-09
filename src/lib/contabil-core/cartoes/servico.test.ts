@@ -74,6 +74,7 @@ import {
   type ItemRevisado,
   type PagamentoDaFatura,
   type RecusaCartao,
+  mensagemDeFaturasPendentes,
 } from "./servico";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -101,6 +102,8 @@ const divergencias = {
   excecaoDoValidador: 0,
   /** O pydantic aceita e o porte recusa (ou o contrário) num esquema — ver cada contagem. */
   esquema: 0,
+  /** A frase reescrita para o contador (09/12/2026): "fatura(s) em aberto" com a fatura fechada. Mesma recusa, mesmo código. */
+  mensagemReescrita: 0,
 };
 const etapaDoNeo = { recusas: 0 };
 
@@ -677,6 +680,12 @@ function conferirCaso(c: Caso) {
       etapaDoNeo.recusas++;
       return;
     }
+    const faturas = /^Cartão possui (\d+) fatura\(s\) em aberto\. Quite-as antes de remover\.$/.exec(s.erro.mensagem);
+    if (faturas) {
+      expect(p.erro, `${c.tipo} #${c.id}`).toEqual({ codigo, mensagem: mensagemDeFaturasPendentes(Number(faturas[1])) });
+      divergencias.mensagemReescrita++;
+      return;
+    }
     expect(p.erro, `${c.tipo} #${c.id}`).toEqual({ codigo, mensagem: s.erro.mensagem });
     return;
   }
@@ -920,6 +929,7 @@ const DIVERGENCIAS_ESPERADAS = {
   compraRemovida: 2,
   excecaoDoValidador: 1,
   esquema: 3,
+  mensagemReescrita: 3,
 };
 /** Recusas que nascem dentro do NEO (a composição vigente inválida, o lote bloqueado): conferidas no ensaio. */
 const RECUSAS_DO_NEO = 2;
