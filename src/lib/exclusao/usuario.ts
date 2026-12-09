@@ -174,6 +174,27 @@ export const PLANO_DO_USUARIO: readonly Passo<AlvoUsuario>[] = [
     coluna: "responsibleUserId",
     executar: (tx, a) => n(tx.company.updateMany({ where: { tenantId: a.tenantId, responsibleUserId: a.id }, data: { responsibleUserId: null } })),
   },
+  // Mais de um responsável por setor contratado (09/12/2026, MEL-1283): onde
+  // ele é o principal, o próximo da lista assume; sem outro, a coluna fica
+  // vazia. A linha dele na lista sai em cascata com a conta.
+  {
+    modelo: "CompanyService",
+    acao: "anular",
+    coluna: "responsibleUserId",
+    executar: async (tx, a) => {
+      const servicos = await tx.companyService.findMany({
+        where: { tenantId: a.tenantId, responsibleUserId: a.id },
+        select: {
+          id: true,
+          responsaveis: { where: { userId: { not: a.id } }, select: { userId: true }, orderBy: [{ createdAt: "asc" }, { userId: "asc" }], take: 1 },
+        },
+      });
+      for (const s of servicos) {
+        await tx.companyService.update({ where: { id: s.id }, data: { responsibleUserId: s.responsaveis[0]?.userId ?? null } });
+      }
+      return servicos.length;
+    },
+  },
   // Quem pediu a situação fiscal (Serpro, 20/10/2026): o pedido fica, sem a pessoa para avisar.
   {
     modelo: "SerproPedido",

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { getPrisma } from "@/lib/prisma";
 import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
-import { adicionarServico, atribuirResponsavelServico, marcarEmpresaDoEscritorio } from "../actions";
+import { adicionarServico, marcarResponsavelDoServico, marcarEmpresaDoEscritorio } from "../actions";
 import { getAuthContext, canWrite, canAct, isFullWrite, canManageSector, podeExcluir } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
 import { getSectorMaps, getAllSectors } from "@/lib/sectors";
@@ -28,6 +28,7 @@ import { nomeExibicao, razaoSocialSecundaria } from "@/lib/companyName";
 import type { CompanyStatus } from "@/generated/prisma/enums";
 import { CompanyOverviewSection } from "@/components/empresas/CompanyOverviewSection";
 import { ServicesSection } from "@/components/empresas/ServicesSection";
+import { ORDEM_DOS_RESPONSAVEIS } from "@/lib/empresas/responsaveisDoServicoServidor";
 import { CompanyPeopleSection } from "@/components/empresas/CompanyPeopleSection";
 import { CompanyOperationsSection } from "@/components/empresas/CompanyOperationsSection";
 import { CompanyHistorySection } from "@/components/empresas/CompanyHistorySection";
@@ -92,7 +93,11 @@ export default async function EmpresaPage({
   const company = await prisma.company.findFirst({
     where: { id, ...(await scopedCompanyWhere(ctx)) },
     include: {
-      services: { orderBy: { createdAt: "asc" } },
+      services: {
+        orderBy: { createdAt: "asc" },
+        // Os responsáveis na ordem da lista: o primeiro é o principal (09/12/2026, MEL-1283).
+        include: { responsaveis: { orderBy: ORDEM_DOS_RESPONSAVEIS, select: { user: { select: { id: true, name: true, photoUrl: true } } } } },
+      },
       parent: { select: { id: true, number: true, name: true, displayName: true, cnpj: true } },
       filiais: {
         orderBy: { name: "asc" },
@@ -260,7 +265,11 @@ export default async function EmpresaPage({
         overview={
           // Duas colunas (Notion 07/12/2026, ponto 26, opção A, MEL-1203): à
           // esquerda o que muda (o Resumo de IA em destaque e a Receita
-          // Federal); à direita o cadastro, num cartão com abas, e os serviços.
+          // Federal); à direita os serviços e o cadastro. Desde 09/12/2026
+          // (MEL-1283, escolha 1.3) os Serviços contratados vêm em cima — é o
+          // que a equipe procura (quem atende a empresa) e não é mais
+          // empurrado quando um bloco do cadastro abre. Um componente por
+          // bloco: inverter a ordem é trocar as duas linhas.
           // `items-start`: a coluna mais curta não estica (DESIGN-SYSTEM-CONVERSA).
           <div className="grid items-start gap-4 xl:grid-cols-5">
           <div className="min-w-0 space-y-4 xl:col-span-3">
@@ -290,17 +299,22 @@ export default async function EmpresaPage({
             )}
           </div>
           <div className="min-w-0 space-y-4 xl:col-span-2">
-            <CompanyOverviewSection company={company} />
             <ServicesSection
               companyId={company.id}
-              services={company.services}
+              services={company.services.map((s) => ({
+                id: s.id,
+                sectorCode: s.sectorCode,
+                status: s.status,
+                responsaveis: s.responsaveis.map((r) => ({ id: r.user.id, nome: r.user.name, foto: r.user.photoUrl })),
+              }))}
               sectorLabels={sectorMaps.labels}
               sectorColors={sectorMaps.colors}
               manageableSectors={manageableSectors}
               usersBySector={usersBySector}
               addAction={adicionarServico}
-              assignAction={atribuirResponsavelServico}
+              marcarAction={marcarResponsavelDoServico}
             />
+            <CompanyOverviewSection company={company} />
           </div>
           </div>
         }

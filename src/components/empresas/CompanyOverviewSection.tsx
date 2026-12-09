@@ -1,5 +1,7 @@
 import { InfoRow } from "@/components/empresas/InfoRow";
-import { CadastroEmAbas } from "@/components/empresas/CadastroEmAbas";
+import { CadastroEmBlocos } from "@/components/empresas/CadastroEmBlocos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { resumoDoCadastro, resumoDoContato, resumoDoCrm, resumoDoFiscal } from "@/lib/empresas/resumoDoCadastro";
 import { formatCalendarDate, formatInstantDate, formatDocumento, formatPhone, formatCep } from "@/lib/format";
 import { rotuloDoDocumento } from "@/lib/companyTaxId";
 import { descreverJornada } from "@/lib/empresas/jornada";
@@ -71,9 +73,10 @@ const LARGO = "@sm:col-span-2";
 const DATA_LONGA = { day: "2-digit", month: "long", year: "numeric" } as const;
 
 /**
- * O cadastro da empresa na Visão geral, em abas (Notion 07/12/2026, ponto 26,
- * opção A, MEL-1203): Cadastro (com o endereço), Contato, Fiscal e CRM, no
- * cartão da coluna da direita. Os mesmos campos dos cinco cartões de antes.
+ * O cadastro da empresa na Visão geral: Cadastro (com o endereço), Contato,
+ * Fiscal e CRM, no cartão da coluna da direita. Os mesmos campos dos cinco
+ * cartões de antes. Em abas de 07/12 (MEL-1203) a 09/12/2026; desde então em
+ * blocos recolhíveis com o resumo na linha (MEL-1283, opção B).
  */
 export function CompanyOverviewSection({ company }: Props) {
   const ehPF = company.kind === "PESSOA_FISICA";
@@ -155,5 +158,21 @@ export function CompanyOverviewSection({ company }: Props) {
   );
   // Sem os campos customizados desde 02/12/2026 (melhoria-945); os valores seguem no banco.
 
-  return <CadastroEmAbas cadastro={cadastro} contato={contato} fiscal={fiscal} crm={crm} />;
+  // O Fiscal aparece sempre, mesmo vazio: os quatro blocos ficam no mesmo
+  // lugar em toda ficha, e o vazio diz onde preencher.
+  return (
+    <CadastroEmBlocos
+      partes={[
+        { chave: "cadastro", titulo: "Cadastro", resumo: resumoDoCadastro(company), conteudo: cadastro },
+        { chave: "contato", titulo: "Contato", resumo: resumoDoContato(company), conteudo: contato },
+        {
+          chave: "fiscal",
+          titulo: "Fiscal",
+          resumo: resumoDoFiscal(company),
+          conteudo: fiscal ?? <VazioDeSecao>Nenhum dado fiscal cadastrado. Preencha em Editar, no alto da ficha.</VazioDeSecao>,
+        },
+        { chave: "crm", titulo: "CRM", resumo: resumoDoCrm(company), conteudo: crm },
+      ]}
+    />
+  );
 }

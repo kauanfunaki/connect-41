@@ -63,6 +63,8 @@ import {
   textoDoAvisoDeVencimento,
 } from "@/lib/autorizacoes/regras";
 import { rescisoesDoDp } from "@/lib/dp/cicloServidor";
+import { destinatariosDaEmpresa } from "@/lib/empresas/responsaveisDoServico";
+import { responsaveisDasEmpresas } from "@/lib/empresas/responsaveisDoServicoServidor";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -685,16 +687,14 @@ export async function checkArquivosVencendo(tenantId: string, today: Date): Prom
 
   const escopos = new Set(arquivos.map((a) => a.folder.companyId));
   const ids = [...escopos].filter((x): x is string => x !== null);
-  const [pastas, empresas, servicos] = await Promise.all([
+  const [pastas, empresas, responsaveis] = await Promise.all([
     prisma.driveFolder.findMany({
       where: { tenantId, OR: [{ companyId: { in: ids } }, ...(escopos.has(null) ? [{ companyId: null }] : [])] },
       select: SELECT_PASTA,
     }),
     prisma.company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true, responsibleUserId: true } }),
-    prisma.companyService.findMany({
-      where: { tenantId, companyId: { in: ids }, status: "ACTIVE", responsibleUserId: { not: null } },
-      select: { companyId: true, responsibleUserId: true },
-    }),
+    // Todos os responsáveis de cada setor contratado (09/12/2026, MEL-1283).
+    responsaveisDasEmpresas(tenantId, ids),
   ]);
   const mapa = mapaDePastas(pastas);
   const empresaPorId = new Map(empresas.map((e) => [e.id, e]));
@@ -721,9 +721,8 @@ export async function checkArquivosVencendo(tenantId: string, today: Date): Prom
       for (const s of setores) await notifySector(s, aviso);
     } else {
       const pessoas = new Set<string>(
-        servicos.filter((s) => s.companyId === a.folder.companyId).map((s) => s.responsibleUserId!)
+        destinatariosDaEmpresa((a.folder.companyId && responsaveis.get(a.folder.companyId)) || [], empresa?.responsibleUserId)
       );
-      if (empresa?.responsibleUserId) pessoas.add(empresa.responsibleUserId);
       if (pessoas.size === 0 && a.uploadedByUserId) pessoas.add(a.uploadedByUserId);
       if (pessoas.size > 0) for (const id of pessoas) await notifyUser(id, aviso);
       else await notifySector(setorDoDrive, aviso);
