@@ -150,6 +150,7 @@ export function FilaDoNeo({
         );
       } else {
         const r = await classificarManualAction(empresaId, pedido);
+        if ("aviso" in r) return setAviso(r.aviso);
         if ("error" in r) return setErro(r.error);
         const v = r.resultado;
         setBloqueios(v.bloqueadas);
@@ -240,7 +241,7 @@ export function FilaDoNeo({
         {lados.size > 1 && <Aviso tom="atencao">A seleção mistura débito e crédito. Confira se a mesma conta vale para os dois lados; regra não pode ser criada.</Aviso>}
         <div className="grid gap-3 sm:grid-cols-2">
           <CampoForm label="Conta contábil" htmlFor={`${base}-conta`} required>
-            <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} defaultValue={contaId} onChange={(v) => { setContaId(v); setSimulacao(null); }} placeholder="Escolha a conta" />
+            <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} defaultValue={contaId} onChange={(v) => { setContaId(v); setSimulacao(null); setAviso(null); }} placeholder="Escolha a conta" />
           </CampoForm>
           <CampoForm label="Histórico do lançamento" htmlFor={`${base}-hist`} required={!manter}>
             <Input id={`${base}-hist`} value={historico} onChange={(e) => setHistorico(e.target.value)} maxLength={500} disabled={manter} autoComplete="off" />
