@@ -264,9 +264,15 @@ do Omie de mentira se faltar. O PDF e o XML de exemplo vêm de
 `scripts/omie-simulado/produtos/dfedocs/ObterNfe.json`.
 
 As contrapartes (BUG-1294): a leitura das contas espelha o cadastro inteiro de
-`geral/clientes/ListarClientesResumido.json` — cinco clientes e fornecedores, dois deles
+`geral/clientes/ListarClientes.json` — cinco clientes e fornecedores, dois deles
 (Delta e Epsilon) sem título em `financas/mf/ListarMovimentos.json`. Depois da leitura, os
 cinco aparecem no seletor do novo lançamento.
+
+Os dados fiscais (MEL-1295) vêm do mesmo arquivo e só preenchem campo vazio da ficha:
+Alfa entra como contribuinte com IE e no Simples; Beta ("ISENTO") como isento, sem IE;
+Gama como não contribuinte, com a IE; Delta fica sem IE (a de lá está fora do formato de
+SP, e o contador `contrapartes_ie_fora_do_formato` diz quantas); Epsilon, sem nada. O
+"N" do Simples de lá não vem: o Omie grava "N" quando o campo chega vazio.
 
 ## Vídeos
 
