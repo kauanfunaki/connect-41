@@ -17,8 +17,9 @@ export const metadata: Metadata = {
   description: "Como o Portal 41 e o escritório tratam os seus dados.",
 };
 
-const ATUALIZADA_EM = "5 de outubro de 2026";
-const CONTATO = "marcos@41contabil.com.br";
+const ATUALIZADA_EM = "9 de dezembro de 2026";
+// Caixa de função, não e-mail de pessoa (09/12/2026).
+const CONTATO = "privacidade@41contabil.com.br";
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
