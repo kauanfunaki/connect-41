@@ -119,7 +119,7 @@ export async function editarConta(tenantId: string, empresaId: string, contaId: 
 }
 
 /**
- * Exclui (soft delete) a conta. Recusa conta em uso por regra, contraparte, conta bancária,
+ * Exclui (soft delete) a conta. Recusa conta em uso por regra ou contraparte (ativas ou inativas), conta bancária,
  * lançamento vivo ou gasto de cartão vivo (C3, o `_tem_movimentacao` do original), e conta com filhas: o
  * original deixava isso para a tela; aqui o servidor garante.
  */
@@ -132,10 +132,14 @@ function excluirContaDaEmpresa(tenantId: string, empresaId: string, contaId: str
   return getPrisma().$transaction(async (tx) => {
     const conta = await tx.corePlanoConta.findFirst({ where: { id: contaId, tenantId, empresaId, deletedAt: null }, select: { id: true, codigo: true, descricao: true } });
     if (!conta) return falha<{ nome: string }>("Conta não encontrada nesta empresa.");
-    const [filhas, regras, contrapartes, agencias, registros, gastosDeCartao] = await Promise.all([
+    // Regras e contrapartes inativas contam (09/12/2026): reativadas, apontariam para a conta excluída e
+    // classificariam nela. O original olhava só as ativas.
+    const [filhas, regras, regrasInativas, contrapartes, contrapartesInativas, agencias, registros, gastosDeCartao] = await Promise.all([
       tx.corePlanoConta.count({ where: { paiId: contaId, deletedAt: null } }),
       tx.coreRegra.count({ where: { contaId, deletedAt: null, ativa: true } }),
+      tx.coreRegra.count({ where: { contaId, deletedAt: null, ativa: false } }),
       tx.coreContraparte.count({ where: { contaContabilId: contaId, deletedAt: null, ativa: true } }),
+      tx.coreContraparte.count({ where: { contaContabilId: contaId, deletedAt: null, ativa: false } }),
       tx.coreAgencia.count({ where: { contaContabilId: contaId, deletedAt: null } }),
       tx.coreRegistro.count({ where: { contaId, deletedAt: null } }),
       tx.coreLancamentoCartao.count({ where: { contaId, empresaId, deletedAt: null } }),
@@ -143,7 +147,9 @@ function excluirContaDaEmpresa(tenantId: string, empresaId: string, contaId: str
     const usos = [
       filhas && `${filhas} conta(s) filha(s)`,
       regras && `${regras} regra(s)`,
+      regrasInativas && `${regrasInativas} regra(s) inativa(s)`,
       contrapartes && `${contrapartes} contraparte(s)`,
+      contrapartesInativas && `${contrapartesInativas} contraparte(s) inativa(s)`,
       agencias && "a conta bancária",
       registros && `${registros} lançamento(s)`,
       gastosDeCartao && `${gastosDeCartao} gasto(s) de cartão`,
@@ -487,6 +493,26 @@ export async function salvarRegra(tenantId: string, empresaId: string, regraId: 
     if (ehDuplicado(e)) return falha("Já existe uma regra ativa com este padrão no banco selecionado.");
     throw e;
   }
+}
+
+/**
+ * Exclui a regra (exclusão lógica; porte de `RegraService.excluir`, `4ce6abd`, 07/12/2026). A regra sai
+ * da lista, o NEO deixa de usá-la e o mesmo padrão pode ser cadastrado de novo (`chaveAtiva` nula). A
+ * linha fica no banco porque as decisões do NEO apontam para ela: apagar quebraria a trilha que explica
+ * por que um lançamento antigo foi classificado como foi. Os lançamentos já classificados não mudam.
+ */
+export async function excluirRegra(tenantId: string, empresaId: string, regraId: string): Promise<Resultado<{ nome: string; ativa: boolean }>> {
+  if (!(await empresaDoTenant(tenantId, empresaId))) return falha(NAO_ENCONTRADA);
+  const prisma = getPrisma();
+  const r = await prisma.coreRegra.findFirst({ where: { id: regraId, tenantId, empresaId, deletedAt: null }, select: { id: true, historico: true, ativa: true } });
+  if (!r) return falha("Regra não encontrada nesta empresa.");
+  // `updateMany` condicionado à regra ainda viva: duas exclusões ao mesmo tempo não contam duas vezes.
+  const feito = await prisma.coreRegra.updateMany({
+    where: { id: r.id, tenantId, empresaId, deletedAt: null },
+    data: { ativa: false, deletedAt: new Date(), chaveAtiva: null },
+  });
+  if (!feito.count) return falha("Regra não encontrada nesta empresa.");
+  return ok({ nome: r.historico, ativa: r.ativa });
 }
 
 /** Desativar é preferível a apagar: a regra inativa não é aplicada pelo NEO, e as decisões antigas continuam apontando para ela. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { SemTransacaoPendente } from "./SemTransacaoPendente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FileUp, Link2, Plus, Unlink, Upload, XCircle } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
@@ -598,7 +599,7 @@ function AssociarTransacao({
         ) : estado.carregando ? (
           <p className="text-ui text-fg-muted">Carregando…</p>
         ) : estado.itens.length === 0 ? (
-          <p className="py-4 text-center text-ui text-fg-muted">Nenhuma transação pendente encontrada.</p>
+          <SemTransacaoPendente busca={busca} oQue="a nota" />
         ) : (
           <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto" aria-label="Transações pendentes">
             {estado.itens.map((t) => (

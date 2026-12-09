@@ -37,7 +37,7 @@ import { ESTRATEGIA_VALOR_SUSPEITO, motivoParaNaoContabilizar, ordenarRegras, ty
 import { normalizarParaMatch } from "../motor/texto";
 import { corta } from "@/lib/revisao-contabil/motor/py";
 import type { EntradaClassificacaoManual } from "../entradas";
-import { decDoBanco, empresaDoTenant, falha, limitesDoMes, NAO_ENCONTRADA, ok, ondeDaTransacao, type Resultado } from "./base";
+import { decDoBanco, empresaDoTenant, falha, historicoComABusca, limitesDoMes, NAO_ENCONTRADA, ok, ondeDaTransacao, type Resultado } from "./base";
 import type { FiltroDaTransacao } from "../filtroDaTransacao";
 import { lerPagina } from "../tela";
 import { descricaoDaAgencia } from "./cadastros";
@@ -437,7 +437,7 @@ export async function listarPendencias(
     tenantId, empresaId, status: "pendente", deletedAt: null,
     ...daTransacao,
     ...(filtro.agenciaId ? { agenciaId: filtro.agenciaId } : {}),
-    ...(filtro.busca?.trim() ? { historico: { contains: filtro.busca.trim() } } : {}),
+    ...historicoComABusca(filtro.busca),
   };
   const prisma = getPrisma();
   return lerPagina(

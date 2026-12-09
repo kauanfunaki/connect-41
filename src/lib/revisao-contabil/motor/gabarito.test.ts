@@ -109,9 +109,7 @@ const PORTE: Record<string, { fn: Fn; kwargs?: string[] }> = {
 };
 
 /** Diferenças deliberadas do porte, com o motivo. */
-const DESVIOS: Record<string, string> = {
-  "extract_file antigo.xls": "o Connect não lê .xls (Excel 97-2003): recusa com aviso para enviar .xlsx ou CSV",
-};
+const DESVIOS: Record<string, string> = {};
 
 async function repetir(r: Registro): Promise<{ ok: true; valor: unknown } | { ok: false; erro: string }> {
   const p = PORTE[r.fn];
@@ -156,8 +154,11 @@ describe("gabarito: chamadas gravadas da suíte original", () => {
       }
     });
   });
-  test("desvio deliberado: .xls é recusado com orientação", async () => {
-    await expect(extractFile("antigo.xls", new Uint8Array([1, 2, 3]))).rejects.toThrow(/salve como \.xlsx ou CSV/);
+  test(".xls é lido pelo porte do xlrd do Contábil Core (09/12/2026)", async () => {
+    const xls = readFileSync(path.join(__dirname, "../../contabil-core/conciliacao/gabarito/detalhado-base.xls"));
+    const fatos = await extractFile("extrato.xls", new Uint8Array(xls));
+    expect(fatos.pageTexts?.length ?? 0).toBeGreaterThan(0);
+    expect((fatos.pageTexts ?? []).join("\n")).toMatch(/\d/);
   });
 });
 

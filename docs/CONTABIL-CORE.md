@@ -1554,7 +1554,7 @@ Divergências da D3b (contadas no teste quando mudam a saída):
 
 **Precisam de decisão:**
 
-- **Corrigir o último fornecedor sem conciliação?** É claramente um defeito (a compra dele não mostra o que foi pago). Corrigir é uma linha no porte (conciliar todos) e mudaria a saída de quase todo processamento do gabarito no último fornecedor.
+- ~~**Corrigir o último fornecedor sem conciliação?**~~ **Resolvido em 09/12/2026 (Angelo: "a maneira mais viável que funcione"):** todos os fornecedores são conciliados. O comportamento do original fica em `gravacaoDoRazao(razao, { comoOriginal: true })`, que só o gabarito usa. Arquivos processados antes continuam como foram gravados; reprocessar (reenviar depois de excluir) concilia o último.
 - **Gravar as divergências?** O original lê `cp_divergencia` mas nunca a grava; a aba "Divergências" fica vazia. Opções: deixar como está (porte fiel), esconder a aba, ou gravar uma divergência por fornecedor com `divergencia_calculo` (o total declarado que não fecha).
 - **Preencher o CNPJ do fornecedor** (o leitor acha o CNPJ do histórico, `cnpj_historico`), para a coluna da planilha não sair vazia?
 
@@ -1629,3 +1629,23 @@ Comparando tela a tela com o Contábil Core (contabilcore.41tech.cloud), três l
 - **Extrato**: a coluna Saldo (o saldo que o banco informou depois da linha), o seletor de linhas por página (50, 100, 200 ou 500) e o atalho "Importar extrato". O arquivo exportado leva os recortes novos; o período (`de`/`ate`) entrou em `exportacaoSchema` e corta o período da competência (`recortarPeriodo`).
 
 Ficaram de fora, de propósito ou para depois: o indicador de tarefas em andamento e a competência global do topo do original, o agrupamento por mês e o "Excluir registro" das Importações, o filtro "Só ativas" das Regras e o período em datas dos Registros.
+
+## Correções do original trazidas depois do porte (09/12/2026)
+
+O porte partiu do Contábil Core de 26/10/2026. As correções feitas lá depois disso entram aqui uma por PR, na ordem do checklist da virada.
+
+### Conferência da conta do extrato (Sicredi e Itaú)
+
+Porte de `d269615` (25/11, Sicredi) e `0b29725` (07/12, chamado "Extrato Itau - 41 Core"), com o par do front `0e968c42`.
+
+- **`conferirIdentidade`** ganhou a regra nova do `conferir`:
+  - **DIVERGENTE** só quando o arquivo prova que é outra conta: banco diferente com os dois bancos conhecidos, número sem relação com a conta cadastrada ou mais de uma conta no arquivo;
+  - **COMPATIVEL** quando o número confere e há pelo menos duas confirmações entre banco, agência e dígito;
+  - **CONFIRMAR** no resto, com o motivo nas mensagens. Antes, agência ou dígito diferentes e banco não mapeado eram recusa sem saída.
+- **Agência dentro do número** (`contaAposAgencia`):
+  - Sicredi: cooperativa + zeros + conta (`7300000000912363`);
+  - Itaú: agência + conta + dígito colados (`8488164289`), aceito só com agência de 4 posições.
+- **Célula numérica do cabeçalho da planilha:** "8488.0" é lida como "8488" (`textoDaCelula` na importação).
+- **A pergunta de confirmação** mostra o motivo da dúvida em vez do texto genérico.
+- **Linhas de saldo** ("SALDO PARCIAL", "SALDO ANTERIOR", "SALDO APLIC AUT MAIS"…, `ehLinhaDeSaldo`) saem do OFX e da planilha, por rótulo inteiro. No extrato do chamado eram 40 de 479 linhas do OFX.
+- **Testes:** os casos do `test_extrato_identidade.py` do original em `motor/identidade.test.ts`.

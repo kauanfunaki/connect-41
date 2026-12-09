@@ -131,6 +131,9 @@ export async function gerarExportacao(
   if (v.contasSemCodigoAbreviado.length) {
     avisos.push(`Contas sem código reduzido (o Domínio não as importa): ${v.contasSemCodigoAbreviado.join("; ")}.`);
   }
+  if (v.reduzidosRepetidos.length) {
+    avisos.push(`Código reduzido usado por mais de uma conta (no Domínio, os lançamentos delas caem na mesma conta): ${v.reduzidosRepetidos.join("; ")}. Corrija no Plano de contas e gere o arquivo de novo.`);
+  }
   if (v.lancamentosSemPar) avisos.push(`${v.lancamentosSemPar} lançamento(s) sem débito e crédito ficaram de fora.`);
 
   if (opcoes.registrar !== false) {

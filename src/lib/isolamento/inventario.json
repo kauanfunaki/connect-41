@@ -320,6 +320,7 @@
   "src/app/(app)/contabil-core/actions.ts#desfazerImportacaoAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#excluirContaAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#excluirContasEmLoteAction": "generico",
+  "src/app/(app)/contabil-core/actions.ts#excluirRegraAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#liberarParaAutomaticoAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#ligarEmpresaAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#mudarAtivaDaAgenciaAction": "generico",

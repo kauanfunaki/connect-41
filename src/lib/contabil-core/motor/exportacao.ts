@@ -31,7 +31,25 @@ export type ArquivoDoDominio = {
   contasSemCodigoAbreviado: string[];
   /** Lançamentos sem as duas pernas, que o layout não comporta. */
   lancamentosSemPar: number;
+  /**
+   * "numero: codigo (descricao), codigo (descricao)" dos códigos reduzidos que duas contas do arquivo usam
+   * (09/12/2026): no Domínio as duas viram a mesma conta. O original não avisava.
+   */
+  reduzidosRepetidos: string[];
 };
+
+/** Os códigos reduzidos que mais de uma das contas usa, cada um com as contas, em ordem. */
+export function reduzidosRepetidos(contas: Iterable<ContaParaExportar>): string[] {
+  const porNumero = new Map<number, ContaParaExportar[]>();
+  for (const c of contas) {
+    if (c.contaNumero === null) continue;
+    porNumero.set(c.contaNumero, [...(porNumero.get(c.contaNumero) ?? []), c]);
+  }
+  return [...porNumero.entries()]
+    .filter(([, cs]) => cs.length > 1)
+    .sort(([a], [b]) => a - b)
+    .map(([n, cs]) => `${n}: ${ordenados(cs.map((c) => `${c.codigo} (${c.descricao})`)).join(", ")}`);
+}
 
 /**
  * `partidas` já vêm vivas, das contas bancárias que entram, e na ordem do arquivo (data do lançamento,
@@ -109,5 +127,6 @@ export function linhasDoDominio(
       "Centro de Custo Crédito": "",
     });
   }
-  return { linhas, contasSemCodigoAbreviado, lancamentosSemPar };
+  const usadas = [...new Set(partidas.map((p) => p.contaId))].map((id) => contas.get(id)).filter((c): c is ContaParaExportar => !!c);
+  return { linhas, contasSemCodigoAbreviado, lancamentosSemPar, reduzidosRepetidos: reduzidosRepetidos(usadas) };
 }
