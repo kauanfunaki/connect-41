@@ -61,9 +61,9 @@ describe("telaDoCaminho", () => {
 });
 
 describe("passaPelaManutencao", () => {
-  it("administrador, super admin e a Tech passam", () => {
+  it("o Super Admin e quem é da Tech passam — inclusive o administrador da Tech", () => {
     expect(passaPelaManutencao({ role: "SUPER_ADMIN", sectors: [] })).toBe(true);
-    expect(passaPelaManutencao({ role: "ADMIN", sectors: [] })).toBe(true);
+    expect(passaPelaManutencao({ role: "ADMIN", sectors: ["tech", "fiscal"] })).toBe(true);
     expect(passaPelaManutencao({ role: "SECTOR_USER", sectors: ["tech"] })).toBe(true);
     expect(passaPelaManutencao({ role: "SECTOR_ADMIN", sectors: ["fiscal", "tech"] })).toBe(true);
   });
@@ -72,6 +72,11 @@ describe("passaPelaManutencao", () => {
     expect(passaPelaManutencao({ role: "SECTOR_USER", sectors: ["fiscal"] })).toBe(false);
     expect(passaPelaManutencao({ role: "SECTOR_ADMIN", sectors: ["bpo", "contabil"] })).toBe(false);
     expect(passaPelaManutencao({ role: "READONLY", sectors: [] })).toBe(false);
+  });
+
+  it("o administrador de fora da Tech não passa (09/12/2026, FUN-1169)", () => {
+    expect(passaPelaManutencao({ role: "ADMIN", sectors: [] })).toBe(false);
+    expect(passaPelaManutencao({ role: "ADMIN", sectors: ["fiscal", "contabil"] })).toBe(false);
   });
 });
 

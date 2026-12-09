@@ -23,7 +23,7 @@ type Token = { sub: string; tenantId: string; role: string; sectors: string[]; a
 const FISCAL: Token = { sub: "u1", tenantId: "escritorio-a", role: "SECTOR_USER", sectors: ["fiscal"], accessibleTenants: [] };
 const CONSERTAM: Token[] = [
   { ...FISCAL, sectors: ["fiscal", "tech"] },
-  { ...FISCAL, role: "ADMIN", sectors: [] },
+  { ...FISCAL, role: "ADMIN", sectors: ["tech"] },
   { ...FISCAL, role: "SUPER_ADMIN", sectors: [] },
 ];
 /** O id da manutenção de Documentos fiscais, na lista que a rota devolve. */
@@ -81,7 +81,7 @@ describe("tela em manutenção no proxy", () => {
     expect(reescrita(await abrir("/pagar", FISCAL))).toBeNull();
   });
 
-  it("bloqueia também quem conserta: Tech, administrador e super admin veem o aviso", async () => {
+  it("bloqueia também quem conserta: Tech, administrador da Tech e super admin veem o aviso", async () => {
     for (const quem of CONSERTAM) {
       expect(reescrita(await abrir("/documentos-fiscais", quem)), quem.role).toBe("/manutencao?tela=fiscal_documentos");
     }
@@ -165,6 +165,13 @@ describe("tela em manutenção no proxy", () => {
   it("o cookie de teste não abre para quem é só do setor", async () => {
     const res = await abrir("/documentos-fiscais", FISCAL, { cookie: `${COOKIE_DE_TESTE}=${MANUTENCAO}` });
     expect(reescrita(res)).toBe("/manutencao?tela=fiscal_documentos");
+  });
+
+  it("o administrador de fora da Tech não abre, nem com o cookie e o passe (09/12/2026, FUN-1169)", async () => {
+    const adminDeFora: Token = { ...FISCAL, role: "ADMIN", sectors: ["fiscal"] };
+    const res = await abrir("/documentos-fiscais", adminDeFora, { cookie: `${COOKIE_DE_TESTE}=${MANUTENCAO}; ${COOKIE_DE_ENTRADA}=${MANUTENCAO}` });
+    expect(reescrita(res)).toBe("/manutencao?tela=fiscal_documentos");
+    expect(cookieNaResposta(res, COOKIE_DE_ENTRADA)).toBeNull();
   });
 
   it("teste de uma manutenção antiga não vale: liberada e colocada de novo, bloqueia outra vez", async () => {
