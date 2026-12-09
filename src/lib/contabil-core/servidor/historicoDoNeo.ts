@@ -12,7 +12,7 @@ import "server-only";
 
 import { getPrisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
-import { empresaDoTenant, ondeDaTransacao } from "./base";
+import { empresaDoTenant, historicoComABusca, ondeDaTransacao, termosDaBusca } from "./base";
 import { lerPagina } from "../tela";
 import type { FiltroDaTransacao } from "../filtroDaTransacao";
 
@@ -31,25 +31,26 @@ const VAZIO = { itens: [], total: 0, pagina: 1 };
 function ondeDaDecisao(tenantId: string, empresaId: string, resultado: "associada" | "erro", f: FiltroDoHistorico): Prisma.CoreNeoDecisaoWhereInput | null {
   const daTransacao = ondeDaTransacao(f.mes, f.recorte);
   if (!daTransacao) return null;
-  const busca = f.busca?.trim();
+  const termos = termosDaBusca(f.busca);
   return {
     tenantId,
     empresaId,
     resultado,
     transacao: { is: { deletedAt: null, ...daTransacao, ...(f.agenciaId ? { agenciaId: f.agenciaId } : {}) } },
-    ...(busca ? { OR: [{ transacao: { is: { historico: { contains: busca } } } }, { regra: { is: { descricao: { contains: busca } } } }] } : {}),
+    ...(termos.length
+      ? { AND: termos.map((t) => ({ OR: [{ transacao: { is: { historico: { contains: t } } } }, { regra: { is: { descricao: { contains: t } } } }] })) }
+      : {}),
   };
 }
 
 function ondeDasDesfeitas(tenantId: string, empresaId: string, f: FiltroDoHistorico): Prisma.CoreRegistroWhereInput | null {
   const daTransacao = ondeDaTransacao(f.mes, f.recorte);
   if (!daTransacao) return null;
-  const busca = f.busca?.trim();
   return {
     tenantId,
     empresaId,
     canceladoEm: { not: null },
-    transacao: { is: { ...daTransacao, ...(f.agenciaId ? { agenciaId: f.agenciaId } : {}), ...(busca ? { historico: { contains: busca } } : {}) } },
+    transacao: { is: { ...daTransacao, ...(f.agenciaId ? { agenciaId: f.agenciaId } : {}), ...historicoComABusca(f.busca) } },
   };
 }
 
@@ -157,13 +158,12 @@ export async function contagensDoNeo(tenantId: string, empresaId: string, f: Fil
   const daTransacao = ondeDaTransacao(f.mes, f.recorte);
   if (!daTransacao) return zero;
   const prisma = getPrisma();
-  const busca = f.busca?.trim();
   const associada = ondeDaDecisao(tenantId, empresaId, "associada", f)!;
   const erro = ondeDaDecisao(tenantId, empresaId, "erro", f)!;
   const desfeitas = ondeDasDesfeitas(tenantId, empresaId, f)!;
   const [pendencias, classificadas, erros, grupos] = await Promise.all([
     prisma.coreTransacao.count({
-      where: { tenantId, empresaId, status: "pendente", deletedAt: null, ...daTransacao, ...(f.agenciaId ? { agenciaId: f.agenciaId } : {}), ...(busca ? { historico: { contains: busca } } : {}) },
+      where: { tenantId, empresaId, status: "pendente", deletedAt: null, ...daTransacao, ...(f.agenciaId ? { agenciaId: f.agenciaId } : {}), ...historicoComABusca(f.busca) },
     }),
     prisma.coreNeoDecisao.count({ where: associada }),
     prisma.coreNeoDecisao.count({ where: erro }),

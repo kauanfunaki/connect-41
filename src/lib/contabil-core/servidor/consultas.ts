@@ -5,7 +5,7 @@ import "server-only";
 // primeiro), posição da linha no arquivo e id — a tela e o arquivo exportado saem na mesma ordem.
 
 import { getPrisma } from "@/lib/prisma";
-import { empresaDoTenant, limitesDoMes, ondeDaTransacao } from "./base";
+import { empresaDoTenant, historicoComABusca, limitesDoMes, ondeDaTransacao } from "./base";
 import type { FiltroDaTransacao } from "../filtroDaTransacao";
 
 export const POR_PAGINA = 100;
@@ -33,7 +33,7 @@ export async function listarExtrato(tenantId: string, empresaId: string, f: Filt
     ...daTransacao,
     ...(f.agenciaId ? { agenciaId: f.agenciaId } : {}),
     ...(f.status && ["pendente", "processada", "erro"].includes(f.status) ? { status: f.status } : {}),
-    ...(f.busca?.trim() ? { historico: { contains: f.busca.trim() } } : {}),
+    ...historicoComABusca(f.busca),
   };
   const prisma = getPrisma();
   const porPagina = (TAMANHOS_DE_PAGINA_DO_EXTRATO as readonly number[]).includes(f.porPagina ?? 0) ? f.porPagina! : POR_PAGINA;
