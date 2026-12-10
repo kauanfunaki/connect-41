@@ -96,17 +96,23 @@ describe("onde a regra vale", () => {
     const tela = ler("src", "lib", "dp2", "tela.ts");
     expect(tela).toMatch(/podeAgir: canActOnSector\(ctx, setor\) && mexeNaFolha\(ctx, setor\)/);
     expect(tela).toMatch(/semFolha: canActOnSector\(ctx, setor\) && !mexeNaFolha\(ctx, setor\) \? TEXTO_DA_FOLHA_SO_DO_DONO : null/);
-    const colaboradores = ler("src", "app", "(app)", "dp2", "colaboradores", "page.tsx");
-    expect(colaboradores).toMatch(/acao=\{registrarOcorrenciaAction\}[^>]*bloqueado=\{tela\.semFolha \?\? undefined\}/);
-    expect(colaboradores).toMatch(/semFolha=\{tela\.semFolha\}/);
+    // Desde 09/12/2026 (MEL-1280) a ocorrência é um tipo do "+ Registrar ▾" da aba Ocorrências, e o atestado, a janela da aba.
+    const ocorrencias = ler("src", "app", "(app)", "dp2", "colaboradores", "AbaOcorrencias.tsx");
+    expect(ocorrencias).toMatch(/acao: registrarOcorrenciaAction,[^}]*bloqueado: tela\.semFolha \?\? undefined/);
+    expect(ocorrencias).toMatch(/tela\.podeAgir \|\| tela\.semFolha \? <MenuDeRegistro/);
+    expect(ler("src", "app", "(app)", "dp2", "colaboradores", "page.tsx")).toMatch(/semFolha=\{tela\.semFolha\}/);
+    expect(ler("src", "app", "(app)", "dp2", "colaboradores", "AbaColaboradores.tsx")).toMatch(/bloqueado: tela\.podeAgir \? null : tela\.semFolha/);
     expect(ler("src", "components", "dp2", "AtestadosEFaltas.tsx")).toMatch(/acao=\{registrarAusenciaAction\}[^>]*bloqueado=/);
     expect(ler("src", "components", "colaboradores", "ColaboradoresTable.tsx")).toMatch(/disabled title=\{semFolha\}/);
-    expect(ler("src", "app", "(app)", "horas-extras", "page.tsx")).toMatch(/disabled=\{!!semFolha\} title=\{semFolha \?\? undefined\}/);
+    // A fila de Horas extras (09/12/2026, MEL-1280, H1): a tela passa o motivo, e os botões da linha e do lote ficam desabilitados com ele.
+    expect(ler("src", "app", "(app)", "horas-extras", "page.tsx")).toMatch(/semFolha=\{semFolha\}/);
+    expect(ler("src", "components", "pessoas", "FilaDeHorasExtras.tsx")).toMatch(/disabled=\{!!semFolha \|\| pendente\} title=\{semFolha \?\? undefined\}/);
+    expect(ler("src", "app", "(app)", "pessoas", "[id]", "horas-extras", "page.tsx")).toMatch(/semFolha=\{semFolha\}/);
   });
 
   it("as ações fora do DP que mexem na folha: inativar em massa e aprovar hora extra", () => {
     expect(ler("src", "app", "(app)", "pessoas", "actions.ts")).toMatch(/const semFolha = await recusaDaFolha\(ctx, MODULO_DA_EQUIPE\);/);
-    expect(ler("src", "app", "(app)", "horas-extras", "actions.ts")).toMatch(/if \(await recusaDaFolha\(ctx, "dp_horas_extras"\)\) return null;/);
+    expect(ler("src", "app", "(app)", "horas-extras", "actions.ts")).toMatch(/const semFolha = await recusaDaFolha\(ctx, "dp_horas_extras"\);\s+if \(semFolha\) return \{ ok: false, texto: semFolha \};/);
     // A admissão digital (gerar e concluir o link) é do Recrutamento: fica de fora.
     expect(ler("src", "app", "(app)", "pessoas", "[id]", "admissao-actions.ts")).not.toMatch(/recusaDaFolha/);
   });

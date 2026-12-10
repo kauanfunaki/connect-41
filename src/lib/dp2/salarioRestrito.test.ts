@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -187,15 +187,29 @@ describe("salário restrito: onde a regra vale", () => {
   const RAIZ = process.cwd();
   const ler = (...p: string[]) => readFileSync(path.join(RAIZ, ...p), "utf8");
 
-  it("a tela de Colaboradores, o contrato e as seções com valores", () => {
-    const tela = ler("src", "app", "(app)", "dp2", "colaboradores", "page.tsx");
-    expect(tela).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, "dp2_colaboradores", tela\.setores, tela\.empresa\.id\)/);
-    expect(tela).toMatch(/acao=\{tela\.podeAgir && !escondeSalario \? salvarVinculoAction : undefined\}/);
-    for (const secao of ["Transparência salarial", "Reajuste coletivo e histórico salarial", "Ficha financeira anual", "Informe de rendimentos", "Simular o custo"]) {
-      const i = tela.search(new RegExp(`titulo="${secao}`));
-      expect(i, secao).toBeGreaterThan(0);
-      expect(tela.slice(Math.max(0, i - 200), i), secao).toMatch(/!escondeSalario/);
-    }
+  it("a tela de Colaboradores, o contrato e as abas com valores", () => {
+    // Desde 09/12/2026 (MEL-1280) a tela é uma pasta: uma aba por arquivo.
+    const pasta = path.join(RAIZ, "src", "app", "(app)", "dp2", "colaboradores");
+    const arquivo = (nome: string) => readFileSync(path.join(pasta, nome), "utf8");
+    expect(readdirSync(pasta).length).toBeGreaterThan(3);
+    const pagina = arquivo("page.tsx");
+    expect(pagina).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, "dp2_colaboradores", tela\.setores, tela\.empresa\.id\)/);
+    // O contrato: só grava sem a restrição, e restrito nenhum valor vai para a tela.
+    const contrato = arquivo("ContratoDoColaborador.tsx");
+    expect(contrato).toMatch(/acao=\{tela\.podeAgir && !escondeSalario \? salvarVinculoAction : undefined\}/);
+    expect(contrato).toMatch(/if \(restrito !== null \|\| !tela\.podeAgir\) \{/);
+    // O simulador, as ações em lote de salário, a convocação e a resilição, os documentos e o histórico salarial.
+    expect(pagina).toMatch(/params\.simular === "1" && !escondeSalario && <SimularCusto/);
+    expect(pagina).toMatch(/\{!escondeSalario && <ItemDoMenu href=\{hrefDaTela\(params, \{ simular: "1" \}\)\}>Simular custo/);
+    const lista = arquivo("AbaColaboradores.tsx");
+    expect(lista).toMatch(/if \(!escondeSalario\)\s+acoesEmLote\.push\(\{\s+chave: "reajuste"/);
+    expect(lista).toMatch(/salario: !v \? null : escondeSalario \? "Restrito"/);
+    expect(arquivo("AbaOcorrencias.tsx")).toMatch(/escondeSalario\s+\? Promise\.resolve\(\[\]\)\s+: prisma\.dp2Convocacao/);
+    const documentos = arquivo("AbaDocumentos.tsx");
+    expect(documentos).toMatch(/\{escondeSalario \? \(\s+<VazioDeSecao>\{TEXTO_DO_SALARIO_RESTRITO/);
+    expect(documentos).toMatch(/const historico = escondeSalario\s+\? \[\]/);
+    // A Transparência salarial (agora em components/dp2) não mostra nada com a restrição.
+    expect(ler("src", "components", "dp2", "TransparenciaSalarial.tsx")).toMatch(/if \(escondeSalario\) return null;/);
   });
 
   it("as ações que gravam ou mostram o salário", () => {
@@ -220,7 +234,8 @@ describe("salário restrito: onde a regra vale", () => {
       const pagina = ler("src", "app", "(app)", "dp2", pasta, "page.tsx");
       expect(pagina, tela).toContain(`const restrito = await salarioRestrito(tela.ctx, "${tela}", tela.setores, tela.empresa.id);`);
       expect(pagina, tela).toMatch(/if \(!restrito && pessoa\?\.dp2Vinculo && /);
-      expect(pagina, tela).toMatch(/\{!restrito && <Secao titulo="Simular /);
+      // Desde 09/12/2026 (MEL-1280, X16) a simulação é a janela de "+ Programar férias" / "+ Nova rescisão": restrito, ela não abre.
+      expect(pagina, tela).toMatch(/const pode(Programar|Simular) = tela\.podeAgir && !restrito && /);
       expect(pagina, tela).toMatch(/restrito \? <span className="text-fg-muted">Restrito<\/span> : brl\(Number\(g\.liquido\)\)/);
     }
     const acoes = ler("src", "app", "(app)", "dp2", "actions.ts");
@@ -238,5 +253,9 @@ describe("salário restrito: onde a regra vale", () => {
     expect(ler("src", "lib", "dp2", "indicadoresServidor.ts")).toMatch(/salarioRestritoNoModulo\(ctx, "dp2_painel", empresa\.id\)/);
     expect(ler("src", "app", "api", "dp2", "relatorio-montado", "route.ts")).toMatch(/acesso\.restrito \? pedidoSemValores/);
     expect(ler("src", "app", "api", "dp2", "indicadores", "route.ts")).toMatch(/if \(acesso\.restrito\) return NextResponse\.json\(\{ error: TEXTO_DO_SALARIO_RESTRITO\[acesso\.restrito\] \}, \{ status: 403 \}\)/);
+    // O "Exportar ▾" das abas (09/12/2026, MEL-1280): custos recusados, relatório sem os valores.
+    const exportar = ler("src", "app", "(app)", "dp2", "indicadores", "exportar", "route.ts");
+    expect(exportar).toMatch(/if \(acesso\.restrito\) return NextResponse\.json\(\{ error: TEXTO_DO_SALARIO_RESTRITO\[acesso\.restrito\] \}, \{ status: 403 \}\)/);
+    expect(exportar).toMatch(/acesso\.restrito \? pedidoSemValores\(lerPedido\(parametros\)\)/);
   });
 });

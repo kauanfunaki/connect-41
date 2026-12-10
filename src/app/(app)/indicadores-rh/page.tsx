@@ -1,20 +1,19 @@
-import { ArrowRight, Palmtree, GraduationCap, ClipboardList, Scale, Users, Repeat, Stethoscope, Briefcase, Wallet, Lock } from "lucide-react";
-import { abrirTelaDoModulo, alcancaModulo } from "@/lib/auth/modulo";
+import Link from "next/link";
+import { ArrowRight, Palmtree, GraduationCap, ClipboardList, Scale, Users, Repeat, Stethoscope, Briefcase } from "lucide-react";
+import { abrirTelaDoModulo, alcancaModulo, podeNoModulo } from "@/lib/auth/modulo";
 import type { AuthContext } from "@/lib/auth/context";
 import { getTenantModuleStates } from "@/lib/modules";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
+import { FaixaComDicas, type ItemComDica } from "@/components/indicadoresRH/FaixaComDicas";
 import { carregarIndicadoresRH, empresasDosIndicadores, MESES_DO_HISTORICO, type IndicadoresRH } from "@/lib/indicadoresRH";
 import { recorteDaEmpresaPedida } from "@/lib/indicadoresRHRecorte";
 import { mesPorExtenso, periodoDosMeses, rotuloDoMes } from "@/lib/indicadoresRHMensal";
 import { AVISO_DAS_FERIAS_DIAS } from "@/lib/home/paineis";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
-import { formatarReais } from "@/lib/format";
-import { MESES } from "@/lib/datas/calendario";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { ExportIndicadoresButtons } from "@/components/indicadoresRH/ExportIndicadoresButtons";
 import { Colunas, ColunasDeSituacao, Funil, LinhaSobreColunas, Painel, numero } from "@/components/shared/Graficos";
 
 // Indicadores de RH — 05/11/2026, opção A da tela 9 escolhida pelo Kauan ("4
@@ -25,31 +24,33 @@ import { Colunas, ColunasDeSituacao, Funil, LinhaSobreColunas, Painel, numero } 
 // taxas, treinamentos, desempenho) continuam na exportação.
 
 // Os cartões abaixo são o retrato agregado; estes relatórios são a lista
-// acionável ("quem está vencido", "o que falta") que o painel não dá.
+// acionável ("quem está vencido", "o que falta") que o painel não dá. Desde
+// 09/12/2026 (MEL-1280, D-IRH-1 escolha A) são as abas de uma tela só, os
+// Relatórios de pessoas, e levam a empresa escolhida aqui.
 const RELATORIOS = [
   {
-    href: "/indicadores-rh/ferias",
+    aba: "ferias",
     label: "Férias",
     description: "Vencidas, a vencer e programadas, por colaborador",
     icon: <Palmtree size={18} />,
     sensitive: false,
   },
   {
-    href: "/indicadores-rh/treinamentos",
+    aba: "treinamentos",
     label: "Treinamentos",
     description: "Realizados, vencidos e a vencer, com validade calculada",
     icon: <GraduationCap size={18} />,
     sensitive: false,
   },
   {
-    href: "/indicadores-rh/pendencias",
+    aba: "pendencias",
     label: "Pendências",
     description: "Documentos, admissões e exames em aberto",
     icon: <ClipboardList size={18} />,
     sensitive: false,
   },
   {
-    href: "/indicadores-rh/distorcoes-salariais",
+    aba: "distorcoes",
     label: "Distorções salariais",
     description: "Quem está fora da faixa do próprio cargo",
     icon: <Scale size={18} />,
@@ -69,7 +70,7 @@ const DESTINOS = {
   turnover: { href: "/dp2/rescisoes", modulo: "dp2_rescisoes" },
   absenteismo: { href: "/dp2/esocial", modulo: "dp2_esocial" },
   vagas: { href: "/vagas?status=ABERTA", modulo: "recrutamento_vagas" },
-  ferias: { href: "/indicadores-rh/ferias" },
+  ferias: { href: "/indicadores-rh/relatorios?aba=ferias" },
   horas: { href: "/horas-extras", modulo: "dp_horas_extras" },
   funil: { href: "/vagas", modulo: "recrutamento_vagas" },
 } satisfies Record<string, { href: string; modulo?: string }>;
@@ -112,19 +113,31 @@ function variacaoEscrita(v: number | null): string | undefined {
   return `${v > 0 ? "+" : "−"}${numero(Math.abs(v))} em 6 meses`;
 }
 
-function quatroNumeros(d: IndicadoresRH, hrefs: Record<ChaveDoDestino, string | undefined>): ItemDeTotal[] {
+// A definição de cada número no "?" do cartão (X7, 09/12/2026): o termo do
+// mercado fica, e a conta vai na dica — sem texto embaixo.
+const DICAS = {
+  headcount: "Quantos colaboradores estão ativos hoje, sem os desligados. A variação compara com 6 meses atrás.",
+  turnover: "Rotatividade: desligamentos dos últimos 12 meses ÷ o headcount médio do período.",
+  afastamentos: "Dias perdidos com afastamentos (eSocial S-2230) e com atestados e faltas registrados nos últimos 30 dias, sobre os dias úteis do quadro. As faltas e os atrasos pagos na folha ficam em DP › Indicadores e relatórios.",
+  vagas: "Vagas com a situação Aberta no Recrutamento. O tempo é a média entre abrir a vaga e contratar.",
+};
+
+function quatroNumeros(d: IndicadoresRH, hrefs: Record<ChaveDoDestino, string | undefined>): ItemComDica[] {
   const saidas = d.quadro.reduce((s, m) => s + m.desligamentos, 0);
   return [
-    { rotulo: "Headcount", valor: numero(d.headcount), detalhe: variacaoEscrita(d.variacao6m), icone: <Users size={15} />, href: hrefs.quadro },
+    { rotulo: "Headcount", valor: numero(d.headcount), detalhe: variacaoEscrita(d.variacao6m), icone: <Users size={15} />, href: hrefs.quadro, dica: DICAS.headcount },
     {
       rotulo: "Turnover (12 meses)",
       valor: porcentagem(d.turnover12m),
       detalhe: `${numero(saidas)} ${saidas === 1 ? "desligamento" : "desligamentos"} ÷ headcount médio`,
       icone: <Repeat size={15} />,
       href: hrefs.turnover,
+      dica: DICAS.turnover,
     },
     {
-      rotulo: "Absenteísmo (30 dias)",
+      // "Afastamentos" (X23): era "Absenteísmo", o mesmo nome de outra conta no DP.
+      dica: DICAS.afastamentos,
+      rotulo: "Afastamentos (30 dias)",
       valor: porcentagem(d.absenteismo.pct),
       detalhe: `${numero(d.absenteismo.diasPerdidos)} ${d.absenteismo.diasPerdidos === 1 ? "dia perdido" : "dias perdidos"}`,
       icone: <Stethoscope size={15} />,
@@ -136,6 +149,7 @@ function quatroNumeros(d: IndicadoresRH, hrefs: Record<ChaveDoDestino, string | 
       detalhe: d.tempoDeContratacao === null ? "Sem contratação registrada" : `${numero(d.tempoDeContratacao)} dias para contratar, em média`,
       icone: <Briefcase size={15} />,
       href: hrefs.vagas,
+      dica: DICAS.vagas,
     },
   ];
 }
@@ -153,12 +167,15 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
   // A empresa do filtro (06/12/2026, MEL-1142) só vale se estiver na lista: a
   // lista vem antes, e o recorte entra no carregamento como promessa.
   const salario = canViewSensitiveField(ctx, "SALARIO");
+  // A folha não entra mais aqui (X23): a permissão de salário só decide a aba Distorções.
+  const semFolha = Promise.resolve(false);
   const listaDeEmpresas = empresasDosIndicadores(ctx.tenantId);
   const escolha = Promise.all([listaDeEmpresas, searchParams]).then(([lista, p]) => recorteDaEmpresaPedida(p.empresa, lista.map((e) => e.id)));
-  const [veSalario, d, hrefs, params, empresas, { empresaId }] = await Promise.all([
+  const [veSalario, d, hrefs, veOsCustos, params, empresas, { empresaId }] = await Promise.all([
     salario,
-    escolha.then(({ recorte }) => carregarIndicadoresRH(ctx, { veSalario: salario, recorte })),
+    escolha.then(({ recorte }) => carregarIndicadoresRH(ctx, { veSalario: semFolha, recorte })),
     hrefsAlcancados(ctx),
+    podeNoModulo(ctx, "dp2_painel", "ver"),
     searchParams,
     listaDeEmpresas,
     escolha,
@@ -168,6 +185,8 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
   const corte = MESES_DO_HISTORICO - janela;
 
   const relatorios = RELATORIOS.filter((r) => !r.sensitive || veSalario);
+  const comEmpresa = empresaId ? `&empresa=${encodeURIComponent(empresaId)}` : "";
+  if (hrefs.ferias) hrefs.ferias = `${hrefs.ferias}${comEmpresa}`;
   const quadro = d.quadro.slice(corte);
   const ferias = d.ferias.slice(corte);
   const horasExtras = d.horasExtras.slice(corte);
@@ -180,47 +199,49 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
       <PageHeader
         title="Indicadores de RH"
         subtitle={empresaEscolhida ?? "Todas as empresas"}
-        action={<ExportIndicadoresButtons empresaId={empresaId} />}
+        // Um "Exportar ▾" (X18): eram dois botões soltos, "Exportar PDF" e "Exportar Excel".
+        action={
+          <BotaoDeExportar
+            href={`/indicadores-rh/exportar?relatorio=inicio${comEmpresa}`}
+            descricoes={{ xlsx: "Os números da tela e os que saíram dela, numa Tabela do Excel.", csv: "Os mesmos números, separados por ponto e vírgula." }}
+            pdf={{ href: `/api/indicadores-rh/export?format=pdf${comEmpresa}`, titulo: "PDF", descricao: "Os números numa página, para enviar ou imprimir." }}
+          />
+        }
       />
 
-      {/* A empresa vale para a tela inteira (06/12/2026, MEL-1142), e por isso
-          a barra de filtros fica acima dos números. O período vale para os três
-          gráficos mês a mês; o funil é sempre do trimestre. Era uma fileira de
-          dois botões (02/12/2026, MEL-976, decisão 56): período é filtro.
-          Segue em ?meses=12; sem ele, 6 meses. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <FiltrosDaTela
-          campos={[
-            {
-              chave: "empresa",
-              rotulo: "Empresa",
-              vazioLabel: "Todas as empresas",
-              sempreVisivel: true,
-              opcoes: empresas.map((e) => ({ value: e.id, label: e.nome })),
-            },
-            {
-              chave: "meses",
-              rotulo: "Período dos gráficos",
-              padrao: "6",
-              sempreVisivel: true,
-              opcoes: [
-                { value: "6", label: "6 meses" },
-                { value: "12", label: "12 meses" },
-              ],
-            },
-          ]}
-        />
-        <p className="text-fs-3 text-fg-secondary">
-          Gráficos de <span className="font-medium text-fg">{periodoDosMeses(quadro.map((m) => m.mes))}</span>
-        </p>
-      </div>
+      {/* A empresa vale para a tela inteira (06/12/2026, MEL-1142) e chega aos
+          Relatórios de pessoas; o período vale para os três gráficos mês a mês
+          (o funil é sempre do trimestre). O Filtros direto, sem a caixa feita à
+          mão em volta (09/12/2026, MEL-1280). */}
+      <FiltrosDaTela
+        className="mb-4"
+        campos={[
+          {
+            chave: "empresa",
+            rotulo: "Empresa",
+            vazioLabel: "Todas as empresas",
+            sempreVisivel: true,
+            opcoes: empresas.map((e) => ({ value: e.id, label: e.nome })),
+          },
+          {
+            chave: "meses",
+            rotulo: "Período dos gráficos",
+            padrao: "6",
+            sempreVisivel: true,
+            opcoes: [
+              { value: "6", label: "6 meses" },
+              { value: "12", label: "12 meses" },
+            ],
+          },
+        ]}
+      />
 
       <section aria-label="Números principais" className="mb-8">
-        <FaixaDeTotais itens={quatroNumeros(d, hrefs)} className="" rotulosInteiros />
+        <FaixaComDicas itens={quatroNumeros(d, hrefs)} className="" />
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-        <Painel setor="Quadro" cor="var(--c41-setor)" titulo="Headcount, admissões e desligamentos" href={hrefs.quadro}>
+        <Painel setor="Quadro" cor="var(--c41-grupo-pessoas)" titulo="Headcount, admissões e desligamentos" href={hrefs.quadro}>
           <LinhaSobreColunas
             titulo={`Headcount, admissões e desligamentos por mês, ${periodoDosMeses(quadro.map((m) => m.mes))}`}
             serieDaLinha="Headcount"
@@ -238,7 +259,7 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
 
         <Painel
           setor="Férias"
-          cor="var(--c41-setor)"
+          cor="var(--c41-grupo-pessoas)"
           titulo="Vencidas e a vencer, no fim de cada mês"
           href={hrefs.ferias}
           destaque={{ valor: numero(vencidasHoje), legenda: vencidasHoje === 1 ? "vencida hoje" : "vencidas hoje", tom: vencidasHoje > 0 ? "critico" : "neutro" }}
@@ -259,7 +280,7 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
           />
         </Painel>
 
-        <Painel setor="Jornada" cor="var(--c41-setor)" titulo="Horas extras por mês" href={hrefs.horas}>
+        <Painel setor="Jornada" cor="var(--c41-grupo-pessoas)" titulo="Horas extras por mês" href={hrefs.horas}>
           <Colunas
             titulo="Soma das horas extras lançadas"
             vazio="Nenhuma hora extra lançada no período."
@@ -278,7 +299,7 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
 
         <Painel
           setor="Recrutamento"
-          cor="var(--c41-setor)"
+          cor="var(--c41-grupo-recrutamento)"
           titulo="Funil do trimestre"
           href={hrefs.funil}
           destaque={{ valor: numero(totalDoFunil), legenda: `${totalDoFunil === 1 ? "candidatura" : "candidaturas"} de ${periodoDosMeses(d.funil.meses)}` }}
@@ -296,37 +317,34 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
         </Painel>
       </div>
 
-      {d.custos && (
-        <section className="mt-8" aria-labelledby="custos-titulo">
-          <h2 id="custos-titulo" className="text-section font-semibold text-fg mb-3 flex items-center gap-2">
-            <Lock size={16} className="text-fg-muted" aria-hidden />
-            Custos
-          </h2>
-          <FaixaDeTotais
-            className=""
-            destaque={false}
-            itens={[
-              { rotulo: `Folha de ${MESES[Number(mesAtual.slice(5, 7)) - 1]}`, valor: formatarReais(d.custos.folha), icone: <Wallet size={15} /> },
-            ]}
-          />
-        </section>
+      {/* Sem números da folha (09/12/2026, MEL-1280, X23): o custo, os encargos,
+          as horas extras pagas e as faltas e atrasos de cada empresa ficam em
+          DP › Indicadores e relatórios — aqui fica o link. */}
+      {veOsCustos && (
+        <p className="mt-6 text-helper text-fg-muted">
+          Custo da folha, encargos, horas extras pagas e faltas e atrasos, por empresa:{" "}
+          <Link href={`/dp2/indicadores${empresaId ? `?empresa=${encodeURIComponent(empresaId)}` : ""}`} className="font-medium text-brand hover:underline">
+            DP › Indicadores e relatórios
+          </Link>
+          .
+        </p>
       )}
 
       <div className="mt-8">
-        <h2 className="text-section font-semibold text-fg mb-3">Relatórios</h2>
+        <h2 className="text-section font-semibold text-fg mb-3">Relatórios de pessoas</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {relatorios.map((r) => (
             // O cartão-atalho do app (`Card href`): borda azul, sobe 2px.
-            <Card key={r.href} href={r.href} className="group p-4">
+            <Card key={r.aba} href={`/indicadores-rh/relatorios?aba=${r.aba}${comEmpresa}`} className="group p-4">
               <span className="inline-flex w-9 h-9 rounded-lg items-center justify-center bg-brand/10 text-brand mb-3">{r.icon}</span>
               <div className="flex items-center justify-between gap-2">
-                <p className="text-fs-3 font-semibold text-fg">{r.label}</p>
+                <p className="text-ui font-semibold text-fg">{r.label}</p>
                 <ArrowRight
                   size={14}
                   className="text-fg-muted flex-shrink-0 -translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all"
                 />
               </div>
-              <p className="text-fs-2 text-fg-muted mt-1 leading-relaxed">{r.description}</p>
+              <p className="text-helper text-fg-muted mt-1 leading-relaxed">{r.description}</p>
             </Card>
           ))}
         </div>

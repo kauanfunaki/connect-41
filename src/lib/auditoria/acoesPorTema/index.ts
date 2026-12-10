@@ -8,8 +8,11 @@ import type { DescricaoDaAcao } from "../acoes";
 import { ACOES_DE_ACESSO } from "./acesso";
 import { ACOES_DA_API_DO_CONNECT } from "./apiDoConnect";
 import { ACOES_DE_ARQUIVOS } from "./arquivos";
+import { ACOES_DP_JORNADA } from "./dp-jornada";
+import { ACOES_DP_DESENVOLVIMENTO } from "./dp-desenvolvimento";
 import { ACOES_DP2_EVENTOS_DE_PROCESSOS } from "./dp2-eventosDeProcessos";
 import { ACOES_DP2_BASES_DE_CALCULO } from "./dp2-basesDeCalculo";
+import { ACOES_DP2_CONFIGURACAO } from "./dp2-configuracao";
 import { ACOES_DP2_CONSIGNADO } from "./dp2-consignado";
 import { ACOES_DP2_DEPENDENTES } from "./dp2-dependentes";
 import { ACOES_DP2_NATUREZAS_DAS_RUBRICAS } from "./dp2-naturezasDasRubricas";
@@ -21,8 +24,11 @@ export const ACOES_POR_TEMA: Readonly<Record<string, DescricaoDaAcao>> = {
   ...ACOES_DE_ACESSO,
   ...ACOES_DA_API_DO_CONNECT,
   ...ACOES_DE_ARQUIVOS,
+  ...ACOES_DP_JORNADA,
+  ...ACOES_DP_DESENVOLVIMENTO,
   ...ACOES_DP2_EVENTOS_DE_PROCESSOS,
   ...ACOES_DP2_BASES_DE_CALCULO,
+  ...ACOES_DP2_CONFIGURACAO,
   ...ACOES_DP2_CONSIGNADO,
   ...ACOES_DP2_DEPENDENTES,
   ...ACOES_DP2_NATUREZAS_DAS_RUBRICAS,

@@ -120,18 +120,24 @@ export async function atualizarCompetencia(_prev: CompetencyState, form: FormDat
   const existing = await prisma.competency.findFirst({ where: { id, tenantId: ctx.tenantId } });
   if (!existing) return { error: "Competência não encontrada." };
 
+  // O interruptor "Ativa" da janela de editar (09/12/2026, MEL-1280, D-AVA-3):
+  // sem ele no formulário, a situação fica como estava.
+  const ativa = form.get("active");
+  const active = ativa === null ? existing.active : ativa === "1";
+
   try {
-    await prisma.competency.update({ where: { id }, data: { name, description } });
+    await prisma.competency.update({ where: { id }, data: { name, description, active } });
   } catch (err) {
     if (isPrismaUniqueError(err)) return { error: `Já existe uma competência "${name}".` };
     console.error("[atualizarCompetencia]", err);
     return { error: "Erro ao atualizar competência." };
   }
 
-  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "competency.update", entityType: "Competency", entityId: id, metadata: { name } });
+  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "competency.update", entityType: "Competency", entityId: id, metadata: { name, ativa: active } });
 
   revalidatePath("/avaliacoes");
-  return null;
+  // A janela de editar mora no endereço: salvo, volta para a lista.
+  redirect("/avaliacoes?aba=competencias");
 }
 
 export async function excluirCompetencia(id: string): Promise<void> {
