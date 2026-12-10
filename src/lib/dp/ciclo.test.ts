@@ -87,9 +87,9 @@ describe("o endereço da tela do DP", () => {
     expect(enderecoNoDp("ferias", { personId: "p1", companyId: "c1" })).toBe("/dp2/ferias?empresa=c1&pessoa=p1");
     expect(enderecoNoDp("rescisao", { personId: "p1", companyId: "c1" })).toBe("/dp2/rescisoes?empresa=c1&pessoa=p1");
     expect(enderecoNoDp("contrato", { personId: "p1", companyId: null })).toBe("/dp2/colaboradores?pessoa=p1");
-    // O afastamento e o ASO abrem o eSocial filtrado no evento (08/12/2026, BUG-1273).
-    expect(enderecoNoDp("afastamento", { personId: "p1", companyId: "c1" })).toBe("/dp2/esocial?empresa=c1&tipo=S-2230");
-    expect(enderecoNoDp("aso", { personId: "p1", companyId: "c1" })).toBe("/dp2/esocial?empresa=c1&tipo=S-2220");
+    // O afastamento abre a fila do S-2230 da pessoa; o ASO, a janela do S-2220 com ela (09/12/2026, RD1).
+    expect(enderecoNoDp("afastamento", { personId: "p1", companyId: "c1" })).toBe("/dp2/esocial?empresa=c1&tipo=S-2230&pessoa=p1");
+    expect(enderecoNoDp("aso", { personId: "p1", companyId: "c1" })).toBe("/dp2/esocial?empresa=c1&gerar=S-2220&pessoa=p1");
   });
 });
 

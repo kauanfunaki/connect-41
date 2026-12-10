@@ -36,7 +36,7 @@ export function PessoaBreadcrumb({
   /** Nome da sub-página. Omitir na ficha, que é o último nível. */
   atual?: string;
   /** A aba da ficha a que a sub-página pertence. */
-  aba?: "vinculo" | "trabalhista";
+  aba?: "trabalho" | "desenvolvimento";
   /**
    * A empresa da pessoa: a lista abre nela (08/12/2026, BUG-1273). Sem ela, a
    * lista abria na empresa da faixa "Trabalhando em", às vezes outra.

@@ -15,6 +15,7 @@ import { endereco } from "@/lib/enderecoCurto";
 import { CONTRATO_DO_SALARIO, salarioDaPessoa } from "@/lib/dp/salarioDaPessoa";
 import { enderecoNoDp } from "@/lib/dp/ciclo";
 import { formatarNumero } from "@/lib/format";
+import { lerDadosEsocial } from "@/lib/dp2/esocial/cadastro";
 
 function toDateInput(d: Date | null): string | undefined {
   return d ? d.toISOString().slice(0, 10) : undefined;
@@ -34,7 +35,7 @@ export default async function EditarPessoaPage({
 
   const prisma = getPrisma();
   const [person, companies, cargos, departments, canEditSensitive] = await Promise.all([
-    prisma.person.findFirst({ where: { id, type: PersonType.COLABORADOR, ...(await scopedPersonWhere(ctx)) }, include: { dp2Vinculo: { select: { companyId: true, ...CONTRATO_DO_SALARIO } } } }),
+    prisma.person.findFirst({ where: { id, type: PersonType.COLABORADOR, ...(await scopedPersonWhere(ctx)) }, include: { dp2Vinculo: { select: { companyId: true, dadosEsocial: true, ...CONTRATO_DO_SALARIO } } } }),
     prisma.company.findMany({
       where: { tenantId: ctx.tenantId, status: "ACTIVE" },
       orderBy: { name: "asc" },
@@ -86,6 +87,10 @@ export default async function EditarPessoaPage({
           departments={departments}
           canEditSensitive={canEditSensitive}
           salarioDoContrato={salarioDoContrato}
+          // O que é do trabalho fica só leitura, com "Editar no DP" (09/12/2026, EP2);
+          // sexo, raça/cor, estado civil e grau de instrução vêm do contrato.
+          contratoNoDp={person.dp2Vinculo ? { href: enderecoNoDp("contrato", { personId: id, companyId: person.dp2Vinculo.companyId }) } : null}
+          dadosDaPessoa={person.dp2Vinculo ? lerDadosEsocial(person.dp2Vinculo.dadosEsocial) : undefined}
           defaultValues={{
             id,
             name:             person.name,

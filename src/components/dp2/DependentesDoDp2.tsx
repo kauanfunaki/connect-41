@@ -1,14 +1,25 @@
-import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { Plus, Users } from "lucide-react";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { TabelaPadrao, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
+import { PrazoDaLinha, type SituacaoDoPrazo } from "@/components/shared/PrazoDaLinha";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
-import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { JanelaDeAcaoDoDp2 } from "@/components/dp2/JanelaDeAcaoDoDp2";
+import { MenuDeAcoesDaLinha } from "@/components/dp2/MenuDeAcoesDaLinha";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Selo } from "@/components/ui/Selo";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { RadioGroup } from "@/components/ui/RadioGroup";
 import { formatCalendarDate, formatCpf } from "@/lib/format";
 import { PARENTESCOS } from "@/lib/dp2/dependentes";
+import { vencimentoDoDependente, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
 import { cadastrarDependenteAction, excluirDependenteAction } from "@/app/(app)/dp2/acoes/dependentes";
+import { contarDependentesEmDiaAction, renovarDependentesAction } from "@/app/(app)/dp2/actions";
 
 export type DependenteDaLista = {
   id: string;
@@ -19,14 +30,38 @@ export type DependenteDaLista = {
   relationship: string;
   isIRDependent: boolean;
   isSalarioFamilia: boolean;
+  vencimentoSalarioFamilia: Date | null;
+  vencimentoIrrf: Date | null;
 };
 
+// O prazo do dependente pela regra das tabelas de prazo (D4, 06/12/2026,
+// MEL-1083): selo no vencido e no que vence em 30 dias (com os dias); "Em dia"
+// e "Sem data" em texto. "Sem direito" continua selo: pede tirar o vínculo.
+const ROTULOS_DO_VENCIMENTO = { vencido: "Vencido", longe: "Em dia", semData: "Sem data" };
+const DIA_EM_MS = 86_400_000;
+function PrazoDoDependente({ situacao, vence, hoje }: { situacao: SituacaoDoVencimento; vence: string | null; hoje: string }) {
+  if (situacao === "SEM_DIREITO") return <Selo tom="neutro">Sem direito</Selo>;
+  const prazo: SituacaoDoPrazo | null =
+    situacao === "VENCIDO"
+      ? { tipo: "vencido" }
+      : situacao === "VENCE_EM_BREVE" && vence
+        ? { tipo: "perto", dias: Math.max(0, Math.round((Date.parse(vence) - Date.parse(hoje)) / DIA_EM_MS)) }
+        : situacao === "EM_DIA"
+          ? { tipo: "longe" }
+          : null;
+  return <PrazoDaLinha situacao={prazo} rotulos={ROTULOS_DO_VENCIMENTO} />;
+}
+
+const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+const dataBr = (s: string) => s.split("-").reverse().join("/");
+
 /**
- * Os dependentes dos colaboradores pelo nome (07/12/2026, achados da validação
- * das funcionalidades 762 e 776): quem entra no plano de saúde, na ficha de
- * registro e no S-1210. O contrato segue contando os do IRRF e do
- * salário-família; "Atualizar os contratos" (Dependentes: vencimentos) refaz a
- * conta pelos cadastrados em dia.
+ * Os dependentes dos colaboradores (07/12/2026; D1 e D2 da página de opções do
+ * DP, 09/12/2026, MEL-1280): o DP é o lugar dos dependentes — a ficha mostra em
+ * leitura e o contrato conta sozinho os em dia. Uma lista só, no casco, com os
+ * vencimentos do salário-família e do IRRF como coluna de prazo (`PrazoDaLinha`):
+ * acabou a seção "Dependentes: vencimentos" à parte. Cadastrar e renovar em
+ * janelas; "Atualizar os contratos" refaz a conta de todos de uma vez.
  */
 export function DependentesDoDp2({
   empresaId,
@@ -34,58 +69,190 @@ export function DependentesDoDp2({
   colaboradores,
   dependentes,
   nomeDaPessoa,
+  hoje,
+  colaborador,
 }: {
   empresaId: string;
   podeAgir: boolean;
-  colaboradores: readonly { id: string; name: string }[];
+  colaboradores: readonly { id: string; nome: string }[];
   dependentes: readonly DependenteDaLista[];
   nomeDaPessoa: ReadonlyMap<string, string>;
+  hoje: string;
+  /** O filtro por colaborador, que é também quem já vem escolhido no cadastro (X14). */
+  colaborador?: string;
 }) {
-  const marcas = (d: DependenteDaLista) => [d.isIRDependent ? "IRRF" : null, d.isSalarioFamilia ? "Salário-família" : null].filter(Boolean).join(" · ") || "—";
+  const visiveis = dependentes.filter((d) => !colaborador || d.personId === colaborador);
+  const comPrazo = visiveis.map((d) => ({
+    d,
+    v: vencimentoDoDependente(
+      {
+        id: d.id,
+        nome: d.name,
+        nascimento: iso(d.birthDate),
+        filho: d.relationship === "FILHO" || d.relationship === "ENTEADO",
+        salarioFamilia: d.isSalarioFamilia,
+        irrf: d.isIRDependent,
+        vencimentoSalarioFamilia: iso(d.vencimentoSalarioFamilia),
+        vencimentoIrrf: iso(d.vencimentoIrrf),
+      },
+      hoje
+    ),
+  }));
+  const renovaveis = dependentes.filter((d) => d.isSalarioFamilia || d.isIRDependent);
+  const inicial = colaborador && colaboradores.some((c) => c.id === colaborador) ? colaborador : "";
+
   return (
-    <Secao
-      titulo="Dependentes"
-      contagem={dependentes.length}
-      apoio="Os dependentes de cada colaborador pelo nome: são eles que entram no plano de saúde, na ficha de registro e no S-1210. Para o IRRF e o salário-família, o eSocial pede o CPF; o contrato conta esses dependentes quando você usa Atualizar os contratos, em Dependentes: vencimentos."
+    <CascoDaTabela
+      contagem={contarItens(visiveis.length, "dependente", "dependentes")}
+      filtros={<FiltrosDaTela naBarra campos={[{ chave: "colaborador", rotulo: "Colaborador", vazioLabel: "Todos", opcoes: colaboradores.map((c) => ({ value: c.id, label: c.nome })) }]} />}
+      acoes={
+        podeAgir ? (
+          <>
+            {renovaveis.length > 0 && (
+              <JanelaDeAcaoDoDp2
+                acao={renovarDependentesAction}
+                titulo="Renovar comprovantes"
+                apoio="O salário-família pede o atestado de vacinação (até 6 anos, todo ano) ou a frequência escolar (todo semestre); o filho sai do IRRF aos 21 anos (24 se estudante)."
+                rotulo="Renovar os marcados"
+                botao={{ rotulo: "Renovar comprovantes…", variante: "secondary", tamanho: "sm" }}
+                ocultos={{ companyId: empresaId }}
+              >
+                <div className="flex flex-col gap-4">
+                  <RadioGroup
+                    name="campo"
+                    legenda="Renovar"
+                    variante="linha"
+                    valorInicial="SALARIO_FAMILIA"
+                    opcoes={[
+                      { valor: "SALARIO_FAMILIA", rotulo: "Comprovante do salário-família" },
+                      { valor: "IRRF", rotulo: "Dependência no IRRF (estudante até 24 anos)" },
+                    ]}
+                  />
+                  <CampoForm label="Vale até" htmlFor="ren-vence" required>
+                    <CampoData id="ren-vence" name="vence" required />
+                  </CampoForm>
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-1 text-label font-medium text-fg">Dependentes</legend>
+                    {renovaveis.map((d) => (
+                      <Checkbox key={d.id} id={`ren-${d.id}`} name="dependenteId" value={d.id} label={`${d.name} (de ${nomeDaPessoa.get(d.personId) ?? "—"})`} />
+                    ))}
+                  </fieldset>
+                </div>
+              </JanelaDeAcaoDoDp2>
+            )}
+            <FormularioDoDp2 acao={contarDependentesEmDiaAction} rotulo="Atualizar os contratos" rotuloEnviando="Atualizando…" variante="ghost" tamanho="sm">
+              <input type="hidden" name="companyId" value={empresaId} />
+            </FormularioDoDp2>
+            {colaboradores.length > 0 && (
+              <JanelaDeAcaoDoDp2
+                acao={cadastrarDependenteAction}
+                titulo="Cadastrar dependente"
+                apoio="Quem entra no plano de saúde, na ficha de registro e no S-1210. Para o IRRF e o salário-família, o eSocial pede o CPF."
+                rotulo="Cadastrar o dependente"
+                botao={{ rotulo: "Cadastrar dependente", variante: "primary", tamanho: "sm", icone: <Plus size={14} aria-hidden="true" /> }}
+                ocultos={{ companyId: empresaId }}
+              >
+                <div className="flex flex-col gap-4">
+                  <CampoForm label="Colaborador" htmlFor="dep-personId" required>
+                    <EscolhaComBusca id="dep-personId" name="personId" required defaultValue={inicial} placeholder="Digite o nome…" opcoes={colaboradores.map((c) => ({ value: c.id, label: c.nome }))} />
+                  </CampoForm>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <CampoForm label="Nome do dependente" htmlFor="dep-nome" required className="sm:col-span-2">
+                      <Input id="dep-nome" name="nome" maxLength={180} required />
+                    </CampoForm>
+                    <CampoForm label="Parentesco" htmlFor="dep-parentesco">
+                      <Select id="dep-parentesco" name="parentesco" defaultValue="FILHO">
+                        {Object.entries(PARENTESCOS).map(([k, v]) => (
+                          <option key={k} value={k}>
+                            {v}
+                          </option>
+                        ))}
+                      </Select>
+                    </CampoForm>
+                    <CampoForm label="Nascimento" htmlFor="dep-nascimento">
+                      <CampoData id="dep-nascimento" name="nascimento" />
+                    </CampoForm>
+                    <CampoForm label="CPF" htmlFor="dep-cpf" dica="Obrigatório para o IRRF e o salário-família.">
+                      <Input id="dep-cpf" name="cpf" inputMode="numeric" maxLength={14} placeholder="000.000.000-00" />
+                    </CampoForm>
+                  </div>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    <Checkbox id="dep-irrf" name="irrf" label="Dependente no IRRF" />
+                    <Checkbox id="dep-salarioFamilia" name="salarioFamilia" label="Salário-família (filho até 14 anos)" />
+                  </div>
+                </div>
+              </JanelaDeAcaoDoDp2>
+            )}
+          </>
+        ) : undefined
+      }
     >
-      {dependentes.length > 0 && (
-        <TabelaPadrao className="mb-4">
-          <table className="w-full min-w-180">
+      {visiveis.length === 0 ? (
+        <EmptyState icon={<Users />} title="Nenhum dependente cadastrado" description="Os dependentes entram no plano de saúde, na ficha de registro, no S-1210 e na conta do IRRF e do salário-família do contrato." />
+      ) : (
+        <TabelaPadrao>
+          <table className="w-full min-w-5xl">
             <thead>
               <tr>
-                <th className={TH}>Colaborador</th>
-                <th className={TH}>Dependente</th>
-                <th className={TH}>Parentesco</th>
-                <th className={TH}>CPF</th>
-                <th className={TH}>Nascimento</th>
-                <th className={TH}>Conta para</th>
-                <th className={TH}>
-                  <span className="sr-only">Ações</span>
-                </th>
+                <th>Colaborador</th>
+                <th>Dependente</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Parentesco</th>
+                <th className={COLUNA_PELO_CONTEUDO}>CPF</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Nascimento</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Salário-família</th>
+                <th className={COLUNA_PELO_CONTEUDO}>IRRF</th>
+                <CabecalhoDeAcoes />
               </tr>
             </thead>
             <tbody>
-              {dependentes.map((d) => (
-                <tr key={d.id} className={TR}>
-                  <td className={`${TD} align-middle`}>{nomeDaPessoa.get(d.personId) ?? "—"}</td>
-                  <td className={`${TD} align-middle font-medium`}>{d.name}</td>
-                  <td className={`${TD} align-middle`}>{PARENTESCOS[d.relationship as keyof typeof PARENTESCOS] ?? d.relationship}</td>
-                  <td className={`${TD} align-middle tabular-nums whitespace-nowrap`}>{d.cpf ? formatCpf(d.cpf) : "—"}</td>
-                  <td className={`${TD} align-middle tabular-nums`}>{d.birthDate ? formatCalendarDate(d.birthDate) : "—"}</td>
-                  <td className={`${TD} align-middle whitespace-nowrap`}>{marcas(d)}</td>
-                  <td className={TD}>
+              {comPrazo.map(({ d, v }) => (
+                <tr key={d.id}>
+                  <td>{nomeDaPessoa.get(d.personId) ?? "—"}</td>
+                  <td className="font-medium">{d.name}</td>
+                  <td className={COLUNA_PELO_CONTEUDO}>{PARENTESCOS[d.relationship as keyof typeof PARENTESCOS] ?? d.relationship}</td>
+                  <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{d.cpf ? formatCpf(d.cpf) : "—"}</td>
+                  <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{d.birthDate ? formatCalendarDate(d.birthDate) : "—"}</td>
+                  <td className={COLUNA_PELO_CONTEUDO}>
+                    {v.salarioFamilia ? (
+                      <>
+                        <PrazoDoDependente situacao={v.salarioFamilia.situacao} vence={v.salarioFamilia.vence} hoje={hoje} />
+                        <span className="block text-helper text-fg-muted">
+                          {v.salarioFamilia.comprovante}
+                          {v.salarioFamilia.vence ? ` · até ${dataBr(v.salarioFamilia.vence)}` : ""}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-fg-muted">—</span>
+                    )}
+                  </td>
+                  <td className={COLUNA_PELO_CONTEUDO}>
+                    {v.irrf ? (
+                      <>
+                        <PrazoDoDependente situacao={v.irrf.situacao} vence={v.irrf.vence} hoje={hoje} />
+                        <span className="block text-helper text-fg-muted">
+                          {v.irrf.motivo}
+                          {v.irrf.vence ? ` · até ${dataBr(v.irrf.vence)}` : ""}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-fg-muted">—</span>
+                    )}
+                  </td>
+                  <td className={`${COLUNA_PELO_CONTEUDO} text-right`}>
                     {podeAgir && (
-                      <FormularioDoDp2
-                        acao={excluirDependenteAction}
-                        rotulo="Excluir"
-                        rotuloEnviando="Excluindo…"
-                        variante="secondary"
-                        tamanho="sm"
-                        confirmar={{ titulo: "Excluir o dependente?", texto: `${d.name} sai dos dependentes. Quem está num plano de saúde precisa sair da adesão antes.`, rotulo: "Excluir" }}
-                      >
-                        <input type="hidden" name="companyId" value={empresaId} />
-                        <input type="hidden" name="dependenteId" value={d.id} />
-                      </FormularioDoDp2>
+                      <MenuDeAcoesDaLinha
+                        rotulo={`Mais ações de ${d.name}`}
+                        itens={[
+                          {
+                            tipo: "acao",
+                            rotulo: "Excluir",
+                            perigo: true,
+                            acao: excluirDependenteAction,
+                            campos: { companyId: empresaId, dependenteId: d.id },
+                            confirmar: { titulo: "Excluir o dependente?", texto: `${d.name} sai dos dependentes. Quem está num plano de saúde precisa sair da adesão antes.`, rotulo: "Excluir" },
+                          },
+                        ]}
+                      />
                     )}
                   </td>
                 </tr>
@@ -94,47 +261,6 @@ export function DependentesDoDp2({
           </table>
         </TabelaPadrao>
       )}
-      {podeAgir && colaboradores.length > 0 && (
-        <FormularioDoDp2 acao={cadastrarDependenteAction} rotulo="Cadastrar dependente" rotuloEnviando="Cadastrando…" variante="secondary" manterAposEnviar={["personId"]}>
-          <input type="hidden" name="companyId" value={empresaId} />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <CampoForm label="Colaborador" htmlFor="dep-personId">
-              <Select id="dep-personId" name="personId" defaultValue="" required>
-                <option value="" disabled>
-                  Escolha…
-                </option>
-                {colaboradores.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
-            </CampoForm>
-            <CampoForm label="Nome do dependente" htmlFor="dep-nome">
-              <Input id="dep-nome" name="nome" maxLength={180} required />
-            </CampoForm>
-            <CampoForm label="Parentesco" htmlFor="dep-parentesco">
-              <Select id="dep-parentesco" name="parentesco" defaultValue="FILHO">
-                {Object.entries(PARENTESCOS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </Select>
-            </CampoForm>
-            <CampoForm label="CPF" htmlFor="dep-cpf" dica="Obrigatório para o IRRF e o salário-família.">
-              <Input id="dep-cpf" name="cpf" inputMode="numeric" maxLength={14} placeholder="000.000.000-00" />
-            </CampoForm>
-            <CampoForm label="Nascimento" htmlFor="dep-nascimento">
-              <CampoData id="dep-nascimento" name="nascimento" />
-            </CampoForm>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-            <Checkbox id="dep-irrf" name="irrf" label="Dependente no IRRF" />
-            <Checkbox id="dep-salarioFamilia" name="salarioFamilia" label="Salário-família (filho até 14 anos)" />
-          </div>
-        </FormularioDoDp2>
-      )}
-    </Secao>
+    </CascoDaTabela>
   );
 }

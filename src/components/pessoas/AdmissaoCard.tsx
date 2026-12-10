@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { useRouter } from "next/navigation";
 import { RefreshCw, UserPlus } from "lucide-react";
 import { Input } from "@/components/ui/Input";
@@ -80,7 +81,7 @@ export function AdmissaoCard({ personId, initialLink, canManage, urlPublica }: P
   }
 
   return (
-    <div className="bg-surface border border-brand/30 rounded-lg p-5">
+    <Card className="p-5">
       {/* Título no tamanho dos outros cartões da ficha (era 14px). */}
       <div className="flex items-center gap-2 mb-2">
         <UserPlus size={16} className="text-brand" />
@@ -136,18 +137,14 @@ export function AdmissaoCard({ personId, initialLink, canManage, urlPublica }: P
           <p className="text-ui text-fg-muted mb-3">
             Dados recebidos em {link.submittedAtLabel}. Confira as informações e os documentos nas abas acima e conclua a admissão (o status passa para Ativo).
           </p>
-          {/* O verde fica (decisão registrada no Button.tsx: é o primário desta
-              ficha). O que muda (07/10/2026) é o texto no escuro: lá o
-              success vira #3FCC8F, e o branco sobre ele dava uns 2:1 — vira o
-              fundo da tela, escuro. E passa a ser o `Button`, com o "Concluindo…"
-              do `loading`. */}
+          {/* O verde é a variante `success` do Button (09/12/2026, MEL-1280):
+              era o primário pintado à força (bg-success! text-white!). */}
           {canManage && (
             <Button
-              variant="primary"
+              variant="success"
               onClick={handleConcluir}
               loading={pending}
               loadingLabel="Concluindo…"
-              className="bg-success! hover:bg-success! hover:opacity-90 text-white! dark:text-canvas!"
             >
               Concluir admissão
             </Button>
@@ -170,6 +167,6 @@ export function AdmissaoCard({ personId, initialLink, canManage, urlPublica }: P
         }}
         onCancel={() => setConfirmarNovoLink(false)}
       />
-    </div>
+    </Card>
   );
 }

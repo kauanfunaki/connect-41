@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { Aviso } from "@/components/ui/Aviso";
 import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -27,8 +29,57 @@ const dataHora = (iso: string | null) => (iso ? formatInstantDateTime(new Date(i
  * Enviar os eventos prontos ao eSocial pelo Assinador do Connect e consultar o
  * retorno (07/12/2026, funcionalidade-668). MEDIDA TEMPORÁRIA, como o
  * Assinador, e só para a produção restrita: o Assinador recusa outro ambiente.
+ *
+ * Desde 09/12/2026 (MEL-1280, escolha E1) é a ação principal do cabeçalho da
+ * tela, "Enviar N prontos", que abre a janela com o certificado, o envio de
+ * cada grupo e os lotes esperando retorno. Era um bloco aberto no alto da
+ * tela. O aviso da fila ("2 lotes esperando retorno · Consultar") abre a mesma
+ * janela pelo endereço (`?enviar=1`).
  */
 export function EnvioAoEsocial({
+  companyId,
+  cnpj,
+  prontos,
+  s1000Aceito,
+  lotes,
+  pedida = false,
+  fecharHref,
+}: {
+  companyId: string;
+  cnpj: string | null;
+  prontos: Record<Grupo, number>;
+  s1000Aceito: boolean;
+  lotes: LoteEsperando[];
+  /** A janela pedida pelo endereço (`?enviar=1`): abre junto com a tela. */
+  pedida?: boolean;
+  /** O endereço da tela sem o `enviar`, para fechar a janela pedida. */
+  fecharHref: string;
+}) {
+  const router = useRouter();
+  const [aberta, setAberta] = useState(false);
+  const pedidaPeloEndereco = pedida;
+  const total = prontos["1"] + prontos["2"] + prontos["3"];
+  const fechar = () => {
+    setAberta(false);
+    if (pedidaPeloEndereco) router.replace(fecharHref, { scroll: false });
+  };
+  return (
+    <>
+      <Button onClick={() => setAberta(true)}>
+        <Send size={14} /> {total > 0 ? `Enviar ${total} ${total === 1 ? "pronto" : "prontos"}` : "Enviar ao eSocial"}
+      </Button>
+      <Modal open={aberta || pedidaPeloEndereco} onClose={fechar} title="Enviar ao eSocial" maxWidth="max-w-2xl">
+        {(aberta || pedidaPeloEndereco) && <JanelaDoEnvio companyId={companyId} cnpj={cnpj} prontos={prontos} s1000Aceito={s1000Aceito} lotes={lotes} />}
+      </Modal>
+    </>
+  );
+}
+
+/**
+ * O conteúdo da janela: procura o Assinador ao abrir (não a cada visita à
+ * tela), escolhe o certificado e envia cada grupo.
+ */
+function JanelaDoEnvio({
   companyId,
   cnpj,
   prontos,
@@ -117,6 +168,9 @@ export function EnvioAoEsocial({
 
   return (
     <div className="flex flex-col gap-3">
+      <p className="text-helper text-fg-muted">
+        O Assinador do Connect, aberto neste computador, assina cada evento pronto com o certificado ligado no CertDigital e envia o lote. O resultado de cada evento (recibo ou motivo da rejeição) vem na consulta do retorno, alguns minutos depois.
+      </p>
       <Aviso tom="teste">Envio em teste: só para a produção restrita do eSocial (tpAmb 2), que não vale como entrega.</Aviso>
 
       {semAssinador ? (

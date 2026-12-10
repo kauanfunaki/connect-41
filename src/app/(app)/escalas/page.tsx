@@ -1,131 +1,176 @@
-import Link from "next/link";
-import { Card } from "@/components/ui/Card";
+import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { ArrowRight, CalendarClock } from "lucide-react";
-import { getPrisma } from "@/lib/prisma";
-import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
+import { TabelaDaEscala, type DiaDaEscala } from "@/components/pessoas/TabelaDaEscala";
+import { JanelaDeMontarEscala } from "@/components/pessoas/JanelaDeMontarEscala";
+import { canManageSector, podeExcluir } from "@/lib/auth/context";
+import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { scopedPersonWhere } from "@/lib/auth/scope";
+import { getPrisma } from "@/lib/prisma";
 import { formatCalendarDate } from "@/lib/format";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
-import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
-import { SITUACAO_DA_ESCALA, COR_DA_ESCALA, SeloDoDP } from "@/components/pessoas/rotulosDoDP";
+import { enderecoDe } from "@/lib/enderecoCurto";
+import { hojeIso, lerIso } from "@/lib/datas/calendario";
+import { atalhosDaEscala, horarioDoDia, periodoPadraoDaEscala } from "@/lib/dp/montarEscala";
+import { horariosDasEmpresas } from "@/lib/dp/escalaServidor";
+import { campoDaEmpresa, empresaDaFila, empresaDaPessoa, focoDaFila, nomesDasEmpresas, ondeAPessoaEstaNaEmpresa } from "@/lib/dp/filaDoEscritorioServidor";
+import { atualizarEscala, excluirEscala } from "@/app/(app)/pessoas/[id]/escala/actions";
+import { dadosParaMontarEscalaAction, montarEscalaAction } from "./actions";
 
-export default async function EscalasPage() {
-  const { ctx } = await abrirTelaDoModulo("dp_escalas");
+/** Quantos dias a lista mostra de uma vez. */
+const TETO = 1000;
+
+/**
+ * Escalas (09/12/2026, MEL-1280, escolhas S1, S2 e X13): a escala de todas as
+ * empresas do alcance de quem abre, no casco, com a pílula de período (padrão
+ * "Próximos 30 dias"), a Empresa (começando pela empresa em foco) e o
+ * Colaborador no Filtros, e "+ Montar escala" numa janela — que monta de uma
+ * vez, para vários colaboradores, com o Horário de trabalho da Configuração da
+ * empresa. Antes era só leitura dos próximos 30 dias, e montar a escala exigia
+ * entrar na ficha de cada pessoa, um dia por vez.
+ */
+export default async function EscalasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ empresa?: string; pessoa?: string; de?: string; ate?: string; montar?: string }>;
+}) {
+  const params = await searchParams;
+  const { ctx, setor } = await abrirTelaDoModulo("dp_escalas");
+  const podeGerir = canManageSector(ctx, setor);
   const prisma = getPrisma();
 
-  const now = new Date();
-  const in30Days = new Date(now);
-  in30Days.setDate(in30Days.getDate() + 30);
+  const hoje = hojeIso();
+  const padrao = periodoPadraoDaEscala(hoje);
+  const pedido = Boolean(lerIso(params.de) && lerIso(params.ate) && params.de! <= params.ate!);
+  const de = pedido ? params.de! : padrao.de;
+  const ate = pedido ? params.ate! : padrao.ate;
+  const foco = await focoDaFila(ctx);
+  const empresa = empresaDaFila(params.empresa, foco);
+  const pessoa = typeof params.pessoa === "string" && params.pessoa ? params.pessoa : null;
+  const escopo = await scopedPersonWhere(ctx);
+  const noPeriodo = { tenantId: ctx.tenantId, status: { not: "CANCELADA" as const }, date: { gte: new Date(`${de}T00:00:00.000Z`), lte: new Date(`${ate}T00:00:00.000Z`) } };
 
-  const entries = await prisma.scheduleEntry.findMany({
-    where: {
-      tenantId: ctx.tenantId,
-      date: { gte: now, lte: in30Days },
-      status: { notIn: ["CANCELADA"] },
-    },
-    orderBy: { date: "asc" },
-    include: { person: { select: { id: true, name: true } }, shift: { select: { name: true } } },
+  const [entradas, pessoasDoPeriodo] = await Promise.all([
+    prisma.scheduleEntry.findMany({
+      where: { ...noPeriodo, ...(pessoa ? { personId: pessoa } : {}), person: { ...escopo, ...(empresa ? ondeAPessoaEstaNaEmpresa(empresa) : {}) } },
+      orderBy: [{ date: "asc" }, { id: "asc" }],
+      take: TETO + 1,
+      select: {
+        id: true,
+        date: true,
+        dayOff: true,
+        isHoliday: true,
+        status: true,
+        notes: true,
+        startTime: true,
+        endTime: true,
+        personId: true,
+        shift: { select: { name: true } },
+        person: { select: { id: true, number: true, name: true, currentCompanyId: true, dp2Vinculo: { select: { companyId: true } } } },
+      },
+    }),
+    prisma.scheduleEntry.findMany({
+      where: { ...noPeriodo, person: escopo },
+      distinct: ["personId"],
+      take: 3000,
+      select: { person: { select: { id: true, name: true, currentCompanyId: true, dp2Vinculo: { select: { companyId: true } } } } },
+    }),
+  ]);
+  const limitada = entradas.length > TETO;
+  const doBanco = entradas.slice(0, TETO);
+
+  const empresasDoFiltro = pessoasDoPeriodo.map((p) => empresaDaPessoa(p.person)).filter((v): v is string => !!v);
+  const empresasDasLinhas = doBanco.map((e) => empresaDaPessoa(e.person)).filter((v): v is string => !!v);
+  const [nomes, horarios] = await Promise.all([
+    nomesDasEmpresas(ctx.tenantId, [...empresasDoFiltro, ...empresasDasLinhas, ...(foco ? [foco.companyId] : [])]),
+    horariosDasEmpresas(ctx.tenantId, empresasDasLinhas),
+  ]);
+  const nomesDoFiltro = new Map([...nomes].filter(([id]) => empresasDoFiltro.includes(id)));
+  const pessoasDoFiltro = pessoasDoPeriodo
+    .filter((p) => !empresa || empresaDaPessoa(p.person) === empresa)
+    .map((p) => ({ value: p.person.id, label: p.person.name }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+
+  const linhas: DiaDaEscala[] = doBanco.map((e) => {
+    const idDaEmpresa = empresaDaPessoa(e.person);
+    const daEmpresa = idDaEmpresa ? nomes.get(idDaEmpresa) : undefined;
+    return {
+      id: e.id,
+      personId: e.personId,
+      data: formatCalendarDate(e.date),
+      pessoa: { nome: e.person.name, href: `${enderecoDe("pessoa", e.person)}/escala` },
+      empresa: idDaEmpresa && daEmpresa ? { nome: daEmpresa.nome, logoUrl: daEmpresa.logoUrl, href: enderecoDe("empresa", { id: idDaEmpresa, number: daEmpresa.number }) } : null,
+      horario: horarioDoDia(e, horarios.get(idDaEmpresa ?? "") ?? []),
+      feriado: e.isHoliday,
+      status: e.status,
+      notas: e.notes,
+    };
   });
 
-  const turnoDe = (e: (typeof entries)[number]) => (e.dayOff ? "Folga" : (e.shift?.name ?? "Sem turno definido"));
+  const endereco = (troca: Record<string, string | null>) => {
+    const q = new URLSearchParams();
+    const atual: Record<string, string | undefined> = { empresa: params.empresa, pessoa: pessoa ?? undefined, de: pedido ? de : undefined, ate: pedido ? ate : undefined };
+    for (const [k, v] of Object.entries({ ...atual, ...troca })) if (v) q.set(k, v);
+    const s = q.toString();
+    return s ? `/escalas?${s}` : "/escalas";
+  };
+
+  // A janela de montar: as empresas com colaboradores no alcance de quem monta.
+  const abrir = podeGerir && params.montar === "1";
+  const empresasDaJanela = abrir ? await empresasComColaboradores(ctx.tenantId, escopo) : [];
 
   return (
     <PageContainer>
       <PageHeader
-        title="Escala — próximos 30 dias"
+        title="Escalas"
+        action={
+          podeGerir ? (
+            <Button href={endereco({ montar: "1" })} scroll={false}>
+              <Plus size={14} /> Montar escala
+            </Button>
+          ) : undefined
+        }
       />
-
-      {entries.length === 0 ? (
-        <Card>
-          <EmptyState icon={<CalendarClock />} title="Nenhuma escala montada" description="Escalas montadas na ficha de cada pessoa para os próximos 30 dias aparecem aqui." />
-        </Card>
-      ) : (
-        <CascoDaTabela contagem={contarItens(entries.length, "lançamento", "lançamentos")}>
-          <CartoesNoCelular>
-            {entries.map((e) => (
-              <Link key={e.id} href={`/pessoas/${e.person.id}/escala`} className="block">
-                <Cartao className="hover:border-brand/40 transition-colors">
-                  <TopoDoCartao nome={e.person.name} valor={formatCalendarDate(e.date)} />
-                  <InfoDoCartao>
-                    {turnoDe(e)}
-                    {e.isHoliday && " · Feriado"}
-                  </InfoDoCartao>
-                  <PeDoCartao>
-                    <SeloDoDP cor={COR_DA_ESCALA[e.status]}>{SITUACAO_DA_ESCALA[e.status]}</SeloDoDP>
-                  </PeDoCartao>
-                </Cartao>
-              </Link>
-            ))}
-          </CartoesNoCelular>
-
-          {/* Eram listas de linhas-link agrupadas por dia (até 30/09); virou uma
-              tabela só, na ordem do dia, com o funil da data fazendo o papel
-              do agrupamento — e os de turno e pessoa, que o agrupamento não dava. */}
-          <TabelaFiltravel
-            linhas={entries.map((e) => ({
-              id: e.id,
-              valores: {
-                data: e.date.toISOString().slice(0, 10),
-                colaborador: e.person.name,
-                turno: turnoDe(e),
-                situacao: SITUACAO_DA_ESCALA[e.status],
-              },
-            }))}
-          >
-            <TabelaNoDesktop padrao>
-              <table className="w-full min-w-[760px]">
-                <thead>
-                  <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
-                    <th className="px-4 py-3">
-                      <FiltroDaColuna rotulo="Data" chave="data" tipo="data" />
-                    </th>
-                    <th className="px-4 py-3">
-                      <FiltroDaColuna rotulo="Colaborador" chave="colaborador" />
-                    </th>
-                    <th className="px-4 py-3">
-                      <FiltroDaColuna rotulo="Turno" chave="turno" />
-                    </th>
-                    <th className="px-4 py-3">
-                      <FiltroDaColuna rotulo="Situação" chave="situacao" align="right" />
-                    </th>
-                    <th className="px-4 py-3">
-                      <span className="sr-only">Abrir</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entries.map((e) => (
-                    <LinhaFiltravel key={e.id} id={e.id} className="border-b border-border">
-                      <td className="px-4 py-3 text-fg-secondary whitespace-nowrap">{formatCalendarDate(e.date)}</td>
-                      <td className="px-4 py-3">
-                        <Link href={`/pessoas/${e.person.id}`} className="font-semibold text-fg hover:text-brand transition-colors">
-                          {e.person.name}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 text-fg-secondary">
-                        {turnoDe(e)}
-                        {e.isHoliday && <span className="text-fg-muted"> · Feriado</span>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <SeloDoDP cor={COR_DA_ESCALA[e.status]}>{SITUACAO_DA_ESCALA[e.status]}</SeloDoDP>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Button href={`/pessoas/${e.person.id}/escala`} variant="secondary" size="xs">
-                          Abrir <ArrowRight size={11} />
-                        </Button>
-                      </td>
-                    </LinhaFiltravel>
-                  ))}
-                </tbody>
-              </table>
-            </TabelaNoDesktop>
-          </TabelaFiltravel>
-        </CascoDaTabela>
+      <TabelaDaEscala
+        linhas={linhas}
+        limitada={limitada}
+        podeGerir={podeGerir}
+        atualizar={atualizarEscala}
+        excluir={podeExcluir(ctx) ? excluirEscala : undefined}
+        vazio={{ titulo: "Nenhuma escala no período", texto: podeGerir ? "Monte a escala de vários colaboradores de uma vez em “+ Montar escala”." : "A escala montada pelo DP aparece aqui." }}
+        filtros={
+          <>
+            <FiltrosDaTela
+              naBarra
+              campos={[campoDaEmpresa(nomesDoFiltro, foco), { chave: "pessoa", rotulo: "Colaborador", vazioLabel: "Todos", opcoes: pessoasDoFiltro }]}
+            />
+            <PilulaDePeriodo de={de} ate={ate} atalhos={atalhosDaEscala(hoje)} ligada={pedido} />
+          </>
+        }
+      />
+      {abrir && (
+        <JanelaDeMontarEscala
+          acao={montarEscalaAction}
+          fecharHref={endereco({ montar: null })}
+          empresas={empresasDaJanela}
+          empresaInicial={empresa}
+          periodoInicial={padrao}
+          carregar={dadosParaMontarEscalaAction}
+        />
       )}
     </PageContainer>
   );
+}
+
+async function empresasComColaboradores(tenantId: string, escopo: Awaited<ReturnType<typeof scopedPersonWhere>>) {
+  const pessoas = await getPrisma().person.findMany({
+    where: { ...escopo, type: "COLABORADOR", employmentStatus: { not: "DESLIGADO" }, currentCompanyId: { not: null } },
+    distinct: ["currentCompanyId"],
+    take: 3000,
+    select: { currentCompanyId: true },
+  });
+  const nomes = await nomesDasEmpresas(tenantId, pessoas.map((p) => p.currentCompanyId!));
+  return [...nomes.entries()].map(([id, e]) => ({ value: id, label: e.nome, imagem: e.logoUrl })).sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
 }
