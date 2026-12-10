@@ -204,11 +204,12 @@ async function todasAsPaginas(
   cred: Cred,
   modulo: string,
   call: string,
-  ler: (corpo: unknown) => { itens: unknown[]; totalDePaginas: number }
+  ler: (corpo: unknown) => { itens: unknown[]; totalDePaginas: number },
+  paginacao: { porPagina: number; maxPaginas: number; extra?: Record<string, unknown> } = { porPagina: POR_PAGINA, maxPaginas: MAX_PAGINAS_DE_CADASTRO }
 ): Promise<unknown[]> {
   const itens: unknown[] = [];
-  for (let pagina = 1; pagina <= MAX_PAGINAS_DE_CADASTRO; pagina++) {
-    const corpo = await chamarOmie(cred, modulo, call, { pagina, registros_por_pagina: POR_PAGINA });
+  for (let pagina = 1; pagina <= paginacao.maxPaginas; pagina++) {
+    const corpo = await chamarOmie(cred, modulo, call, { pagina, registros_por_pagina: paginacao.porPagina, ...paginacao.extra });
     const p = ler(corpo);
     itens.push(...p.itens);
     if (pagina >= p.totalDePaginas || p.itens.length === 0) break;
@@ -216,14 +217,31 @@ async function todasAsPaginas(
   return itens;
 }
 
-/** O cadastro de clientes/fornecedores do Omie, inteiro (até `MAX_PAGINAS_DE_CADASTRO` páginas). */
+/**
+ * O `ListarClientes` devolve no máximo 100 por página (acima disso, vale 100).
+ * 50 páginas são os mesmos 5.000 cadastros que o resumido lia em 10 de 500.
+ */
+const CLIENTES_POR_PAGINA = 100;
+const MAX_PAGINAS_DE_CLIENTES = 50;
+
+/**
+ * O cadastro de clientes/fornecedores do Omie, inteiro (até 5.000). Pelo
+ * `ListarClientes`, o completo (09/12/2026, MEL-1295): o resumido não traz a
+ * IE, o contribuinte nem o Simples. Uma chamada por vez, como o resto da leitura.
+ */
 async function contrapartesDoOmie(cred: Cred): Promise<CadastroDoOmie[]> {
-  const itens = await todasAsPaginas(cred, "geral/clientes", "ListarClientesResumido", (corpo) => {
-    const o = obj(corpo);
-    const lista = Array.isArray(o.clientes_cadastro_resumido) ? o.clientes_cadastro_resumido : Object.values(o).find(Array.isArray) ?? [];
-    const total = Number(o.total_de_paginas);
-    return { itens: lista as unknown[], totalDePaginas: Number.isFinite(total) && total > 0 ? total : 1 };
-  });
+  const itens = await todasAsPaginas(
+    cred,
+    "geral/clientes",
+    "ListarClientes",
+    (corpo) => {
+      const o = obj(corpo);
+      const lista = Array.isArray(o.clientes_cadastro) ? o.clientes_cadastro : Object.values(o).find(Array.isArray) ?? [];
+      const total = Number(o.total_de_paginas);
+      return { itens: lista as unknown[], totalDePaginas: Number.isFinite(total) && total > 0 ? total : 1 };
+    },
+    { porPagina: CLIENTES_POR_PAGINA, maxPaginas: MAX_PAGINAS_DE_CLIENTES, extra: { apenas_importado_api: "N", exibir_caracteristicas: "N", exibir_obs: "N" } }
+  );
   return lerCadastroDoOmie(itens);
 }
 
@@ -450,15 +468,18 @@ export async function sincronizarFinanceiroDaEmpresa(
     // Regras em contrapartesDoCadastro.ts.
     const cadastroDoOmie = await contrapartesDoOmie(cred);
     const doOmieContrapartes = new Map(cadastroDoOmie.map((c) => [c.codigo, c]));
-    const SELECT_DA_CONTRAPARTE = { id: true, name: true, document: true, omieCode: true } as const;
+    const SELECT_DA_CONTRAPARTE = { id: true, name: true, document: true, omieCode: true, stateRegistration: true, icmsTaxpayer: true, simplesNacional: true } as const;
     let existentes = await prisma.financeCounterparty.findMany({ where: { tenantId, companyId }, select: SELECT_DA_CONTRAPARTE });
     const espelho = planoDasContrapartes(cadastroDoOmie, existentes);
     somar("contrapartes_do_cadastro", espelho.criar.length);
     somar("contrapartes_ligadas", espelho.ligar.length);
-    if (opcoes.gravar && (espelho.criar.length > 0 || espelho.ligar.length > 0)) {
+    // Os dados fiscais (MEL-1295): os das novas e o que completa campo vazio das que já existem.
+    somar("contrapartes_dados_fiscais", espelho.completar.length + espelho.criar.filter((c) => c.fiscal).length);
+    somar("contrapartes_ie_fora_do_formato", cadastroDoOmie.filter((c) => c.ieForaDoFormato).length);
+    if (opcoes.gravar && (espelho.criar.length > 0 || espelho.ligar.length > 0 || espelho.completar.length > 0)) {
       for (let i = 0; i < espelho.criar.length; i += CONTRAPARTES_POR_LOTE) {
         await prisma.financeCounterparty.createMany({
-          data: espelho.criar.slice(i, i + CONTRAPARTES_POR_LOTE).map((c) => ({ tenantId, companyId, name: c.nome, document: c.documento, tradeName: c.fantasia, omieCode: c.codigo })),
+          data: espelho.criar.slice(i, i + CONTRAPARTES_POR_LOTE).map((c) => ({ tenantId, companyId, name: c.nome, document: c.documento, tradeName: c.fantasia, omieCode: c.codigo, ...c.fiscal })),
           // O unique (empresa, documento) vence uma contraparte criada ao mesmo tempo pela tela.
           skipDuplicates: true,
         });
@@ -473,6 +494,20 @@ export async function sincronizarFinanceiroDaEmpresa(
           // O documento entrou em outra contraparte nesse meio-tempo: liga só o código.
           if (!isPrismaUniqueError(err)) throw err;
           await prisma.financeCounterparty.updateMany({ where: { id: l.id, tenantId, companyId }, data: { omieCode: l.omieCode } });
+        }
+      }
+      // Só campo vazio, conferido de novo no `where`: quem digitou na ficha
+      // enquanto a leitura andava vence.
+      for (const p of espelho.completar) {
+        const { stateRegistration, icmsTaxpayer, simplesNacional } = p.dados;
+        if (icmsTaxpayer) {
+          await prisma.financeCounterparty.updateMany({
+            where: { id: p.id, tenantId, companyId, stateRegistration: null, icmsTaxpayer: null },
+            data: { stateRegistration: stateRegistration ?? null, icmsTaxpayer },
+          });
+        }
+        if (simplesNacional) {
+          await prisma.financeCounterparty.updateMany({ where: { id: p.id, tenantId, companyId, simplesNacional: null }, data: { simplesNacional } });
         }
       }
       existentes = await prisma.financeCounterparty.findMany({ where: { tenantId, companyId }, select: SELECT_DA_CONTRAPARTE });

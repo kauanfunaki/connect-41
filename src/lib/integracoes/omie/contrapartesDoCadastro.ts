@@ -19,6 +19,35 @@
 //
 // O nome da contraparte que já existe não muda: pode ter sido corrigido no
 // Connect. Quem não tem documento ganha o do Omie quando liga pelo nome.
+//
+// ─── Dados fiscais (09/12/2026, MEL-1295) ───────────────────────────────────
+// A leitura passou a usar o `ListarClientes` (o completo): o resumido não traz
+// `inscricao_estadual`, `contribuinte` nem `optante_simples_nacional`
+// (https://app.omie.com.br/api/v1/geral/clientes/, lida em 09/12/2026). O
+// Omie não tem o `indIEDest` da NF-e; o caminho de volta do de
+// `cadastroDoCliente.ts` (Connect → Omie):
+//
+// - IE "ISENTO" → 2 (contribuinte isento), sem IE; com `contribuinte` "N", 9;
+// - `contribuinte` "N" → 9, com a IE quando há;
+// - IE com `contribuinte` "S" → 1; IE sem `contribuinte` também (é a regra da
+//   ficha: quem informou a inscrição é contribuinte);
+// - `contribuinte` "S" sem IE → não informado: o 1 do Connect pede a IE.
+//
+// A IE é normalizada e conferida no formato da UF do cadastro do Omie
+// (`inscricaoEstadual.ts`). Fora do formato, a IE não vem (o 9 vem sem ela; o
+// 1 não vem): gravada, a ficha recusaria a próxima edição por um erro que veio
+// de lá.
+//
+// Do Simples só vem o "S": o Omie grava "N" quando o campo chega vazio, e o
+// "N" de lá não diz se alguém conferiu. O "Não" do Connect vem da busca do
+// CNPJ na Receita (`opcao_pelo_simples`) ou de quem digitou.
+//
+// **O que foi digitado no Connect vence:** o Omie só preenche campo vazio. A
+// IE e o contribuinte andam juntos — um depende do outro, e metade de cada
+// lado daria uma ficha que a validação recusa (IE com "isento", por exemplo):
+// vêm os dois quando os dois estão vazios no Connect.
+
+import { erroDoFormatoDaIe, normalizarIe, type DadosFiscais, type IndicadorDoIcms } from "@/lib/financeiro/inscricaoEstadual";
 
 export type CadastroDoOmie = {
   /** `codigo_cliente` (ou `codigo_cliente_omie`). */
@@ -28,15 +57,29 @@ export type CadastroDoOmie = {
   fantasia: string | null;
   /** CNPJ ou CPF, só dígitos; nulo quando não tem 11 nem 14 dígitos. */
   documento: string | null;
+  /** IE, contribuinte e Simples do cadastro do Omie; ausente quando o Omie não traz nenhum dos três. */
+  fiscal?: DadosFiscais;
+  /** A IE do Omie não está no formato da UF e ficou de fora. */
+  ieForaDoFormato?: true;
 };
 
-export type ContraparteExistente = { id: string; name: string; document: string | null; omieCode: string | null };
+export type ContraparteExistente = {
+  id: string;
+  name: string;
+  document: string | null;
+  omieCode: string | null;
+  stateRegistration?: string | null;
+  icmsTaxpayer?: string | null;
+  simplesNacional?: string | null;
+};
 
 export type PlanoDoEspelho = {
   /** Os do Omie sem par no Connect: viram contraparte. */
   criar: CadastroDoOmie[];
   /** Contrapartes do Connect que ganham o código do Omie (e o documento, quando não tinham). */
   ligar: { id: string; omieCode: string; documento: string | null }[];
+  /** Contrapartes do Connect (ligadas agora ou antes) com dado fiscal vazio que o Omie preenche. */
+  completar: { id: string; dados: Partial<DadosFiscais> }[];
   /** Já ligadas numa leitura anterior. */
   iguais: number;
   /** Cadastros do Omie que não entram: o CNPJ/CPF já está em outra contraparte, ligada a outro código. */
@@ -46,6 +89,52 @@ export type PlanoDoEspelho = {
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
 const texto = (v: unknown): string => (v === null || v === undefined ? "" : String(v).trim());
+const simNao = (v: unknown): "S" | "N" | null => {
+  const t = texto(v).toUpperCase();
+  return t === "S" ? "S" : t === "N" ? "N" : null;
+};
+
+/** IE, contribuinte e Simples de um item de `clientes_cadastro`, no formato do Connect. Ver o cabeçalho. */
+export function fiscalDoCadastroDoOmie(item: unknown): { dados: DadosFiscais; ieForaDoFormato: boolean } {
+  const i = obj(item);
+  const contribuinte = simNao(i.contribuinte);
+  let ie: string | null = normalizarIe(texto(i.inscricao_estadual)) || null;
+  let indicador: IndicadorDoIcms | null = null;
+  let ieForaDoFormato = false;
+  if (ie === "ISENTO") {
+    ie = null;
+    indicador = contribuinte === "N" ? "9" : "2";
+  } else if (ie && erroDoFormatoDaIe(ie, texto(i.estado))) {
+    ie = null;
+    ieForaDoFormato = true;
+  }
+  if (!indicador) {
+    if (contribuinte === "N") indicador = "9";
+    else if (ie) indicador = "1";
+  }
+  return {
+    dados: { stateRegistration: indicador ? ie : null, icmsTaxpayer: indicador, simplesNacional: simNao(i.optante_simples_nacional) === "S" ? "S" : null },
+    ieForaDoFormato,
+  };
+}
+
+const vazio = (v: string | null | undefined) => !v || !v.trim();
+
+/**
+ * O que o cadastro do Omie preenche numa contraparte que já existe: só o campo
+ * vazio no Connect. IE e contribuinte vêm juntos, e só com os dois vazios.
+ * Nulo quando não há nada a preencher.
+ */
+export function fiscalParaCompletar(atual: Pick<ContraparteExistente, "stateRegistration" | "icmsTaxpayer" | "simplesNacional">, doOmie: DadosFiscais | undefined): Partial<DadosFiscais> | null {
+  if (!doOmie) return null;
+  const dados: Partial<DadosFiscais> = {};
+  if (doOmie.icmsTaxpayer && vazio(atual.stateRegistration) && vazio(atual.icmsTaxpayer)) {
+    dados.icmsTaxpayer = doOmie.icmsTaxpayer;
+    dados.stateRegistration = doOmie.stateRegistration;
+  }
+  if (doOmie.simplesNacional && vazio(atual.simplesNacional)) dados.simplesNacional = doOmie.simplesNacional;
+  return Object.keys(dados).length ? dados : null;
+}
 
 /** O documento só com dígitos, quando é CPF (11) ou CNPJ (14). */
 export function documentoDoCadastro(v: unknown): string | null {
@@ -54,7 +143,8 @@ export function documentoDoCadastro(v: unknown): string | null {
 }
 
 /**
- * Os itens de `clientes_cadastro_resumido`, lidos de forma defensiva: sem
+ * Os itens de `clientes_cadastro` (`ListarClientes`; o resumido também
+ * serve, sem os dados fiscais), lidos de forma defensiva: sem
  * código ou sem nome, o item não entra. Código repetido fica com o primeiro.
  */
 export function lerCadastroDoOmie(itens: readonly unknown[]): CadastroDoOmie[] {
@@ -67,7 +157,11 @@ export function lerCadastroDoOmie(itens: readonly unknown[]): CadastroDoOmie[] {
     const nome = (razao || fantasia).slice(0, 180);
     if (!codigo || !nome || vistos.has(codigo)) continue;
     vistos.add(codigo);
-    lista.push({ codigo: codigo.slice(0, 30), nome, fantasia: fantasia && fantasia.slice(0, 180) !== nome ? fantasia.slice(0, 180) : null, documento: documentoDoCadastro(i.cnpj_cpf) });
+    const lido: CadastroDoOmie = { codigo: codigo.slice(0, 30), nome, fantasia: fantasia && fantasia.slice(0, 180) !== nome ? fantasia.slice(0, 180) : null, documento: documentoDoCadastro(i.cnpj_cpf) };
+    const { dados, ieForaDoFormato } = fiscalDoCadastroDoOmie(i);
+    if (dados.icmsTaxpayer || dados.simplesNacional) lido.fiscal = dados;
+    if (ieForaDoFormato) lido.ieForaDoFormato = true;
+    lista.push(lido);
   }
   return lista;
 }
@@ -85,17 +179,22 @@ export function planoDoEspelho(cadastro: readonly CadastroDoOmie[], existentes: 
     else if (!semDocumentoPorNome.has(chaveDoNome(e.name))) semDocumentoPorNome.set(chaveDoNome(e.name), e);
   }
 
-  const plano: PlanoDoEspelho = { criar: [], ligar: [], iguais: 0, repetidos: 0 };
+  const plano: PlanoDoEspelho = { criar: [], ligar: [], completar: [], iguais: 0, repetidos: 0 };
   const usadas = new Set<string>();
   // Os documentos e os nomes (sem documento) que esta leitura já vai criar ou dar a alguém.
   const documentosNovos = new Set<string>();
   const nomesNovos = new Set<string>();
+  const completar = (e: ContraparteExistente, c: CadastroDoOmie) => {
+    const dados = fiscalParaCompletar(e, c.fiscal);
+    if (dados) plano.completar.push({ id: e.id, dados });
+  };
 
   for (const c of cadastro) {
     const jaLigada = porCodigo.get(c.codigo);
     if (jaLigada) {
       usadas.add(jaLigada.id);
       plano.iguais++;
+      completar(jaLigada, c);
       continue;
     }
     if (c.documento) {
@@ -105,6 +204,7 @@ export function planoDoEspelho(cadastro: readonly CadastroDoOmie[], existentes: 
         else {
           usadas.add(doc.id);
           plano.ligar.push({ id: doc.id, omieCode: c.codigo, documento: null });
+          completar(doc, c);
         }
         continue;
       }
@@ -118,6 +218,7 @@ export function planoDoEspelho(cadastro: readonly CadastroDoOmie[], existentes: 
       usadas.add(pelo.id);
       if (c.documento) documentosNovos.add(c.documento);
       plano.ligar.push({ id: pelo.id, omieCode: c.codigo, documento: c.documento });
+      completar(pelo, c);
       continue;
     }
     if (c.documento) documentosNovos.add(c.documento);

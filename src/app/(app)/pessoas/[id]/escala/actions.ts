@@ -76,6 +76,7 @@ export async function criarEscala(
   }
 
   revalidatePath(`/pessoas/${personId}`);
+  revalidatePath("/escalas");
   return null;
 }
 
@@ -107,6 +108,7 @@ export async function atualizarEscala(
   }
 
   revalidatePath(`/pessoas/${personId}`);
+  revalidatePath("/escalas");
   return null;
 }
 
@@ -128,4 +130,5 @@ export async function excluirEscala(personId: string, entryId: string): Promise<
   }
 
   revalidatePath(`/pessoas/${personId}`);
+  revalidatePath("/escalas");
 }

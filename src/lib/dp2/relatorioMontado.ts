@@ -126,7 +126,8 @@ export const COLUNAS: readonly DefinicaoDaColuna[] = [
 
 const POR_CHAVE = new Map(COLUNAS.map((c) => [c.chave, c]));
 export const GRUPOS: readonly GrupoDaColuna[] = ["Cadastro", "Contrato", "Cálculo da competência"];
-export const COLUNAS_PADRAO = ["nome", "cpf", "admissao", "salario"];
+// As colunas com que a tabela abre (09/12/2026, MEL-1280, D-IND-1): Nome, Admissão, Cargo, Salário e Líquido.
+export const COLUNAS_PADRAO = ["nome", "admissao", "cargo", "salario", "liquido"];
 
 const PREFIXO_DE_RUBRICA = "r:";
 const ehColunaDeRubrica = (chave: string) => /^r:[\w.-]{1,20}$/.test(chave);

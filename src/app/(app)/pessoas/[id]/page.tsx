@@ -2,19 +2,6 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
-import {
-  Wallet,
-  Palmtree,
-  Stethoscope,
-  UserMinus,
-  Clock,
-  ClipboardCheck,
-  CalendarClock,
-  Gift,
-  Star,
-  GraduationCap,
-  FileSpreadsheet,
-} from "lucide-react";
 import { PersonType, PersonEmploymentStatus } from "@/generated/prisma/enums";
 import { PessoaBreadcrumb } from "@/components/pessoas/PessoaBreadcrumb";
 import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
@@ -24,11 +11,12 @@ import { PersonHeader } from "@/components/pessoas/PersonHeader";
 import { PersonDetailTabs } from "@/components/pessoas/PersonDetailTabs";
 import { AdmissaoCard } from "@/components/pessoas/AdmissaoCard";
 import { AcessoDaPessoa } from "@/components/pessoas/AcessoDaPessoa";
-import { horasDoDP } from "@/components/pessoas/rotulosDoDP";
-import { Badge } from "@/components/ui/Badge";
+import { ContratoDoDpNaFicha, DependentesNaFicha, DesenvolvimentoNaFicha, LinhasDoDpNaFicha } from "@/components/pessoas/AbasDoDpNaFicha";
 import { InfoRow } from "@/components/empresas/InfoRow";
 import { CompanyHistorySection } from "@/components/empresas/CompanyHistorySection";
-import { OperationsLinkList, type OperationLink } from "@/components/shared/OperationsLinkList";
+import { desenvolvimentoDaFicha, resumoDoDpNaFicha } from "@/lib/pessoas/fichaDoDpServidor";
+import { ESTADOS_CIVIS, GRAUS_DE_INSTRUCAO, lerDadosEsocial, RACAS, SEXOS } from "@/lib/dp2/esocial/cadastro";
+import { enderecoNoDp } from "@/lib/dp/ciclo";
 import { getAuthContext, canWrite, isFullWrite, podeExcluir } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
@@ -54,55 +42,17 @@ const STATUS_LABEL: Record<PersonEmploymentStatus, string> = {
   DESLIGADO:              "Desligado",
 };
 
-const DEP_REL_LABEL: Record<string, string> = {
-  FILHO:       "Filho(a)",
-  ENTEADO:     "Enteado(a)",
-  CONJUGE:     "Cônjuge",
-  COMPANHEIRO: "Companheiro(a)",
-  PAIS:        "Pai / Mãe",
-  OUTRO:       "Outro",
-};
-
 // Mesma grade e mesmo título da ficha de empresa (CompanyOverviewSection).
 const GRADE = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-4";
 const TITULO = "text-section font-semibold text-fg mb-4";
 
-const VINCULO_LINKS: OperationLink[] = [
-  { href: "escala", label: "Escala de trabalho", description: "Turnos e dias de folga", icon: <CalendarClock size={16} /> },
-  { href: "beneficios", label: "Benefícios", description: "No DP: o VR, o VA e os outros descontos fixos do contrato", icon: <Gift size={16} /> },
-];
+// Cada linha do DP na ficha leva a uma tela de um módulo do DP, que responde
+// 404 a quem não é do setor que opera o módulo (02/10/2026). Quem não alcança
+// não vê a linha. Desde 09/12/2026 (MEL-1280, F2) os atalhos são linhas de
+// resumo com destino (src/lib/pessoas/fichaDoDpServidor.ts).
+const MODULOS_DO_DP = ["dp_escalas", "dp2_colaboradores", "dp2_ferias", "dp2_esocial", "dp2_rescisoes", "dp_horas_extras", "dp_avaliacoes", "dp_treinamentos"];
 
-const TRABALHISTA_LINKS: OperationLink[] = [
-  { href: "salario", label: "Contrato e salário", description: "No DP: o contrato do cálculo, o salário e a conta", icon: <Wallet size={16} /> },
-  { href: "ferias", label: "Férias", description: "No DP: os períodos aquisitivos e as férias gravadas", icon: <Palmtree size={16} /> },
-  { href: "afastamentos", label: "Afastamentos", description: "No DP: o afastamento (S-2230) no eSocial", icon: <Stethoscope size={16} /> },
-  { href: "desligamento", label: "Rescisão", description: "No DP: a rescisão, que grava o desligamento", icon: <UserMinus size={16} /> },
-  { href: "horas-extras", label: "Horas extras", description: "Lançamentos e aprovações", icon: <Clock size={16} /> },
-  { href: "exames", label: "ASO", description: "No DP: o ASO (S-2220) no eSocial", icon: <ClipboardCheck size={16} /> },
-  { href: "avaliacoes", label: "Avaliações de desempenho", description: "Ciclos de avaliação", icon: <Star size={16} /> },
-  { href: "treinamentos", label: "Treinamentos", description: "Turmas e participações", icon: <GraduationCap size={16} /> },
-  { href: "esocial-s2200", label: "eSocial S-2200 (rascunho)", description: "Conferência dos dados de admissão", icon: <FileSpreadsheet size={16} /> },
-];
-
-// Cada atalho abre uma tela de um módulo do DP, que responde 404 a quem não é
-// do setor que opera o módulo (02/10/2026). Quem não alcança não vê o atalho.
-//
-// Salário, férias, afastamentos e desligamento levam às telas do DP desde
-// 07/12/2026 (MIG-1173, etapa 2 do DP único): o endereço da ficha redireciona
-// (src/lib/dp/irParaODpServidor.ts), e o módulo do atalho é o da tela de lá.
-const MODULO_DO_ATALHO: Record<string, string> = {
-  escala: "dp_escalas",
-  beneficios: "dp2_colaboradores",
-  salario: "dp2_colaboradores",
-  ferias: "dp2_ferias",
-  afastamentos: "dp2_esocial",
-  desligamento: "dp2_rescisoes",
-  "horas-extras": "dp_horas_extras",
-  exames: "dp2_esocial",
-  avaliacoes: "dp_avaliacoes",
-  treinamentos: "dp_treinamentos",
-  "esocial-s2200": "dp2_colaboradores",
-};
+const nomeDe = (lista: [string, string][], v: string | null) => (v ? (lista.find(([k]) => k === v)?.[1] ?? null) : null);
 
 export default async function PessoaPage({
   params,
@@ -119,12 +69,9 @@ export default async function PessoaPage({
   const fichaDaPessoa = endereco("pessoa", numeroDaPessoa);
   const canEdit = canWrite(ctx.role);
   const canRequestHandoff = isFullWrite(ctx.role) || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.length > 0);
-  const modulosDosAtalhos = [...new Set(Object.values(MODULO_DO_ATALHO))];
   const alcancados = new Set(
-    (await Promise.all(modulosDosAtalhos.map(async (m) => ((await podeNoModulo(ctx, m, "ver")) ? m : null)))).filter(Boolean)
+    (await Promise.all(MODULOS_DO_DP.map(async (m) => ((await podeNoModulo(ctx, m, "ver")) ? m : null)))).filter((m): m is string => m !== null)
   );
-  const atalhosDoVinculo = VINCULO_LINKS.filter((l) => alcancados.has(MODULO_DO_ATALHO[l.href]));
-  const atalhosTrabalhistas = TRABALHISTA_LINKS.filter((l) => alcancados.has(MODULO_DO_ATALHO[l.href]));
 
   const prisma = getPrisma();
   const [person, documents, pipelineItems, historyActivities] = await Promise.all([
@@ -134,6 +81,7 @@ export default async function PessoaPage({
         currentCompany: { select: { id: true, number: true, name: true } },
         cargo: { select: { id: true, name: true } },
         department: { select: { id: true, name: true } },
+        dp2Vinculo: { select: { companyId: true, dadosEsocial: true } },
       },
     }),
     listDocuments(ctx.tenantId, "PERSON", id),
@@ -180,13 +128,17 @@ export default async function PessoaPage({
         ? { status: "PREENCHIDO" as const, submittedAtLabel: admissaoLink.submittedAt ? formatInstantDate(admissaoLink.submittedAt) : "—" }
         : null;
 
-  const dependentes =
-    person.type === "COLABORADOR"
-      ? await prisma.dependente.findMany({
-          where: { personId: id, tenantId: ctx.tenantId },
-          orderBy: { createdAt: "asc" },
-        })
-      : [];
+  const [dependentes, resumoDoDp, desenvolvimento] = await Promise.all([
+    prisma.dependente.findMany({
+      where: { personId: id, tenantId: ctx.tenantId },
+      orderBy: { createdAt: "asc" },
+    }),
+    resumoDoDpNaFicha(ctx, { id, currentCompanyId: person.currentCompanyId, dismissalDate: person.dismissalDate }, fichaDaPessoa, alcancados),
+    desenvolvimentoDaFicha(ctx.tenantId, id, alcancados),
+  ]);
+  // Sexo, raça/cor, estado civil e grau de instrução moram no contrato do DP
+  // (`dadosEsocial`) até ganharem coluna na pessoa (09/12/2026, EP2).
+  const dadosDaPessoa = lerDadosEsocial(person.dp2Vinculo?.dadosEsocial);
 
   const fullAddress = [
     person.addressStreet,
@@ -223,7 +175,10 @@ export default async function PessoaPage({
           <InfoRow label="RG" value={person.rg} mono />
           <InfoRow label="PIS" value={person.pis} mono />
           <InfoRow label="CTPS" value={[person.ctps, person.ctpsSerie].filter(Boolean).join(" / ") || null} mono />
-          <InfoRow label="Escolaridade" value={person.education} className="sm:col-span-2" />
+          <InfoRow label="Sexo" value={nomeDe(SEXOS, dadosDaPessoa.sexo)} />
+          <InfoRow label="Raça/cor" value={nomeDe(RACAS, dadosDaPessoa.racaCor)} />
+          <InfoRow label="Estado civil" value={nomeDe(ESTADOS_CIVIS, dadosDaPessoa.estadoCivil)} />
+          <InfoRow label="Grau de instrução" value={nomeDe(GRAUS_DE_INSTRUCAO, dadosDaPessoa.grauInstrucao) ?? person.education} />
         </div>
       </Card>
 
@@ -263,10 +218,14 @@ export default async function PessoaPage({
     </div>
   );
 
-  const vinculoContent = (
+  // A aba Trabalho (09/12/2026, MEL-1280, escolha F1): o Vínculo e os Dados
+  // trabalhistas juntos. A jornada e a carga horária da ficha saíram (a folha
+  // usa o horário do contrato do DP, no resumo abaixo); a situação, a admissão
+  // e o desligamento (gravado pela rescisão) ficam aqui, em leitura.
+  const trabalhoContent = (
     <div className="space-y-4">
       <Card className="p-5">
-        <h2 className={TITULO}>Vínculo</h2>
+        <h2 className={TITULO}>Trabalho</h2>
         <div className={GRADE}>
           <InfoRow label="Empresa atual" className="sm:col-span-2">
             {person.currentCompany ? (
@@ -279,73 +238,23 @@ export default async function PessoaPage({
           </InfoRow>
           <InfoRow label="Cargo" value={person.cargo?.name} />
           <InfoRow label="Departamento" value={person.department?.name} />
+          <InfoRow label="Situação" value={STATUS_LABEL[situacaoDeHoje]} />
+          <InfoRow label="Data de admissão" value={person.admissionDate ? dataLonga(person.admissionDate) : null} />
+          <InfoRow label="Desligamento" value={person.dismissalDate ? dataLonga(person.dismissalDate) : null} />
           <InfoRow label="Cadastrada em" value={formatInstantDate(person.createdAt, { day: "2-digit", month: "long", year: "numeric" })} />
         </div>
       </Card>
 
-      {person.type === "COLABORADOR" && atalhosDoVinculo.length > 0 && (
-        <OperationsLinkList basePath={fichaDaPessoa} links={atalhosDoVinculo} />
-      )}
+      <ContratoDoDpNaFicha contrato={resumoDoDp.contrato} />
+      <LinhasDoDpNaFicha linhas={resumoDoDp.linhas} />
+      <DependentesNaFicha
+        dependentes={dependentes}
+        editarHref={alcancados.has("dp2_colaboradores") ? enderecoNoDp("contrato", { personId: id, companyId: resumoDoDp.companyId }) : null}
+      />
     </div>
   );
 
-  const trabalhistaContent = (
-    <div className="space-y-4">
-      {/* Dados trabalhistas */}
-      {person.type === "COLABORADOR" && (
-        <Card className="p-5">
-          <h2 className={TITULO}>Dados trabalhistas</h2>
-          <div className={GRADE}>
-            <InfoRow label="Status" value={STATUS_LABEL[situacaoDeHoje]} />
-            <InfoRow label="Data de admissão" value={person.admissionDate ? dataLonga(person.admissionDate) : null} />
-            <InfoRow label="Data de demissão" value={person.dismissalDate ? dataLonga(person.dismissalDate) : null} />
-            <InfoRow label="Jornada" value={person.workShift} />
-            <InfoRow
-              label="Carga horária semanal"
-              value={person.weeklyWorkHours != null ? horasDoDP(person.weeklyWorkHours) : null}
-            />
-            <InfoRow
-              label="Carga horária mensal"
-              value={person.monthlyWorkHours != null ? horasDoDP(person.monthlyWorkHours) : null}
-            />
-          </div>
-        </Card>
-      )}
-
-      {/* Dependentes */}
-      {person.type === "COLABORADOR" && dependentes.length > 0 && (
-        <Card className="p-5">
-          <h2 className="text-section font-semibold text-fg mb-2">Dependentes</h2>
-          <div className="divide-y divide-border">
-            {dependentes.map((d) => (
-              <div key={d.id} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-body text-fg">{d.name}</p>
-                  <p className="text-helper text-fg-muted mt-0.5">
-                    {DEP_REL_LABEL[d.relationship] ?? d.relationship}
-                    {d.birthDate && ` · ${formatCalendarDate(d.birthDate)}`}
-                    {d.cpf && ` · CPF ${maskCpf(d.cpf)}`}
-                  </p>
-                </div>
-                {/* IR e salário-família classificam o dependente: categoria, então
-                    `Badge` — o `Selo` é para situação (2A, 08/10/2026). */}
-                <div className="flex gap-1.5 flex-shrink-0">
-                  {d.isIRDependent && <Badge variant="info">IR</Badge>}
-                  {d.isSalarioFamilia && <Badge variant="neutral">Salário-família</Badge>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {person.type === "COLABORADOR" && atalhosTrabalhistas.length > 0 && (
-        <OperationsLinkList basePath={fichaDaPessoa} links={atalhosTrabalhistas} />
-      )}
-
-      {/* Os campos customizados saíram da ficha em 02/12/2026 (melhoria-945); os valores seguem no banco. */}
-    </div>
-  );
+  const desenvolvimentoContent = <DesenvolvimentoNaFicha treinamentos={desenvolvimento.treinamentos} avaliacoes={desenvolvimento.avaliacoes} />;
 
   const documentsContent = (
     <DocumentsSection
@@ -414,9 +323,9 @@ export default async function PessoaPage({
 
       <PersonDetailTabs
         overview={overviewContent}
-        vinculo={vinculoContent}
+        trabalho={trabalhoContent}
         acesso={person.isInternal ? <AcessoDaPessoa ctx={ctx} pessoa={{ id, name: person.name, email: person.email, linkedUserId: person.linkedUserId }} /> : undefined}
-        trabalhista={trabalhistaContent}
+        desenvolvimento={desenvolvimentoContent}
         documents={documentsContent}
         conversations={
           <Card className="px-4 py-2">

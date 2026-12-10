@@ -51,7 +51,10 @@ describe("DP único, etapa 4: a empresa do escritório na folha", () => {
   });
 
   it("na empresa do escritório, o salário da equipe é campo sensível (lista, contrato e a gravação)", () => {
-    const tela = readFileSync(path.join(RAIZ, "src", "app", "(app)", "dp2", "colaboradores", "page.tsx"), "utf8");
+    // Desde 09/12/2026 (MEL-1280) a tela é uma pasta: a página e o contrato em arquivos próprios.
+    const pasta = path.join(RAIZ, "src", "app", "(app)", "dp2", "colaboradores");
+    const tela = readFileSync(path.join(pasta, "page.tsx"), "utf8");
+    expect(readFileSync(path.join(pasta, "ContratoDoColaborador.tsx"), "utf8")).toMatch(/acao=\{tela\.podeAgir && !escondeSalario \? salvarVinculoAction : undefined\}/);
     // Desde 08/12/2026 a regra mora em src/lib/dp2/salarioRestrito.ts (a equipe
     // do escritório e quem entra só pelo "Também em…"); os perfis estão no teste de lá.
     expect(tela).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, "dp2_colaboradores", tela\.setores, tela\.empresa\.id\)/);

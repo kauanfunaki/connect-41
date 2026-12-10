@@ -26,13 +26,17 @@ describe("salarioDaPessoa", () => {
 describe("quem lê o salário da pessoa", () => {
   const ler = (...p: string[]) => readFileSync(path.join(process.cwd(), ...p), "utf8");
 
-  it("a Distorção salarial e o rascunho do S-2200 leem pelo contrato", () => {
+  it("a Distorção salarial e a ficha leem pelo contrato (o rascunho do S-2200 saiu em 09/12/2026, F3)", () => {
     expect(ler("src", "lib", "relatoriosRH.ts")).toMatch(/const salary = salarioDaPessoa\(p\)/);
-    expect(ler("src", "app", "(app)", "pessoas", "[id]", "esocial-s2200", "page.tsx")).toMatch(/salary: salarioDaPessoa\(person\)/);
+    // A aba Trabalho da ficha mostra o salário do contrato, com a restrição do DP.
+    const ficha = ler("src", "lib", "pessoas", "fichaDoDpServidor.ts");
+    expect(ficha).toMatch(/Number\(vinculo\.salarioBase\)/);
+    expect(ficha).toMatch(/salarioRestritoNoModulo\(ctx, "dp2_colaboradores", vinculo\.companyId\)/);
+    expect(ficha).toMatch(/restrito \? \{ restrito: TEXTO_DO_SALARIO_RESTRITO\[restrito\] \}/);
   });
 
   it("editar a pessoa com contrato não grava o salário da ficha; o campo fica travado", () => {
-    expect(ler("src", "app", "(app)", "pessoas", "actions.ts")).toMatch(/const gravar = existing\.dp2Vinculo \? \{ \.\.\.data, currentSalary: undefined \} : data;/);
+    expect(ler("src", "app", "(app)", "pessoas", "actions.ts")).toMatch(/\.\.\.\(existing\.dp2Vinculo \? \{ \.\.\.semAusentes, currentSalary: undefined \} : semAusentes\)/);
     expect(ler("src", "components", "pessoas", "PessoaForm.tsx")).toMatch(/salarioDoContrato \? \(\s*<CampoForm[\s\S]{0,120}travado=/);
   });
 });

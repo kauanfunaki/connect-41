@@ -158,8 +158,14 @@ export function PilulaDePeriodo({
   ligada,
   vazio,
   aoEscolher,
+  atalhos: atalhosDaTela,
   comMeses = false,
 }: Comum & {
+  /**
+   * Os atalhos da tela, no lugar dos de sempre (que olham para trás): a
+   * Escala olha para a frente, "Próximos 30 dias" (09/12/2026, MEL-1280, S1).
+   */
+  atalhos?: Atalho[];
   de: string;
   ate: string;
   nomeDe?: string;
@@ -182,7 +188,7 @@ export function PilulaDePeriodo({
   const trocar = (m: Record<string, string | null>) => (aoEscolher ? aoEscolher(m[nomeDe] ?? "", m[nomeAte] ?? "") : trocarNaUrl(m));
   const [datas, setDatas] = useState({ de, ate });
   const atalhos = comVazio(
-    atalhosDaPilulaDePeriodo(hojeIso(), comMeses).filter((a) => (!min || a.de >= min) && (!max || a.ate <= max)),
+    (atalhosDaTela ?? atalhosDaPilulaDePeriodo(hojeIso(), comMeses)).filter((a) => (!min || a.de >= min) && (!max || a.ate <= max)),
     vazio,
   );
   const escolhido = atalhos.find((a) => a.de === de && a.ate === ate)?.rotulo ?? null;

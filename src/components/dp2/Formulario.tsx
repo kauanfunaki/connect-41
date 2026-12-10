@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { chamarComSessao } from "@/lib/auth/sessaoNaAcao";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useToastSeHouver } from "@/components/ui/Toast";
 
 /** O que as ações do DP 2 devolvem: a frase de sucesso ou o erro, para a mesma linha do botão. */
 export type EstadoDoDp2 = { ok: boolean; texto: string } | null;
@@ -15,10 +16,16 @@ export type AcaoDoDp2 = (anterior: EstadoDoDp2, dados: FormData) => Promise<Esta
 const OUTRA_ACAO = "connect:dp2-acao";
 
 /**
- * Formulário do DP 2: o botão de enviar e, ao lado, o resultado da ação
- * ("Calculado: 12 pessoas", "Informe a vigência"). As ações devolvem
- * `EstadoDoDp2` e revalidam a tela; quem cria e precisa ir para outra tela
- * redireciona no servidor.
+ * Formulário do DP: a ação de um botão (Calcular, Gerar o evento, Lançar o
+ * adiantamento). As ações devolvem `EstadoDoDp2` e revalidam a tela; quem cria
+ * e precisa ir para outra tela redireciona no servidor.
+ *
+ * Desde 09/12/2026 (MEL-1280, escolha X11 da página de opções do DP) o
+ * resultado aparece num aviso rápido no canto ("Calculado: 12 pessoas"), e
+ * não mais escrito ao lado do botão. A recusa ("Informe a vigência") vai no
+ * aviso e continua ao lado do botão, como a recusa do `FormularioDeDownload`,
+ * para quem precisa corrigir um campo. Cadastro e lançamento com campos vão
+ * para janela com o rodapé padrão (`ModalDoDp2`, `JanelaDeCadastro`).
  */
 export function FormularioDoDp2({
   acao,
@@ -112,6 +119,15 @@ export function FormularioDoDp2({
     window.addEventListener(OUTRA_ACAO, ouvir);
     return () => window.removeEventListener(OUTRA_ACAO, ouvir);
   }, [eu]);
+  // O resultado no aviso rápido (X11): uma vez por resultado novo.
+  const avisos = useToastSeHouver();
+  const avisado = useRef<EstadoDoDp2>(null);
+  useEffect(() => {
+    if (!estado || !avisos || avisado.current === estado) return;
+    avisado.current = estado;
+    if (estado.ok) avisos.success(estado.texto);
+    else avisos.error(estado.texto);
+  }, [estado, avisos]);
   const concluir = useRef(aoConcluir);
   useEffect(() => {
     concluir.current = aoConcluir;
@@ -141,13 +157,14 @@ export function FormularioDoDp2({
           {icone}
           {rotulo}
         </Button>
-        {bloqueado && <span className="text-fs-2 text-fg-muted">{bloqueado}</span>}
+        {bloqueado && <span className="text-helper text-fg-muted">{bloqueado}</span>}
         {confirmar && (
           <ConfirmDialog open={perguntando} title={confirmar.titulo} description={confirmar.texto} confirmLabel={confirmar.rotulo}
             onConfirm={() => { setPerguntando(false); formulario.current?.requestSubmit(); }} onCancel={() => setPerguntando(false)} />
         )}
-        {estado && !escondido && (
-          <span role="status" className={`text-fs-2 ${estado.ok ? "text-success-fg" : "text-danger"}`}>
+        {/* Sem provedor de avisos (teste, página fora do app), o resultado fica ao lado do botão. */}
+        {estado && !escondido && (!estado.ok || !avisos) && (
+          <span role={avisos ? undefined : "status"} className={`text-helper ${estado.ok ? "text-success-fg" : "text-danger"}`}>
             {estado.texto}
           </span>
         )}

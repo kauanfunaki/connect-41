@@ -144,12 +144,14 @@ describe("as linhas dos relatórios levam ao DP só para quem o alcança (BUG-12
   const ler = (...p: string[]) => readFileSync(path.join(process.cwd(), ...p), "utf8");
 
   it("Férias pelo módulo de Férias; Distorções pelo de Colaboradores; sem ele, sem link", () => {
-    const ferias = ler("src", "app", "(app)", "indicadores-rh", "ferias", "page.tsx");
-    expect(ferias).toMatch(/const abreAsFerias = await podeNoModulo\(ctx, "dp2_ferias", "ver"\)/);
-    expect(ferias).toMatch(/rowHref=\{abreAsFerias \? \(r\) => `\/pessoas\/\$\{r\.personId\}\/ferias` : undefined\}/);
-    const distorcoes = ler("src", "app", "(app)", "indicadores-rh", "distorcoes-salariais", "page.tsx");
-    expect(distorcoes).toMatch(/const abreOContrato = await podeNoModulo\(ctx, "dp2_colaboradores", "ver"\)/);
-    expect(distorcoes).toMatch(/rowHref=\{abreOContrato \? \(r\) => `\/pessoas\/\$\{r\.personId\}\/salario` : undefined\}/);
+    // Os quatro relatórios são abas dos Relatórios de pessoas desde 09/12/2026 (MEL-1280, D-IRH-1).
+    const tela = ler("src", "app", "(app)", "indicadores-rh", "relatorios", "page.tsx");
+    expect(tela).toMatch(/\[todas, abreAsFerias\] = await Promise\.all\(\[getRelatorioFerias\(ctx, new Date\(\), filtro\), podeNoModulo\(ctx, "dp2_ferias", "ver"\)\]\)/);
+    expect(tela).toMatch(/const ferias = \(personId: string\) => \(abreAsFerias \? `\/pessoas\/\$\{personId\}\/ferias` : null\)/);
+    expect(tela).toMatch(/\[\{ rows: todas \}, abreOContrato\] = await Promise\.all\(\[getRelatorioDistorcoes\(ctx, filtro\), podeNoModulo\(ctx, "dp2_colaboradores", "ver"\)\]\)/);
+    expect(tela).toMatch(/const contrato = \(personId: string\) => \(abreOContrato \? `\/pessoas\/\$\{personId\}\/salario` : null\)/);
+    // Distorções é salário: sem a permissão sensível, a aba não aparece nem abre.
+    expect(tela).toMatch(/pedida === "distorcoes" && !veSalario \? "ferias" : pedida/);
     // As rotas de destino abrem por esses módulos.
     expect(ler("src", "app", "(app)", "pessoas", "[id]", "ferias", "page.tsx")).toMatch(/abrirTelaDoModulo\("dp2_ferias"\)/);
     expect(ler("src", "app", "(app)", "pessoas", "[id]", "salario", "page.tsx")).toMatch(/abrirTelaDoModulo\("dp2_colaboradores"\)/);

@@ -1,7 +1,8 @@
-// A seção "Importar planilha ou Pontomais" da competência (12/11/2026; arquivo,
+// A importação de planilha ou Pontomais da competência (12/11/2026; arquivo,
 // formato de linhas, prévia e modelo desde 01/12/2026, funcionalidade-860).
+// Desde 09/12/2026 (MEL-1280, escolha EV1) abre numa janela, pelo "Mais
+// ações" da etapa Lançar: deixou de ser um cartão sempre aberto na etapa.
 
-import { Secao } from "@/components/dp2/Secao";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
 import { ImportarPorPlanilha } from "@/components/dp2/ImportarPorPlanilha";
@@ -9,10 +10,11 @@ import { importarLancamentosAction } from "@/app/(app)/dp2/acoes/importacaoPorPl
 
 export function ImportarLancamentos({ competenciaId }: { competenciaId: string }) {
   return (
-    <Secao
-      titulo="Importar planilha ou Pontomais"
-      apoio="Excel, CSV ou colado. Uma linha por colaborador e rubrica (CPF ou matrícula, código da rubrica, quantidade, valor), ou uma coluna por rubrica, como o Pontomais exporta. Importar de novo troca o lançamento anterior da mesma pessoa e rubrica: não duplica."
-    >
+    <div className="flex flex-col gap-3">
+      <p className="text-helper text-fg-muted">
+        Excel, CSV ou colado. Uma linha por colaborador e rubrica (CPF ou matrícula, código da rubrica, quantidade, valor), ou uma coluna por rubrica, como o Pontomais exporta. Importar
+        de novo troca o lançamento anterior da mesma pessoa e rubrica: não duplica.
+      </p>
       <ImportarPorPlanilha
         acao={importarLancamentosAction}
         modeloHref="/api/dp2/modelos?tipo=lancamentos"
@@ -26,6 +28,6 @@ export function ImportarLancamentos({ competenciaId }: { competenciaId: string }
           </Select>
         </CampoForm>
       </ImportarPorPlanilha>
-    </Secao>
+    </div>
   );
 }

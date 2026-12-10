@@ -23,9 +23,9 @@ describe("irParaODp", () => {
     await expect(irParaODp(ctx, "p1", "rescisao")).rejects.toThrow("REDIRECT /dp2/rescisoes?empresa=c9&pessoa=p1");
   });
 
-  it("o ASO abre o eSocial no S-2220", async () => {
+  it("o ASO abre a janela do S-2220 da pessoa no eSocial", async () => {
     db.person.findFirst.mockResolvedValue({ id: "p1", currentCompanyId: "c1", dp2Vinculo: null });
-    await expect(irParaODp(ctx, "p1", "aso")).rejects.toThrow("REDIRECT /dp2/esocial?empresa=c1&tipo=S-2220");
+    await expect(irParaODp(ctx, "p1", "aso")).rejects.toThrow("REDIRECT /dp2/esocial?empresa=c1&gerar=S-2220&pessoa=p1");
   });
 });
 

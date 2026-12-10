@@ -8,12 +8,10 @@
 // chega de quem chama, em vez de ser consultada de novo aqui dentro.
 import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
-import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { AVISO_DAS_FERIAS_DIAS } from "@/lib/home/paineis";
 import { afastamentosDoDp } from "@/lib/dp/cicloServidor";
 import { diasAusentesNaJanela } from "@/lib/dp/ciclo";
 import { ausenciasDoDpNaJanela } from "@/lib/dp2/ausenciasServidor";
-import { formatarReais } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
 import {
   absenteismo,
@@ -281,7 +279,7 @@ export async function getIndicadoresRH(ctx: AuthContext, recorte: RecorteDeEmpre
   const ultimos90 = diasAtras(agora, 90);
 
   const [d, admissoes, demissoes, vagas, candidaturasTotal, contratadas, reprovadas, treinamentos, desempenho] = await Promise.all([
-    carregarIndicadoresRH(ctx, { veSalario: canViewSensitiveField(ctx, "SALARIO"), agora, recorte }),
+    carregarIndicadoresRH(ctx, { veSalario: false, agora, recorte }),
     prisma.person.count({ where: { tenantId, type: "COLABORADOR", admissionDate: { gte: recentes }, ...f.pessoa } }),
     // Os desligamentos gravados na ficha (desde a etapa 2 do DP único, a rescisão grava a data).
     prisma.person.count({ where: { tenantId, type: "COLABORADOR", dismissalDate: { gte: recentes, lte: agora }, ...f.pessoa } }),
@@ -302,7 +300,8 @@ export async function getIndicadoresRH(ctx: AuthContext, recorte: RecorteDeEmpre
     { label: "Headcount", value: fmtInt(d.headcount), hint: "Colaboradores ativos" },
     { label: "Variação do headcount (6 meses)", value: d.variacao6m === null ? "—" : `${d.variacao6m > 0 ? "+" : ""}${fmtInt(d.variacao6m)}` },
     { label: "Turnover (12 meses)", value: pct(d.turnover12m), hint: "Desligamentos / headcount médio" },
-    { label: "Absenteísmo (30 dias)", value: pct(d.absenteismo.pct), hint: `${fmtInt(d.absenteismo.diasPerdidos)} dias perdidos` },
+    // "Afastamentos" (09/12/2026, MEL-1280, X23): o "absenteísmo" do DP é outra conta (faltas e atrasos na folha).
+    { label: "Afastamentos (30 dias)", value: pct(d.absenteismo.pct), hint: `${fmtInt(d.absenteismo.diasPerdidos)} dias perdidos` },
     { label: "Vagas abertas", value: fmtInt(d.vagasAbertas) },
     { label: "Tempo médio de contratação", value: d.tempoDeContratacao === null ? "—" : `${fmtInt(d.tempoDeContratacao)} dias` },
     { label: "Admissões (30 dias)", value: fmtInt(admissoes) },
@@ -320,10 +319,7 @@ export async function getIndicadoresRH(ctx: AuthContext, recorte: RecorteDeEmpre
     },
   ];
 
-  if (d.custos) {
-    cards.push(
-      { label: "Custo de folha (mês atual)", value: formatarReais(d.custos.folha) }
-    );
-  }
+  // Sem o custo da folha desde 09/12/2026 (MEL-1280, X23): os Indicadores de
+  // RH não levam números da folha; eles moram em DP › Indicadores e relatórios.
   return cards;
 }

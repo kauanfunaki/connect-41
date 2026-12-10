@@ -1,49 +1,86 @@
 import Link from "next/link";
-import { FileSpreadsheet } from "lucide-react";
+import { AlertTriangle, Calculator, FileSpreadsheet, FolderOpen, Landmark, Lock, ListChecks } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
-import { EmpresaDoPainel } from "@/components/dp2/EmpresaDoPainel";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
-import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { CadastrarParcelamento, MarcarParcelaPaga, MenuDaParcelaPaga, MenuDoParcelamento } from "@/components/dp2/ParcelamentosDoPainel";
+import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
-import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
 import { filtrarEmpresasDoRh } from "@/lib/setores/empresasDoRhServidor";
+import { campoDaEmpresa, empresaDaFila, focoDaFila } from "@/lib/dp/filaDoEscritorioServidor";
+import { enderecoNoDp } from "@/lib/dp/ciclo";
 import { brl, mesAtual, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
 import { avisosDasEmpresas, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
-import { NOME_DO_AVISO } from "@/lib/dp2/avisos";
+import { NOME_DO_AVISO, type Aviso } from "@/lib/dp2/avisos";
 import { hojeIso } from "@/lib/datas/calendario";
-import { podeNoModulo } from "@/lib/auth/modulo";
-import { FormularioDoDp2 } from "@/components/dp2/Formulario";
-import { CampoForm } from "@/components/ui/CampoForm";
-import { CampoData } from "@/components/ui/CampoData";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { situacaoDoParcelamento, TIPOS_DE_PARCELAMENTO } from "@/lib/dp2/parcelamentos";
-import { criarParcelamentoAction, excluirParcelamentoAction, pagarParcelaAction } from "./actions";
 import { recusaDaFolha } from "@/lib/dp2/acoesComuns";
+
+/** As abas do painel (P2): cada uma com a contagem. */
+type AbaDoPainel = "competencias" | "atencao" | "parcelamentos";
+const SITUACOES = ["ABERTA", "CALCULADA", "FECHADA"] as const;
+/** O aviso do cálculo no Tipo do Filtros de "Pedem atenção", ao lado dos de vencimento. */
+const CALCULO = "CALCULO";
+
+/**
+ * Para onde leva o aviso de vencimento (09/12/2026, MEL-1280, escolha P4): a
+ * tela do assunto. Férias → DP › Férias da pessoa; ASO → a janela do S-2220
+ * dela no eSocial; fim do contrato, do estágio e os dependentes → o contrato;
+ * documento → a aba Documentos da ficha. Antes levava sempre ao contrato.
+ */
+function destinoDoAviso(a: Aviso): string {
+  const p = { personId: a.personId, companyId: a.companyId };
+  switch (a.tipo) {
+    case "FERIAS_EM_DOBRO":
+    case "FERIAS_CONCESSIVO":
+      return enderecoNoDp("ferias", p);
+    case "ASO_PERIODICO":
+      return enderecoNoDp("aso", p);
+    case "DOCUMENTO":
+      return `/pessoas/${a.personId}?tab=documents`;
+    default:
+      return enderecoNoDp("contrato", p);
+  }
+}
 
 /**
  * Painel do DP (11/11/2026): as competências do mês de todas as empresas,
- * pela etapa em que estão. É a visão do escritório: abre com todas, e o filtro
- * de empresa escolhe uma (17/11/2026, melhoria-741). Antes seguia a empresa em
- * foco, e como o painel não tem a faixa de abas, não havia como ver todas.
+ * pela etapa em que estão. É a visão do escritório.
+ *
+ * Desde 09/12/2026 (MEL-1280, escolhas P1 a P4 e X13 da página de opções do
+ * DP): a faixa de totais no alto (Abertas · Calculadas · Fechadas · Pedem
+ * atenção), em que cada cartão recorta a lista; três abas com a contagem —
+ * Competências · Pedem atenção (os avisos do cálculo e os vencimentos juntos,
+ * com o Tipo no Filtros) · Parcelamentos —, no lugar dos quatro blocos
+ * empilhados. A empresa saiu do seletor solto para o Filtros, com a coluna
+ * Empresa, e começa pela empresa em foco ("Todas as empresas" é uma opção). O
+ * botão "Indicadores e relatórios" saiu do cabeçalho: a tela tem item no menu
+ * do DP (grupo Relatórios).
  */
-export default async function PainelDoDp2({ searchParams }: { searchParams: Promise<{ mes?: string; empresa?: string }> }) {
+export default async function PainelDoDp2({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string; empresa?: string; aba?: string; situacao?: string; tipo?: string }>;
+}) {
   const params = await searchParams;
   const { ctx } = await abrirTelaDoModulo("dp2_painel");
   const mes = /^\d{4}-\d{2}$/.test(params.mes ?? "") ? params.mes! : mesAtual();
   const [ano, m] = mes.split("-").map(Number);
-  const foco = (await podeUsarOFoco(ctx)) ? await lerEmpresaEmFoco(ctx) : null;
   const prisma = getPrisma();
+  const aba: AbaDoPainel = params.aba === "atencao" || params.aba === "parcelamentos" ? params.aba : "competencias";
 
-  // As empresas do filtro: as que já usam o DP 2 (têm alguma competência).
+  // As empresas do filtro: as que já usam o DP (têm alguma competência).
   const comCompetencia = await prisma.dp2Competencia.findMany({
     where: { tenantId: ctx.tenantId },
     distinct: ["companyId"],
@@ -54,21 +91,33 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
   const todas = comCompetencia.map((c) => ({ id: c.company.id, nome: nomeExibicao(c.company) }));
   const empresas = (await filtrarEmpresasDoRh(ctx, todas)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const recortado = empresas.length < todas.length;
-  const filtro = empresas.find((c) => c.id === params.empresa) ?? null;
+
+  // A empresa começa pela do foco (X13), se quem abre a alcança no RH; a
+  // empresa em foco sem competência ainda entra (para os avisos e os
+  // parcelamentos dela).
+  const focoLido = await focoDaFila(ctx);
+  const foco =
+    focoLido && (empresas.some((e) => e.id === focoLido.companyId) || (await filtrarEmpresasDoRh(ctx, [{ id: focoLido.companyId }])).length > 0) ? focoLido : null;
+  const doFiltro = foco && !empresas.some((e) => e.id === foco.companyId) ? [...empresas, { id: foco.companyId, nome: foco.nome }] : empresas;
+  const pedida = empresaDaFila(params.empresa, foco);
+  const filtro = doFiltro.find((c) => c.id === pedida) ?? null;
+  const idsDoRecorte = filtro ? [filtro.id] : empresas.map((e) => e.id);
 
   const competencias = await prisma.dp2Competencia.findMany({
-    where: { tenantId: ctx.tenantId, ano, mes: m, ...(filtro ? { companyId: filtro.id } : recortado ? { companyId: { in: empresas.map((e) => e.id) } } : {}) },
+    where: { tenantId: ctx.tenantId, ano, mes: m, ...(filtro ? { companyId: filtro.id } : recortado ? { companyId: { in: idsDoRecorte } } : {}) },
     include: { company: { select: { id: true, name: true, tradeName: true, displayName: true } }, _count: { select: { eventos: true } } },
     orderBy: [{ situacao: "asc" }],
   });
   const ordenadas = competencias.sort((a, b) => nomeExibicao(a.company).localeCompare(nomeExibicao(b.company), "pt-BR"));
   const porSituacao = { ABERTA: 0, CALCULADA: 0, FECHADA: 0 } as Record<string, number>;
   for (const c of ordenadas) porSituacao[c.situacao] = (porSituacao[c.situacao] ?? 0) + 1;
+  const situacao = SITUACOES.find((s) => s === params.situacao) ?? null;
+  const naLista = situacao ? ordenadas.filter((c) => c.situacao === situacao) : ordenadas;
 
   // Avisos (funcionalidade-757): os vencimentos dos colaboradores e os alertas do cálculo do mês.
-  const nomeDaEmpresa = new Map(empresas.map((e) => [e.id, e.nome]));
+  const nomeDaEmpresa = new Map(doFiltro.map((e) => [e.id, e.nome]));
   const [avisos, calculosComAlerta] = await Promise.all([
-    avisosDasEmpresas(ctx.tenantId, filtro ? [filtro.id] : empresas.map((e) => e.id), hojeIso()),
+    avisosDasEmpresas(ctx.tenantId, idsDoRecorte, hojeIso()),
     ordenadas.length > 0
       ? prisma.dp2Calculo.findMany({
           where: { tenantId: ctx.tenantId, competenciaId: { in: ordenadas.map((c) => c.id) } },
@@ -76,10 +125,44 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
         })
       : [],
   ]);
-  const empresaDaCompetencia = new Map(ordenadas.map((c) => [c.id, nomeExibicao(c.company)]));
-  const alertasDoCalculo = calculosComAlerta
-    .flatMap((c) => ((c.alertas as string[] | null) ?? []).map((texto) => ({ competenciaId: c.competenciaId, personId: c.personId, nome: c.person.name, texto })))
-    .sort((a, b) => (empresaDaCompetencia.get(a.competenciaId) ?? "").localeCompare(empresaDaCompetencia.get(b.competenciaId) ?? "", "pt-BR") || a.nome.localeCompare(b.nome, "pt-BR"));
+  const competenciaPorId = new Map(ordenadas.map((c) => [c.id, c]));
+
+  // "Pedem atenção" (P2): os avisos do cálculo e os de vencimento numa lista só.
+  type Atencao = { chave: string; tipo: string; rotulo: string; nome: string; empresa: string; data: string; ordem: string; texto: string; href: string; vencido: boolean };
+  const doCalculo: Atencao[] = calculosComAlerta.flatMap((c) =>
+    ((c.alertas as string[] | null) ?? []).map((texto, i) => {
+      const comp = competenciaPorId.get(c.competenciaId);
+      return {
+        chave: `${c.competenciaId}-${c.personId}-${i}`,
+        tipo: CALCULO,
+        rotulo: "Aviso do cálculo",
+        nome: c.person.name,
+        empresa: comp ? nomeExibicao(comp.company) : "",
+        data: nomeDaCompetencia(ano, m),
+        ordem: "",
+        texto,
+        href: `/dp2/competencia/${c.competenciaId}?etapa=conferir&pessoa=${c.personId}`,
+        vencido: false,
+      };
+    })
+  );
+  const deVencimento: Atencao[] = avisos.map((a, i) => ({
+    chave: `${a.personId}-${a.tipo}-${a.ref ?? ""}-${i}`,
+    tipo: a.tipo,
+    rotulo: NOME_DO_AVISO[a.tipo],
+    nome: a.nome,
+    empresa: nomeDaEmpresa.get(a.companyId) ?? "",
+    data: a.data.split("-").reverse().join("/"),
+    ordem: a.data,
+    texto: a.texto,
+    href: destinoDoAviso(a),
+    vencido: a.vencido,
+  }));
+  const atencao = [...doCalculo.sort((a, b) => a.empresa.localeCompare(b.empresa, "pt-BR") || a.nome.localeCompare(b.nome, "pt-BR")), ...deVencimento];
+  const tiposDeAtencao = new Map<string, { rotulo: string; n: number }>();
+  for (const a of atencao) tiposDeAtencao.set(a.tipo, { rotulo: a.rotulo, n: (tiposDeAtencao.get(a.tipo)?.n ?? 0) + 1 });
+  const tipo = params.tipo && tiposDeAtencao.has(params.tipo) ? params.tipo : null;
+  const atencaoNaLista = tipo ? atencao.filter((a) => a.tipo === tipo) : atencao;
 
   // Parcelamentos de encargos (funcionalidade-764): os das empresas do filtro, com a situação das parcelas.
   const hoje = hojeIso();
@@ -88,269 +171,274 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const parcelamentos = (
     await prisma.dp2Parcelamento.findMany({
-      where: { tenantId: ctx.tenantId, companyId: { in: filtro ? [filtro.id] : empresas.map((e) => e.id) } },
+      where: { tenantId: ctx.tenantId, companyId: { in: idsDoRecorte } },
       include: { parcelas: { orderBy: { numero: "asc" } } },
       orderBy: { createdAt: "asc" },
     })
   ).map((pc) => {
     const parcelas = pc.parcelas.map((x) => ({ id: x.id, numero: x.numero, vencimento: iso(x.vencimento), valor: Number(x.valor), pagaEm: x.pagaEm ? iso(x.pagaEm) : null, valorPago: x.valorPago === null ? null : Number(x.valorPago) }));
-    const situacao = situacaoDoParcelamento(parcelas, hoje);
-    return { id: pc.id, companyId: pc.companyId, tipo: pc.tipo, numero: pc.numero, valorConsolidado: Number(pc.valorConsolidado), parcelas, situacao: { ...situacao, primeiraAberta: parcelas.find((x) => !x.pagaEm)?.id ?? null } };
+    const sit = situacaoDoParcelamento(parcelas, hoje);
+    return { id: pc.id, companyId: pc.companyId, tipo: pc.tipo, numero: pc.numero, valorConsolidado: Number(pc.valorConsolidado), parcelas, situacao: { ...sit, primeiraAberta: parcelas.find((x) => !x.pagaEm)?.id ?? null } };
   });
+
+  // O endereço com o mês e a empresa da tela, trocando o que for pedido.
+  const endereco = (troca: Record<string, string | null>) => {
+    const atual: Record<string, string | null | undefined> = { mes: params.mes, empresa: params.empresa, aba: aba === "competencias" ? null : aba, situacao, tipo };
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...atual, ...troca })) if (v) q.set(k, v);
+    const s = q.toString();
+    return s ? `/dp2?${s}` : "/dp2";
+  };
+  const recorte = (s: (typeof SITUACOES)[number]) => endereco({ aba: null, tipo: null, situacao: aba === "competencias" && situacao === s ? null : s });
+
+  const campoEmpresa = campoDaEmpresa(new Map(doFiltro.map((e) => [e.id, { nome: e.nome }])), foco);
 
   return (
     <PageContainer>
-      <PageHeader
-        title="Painel do DP"
-        subtitle={`${nomeDaCompetencia(ano, m)} · ${filtro ? filtro.nome : "todas as empresas"}`}
-        // Indicadores dos 12 meses fechados e o relatório montado (funcionalidade-865).
-        action={
-          <Button href={filtro ? `/dp2/indicadores?empresa=${filtro.id}` : "/dp2/indicadores"} variant="secondary">
-            Indicadores e relatórios
-          </Button>
-        }
-      />
-      <div className="flex flex-wrap items-center gap-3 mb-5">
+      <PageHeader title="Painel do DP" subtitle={`${nomeDaCompetencia(ano, m)} · ${filtro ? filtro.nome : "todas as empresas"}`} />
+      <div className="flex flex-wrap items-center gap-3 mb-4">
         {/* A pílula de Competência (08/12/2026, MEL-1214): era o mês solto, sem rótulo. */}
         <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />
-        {empresas.length > 1 && <EmpresaDoPainel empresa={filtro?.id ?? ""} empresas={empresas} emFoco={foco?.companyId ?? null} />}
-        <span className="text-fs-2 text-fg-muted">
-          {porSituacao.ABERTA} aberta(s) · {porSituacao.CALCULADA} calculada(s) · {porSituacao.FECHADA} fechada(s)
-        </span>
       </div>
 
-      {ordenadas.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<FileSpreadsheet />}
-            title="Nenhuma competência neste mês"
-            description="Escolha a empresa na faixa acima e abra a competência em Competência do mês."
-            action={<Button href="/dp2/competencia" variant="secondary">Ir para Competência do mês</Button>}
-          />
-        </Card>
-      ) : (
-        <Secao titulo="Competências" contagem={ordenadas.length}>
-          <TabelaPadrao>
-            <table className="w-full min-w-[720px]">
-              <thead>
-                <tr>
-                  <th className={TH}>Empresa</th>
-                  <th className={TH}>Tipo</th>
-                  <th className={TH}>Situação</th>
-                  <th className={TH_NUM}>Pessoas</th>
-                  <th className={TH_NUM}>Lançamentos</th>
-                  <th className={TH_NUM}>Líquido</th>
-                  <th className={TH_NUM}>Alertas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ordenadas.map((c) => {
-                  const t = (c.totais ?? null) as TotaisDaCompetencia | null;
-                  return (
-                    <tr key={c.id} className={TR}>
-                      <td className={TD}>
-                        <Link href={`/dp2/competencia/${c.id}`} className="text-brand hover:underline font-medium">
-                          {nomeExibicao(c.company)}
-                        </Link>
-                      </td>
-                      <td className={TD}>{NOME_DO_TIPO_DE_COMPETENCIA[c.tipo] ?? c.tipo}</td>
-                      <td className={TD}>
-                        <Selo tom={TOM_DA_SITUACAO[c.situacao] ?? "neutro"}>{NOME_DA_SITUACAO[c.situacao] ?? c.situacao}</Selo>
-                      </td>
-                      <td className={TD_NUM}>{t?.pessoas ?? "—"}</td>
-                      <td className={TD_NUM}>{c._count.eventos}</td>
-                      <td className={TD_NUM}>{t ? brl(t.liquido) : "—"}</td>
-                      <td className={TD_NUM}>{t?.alertas ? <span className="text-warning-fg">{t.alertas}</span> : t ? 0 : "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TabelaPadrao>
-        </Secao>
-      )}
+      <FaixaDeTotais
+        itens={[
+          { rotulo: "Abertas", valor: String(porSituacao.ABERTA), icone: <FolderOpen />, href: recorte("ABERTA"), ativo: aba === "competencias" && situacao === "ABERTA" },
+          { rotulo: "Calculadas", valor: String(porSituacao.CALCULADA), icone: <Calculator />, tom: "text-brand", href: recorte("CALCULADA"), ativo: aba === "competencias" && situacao === "CALCULADA" },
+          { rotulo: "Fechadas", valor: String(porSituacao.FECHADA), icone: <Lock />, tom: "text-success-fg", href: recorte("FECHADA"), ativo: aba === "competencias" && situacao === "FECHADA" },
+          {
+            rotulo: "Pedem atenção",
+            valor: String(atencao.length),
+            icone: <AlertTriangle />,
+            tom: atencao.length ? "text-warning-fg" : "text-fg-muted",
+            detalhe: avisos.some((a) => a.vencido) ? `${avisos.filter((a) => a.vencido).length} vencido(s)` : undefined,
+            href: endereco({ aba: "atencao", situacao: null, tipo: null }),
+            ativo: aba === "atencao",
+          },
+        ]}
+      />
 
-      {alertasDoCalculo.length > 0 && (
-        <Secao titulo={`Avisos do cálculo (${alertasDoCalculo.length})`} apoio={`O que o cálculo de ${nomeDaCompetencia(ano, m)} apontou em cada pessoa.`}>
-          <TabelaPadrao>
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr>
-                  <th className={TH}>Empresa</th>
-                  <th className={TH}>Colaborador</th>
-                  <th className={TH}>Aviso</th>
-                </tr>
-              </thead>
-              <tbody>
-                {alertasDoCalculo.map((a, i) => (
-                  <tr key={`${a.competenciaId}-${a.personId}-${i}`} className={TR}>
-                    <td className={TD}>{empresaDaCompetencia.get(a.competenciaId)}</td>
-                    <td className={TD}>
-                      <Link href={`/dp2/competencia/${a.competenciaId}?etapa=conferir&pessoa=${a.personId}`} className="text-brand hover:underline font-medium">
-                        {a.nome}
-                      </Link>
-                    </td>
-                    <td className={TD}>{a.texto}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TabelaPadrao>
-        </Secao>
-      )}
+      <AbasDeLink
+        aria-label="Assuntos do painel"
+        ativa={aba}
+        abas={[
+          { chave: "competencias", rotulo: "Competências", href: endereco({ aba: null, tipo: null }), icone: <ListChecks />, contagem: ordenadas.length },
+          { chave: "atencao", rotulo: "Pedem atenção", href: endereco({ aba: "atencao", situacao: null }), icone: <AlertTriangle />, contagem: atencao.length, dica: "Os avisos do cálculo do mês e os vencimentos dos colaboradores (férias, contratos, estágios, dependentes, ASO e documentos)." },
+          { chave: "parcelamentos", rotulo: "Parcelamentos", href: endereco({ aba: "parcelamentos", situacao: null, tipo: null }), icone: <Landmark />, contagem: parcelamentos.length, dica: "Os parcelamentos de INSS (Receita ou PGFN) e de FGTS (Caixa)." },
+        ]}
+      />
 
-      <Secao
-        titulo={`Avisos de vencimento (${avisos.length})`}
-        apoio="Férias, contratos por prazo determinado, estágios, dependentes, ASO periódico e documentos com vencimento (CNH, certificados), do vencido ao mais distante. Também chegam no sino a quem cuida da empresa."
-        detalhe={avisos.length === 0 ? "Nada vencendo" : undefined}
-      >
-        {avisos.length > 0 && (
-          <TabelaPadrao>
-            <table className="w-full min-w-[760px]">
-              <thead>
-                <tr>
-                  <th className={TH}>Colaborador</th>
-                  <th className={TH}>Aviso</th>
-                  <th className={TH}>Data</th>
-                  <th className={TH}>O que fazer</th>
-                </tr>
-              </thead>
-              <tbody>
-                {avisos.map((a, i) => (
-                  <tr key={`${a.personId}-${a.tipo}-${i}`} className={TR}>
-                    <td className={TD}>
-                      <Link href={`/dp2/colaboradores?empresa=${a.companyId}&pessoa=${a.personId}`} className="text-brand hover:underline font-medium">
-                        {a.nome}
-                      </Link>
-                      {!filtro && <span className="block text-fs-2 text-fg-muted">{nomeDaEmpresa.get(a.companyId)}</span>}
-                    </td>
-                    <td className={TD}>
-                      <Selo tom={a.vencido ? "perigo" : "atencao"}>{NOME_DO_AVISO[a.tipo]}</Selo>
-                    </td>
-                    <td className={`${TD} tabular-nums whitespace-nowrap`}>{a.data.split("-").reverse().join("/")}</td>
-                    <td className={TD}>{a.texto}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TabelaPadrao>
-        )}
-      </Secao>
-      <Secao
-        titulo="Parcelamentos de encargos"
-        className="mt-5"
-        apoio="Os parcelamentos de INSS (Receita ou PGFN) e de FGTS (Caixa): as parcelas, o que já foi pago e o que vence. O pedido e as guias continuam no e-CAC, no Regularize ou na Caixa; aqui o DP acompanha e marca as pagas, com o valor efetivamente pago."
-      >
-        {parcelamentos.length === 0 && <p className="text-fs-3 text-fg-muted mb-3">Nenhum parcelamento{filtro ? " desta empresa" : ""}.</p>}
-        {parcelamentos.map((pc) => (
-          <div key={pc.id} className="mb-5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-              <span className="font-medium">{TIPOS_DE_PARCELAMENTO[pc.tipo] ?? pc.tipo} · nº {pc.numero}</span>
-              {!filtro && <span className="text-fs-2 text-fg-muted">{nomeDaEmpresa.get(pc.companyId) ?? ""}</span>}
-              <Selo tom={pc.situacao.quitado ? "sucesso" : pc.situacao.vencidas ? "perigo" : "neutro"}>
-                {pc.situacao.quitado ? "Quitado" : `${pc.situacao.pagas}/${pc.situacao.total} pagas${pc.situacao.vencidas ? ` · ${pc.situacao.vencidas} vencida(s)` : ""}`}
-              </Selo>
-              <span className="text-fs-3 text-fg-muted tabular-nums">
-                Consolidado {brl(pc.valorConsolidado)} · pago {brl(pc.situacao.pago)} · saldo {brl(pc.situacao.saldo)}
-                {pc.situacao.proxima ? ` · próxima ${pc.situacao.proxima.vencimento.split("-").reverse().join("/")}` : ""}
-              </span>
-              {podeAgir && (
-                <FormularioDoDp2
-                  acao={excluirParcelamentoAction}
-                  rotulo="Excluir"
-                  rotuloEnviando="Excluindo…"
-                  variante="secondary"
-                  tamanho="sm"
-                  confirmar={{ titulo: "Excluir o parcelamento?", texto: `O parcelamento ${pc.numero} e as parcelas saem do Connect (não muda nada no e-CAC, no Regularize ou na Caixa).`, rotulo: "Excluir" }}
-                >
-                  <input type="hidden" name="parcelamentoId" value={pc.id} />
-                </FormularioDoDp2>
-              )}
-            </div>
+      {aba === "competencias" && (
+        <CascoDaTabela
+          contagem={contarItens(naLista.length, "competência", "competências")}
+          filtros={
+            <FiltrosDaTela
+              naBarra
+              campos={[
+                campoEmpresa,
+                { chave: "situacao", rotulo: "Situação", vazioLabel: "Todas", opcoes: SITUACOES.map((s) => ({ value: s, label: NOME_DA_SITUACAO[s] ?? s, n: porSituacao[s] })) },
+              ]}
+            />
+          }
+        >
+          {naLista.length === 0 ? (
+            <EmptyState
+              icon={<FileSpreadsheet />}
+              title={ordenadas.length === 0 ? "Nenhuma competência neste mês" : "Nenhuma competência nesta situação"}
+              description={ordenadas.length === 0 ? "Abra a competência da empresa em Competência do mês, ou escolha outro mês ou outra empresa no Filtros." : "Tire o filtro de situação para ver todas."}
+              action={ordenadas.length === 0 ? <Button href="/dp2/competencia" variant="secondary">Ir para Competência do mês</Button> : undefined}
+            />
+          ) : (
             <TabelaPadrao>
-              <table className="w-full min-w-[640px]">
+              <table className="w-full">
                 <thead>
                   <tr>
-                    <th className={TH}>Parcela</th>
-                    <th className={TH}>Vencimento</th>
-                    <th className={TH_NUM}>Valor</th>
-                    <th className={TH}>Pagamento</th>
-                    <th className={TH}>
-                      <span className="sr-only">Ações</span>
-                    </th>
+                    <th>Empresa</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Tipo</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Pessoas</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Lançamentos</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Líquido</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Alertas</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pc.parcelas.map((x) => (
-                    <tr key={x.id} className={TR}>
-                      <td className={`${TD} tabular-nums`}>
-                        {x.numero}/{pc.parcelas.length}
+                  {naLista.map((c) => {
+                    const t = (c.totais ?? null) as TotaisDaCompetencia | null;
+                    return (
+                      // A linha inteira abre a competência (X9).
+                      <tr key={c.id} className="relative">
+                        <td>
+                          <Link href={`/dp2/competencia/${c.id}`} className="font-medium text-fg hover:text-brand after:absolute after:inset-0 after:content-['']">
+                            {nomeExibicao(c.company)}
+                          </Link>
+                        </td>
+                        <td className={COLUNA_PELO_CONTEUDO}>{NOME_DO_TIPO_DE_COMPETENCIA[c.tipo] ?? c.tipo}</td>
+                        <td className={COLUNA_PELO_CONTEUDO}>
+                          <Selo tom={TOM_DA_SITUACAO[c.situacao] ?? "neutro"}>{NOME_DA_SITUACAO[c.situacao] ?? c.situacao}</Selo>
+                        </td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{t?.pessoas ?? "—"}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{c._count.eventos}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{t ? brl(t.liquido) : "—"}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{t?.alertas ? <span className="text-warning-fg">{t.alertas}</span> : t ? 0 : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </TabelaPadrao>
+          )}
+        </CascoDaTabela>
+      )}
+
+      {aba === "atencao" && (
+        <CascoDaTabela
+          contagem={contarItens(atencaoNaLista.length, "aviso", "avisos")}
+          filtros={
+            <FiltrosDaTela
+              naBarra
+              campos={[
+                campoEmpresa,
+                {
+                  chave: "tipo",
+                  rotulo: "Tipo",
+                  vazioLabel: "Todos",
+                  opcoes: [...tiposDeAtencao.entries()].map(([value, t]) => ({ value, label: t.rotulo, n: t.n })),
+                },
+              ]}
+            />
+          }
+        >
+          {atencaoNaLista.length === 0 ? (
+            <EmptyState icon={<AlertTriangle />} title="Nada pedindo atenção" description="Os avisos do cálculo do mês e os vencimentos dos colaboradores (férias, contratos, estágios, dependentes, ASO e documentos) aparecem aqui, e também no sino de quem cuida da empresa." />
+          ) : (
+            <TabelaPadrao>
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <th>Colaborador</th>
+                    {!filtro && <th>Empresa</th>}
+                    <th className={COLUNA_PELO_CONTEUDO}>Aviso</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Data</th>
+                    <th>O que fazer</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {atencaoNaLista.map((a) => (
+                    // A linha leva à tela do assunto (P4).
+                    <tr key={a.chave} className="relative">
+                      <td>
+                        <Link href={a.href} className="font-medium text-fg hover:text-brand after:absolute after:inset-0 after:content-['']">
+                          {a.nome}
+                        </Link>
                       </td>
-                      <td className={`${TD} tabular-nums`}>
-                        {x.vencimento.split("-").reverse().join("/")}
-                        {!x.pagaEm && x.vencimento < hoje && (
-                          <Selo tom="perigo" className="ml-2">
-                            Vencida
-                          </Selo>
-                        )}
+                      {!filtro && (
+                        <td>
+                          <TextoDaCelula className="text-fg-secondary">{a.empresa || "—"}</TextoDaCelula>
+                        </td>
+                      )}
+                      <td className={COLUNA_PELO_CONTEUDO}>
+                        <Selo tom={a.vencido ? "perigo" : "atencao"}>{a.rotulo}</Selo>
                       </td>
-                      <td className={TD_NUM}>{brl(x.valor)}</td>
-                      <td className={`${TD} tabular-nums`}>{x.pagaEm ? `${x.pagaEm.split("-").reverse().join("/")} · ${brl(x.valorPago ?? x.valor)}` : "—"}</td>
-                      <td className={TD}>
-                        {podeAgir &&
-                          (x.pagaEm ? (
-                            <FormularioDoDp2 acao={pagarParcelaAction} rotulo="Desfazer" rotuloEnviando="Desfazendo…" variante="secondary" tamanho="sm">
-                              <input type="hidden" name="parcelaId" value={x.id} />
-                              <input type="hidden" name="desfazer" value="1" />
-                            </FormularioDoDp2>
-                          ) : x.id === pc.situacao.primeiraAberta ? (
-                            <FormularioDoDp2 acao={pagarParcelaAction} rotulo="Marcar paga" rotuloEnviando="Marcando…" variante="secondary" tamanho="sm" className="flex flex-wrap items-end justify-end gap-2">
-                              <input type="hidden" name="parcelaId" value={x.id} />
-                              <CampoData id={`pg-${x.id}`} name="pagaEm" defaultValue={hoje} />
-                              <Input id={`pv-${x.id}`} name="valorPago" inputMode="decimal" placeholder="Valor pago" className="w-28" />
-                            </FormularioDoDp2>
-                          ) : null)}
+                      <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{a.data}</td>
+                      <td>
+                        <TextoDaCelula largura="max-w-96">{a.texto}</TextoDaCelula>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </TabelaPadrao>
-          </div>
-        ))}
-        {podeAgir && filtro && (
-          <FormularioDoDp2 acao={criarParcelamentoAction} rotulo="Cadastrar parcelamento" rotuloEnviando="Cadastrando…" variante="secondary">
-            <input type="hidden" name="companyId" value={filtro.id} />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CampoForm label="Tipo" htmlFor="parc-tipo">
-                <Select id="parc-tipo" name="tipo" defaultValue="INSS_RFB">
-                  {Object.entries(TIPOS_DE_PARCELAMENTO).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </Select>
-              </CampoForm>
-              <CampoForm label="Número do parcelamento" htmlFor="parc-numero">
-                <Input id="parc-numero" name="numero" maxLength={40} required />
-              </CampoForm>
-              <CampoForm label="Valor consolidado" htmlFor="parc-valor">
-                <Input id="parc-valor" name="valorConsolidado" inputMode="decimal" prefix="R$" required />
-              </CampoForm>
-              <CampoForm label="Parcelas" htmlFor="parc-qtd">
-                <Input id="parc-qtd" name="quantidade" inputMode="numeric" maxLength={3} required />
-              </CampoForm>
-              <CampoForm label="Vencimento da 1ª parcela" htmlFor="parc-venc">
-                <CampoData id="parc-venc" name="primeiroVencimento" required />
-              </CampoForm>
-              <CampoForm label="Observação" htmlFor="parc-obs">
-                <Input id="parc-obs" name="observacao" maxLength={300} placeholder="Competências 01 a 06/2026" />
-              </CampoForm>
-            </div>
-          </FormularioDoDp2>
-        )}
-        {podeAgir && !filtro && <p className="text-fs-3 text-fg-muted">Escolha a empresa no filtro para cadastrar um parcelamento.</p>}
-      </Secao>
+          )}
+        </CascoDaTabela>
+      )}
+
+      {aba === "parcelamentos" && (
+        <ListaComTitulo
+          titulo="Parcelamentos de encargos"
+          contagem={parcelamentos.length}
+          rotuloDaContagem={contarItens(parcelamentos.length, "parcelamento", "parcelamentos")}
+          dica="Os parcelamentos de INSS (Receita ou PGFN) e de FGTS (Caixa): as parcelas, o que já foi pago e o que vence. O pedido e as guias continuam no e-CAC, no Regularize ou na Caixa; aqui o DP acompanha e marca as pagas, com o valor efetivamente pago."
+          detalhe={filtro ? filtro.nome : undefined}
+          acao={podeAgir && doFiltro.length > 0 ? <CadastrarParcelamento empresas={doFiltro} empresaInicial={filtro?.id ?? null} /> : undefined}
+        >
+          {parcelamentos.length === 0 ? (
+            <VazioDeSecao className="p-4">Nenhum parcelamento{filtro ? " desta empresa" : ""}.</VazioDeSecao>
+          ) : (
+            <ul className="divide-y divide-border">
+              {parcelamentos.map((pc) => (
+                <li key={pc.id} className="p-4">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                    <span className="text-ui font-medium text-fg">
+                      {TIPOS_DE_PARCELAMENTO[pc.tipo] ?? pc.tipo} · nº {pc.numero}
+                    </span>
+                    {!filtro && <span className="text-helper text-fg-muted">{nomeDaEmpresa.get(pc.companyId) ?? ""}</span>}
+                    <Selo tom={pc.situacao.quitado ? "sucesso" : pc.situacao.vencidas ? "perigo" : "neutro"}>
+                      {pc.situacao.quitado ? "Quitado" : `${pc.situacao.pagas}/${pc.situacao.total} pagas${pc.situacao.vencidas ? ` · ${pc.situacao.vencidas} vencida(s)` : ""}`}
+                    </Selo>
+                    <span className="text-helper text-fg-muted tabular-nums">
+                      Consolidado {brl(pc.valorConsolidado)} · pago {brl(pc.situacao.pago)} · saldo {brl(pc.situacao.saldo)}
+                      {pc.situacao.proxima ? ` · próxima ${pc.situacao.proxima.vencimento.split("-").reverse().join("/")}` : ""}
+                    </span>
+                    {podeAgir && (
+                      <span className="ml-auto">
+                        <MenuDoParcelamento parcelamentoId={pc.id} numero={pc.numero} />
+                      </span>
+                    )}
+                  </div>
+                  <TabelaPadrao>
+                    <table className="w-full">
+                      <thead>
+                        <tr>
+                          <th className={COLUNA_PELO_CONTEUDO}>Parcela</th>
+                          <th>Vencimento</th>
+                          <th className={COLUNA_PELO_CONTEUDO}>Valor</th>
+                          <th>Pagamento</th>
+                          {podeAgir && <CabecalhoDeAcoes />}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pc.parcelas.map((x) => (
+                          <tr key={x.id}>
+                            <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>
+                              {x.numero}/{pc.parcelas.length}
+                            </td>
+                            <td className="tabular-nums">
+                              {x.vencimento.split("-").reverse().join("/")}
+                              {!x.pagaEm && x.vencimento < hoje && (
+                                <Selo tom="perigo" className="ml-2">
+                                  Vencida
+                                </Selo>
+                              )}
+                            </td>
+                            <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{brl(x.valor)}</td>
+                            <td className="tabular-nums">{x.pagaEm ? `${x.pagaEm.split("-").reverse().join("/")} · ${brl(x.valorPago ?? x.valor)}` : "—"}</td>
+                            {podeAgir && (
+                              <td className={COLUNA_PELO_CONTEUDO}>
+                                {x.pagaEm ? (
+                                  <MenuDaParcelaPaga parcelaId={x.id} numero={`${x.numero}/${pc.parcelas.length}`} />
+                                ) : x.id === pc.situacao.primeiraAberta ? (
+                                  <MarcarParcelaPaga
+                                    parcelaId={x.id}
+                                    descricao={`Parcela ${x.numero}/${pc.parcelas.length} do parcelamento ${pc.numero}, de ${brl(x.valor)}, vencimento ${x.vencimento.split("-").reverse().join("/")}.`}
+                                    valor={brl(x.valor).replace("R$", "").trim()}
+                                    hoje={hoje}
+                                  />
+                                ) : null}
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </TabelaPadrao>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ListaComTitulo>
+      )}
     </PageContainer>
   );
 }
+

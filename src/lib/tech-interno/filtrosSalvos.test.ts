@@ -31,10 +31,10 @@ describe("filtros salvos do Controle interno: a query", () => {
   });
 
   it("guarda todos os filtros que a lista lê", () => {
-    const query = normalizarQueryDoFiltro("situacao=ALL&tipo=FEATURE&prioridade=2&sistema=NEW&responsavel=me&atrasados=1&q=painel&concluido=trimestre&planejado=2026-11-30_2026-12-06");
+    const query = normalizarQueryDoFiltro("situacao=ALL&tipo=FEATURE&prioridade=2&sistema=NEW&responsavel=me&atrasados=1&q=painel&concluido=trimestre&planejado=2026-11-30_2026-12-06&cancelado=2026-12-07_2026-12-13");
     expect(new URLSearchParams(query).size).toBe(CHAVES_DO_FILTRO_SALVO.length);
     expect(lerFiltros(Object.fromEntries(new URLSearchParams(query)))).toMatchObject({
-      status: "ALL", type: "FEATURE", priority: "2", system: "NEW", assignee: "me", overdue: true, q: "painel", completed: "trimestre", planned: "2026-11-30_2026-12-06",
+      status: "ALL", type: "FEATURE", priority: "2", system: "NEW", assignee: "me", overdue: true, q: "painel", completed: "trimestre", planned: "2026-11-30_2026-12-06", canceled: "2026-12-07_2026-12-13",
     });
   });
 

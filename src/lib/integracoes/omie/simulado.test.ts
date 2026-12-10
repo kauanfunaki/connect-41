@@ -6,6 +6,7 @@ import { motivoParaNaoSimular, respostaDaMemoria, respostaDoArquivo } from "./si
 import { mapearMovimento, paginaDeMovimentos, type TituloDoOmie } from "./financeiro";
 import { ehPaginaVazia } from "./emissao";
 import { lerPaginaDeLocais, lerPaginaDeProdutos, lerPaginaDoEstoque } from "./estoque";
+import { lerCadastroDoOmie } from "./contrapartesDoCadastro";
 
 // O Omie simulado do localhost (08/12/2026, MEL-1150 fase 1): nada sai para o
 // Omie de verdade; as respostas vêm de scripts/omie-simulado.
@@ -68,6 +69,20 @@ describe("as respostas dos arquivos", () => {
     expect(r?.status).toBe(500);
     // Com casos e sem "padrao", o pedido que não bate segue para a memória (08/12/2026).
     expect(respostaDoArquivo({ casos: [{ quando: { observacao: "erro" }, resposta: { faultstring: "x" } }] }, { observacao: "outra" })).toBeNull();
+  });
+
+  it("o cadastro de clientes do arquivo traz os dados fiscais da ficha (MEL-1295)", async () => {
+    const f = fetchDoOmieSimulado(PASTA);
+    const corpo = (await chamarOmie(CRED, "geral/clientes", "ListarClientes", { pagina: 1, registros_por_pagina: 100 }, { fetch: f })) as { clientes_cadastro: unknown[] };
+    const lidos = lerCadastroDoOmie(corpo.clientes_cadastro);
+    expect(lidos.map((c) => [c.codigo, c.fiscal ?? null, c.ieForaDoFormato ?? false])).toEqual([
+      ["9001", { stateRegistration: "110042490114", icmsTaxpayer: "1", simplesNacional: "S" }, false],
+      ["9002", { stateRegistration: null, icmsTaxpayer: "2", simplesNacional: null }, false],
+      ["9003", { stateRegistration: "9012345678", icmsTaxpayer: "9", simplesNacional: null }, false],
+      ["9004", null, true],
+      ["9005", null, false],
+      ["9006", null, false],
+    ]);
   });
 });
 

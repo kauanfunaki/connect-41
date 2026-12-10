@@ -264,9 +264,16 @@ do Omie de mentira se faltar. O PDF e o XML de exemplo vêm de
 `scripts/omie-simulado/produtos/dfedocs/ObterNfe.json`.
 
 As contrapartes (BUG-1294): a leitura das contas espelha o cadastro inteiro de
-`geral/clientes/ListarClientesResumido.json` — cinco clientes e fornecedores, dois deles
-(Delta e Epsilon) sem título em `financas/mf/ListarMovimentos.json`. Depois da leitura, os
-cinco aparecem no seletor do novo lançamento.
+`geral/clientes/ListarClientes.json` — seis clientes e fornecedores, três deles
+(Delta, Bloqueado e Epsilon) sem título em `financas/mf/ListarMovimentos.json`. Depois da
+leitura, os seis aparecem no seletor do novo lançamento. O mesmo arquivo dá os tomadores da
+NFS-e (abaixo).
+
+Os dados fiscais (MEL-1295) vêm do mesmo arquivo e só preenchem campo vazio da ficha:
+Alfa entra como contribuinte com IE e no Simples; Beta ("ISENTO") como isento, sem IE;
+Gama como não contribuinte, com a IE; Delta fica sem IE (a de lá está fora do formato de
+PR, e o contador `contrapartes_ie_fora_do_formato` diz quantas); Bloqueado e Epsilon, sem nada. O
+"N" do Simples de lá não vem: o Omie grava "N" quando o campo chega vazio.
 
 ## Emitir NFS-e com o Omie simulado (09/12/2026, MEL-1292)
 

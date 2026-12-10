@@ -1,23 +1,43 @@
-// A seção "Doença convertida em acidente do trabalho" da tela do eSocial
+// A "Doença convertida em acidente do trabalho" da tela do eSocial
 // (01/12/2026, funcionalidade-864). Componente do servidor, num arquivo
-// próprio: a tela só o põe no lugar, sem crescer (com vários PRs abertos, a
-// mesma tela grande dava conflito a cada merge).
+// próprio: a tela só o põe no lugar, sem crescer.
+//
+// Desde 09/12/2026 (MEL-1280, escolhas X10 e X12) mora na aba Gerar: a linha
+// tem "Converter em acidente", que abre uma janela com o motivo e a CAT
+// (`?converter=<evento>`). Antes era um formulário aberto por linha, com os
+// campos embaixo da tabela.
 
 import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
-import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { FormularioDoDp2 } from "@/components/dp2/Formulario";
+import { TabelaPadrao, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
+import { Button } from "@/components/ui/Button";
 import { getPrisma } from "@/lib/prisma";
 import { afastamentosDosXml } from "@/lib/dp2/afastamentos";
 import { ACIDENTE, DOENCA, dataBr, diasDoAfastamento, estabilidadeDoAcidente, mesesDoAfastamento } from "@/lib/dp2/doencaEmAcidente";
 import { converterDoencaEmAcidenteAction } from "@/app/(app)/dp2/acoes/doencaEmAcidente";
+import { JanelaDoEvento } from "@/app/(app)/dp2/esocial/JanelaDoEvento";
 
 const CONVERSIVEIS = new Set(["ACEITO", "PRONTO", "PENDENCIA"]);
 
-export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tenantId: string; companyId: string; podeAgir: boolean }) {
+export async function DoencaEmAcidente({
+  tenantId,
+  companyId,
+  podeAgir,
+  converter = null,
+  hrefConverter,
+  fecharHref,
+}: {
+  tenantId: string;
+  companyId: string;
+  podeAgir: boolean;
+  /** O `?converter=` da URL: o S-2230 cuja janela está aberta. */
+  converter?: string | null;
+  hrefConverter: (eventoId: string) => string;
+  fecharHref: string;
+}) {
   const eventos = await getPrisma().dp2EventoEsocial.findMany({
     where: { tenantId, companyId, tipo: "S-2230", situacao: { not: "REJEITADO" }, personId: { not: null } },
     orderBy: { createdAt: "asc" },
@@ -66,11 +86,12 @@ export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tena
     })
     .filter((p) => p.reabrir.length || p.recalcular.length);
 
+  const aberta = podeAgir && converter ? lista.find((l) => l.motivo === DOENCA && l.eventoId === converter) ?? null : null;
   return (
     <Secao
       titulo="Doença convertida em acidente do trabalho"
+      contagem={lista.length}
       apoio="Quando o INSS reconhece que o afastamento por doença (motivo 03) era acidente ou doença do trabalho (01): o S-2230 sai retificado, a folha dos meses afastados passa a ter o FGTS sobre a remuneração (ao recalcular) e, no retorno, vêm 12 meses de estabilidade."
-      className="mb-5"
     >
       <TabelaPadrao>
         <table className="w-full min-w-[760px]">
@@ -80,6 +101,7 @@ export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tena
               <th className={TH}>Afastamento</th>
               <th className={TH}>Motivo</th>
               <th className={TH}>Estabilidade</th>
+              {podeAgir && <CabecalhoDeAcoes />}
             </tr>
           </thead>
           <tbody>
@@ -94,7 +116,7 @@ export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tena
                     {dias ? <span className="text-fg-muted"> ({dias} dias)</span> : null}
                   </td>
                   <td className={TD}>
-                    {l.motivo === ACIDENTE ? <Selo tom="atencao">{l.convertido ? "acidente (convertido)" : "acidente do trabalho"}</Selo> : <Selo tom="neutro">doença</Selo>}
+                    {l.motivo === ACIDENTE ? <Selo tom="atencao">{l.convertido ? "acidente (convertido)" : "acidente do trabalho"}</Selo> : <span className="text-fg-muted">doença</span>}
                   </td>
                   <td className={TD}>
                     {!est ? (
@@ -105,6 +127,15 @@ export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tena
                       `até ${dataBr(est.ate)}`
                     )}
                   </td>
+                  {podeAgir && (
+                    <td className={`${TD} ${COLUNA_PELO_CONTEUDO}`}>
+                      {l.motivo === DOENCA && l.eventoId && (
+                        <Button href={hrefConverter(l.eventoId)} variant="secondary" size="xs" scroll={false}>
+                          Converter em acidente
+                        </Button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -117,35 +148,25 @@ export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tena
           {p.reabrir.length ? ` ${p.reabrir.join(", ")} ${p.reabrir.length > 1 ? "estão fechadas" : "está fechada"}: reabra e recalcule.` : ""}
         </Aviso>
       ))}
-      {podeAgir && lista.some((l) => l.motivo === DOENCA && l.eventoId) && (
-        <div className="mt-4 flex flex-col gap-3">
-          {lista
-            .filter((l) => l.motivo === DOENCA && l.eventoId)
-            .map((l) => (
-              <FormularioDoDp2
-                key={l.eventoId}
-                acao={converterDoencaEmAcidenteAction}
-                rotulo={`Converter o de ${l.nome.split(" ")[0]} (${dataBr(l.inicio)})`}
-                rotuloEnviando="Convertendo…"
-                variante="secondary"
-                tamanho="sm"
-                className="flex flex-wrap items-end gap-3"
-                confirmar={{
-                  titulo: "Converter em acidente do trabalho?",
-                  texto: "O S-2230 sai com o motivo 01 (retificação, se já foi aceito), as folhas calculadas dos meses afastados voltam a abertas para recalcular com o FGTS, e a pessoa ganha 12 meses de estabilidade no retorno.",
-                  rotulo: "Converter",
-                }}
-              >
-                <input type="hidden" name="eventoId" value={l.eventoId!} />
-                <CampoForm label={`Motivo · ${l.nome}`} htmlFor={`conv-motivo-${l.eventoId}`}>
-                  <Input id={`conv-motivo-${l.eventoId}`} name="motivo" placeholder="Ex.: INSS reconheceu o nexo (B91)" className="w-72" required />
-                </CampoForm>
-                <CampoForm label="Nº da CAT (opcional)" htmlFor={`conv-cat-${l.eventoId}`}>
-                  <Input id={`conv-cat-${l.eventoId}`} name="cat" className="w-48" />
-                </CampoForm>
-              </FormularioDoDp2>
-            ))}
-        </div>
+      {aberta && (
+        <JanelaDoEvento
+          titulo={`Converter em acidente do trabalho · ${aberta.nome}`}
+          apoio={`Afastamento de ${dataBr(aberta.inicio)}. O S-2230 sai com o motivo 01 (retificação, se já foi aceito), as folhas calculadas dos meses afastados voltam a abertas para recalcular com o FGTS, e a pessoa ganha 12 meses de estabilidade no retorno.`}
+          acao={converterDoencaEmAcidenteAction}
+          rotulo="Converter"
+          fecharHref={fecharHref}
+          largura="max-w-lg"
+        >
+          <input type="hidden" name="eventoId" value={aberta.eventoId!} />
+          <div className="grid gap-4">
+            <CampoForm label="Motivo" htmlFor="conv-motivo" required>
+              <Input id="conv-motivo" name="motivo" placeholder="Ex.: INSS reconheceu o nexo (B91)" required />
+            </CampoForm>
+            <CampoForm label="Nº da CAT (opcional)" htmlFor="conv-cat">
+              <Input id="conv-cat" name="cat" />
+            </CampoForm>
+          </div>
+        </JanelaDoEvento>
       )}
     </Secao>
   );

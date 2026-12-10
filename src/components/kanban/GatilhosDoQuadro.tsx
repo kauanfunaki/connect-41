@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState, useTransition } from "react";
 import {
+  Briefcase,
   BriefcaseBusiness,
   CalendarClock,
   FileWarning,
@@ -24,6 +25,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Switch } from "@/components/ui/Switch";
+import { Selo } from "@/components/ui/Selo";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { useConfirm } from "@/components/ui/useConfirm";
@@ -49,6 +51,12 @@ type Resultado = { ok: true } | { error: string };
 
 type Props = {
   gatilhos: GatilhoNaTela[];
+  /**
+   * Os processos societários caem neste quadro: contam como gatilho dele, na
+   * mesma lista dos outros (BUG-1300: a linha vinha de fora e o "Nenhum
+   * gatilho" aparecia embaixo dela). null quando o quadro não os recebe.
+   */
+  gatilhoDosProcessos?: { ligado: boolean } | null;
   colunas: { id: string; name: string }[];
   pessoas: { id: string; name: string }[];
   /** Os modelos de tarefa do setor, para o gatilho por data. */
@@ -152,6 +160,7 @@ function rascunhoDaSugestao(s: SugestaoDeGatilho, pessoas: Props["pessoas"]): Ra
  */
 export function GatilhosDoQuadro({
   gatilhos,
+  gatilhoDosProcessos = null,
   colunas,
   pessoas,
   modelos,
@@ -262,7 +271,22 @@ export function GatilhosDoQuadro({
         </BlocoRecolhivel>
       )}
 
-      {gatilhos.length === 0 && <VazioDeSecao>Nenhum gatilho neste quadro ainda.</VazioDeSecao>}
+      {gatilhoDosProcessos && (
+        <div className="flex items-center gap-3 rounded-md border border-border bg-surface px-3.5 py-3">
+          <span aria-hidden className="grid size-8 flex-shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
+            <Briefcase size={16} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-fs-3 font-semibold text-fg">Processos · Processo aberto</p>
+            <p className="truncate text-fs-2 text-fg-muted">Coluna da situação do processo · o responsável do processo</p>
+          </div>
+          <Selo tom={gatilhoDosProcessos.ligado ? "sucesso" : "neutro"}>{gatilhoDosProcessos.ligado ? "Ligado" : "Desligado"}</Selo>
+          <a href="#processos-societarios" className="text-fs-2 font-medium text-brand hover:underline">
+            Configurar
+          </a>
+        </div>
+      )}
+      {gatilhos.length === 0 && !gatilhoDosProcessos && <VazioDeSecao>Nenhum gatilho neste quadro ainda.</VazioDeSecao>}
       {gatilhos.map((g) => {
         const Icone = g.porData ? CalendarClock : (ICONE[g.modulo] ?? Zap);
         const titulo = g.porData ? `${g.porData.quando} · ${g.porData.titulo}` : `${g.modulo} · ${g.rotulo}`;

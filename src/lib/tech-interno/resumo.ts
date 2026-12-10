@@ -8,7 +8,7 @@
 // como as Entregas: não há coluna de início nem de fim. Puro e testado; quem
 // busca é `resumoTech`, no servidor.
 
-import { SITUACOES, TIPOS, type Alteracao } from "./regras";
+import { ROTA_TECH_INTERNO, SITUACAO_EM_CURSO, SITUACOES, TIPOS, periodoDeConclusaoEntre, type Alteracao } from "./regras";
 import { linhaDoItem, type MudancaParaEntregas } from "./entregas";
 
 export const PERIODOS_DO_RESUMO = [
@@ -110,6 +110,43 @@ function ultimaPara(id: string, mudancas: MudancaParaEntregas[], para: string): 
   return quando;
 }
 
+/** A última passagem do item para "Cancelado" caiu em [inicio, fim)? A regra da coluna Cancelados. */
+function canceladoEntre(id: string, mudancas: MudancaParaEntregas[], inicio: Date, fim: Date): Date | null {
+  const em = ultimaPara(id, mudancas, SITUACOES.CANCELED);
+  return em && em >= inicio && em < fim ? em : null;
+}
+
+/**
+ * Os itens cancelados no intervalo (10/12/2026, BUG-1301), para o filtro
+ * "cancelado" da lista: a mesma regra do `montarResumo`. Basta o histórico a
+ * partir do início — a última passagem para "Cancelado", se caiu no intervalo,
+ * está nele. Quem chama já limita aos itens que estão cancelados agora.
+ */
+export function canceladosNoIntervalo(mudancas: MudancaParaEntregas[], intervalo: { inicio: Date; fim: Date }): string[] {
+  return [...new Set(mudancas.map((m) => m.itemId))].filter((id) => canceladoEntre(id, mudancas, intervalo.inicio, intervalo.fim));
+}
+
+export type ListaDoResumo = "concluidos" | "emAndamento" | "planejados" | "cancelados";
+
+/**
+ * O endereço da lista do Controle interno com o recorte de uma coluna do
+ * Resumo (MEL-1051; BUG-1301): a mesma pessoa (ou todas), o mesmo período e,
+ * no gráfico, o sistema. Concluídos pelo "Concluído em", planejados pelo
+ * "planejado", cancelados pela situação e pelo "cancelado"; os em andamento
+ * pela situação "Em andamento ou validação" — na lista, não no Kanban —, que
+ * não depende do período, como a coluna.
+ */
+export function enderecoDoRecorte(lista: ListaDoResumo, recorte: { pessoaId: string | null; primeiroDia: string; ultimoDia: string; sistema?: string | null }): string {
+  const periodo = periodoDeConclusaoEntre(recorte.primeiroDia, recorte.ultimoDia);
+  const q = new URLSearchParams({ responsavel: recorte.pessoaId ?? "todos" });
+  if (lista === "concluidos") q.set("concluido", periodo);
+  if (lista === "planejados") q.set("planejado", periodo);
+  if (lista === "emAndamento") q.set("situacao", SITUACAO_EM_CURSO);
+  if (lista === "cancelados") { q.set("situacao", "CANCELED"); q.set("cancelado", periodo); }
+  if (recorte.sistema) q.set("sistema", recorte.sistema);
+  return `${ROTA_TECH_INTERNO}?${q}`;
+}
+
 export function montarResumo(itens: ItemParaResumo[], mudancas: MudancaParaEntregas[], intervalo: Pick<IntervaloDoResumo, "inicio" | "fim" | "primeiroDia" | "ultimoDia">): ResumoDoPeriodo {
   const { inicio, fim, primeiroDia, ultimoDia } = intervalo;
   const dentro = (d: Date | null) => !!d && d >= inicio && d < fim;
@@ -120,8 +157,8 @@ export function montarResumo(itens: ItemParaResumo[], mudancas: MudancaParaEntre
       const em = linhaDoItem(item.id, mudancas).concluidoEm;
       if (em && dentro(em)) r.concluidos.push({ ...item, em });
     } else if (item.status === "CANCELED") {
-      const em = ultimaPara(item.id, mudancas, SITUACOES.CANCELED);
-      if (em && dentro(em)) r.cancelados.push({ ...item, em });
+      const em = canceladoEntre(item.id, mudancas, inicio, fim);
+      if (em) r.cancelados.push({ ...item, em });
     } else if (item.status === "IN_PROGRESS" || item.status === "VALIDATION") {
       r.emAndamento.push({ ...item, mexidoNoPeriodo: mexidos.has(item.id) });
     } else {

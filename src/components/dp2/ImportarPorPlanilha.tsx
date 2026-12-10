@@ -9,6 +9,7 @@
 import { startTransition, useActionState, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
+import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { EstadoDaImportacao } from "@/app/(app)/dp2/acoes/importacaoPorPlanilha";
@@ -47,8 +48,11 @@ export function ImportarPorPlanilha({
   return (
     <form ref={formulario} onSubmit={aoEnviar} className="flex flex-col gap-3">
       {children}
+      {/* A área de soltar arquivo (09/12/2026, MEL-1280): era o campo de arquivo cru. O nome é o mesmo, "arquivo". */}
       <div className="flex flex-wrap items-center gap-3">
-        <input type="file" name="arquivo" accept=".xlsx,.csv,.txt" aria-label="Arquivo da planilha (Excel ou CSV)" className="text-fs-2" />
+        <div className="min-w-0 flex-1 basis-72">
+          <FileDropzoneField name="arquivo" accept=".xlsx,.csv,.txt" maxSizeMb={10} compacto convite="Escolher a planilha (Excel ou CSV)" />
+        </div>
         <Button href={modeloHref} variant="ghost" size="sm" download>
           Baixar o modelo
         </Button>
@@ -72,7 +76,7 @@ export function ImportarPorPlanilha({
 
       {lancamentos && lancamentos.length > 0 && (
         <TabelaPadrao>
-          <table className="w-full min-w-[680px]">
+          <table className="w-full min-w-170">
             <thead>
               <tr>
                 <th className={TH}>Linha</th>
@@ -101,7 +105,7 @@ export function ImportarPorPlanilha({
 
       {cadastros && cadastros.length > 0 && (
         <TabelaPadrao>
-          <table className="w-full min-w-[620px]">
+          <table className="w-full min-w-155">
             <thead>
               <tr>
                 <th className={TH}>Linha</th>

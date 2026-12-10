@@ -1,11 +1,14 @@
 {
   "pagina": 1,
   "total_de_paginas": 1,
-  "registros": 3,
-  "total_de_registros": 3,
+  "registros": 6,
+  "total_de_registros": 6,
   "clientes_cadastro": [
-    { "codigo_cliente_omie": 9003, "razao_social": "CLIENTE EXEMPLO GAMA LTDA", "nome_fantasia": "Gama", "cnpj_cpf": "33.444.555/0001-00", "cidade": "CURITIBA", "estado": "PR", "inativo": "N", "bloquear_faturamento": "N" },
-    { "codigo_cliente_omie": 9004, "razao_social": "CLIENTE EXEMPLO DELTA LTDA", "nome_fantasia": "Delta", "cnpj_cpf": "44.555.666/0001-11", "cidade": "CURITIBA", "estado": "PR", "inativo": "N", "bloquear_faturamento": "N" },
-    { "codigo_cliente_omie": 9005, "razao_social": "CLIENTE EXEMPLO BLOQUEADO LTDA", "nome_fantasia": "Bloqueado", "cnpj_cpf": "55.666.777/0001-22", "cidade": "CURITIBA", "estado": "PR", "inativo": "N", "bloquear_faturamento": "S" }
+    { "codigo_cliente_omie": 9001, "codigo_cliente_integracao": "", "razao_social": "FORNECEDOR EXEMPLO ALFA LTDA", "nome_fantasia": "Alfa", "cnpj_cpf": "11.222.333/0001-81", "cidade": "SAO PAULO", "estado": "SP", "inscricao_estadual": "110.042.490.114", "contribuinte": "S", "optante_simples_nacional": "S", "inativo": "N", "bloquear_faturamento": "N" },
+    { "codigo_cliente_omie": 9002, "codigo_cliente_integracao": "", "razao_social": "FORNECEDOR EXEMPLO BETA LTDA", "nome_fantasia": "Beta", "cnpj_cpf": "22.333.444/0001-90", "cidade": "CURITIBA", "estado": "PR", "inscricao_estadual": "ISENTO", "contribuinte": "S", "optante_simples_nacional": "N", "inativo": "N", "bloquear_faturamento": "N" },
+    { "codigo_cliente_omie": 9003, "codigo_cliente_integracao": "", "razao_social": "CLIENTE EXEMPLO GAMA LTDA", "nome_fantasia": "Gama", "cnpj_cpf": "33.444.555/0001-00", "cidade": "CURITIBA", "estado": "PR", "inscricao_estadual": "901.23456-78", "contribuinte": "N", "optante_simples_nacional": "N", "inativo": "N", "bloquear_faturamento": "N" },
+    { "codigo_cliente_omie": 9004, "codigo_cliente_integracao": "", "razao_social": "CLIENTE EXEMPLO DELTA LTDA", "nome_fantasia": "Delta", "cnpj_cpf": "44.555.666/0001-11", "cidade": "CURITIBA", "estado": "PR", "inscricao_estadual": "12345", "contribuinte": "S", "optante_simples_nacional": "", "inativo": "N", "bloquear_faturamento": "N" },
+    { "codigo_cliente_omie": 9005, "codigo_cliente_integracao": "", "razao_social": "CLIENTE EXEMPLO BLOQUEADO LTDA", "nome_fantasia": "Bloqueado", "cnpj_cpf": "55.666.777/0001-22", "cidade": "CURITIBA", "estado": "PR", "inativo": "N", "bloquear_faturamento": "S" },
+    { "codigo_cliente_omie": 9006, "codigo_cliente_integracao": "", "razao_social": "CLIENTE EXEMPLO EPSILON", "nome_fantasia": "", "cnpj_cpf": "123.456.789-09", "cidade": "JOINVILLE", "estado": "SC", "inscricao_estadual": "", "contribuinte": "", "optante_simples_nacional": "", "inativo": "N", "bloquear_faturamento": "N" }
   ]
 }

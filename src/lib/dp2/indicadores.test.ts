@@ -145,7 +145,7 @@ describe("relatório montado (funcionalidade-865)", () => {
     const p = lerPedido({ col: ["nome", "salario", "r:010", "nada", "nome"], sit: "TODOS", comp: "2027-06", cc: "cc1", adDe: "2026-01-01", calc: "1", ordem: "salario" });
     expect(p).toMatchObject({ colunas: ["nome", "salario", "r:010"], situacao: "TODOS", competencia: "2027-06", centroDeCusto: "cc1", admitidosDe: "2026-01-01", soComCalculo: true, ordem: "salario" });
     expect(lerPedido(Object.fromEntries([...new Set(parametrosDoPedido(p).keys())].map((k) => [k, parametrosDoPedido(p).getAll(k)])))).toEqual(p);
-    expect(lerPedido({}).colunas).toEqual(["nome", "cpf", "admissao", "salario"]);
+    expect(lerPedido({}).colunas).toEqual(["nome", "admissao", "cargo", "salario", "liquido"]);
     expect(lerPedido({ comp: "2027-13", sit: "X", adDe: "ontem", ordem: "fgts" })).toMatchObject({ competencia: null, situacao: "ATIVOS", admitidosDe: null, ordem: null });
   });
 
@@ -226,8 +226,8 @@ describe("relatório montado com o salário restrito (BUG-1273)", () => {
     const sem = pedidoSemValores(pedido);
     expect(sem.colunas).toEqual(["nome", "cargo"]);
     expect(sem.ordem).toBeNull();
-    expect(pedidoSemValores(lerPedido({ col: ["salario", "r:1000"] })).colunas).toEqual(["nome", "cpf", "admissao"]);
-    expect(pedidoSemValores(lerPedido({})).colunas).toEqual(["nome", "cpf", "admissao"]);
+    expect(pedidoSemValores(lerPedido({ col: ["salario", "r:1000"] })).colunas).toEqual(["nome", "admissao", "cargo"]);
+    expect(pedidoSemValores(lerPedido({})).colunas).toEqual(["nome", "admissao", "cargo"]);
     expect(COLUNAS_SEM_VALORES.some((c) => ehColunaDeValor(c.chave))).toBe(false);
     expect(COLUNAS_SEM_VALORES.map((c) => c.chave)).toContain("horasMensais");
   });

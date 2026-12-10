@@ -65,6 +65,12 @@ export const SITUACOES = { PENDING: "Pendente", IN_PROGRESS: "Em andamento", VAL
 export const PRIORIDADES = ["Baixa", "Média", "Alta", "Urgente"] as const;
 export const EM_ABERTO = ["PENDING", "IN_PROGRESS", "VALIDATION"] as const;
 /**
+ * A situação "Em andamento ou validação" do filtro da lista (10/12/2026,
+ * BUG-1301): as duas situações que a coluna Em andamento do Resumo conta.
+ */
+export const SITUACAO_EM_CURSO = "EM_CURSO";
+export const EM_CURSO = ["IN_PROGRESS", "VALIDATION"] as const;
+/**
  * O tamanho combinado antes de começar e o peso dele nas entregas (04/11/2026,
  * lote D dos ajustes de 03/11). Quem coordena a Tech define; trava quando o
  * item sai de Pendente.
@@ -140,7 +146,7 @@ export function lerFiltros(params: Record<string, string | string[] | undefined>
   const p = Number(texto("page") ?? texto("pagina"));
   return {
     q: (texto("q") ?? "").trim().slice(0, 200),
-    status: filtroEnum([...Object.keys(SITUACOES), "ALL"], texto("situacao")),
+    status: filtroEnum([...Object.keys(SITUACOES), "ALL", SITUACAO_EM_CURSO], texto("situacao")),
     type: filtroEnum(Object.keys(TIPOS) as (keyof typeof TIPOS)[], texto("tipo")),
     priority: filtroEnum(["0", "1", "2", "3"], texto("prioridade")),
     system: texto("sistema")?.slice(0, 191),
@@ -156,6 +162,10 @@ export function lerFiltros(params: Record<string, string | string[] | undefined>
     // entraram ou vencem nele — o "Ver na lista" da coluna Planejados do
     // Resumo. Mesmo formato do período de conclusão.
     planned: lerPeriodoDeConclusao(texto("planejado")),
+    // Os cancelados de um período (10/12/2026, BUG-1301): a última passagem
+    // para "Cancelado" caiu nele — a regra da coluna Cancelados do Resumo.
+    // Mesmo formato do período de conclusão.
+    canceled: lerPeriodoDeConclusao(texto("cancelado")),
   };
 }
 export type Filtros = ReturnType<typeof lerFiltros>;

@@ -205,6 +205,10 @@ export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeMod
   societario: ["Operação", "Regularização", "Prazos", "Relatórios", "Automação"],
   bpo: ["Fechamento", "Finanças", "Vendas e notas", "Compras", "Estoque", "Produção", "Relatórios", "Cliente", "Cadastros"],
   gestao: ["Relatórios", "Pessoas"],
+  // O DP com a sua ordem (09/12/2026, MEL-1280, escolha MENU-DP A da página de
+  // opções do DP): o dia a dia em cima, Relatórios antes dos Cadastros e os
+  // Cálculos (Apoio) soltos no fim.
+  dp: ["Operação", "Pessoas", "Jornada", "Desenvolvimento", "Relatórios", "Cadastros", "Apoio"],
 };
 
 /**
@@ -221,6 +225,10 @@ export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeMod
  * única, decisão 1), as Férias, o 13º e as Rescisões (a Admissão e os
  * Afastamentos do DP atual saíram na etapa 5). O Quadro de pessoal, que vinha por último, juntou-se aos
  * Colaboradores na etapa 2.
+ *
+ * Os Cadastros na ordem de uso (09/12/2026, MEL-1280, MENU-DP A): a
+ * Configuração da empresa, as Convenções coletivas e as Rubricas. As Tabelas
+ * oficiais saíram do menu (X2): moram na aba Tabelas dos Cálculos.
  */
 export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]>> = {
   dp: [
@@ -231,6 +239,10 @@ export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]
     "dp2_ferias",
     "dp2_decimo",
     "dp2_rescisoes",
+    "dp2_indicadores",
+    "dp2_configuracao",
+    "dp2_convencoes",
+    "dp2_rubricas",
   ],
   bpo: [
     "bpo_contas_pagar",
@@ -734,6 +746,20 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: true,
     icon: "ShieldCheck",
     group: "Cadastros",
+  },
+  // Indicadores e relatórios (09/12/2026, MEL-1280, MENU-DP A): a tela existia
+  // desde 01/12 (funcionalidade-865), mas só se chegava pelo botão do Painel.
+  // Ganhou o item no grupo Relatórios. A permissão continua a do Painel do DP
+  // (`dp2_painel`), que a tela e o download conferem: quem vê o painel vê os
+  // indicadores; este código só põe a tela no menu.
+  {
+    code: "dp2_indicadores",
+    label: "Indicadores e relatórios",
+    sectorCode: "dp",
+    description: "Os números da folha dos últimos 12 meses e o relatório montado com as colunas escolhidas",
+    defaultEnabled: true,
+    icon: "ChartColumn",
+    group: "Relatórios",
   },
   // Cálculos (18/11/2026, funcionalidade-778, pedido do Victor): as fórmulas
   // do motor, com exemplo calculado. Esteve no grupo Apoio do Geral até
@@ -1401,6 +1427,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   dp2_rubricas:          "/dp2/rubricas",
   dp2_convencoes:        "/dp2/convencoes",
   dp2_calculos:          "/dp2/calculos",
+  dp2_indicadores:       "/dp2/indicadores",
   gestao_cargos_salarios:  "/cargos-salarios",
   gestao_indicadores_rh:   "/indicadores-rh",
   gestao_valora:           "/valora",
@@ -1537,8 +1564,13 @@ export const FORA_DO_MENU_COM_SOLICITACOES: ReadonlySet<string> = new Set([...MO
  * fechamento do BPO (`bpo_previa_fechamento`), e o endereço antigo leva para
  * lá. O módulo segue no catálogo pelas linhas do banco e pela prévia de teste
  * local do Fiscal.
+ *
+ * As Tabelas oficiais do DP saíram em 09/12/2026 (MEL-1280, escolhas X2 e CA1
+ * da página de opções do DP): moram na aba Tabelas dos Cálculos, e o endereço
+ * antigo leva para lá. O módulo segue pelas linhas do banco e pela permissão de
+ * gravar a tabela do escritório.
  */
-export const MODULOS_FORA_DO_MENU: ReadonlySet<string> = new Set(["societario_minha_area", "controladoria_conversas", "fiscal_conferencia", "api_leitura", "api_escrita"]);
+export const MODULOS_FORA_DO_MENU: ReadonlySet<string> = new Set(["societario_minha_area", "controladoria_conversas", "fiscal_conferencia", "api_leitura", "api_escrita", "dp2_tabelas"]);
 
 /**
  * Os módulos da API do Connect (07/12/2026, FUN-1161): ligam e desligam o que
