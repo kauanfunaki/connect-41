@@ -13951,6 +13951,8 @@ model CoreImportacao {
   dataSaldoDeclarado DateTime? @db.Date
   /// Aviso quando o fechamento não bate com o lote anterior da conta (não recusa).
   alertaSaldo        String?   @db.VarChar(500)
+  /// `arquivo` (o extrato do banco) ou `planilha_manual` (digitada pelo escritório no modelo, 09/12/2026).
+  origem             String    @default("arquivo") @db.VarChar(20)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
