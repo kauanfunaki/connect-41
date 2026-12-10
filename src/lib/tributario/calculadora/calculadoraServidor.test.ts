@@ -67,6 +67,24 @@ describe("cliente da calculadora", () => {
     expect(await calcularNaReceita(pedido)).toEqual({ ok: false, falha: "tempo-esgotado" });
   });
 
+  it("corpo que para no meio não é resposta não entendida (BUG-1298)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Cabeçalho 200 chegou, mas o prazo acabou durante a leitura do corpo.
+    const comCorpo = (erro: Error) => {
+      const r = json(resposta2027, 200, { "x-warning-dados-simulados": "6" });
+      r.json = () => Promise.reject(erro);
+      return r;
+    };
+    globalThis.fetch = vi.fn(async () => comCorpo(new DOMException("tempo", "TimeoutError"))) as unknown as typeof fetch;
+    expect(await calcularNaReceita(pedido)).toEqual({ ok: false, falha: "tempo-esgotado" });
+    // A conexão caiu no meio do corpo (undici: TypeError "terminated").
+    globalThis.fetch = vi.fn(async () => comCorpo(new TypeError("terminated"))) as unknown as typeof fetch;
+    expect(await calcularNaReceita(pedido)).toMatchObject({ ok: false, falha: "fora-do-ar" });
+    // Corpo que não é JSON continua sendo a resposta não entendida.
+    globalThis.fetch = vi.fn(async () => new Response("<html>erro</html>", { status: 200 })) as unknown as typeof fetch;
+    expect(await calcularNaReceita(pedido)).toMatchObject({ ok: false, falha: "resposta-invalida" });
+  });
+
   it("alíquota de referência de 2027 (404) fica nula, sem erro", async () => {
     globalThis.fetch = vi.fn(async (url: string) =>
       String(url).includes("2026") ? json(aliquotaUniao2026) : json(aliquotaUniao2027, 404)

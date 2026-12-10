@@ -104,8 +104,14 @@ async function chamar(
   try {
     const json = (await r.json()) as unknown;
     return { ok: true, status: r.status, json, simulado: r.headers.has("x-warning-dados-simulados") };
-  } catch {
-    return { ok: false, falha: "resposta-invalida", status: r.status };
+  } catch (err) {
+    // Só o corpo que não é JSON é resposta não entendida (BUG-1298). O corpo
+    // que parou no meio — o prazo acabou durante a leitura, ou a conexão caiu
+    // — é o mesmo caso de quando a chamada nem chega: tempo esgotado ou fora do ar.
+    const nome = err instanceof Error ? err.name : "";
+    if (nome === "TimeoutError" || nome === "AbortError") return { ok: false, falha: "tempo-esgotado" };
+    console.error("[calculadora-rtc] corpo ilegível", r.status, caminho, err instanceof Error ? err.message : err);
+    return { ok: false, falha: err instanceof SyntaxError ? "resposta-invalida" : "fora-do-ar", status: r.status };
   }
 }
 
