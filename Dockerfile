@@ -52,6 +52,19 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
+# A migração dos Arquivos para o bucket R2 (MIG-1120, docs/ARQUIVOS-NO-R2.md)
+# roda aqui dentro, com `node scripts/arquivos-para-o-r2.mjs --previa`: o volume
+# de storage/ só existe no container. JavaScript puro. O standalone não traz o
+# pacote mariadb (vai embutido nos chunks do servidor), então ele e o que ele
+# usa em tempo de execução vão para scripts/node_modules, só para o script:
+# denque, iconv-lite (com safer-buffer) e o lru-cache que já vem dentro dele.
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/arquivos-para-o-r2.mjs ./scripts/arquivos-para-o-r2.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/arquivos/s3.mjs /app/src/lib/arquivos/migrarParaOBucket.mjs ./src/lib/arquivos/
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/mariadb ./scripts/node_modules/mariadb
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/denque ./scripts/node_modules/denque
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/iconv-lite ./scripts/node_modules/iconv-lite
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/safer-buffer ./scripts/node_modules/safer-buffer
+
 # storage/ e public/uploads/ não existem no build (são estado de runtime,
 # criados sob demanda pelos uploads: avatares, logos, documentos) — precisam
 # já nascer com dono nextjs, senão o primeiro mkdir em runtime falha com EACCES
