@@ -6,6 +6,7 @@
 // em" (`recusaDoFoco`).
 
 import { lerRubricasFixas } from "@/lib/dp2/rubricasFixas";
+import { contaDaFichaParaOContrato } from "@/lib/pessoas/dadosDaFichaNoContrato";
 import { descreverAlteracao, lerAlteracao } from "@/lib/dp2/alteracaoEmLote";
 import { adiantamentoDoMes, lerParametrosDoAdiantamento } from "@/lib/dp2/adiantamento";
 import { avisosDaTransferencia, lerTransferencia } from "@/lib/dp2/transferencia";
@@ -104,7 +105,8 @@ import {
   SITUACOES_ABERTAS,
 } from "@/lib/dp2/esocial/servidor";
 import { descricoesDosAgentes, lerAgentes, lerProcedimentos, lerResponsaveis } from "@/lib/dp2/esocial/sst";
-import { lerDadosEsocial } from "@/lib/dp2/esocial/cadastro";
+import { lerDadosEsocial, type DadosEsocialDoVinculo } from "@/lib/dp2/esocial/cadastro";
+import { DEPARTAMENTO_MANTIDO } from "@/components/dp2/regrasDoContrato";
 import { consolidarTrabalhadores, lerArquivosDoEsocial, type TrabalhadorImportado } from "@/lib/dp2/esocial/importacao";
 import { gravarImportacao, previaDaImportacao, type LinhaDaPrevia, type ResultadoDaImportacao } from "@/lib/dp2/esocial/importacaoServidor";
 import {
@@ -1539,7 +1541,11 @@ export async function reajusteColetivoAction(_: EstadoDoDp2, fd: FormData): Prom
   const lido = lerReajuste({ percentual: texto(fd, "percentual"), piso: texto(fd, "piso"), data: texto(fd, "data"), motivo: texto(fd, "motivo") });
   if (!lido.ok) return erro(lido.erro);
   const r = lido.reajuste;
-  const pessoas = (await colaboradoresDaEmpresa(a.tenantId, companyId)).filter((p) => p.dp2Vinculo && p.active && !p.dismissalDate && regimeDaCategoria(p.dp2Vinculo.categoria) === "CLT");
+  // Com colaboradores marcados na lista (I2, 09/12/2026), só eles; sem, todos os CLT ativos.
+  const marcados = new Set(fd.getAll("personId").map(String));
+  const pessoas = (await colaboradoresDaEmpresa(a.tenantId, companyId)).filter(
+    (p) => p.dp2Vinculo && p.active && !p.dismissalDate && regimeDaCategoria(p.dp2Vinculo.categoria) === "CLT" && (marcados.size === 0 || marcados.has(p.id))
+  );
   const previsao = preverReajuste(
     pessoas.map((p) => ({
       personId: p.id,
@@ -1935,10 +1941,12 @@ export async function aplicarNiveisAction(_: EstadoDoDp2, fd: FormData): Promise
     colaboradoresDaEmpresa(a.tenantId, companyId),
   ]);
   const nivelDe = new Map(niveis.map((n) => [n.id, n]));
+  // Com colaboradores marcados na lista (I2, 09/12/2026), só eles; sem, todos com nível.
+  const marcados = new Set(fd.getAll("personId").map(String));
   const mudancas: { personId: string; nome: string; antes: number; depois: number; motivo: string }[] = [];
   for (const p of pessoas) {
     const v = p.dp2Vinculo;
-    if (!v?.nivelId || !p.active || p.dismissalDate || !p.admissionDate) continue;
+    if (!v?.nivelId || !p.active || p.dismissalDate || !p.admissionDate || (marcados.size > 0 && !marcados.has(p.id))) continue;
     const nivel = nivelDe.get(v.nivelId);
     if (!nivel || !nivelServeAoContrato(nivel, v.tipoSalario)) continue;
     const faixa = faixaDoTempo(lerFaixas(nivel.faixas), mesesDeCasa(p.admissionDate.toISOString().slice(0, 10), data));
@@ -2192,6 +2200,7 @@ export async function cadastrarFeriadoAction(_: EstadoDoDp2, fd: FormData): Prom
   });
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriado_cadastrado", entityType: "Dp2Feriado", entityId: criado.id, metadata: { ...f } });
   revalidatePath("/dp2/configuracao");
+  revalidatePath("/admin/feriados");
   return { ok: true, texto: `Feriado "${f.nome}" cadastrado${f.codMunicipioIbge ? ` para ${f.municipio ?? `o município ${f.codMunicipioIbge}`}` : ` para ${f.uf}`}. Recalcule as competências abertas do mês dele.` };
 }
 
@@ -2224,6 +2233,7 @@ export async function importarFeriadosAction(_: EstadoDoDp2, fd: FormData): Prom
   }
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriados_importados", entityType: "Company", entityId: texto(fd, "companyId") || undefined, metadata: { linhas: linhas.length, importados: novos.length, recusadas: erros.length } });
   revalidatePath("/dp2/configuracao");
+  revalidatePath("/admin/feriados");
   return { ok: true, texto: `${novos.length} feriado(s) importado(s)${validas.length > novos.length ? `; ${validas.length - novos.length} já estavam cadastrados` : ""}.${recusadas}` };
 }
 
@@ -2236,6 +2246,7 @@ export async function excluirFeriadoAction(_: EstadoDoDp2, fd: FormData): Promis
   await prisma.dp2Feriado.delete({ where: { id: f.id } });
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriado_excluido", entityType: "Dp2Feriado", entityId: f.id, metadata: { nome: f.nome, uf: f.uf } });
   revalidatePath("/dp2/configuracao");
+  revalidatePath("/admin/feriados");
   return { ok: true, texto: `Feriado "${f.nome}" excluído. Recalcule as competências abertas do mês dele.` };
 }
 
@@ -2658,7 +2669,7 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   const prisma = getPrisma();
   const pessoa = await prisma.person.findFirst({
     where: { id: texto(fd, "personId"), tenantId: a.tenantId },
-    select: { id: true, name: true, currentCompanyId: true },
+    select: { id: true, name: true, currentCompanyId: true, bankName: true, bankAgency: true, bankAccount: true, bankAccountType: true },
   });
   if (!pessoa?.currentCompanyId) return erro("Colaborador não encontrado em uma empresa.");
   const recusa = await recusaDoDp2(a.ctx, [pessoa.currentCompanyId]);
@@ -2714,6 +2725,42 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   // CNPJ da entidade de previdência complementar (funcionalidade-762): vai no S-1210.
   const previdenciaCnpj = texto(fd, "previdenciaCnpj").replace(/\D/g, "") || null;
   if (previdenciaCnpj && !cnpjValido(previdenciaCnpj)) return erro("O CNPJ da entidade de previdência complementar não é válido.");
+  // Um dono por dado (09/12/2026, MEL-1280, X1 e K2): sexo, raça/cor, estado
+  // civil, grau de instrução e a conta do pagamento são da ficha da pessoa, e o
+  // contrato os mostra só em leitura. O campo que o formulário não manda fica
+  // como está — ausente não é vazio. Assim também a matrícula, o tipo de
+  // contrato e o estágio, que a janela só mostra quando valem.
+  const anterior = await prisma.dp2Vinculo.findUnique({ where: { personId: pessoa.id } });
+  const esAnterior = lerDadosEsocial(anterior?.dadosEsocial);
+  const doEsocial = (k: keyof DadosEsocialDoVinculo) => (fd.has(`esocial_${k}`) ? texto(fd, `esocial_${k}`) : (esAnterior[k] ?? ""));
+  const categoria = /^\d{3}$/.test(texto(fd, "categoria")) ? texto(fd, "categoria") : marcado(fd, "aprendiz") ? "103" : "101";
+  // A conta: do formulário (o cadastro antigo), a do contrato que já existe, ou
+  // — no contrato novo — a da ficha da pessoa.
+  // A conta é da ficha (X1): no contrato novo, vem copiada dela; no que já
+  // existe, só muda se o formulário trouxer os campos.
+  const conta: Partial<ReturnType<typeof contaDaFichaParaOContrato>> = fd.has("bancoCodigo")
+    ? { ...contaBancaria(fd), tipoConta: texto(fd, "tipoConta") === "POUPANCA" ? "POUPANCA" : "CORRENTE" }
+    : anterior
+      ? {}
+      : contaDaFichaParaOContrato(pessoa);
+  // O departamento é o cadastro de Departamentos da empresa (K2), o mesmo da
+  // ficha: escolhido no contrato, vai também para a pessoa. Sem o campo novo, o
+  // texto livre de antes.
+  let departamento = texto(fd, "departamento").slice(0, 80) || null;
+  let departamentoDaPessoa: string | null | undefined;
+  if (fd.has("departmentId")) {
+    const departmentId = texto(fd, "departmentId");
+    if (departmentId === DEPARTAMENTO_MANTIDO) departamento = anterior?.departamento ?? null;
+    else if (departmentId) {
+      const d = await prisma.department.findFirst({ where: { id: departmentId, tenantId: a.tenantId, companyId: pessoa.currentCompanyId }, select: { id: true, name: true } });
+      if (!d) return erro("Departamento não encontrado nesta empresa.");
+      departamento = d.name.slice(0, 80);
+      departamentoDaPessoa = d.id;
+    } else {
+      departamento = null;
+      departamentoDaPessoa = null;
+    }
+  }
   const dados = {
     previdenciaCnpj,
     companyId: pessoa.currentCompanyId,
@@ -2734,40 +2781,40 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
     costCenterId,
     ambienteId,
     nivelId,
-    departamento: texto(fd, "departamento").slice(0, 80) || null,
+    departamento,
     vtCustoDiario: lerNumero(texto(fd, "vtCustoDiario")),
-    aprendiz: marcado(fd, "aprendiz"),
+    // A caixa "Aprendiz" saiu da janela (K2): é a categoria 103. O contrato
+    // antigo marcado na caixa segue assim enquanto a categoria não mudar.
+    aprendiz: fd.has("aprendiz") ? marcado(fd, "aprendiz") : categoria === "103" || (!!anterior?.aprendiz && anterior.categoria === categoria),
     observacoes: texto(fd, "observacoes") || null,
-    matricula: texto(fd, "matricula").slice(0, 30) || null,
+    matricula: fd.has("matricula") ? texto(fd, "matricula").slice(0, 30) || null : (anterior?.matricula ?? null),
     dadosEsocial: lerDadosEsocial({
-      sexo: texto(fd, "esocial_sexo"),
-      racaCor: texto(fd, "esocial_racaCor"),
-      estadoCivil: texto(fd, "esocial_estadoCivil"),
-      grauInstrucao: texto(fd, "esocial_grauInstrucao"),
-      codigoMunicipio: texto(fd, "esocial_codigoMunicipio"),
-      cbo: texto(fd, "esocial_cbo"),
-      tipoContrato: texto(fd, "esocial_tipoContrato"),
-      dataTermino: texto(fd, "esocial_dataTermino"),
-      tipoJornada: horario?.tipoJornada ?? texto(fd, "esocial_tipoJornada"),
-      descricaoJornada: doHorario?.descricao ?? texto(fd, "esocial_descricaoJornada"),
-      remuneracaoVariavel: texto(fd, "esocial_remuneracaoVariavel"),
-      estagioNatureza: texto(fd, "esocial_estagioNatureza"),
-      estagioNivel: texto(fd, "esocial_estagioNivel"),
-      estagioArea: texto(fd, "esocial_estagioArea"),
-      estagioApolice: texto(fd, "esocial_estagioApolice"),
-      estagioPrevisaoTermino: texto(fd, "esocial_estagioPrevisaoTermino"),
-      estagioCnpjInstituicao: texto(fd, "esocial_estagioCnpjInstituicao"),
-      estagioCnpjAgente: texto(fd, "esocial_estagioCnpjAgente"),
-      estagioCpfSupervisor: texto(fd, "esocial_estagioCpfSupervisor"),
+      sexo: doEsocial("sexo"),
+      racaCor: doEsocial("racaCor"),
+      estadoCivil: doEsocial("estadoCivil"),
+      grauInstrucao: doEsocial("grauInstrucao"),
+      codigoMunicipio: doEsocial("codigoMunicipio"),
+      cbo: doEsocial("cbo"),
+      tipoContrato: doEsocial("tipoContrato"),
+      dataTermino: doEsocial("dataTermino"),
+      tipoJornada: horario?.tipoJornada ?? doEsocial("tipoJornada"),
+      descricaoJornada: doHorario?.descricao ?? doEsocial("descricaoJornada"),
+      remuneracaoVariavel: doEsocial("remuneracaoVariavel"),
+      estagioNatureza: doEsocial("estagioNatureza"),
+      estagioNivel: doEsocial("estagioNivel"),
+      estagioArea: doEsocial("estagioArea"),
+      estagioApolice: doEsocial("estagioApolice"),
+      estagioPrevisaoTermino: doEsocial("estagioPrevisaoTermino"),
+      estagioCnpjInstituicao: doEsocial("estagioCnpjInstituicao"),
+      estagioCnpjAgente: doEsocial("estagioCnpjAgente"),
+      estagioCpfSupervisor: doEsocial("estagioCpfSupervisor"),
     }),
-    categoria: /^\d{3}$/.test(texto(fd, "categoria")) ? texto(fd, "categoria") : marcado(fd, "aprendiz") ? "103" : "101",
-    ...contaBancaria(fd),
-    tipoConta: texto(fd, "tipoConta") === "POUPANCA" ? "POUPANCA" : "CORRENTE",
+    categoria,
+    ...conta,
   };
-  if (dados.bancoCodigo && !/^\d{3}$/.test(dados.bancoCodigo)) return erro("O banco é o código de 3 dígitos (ex.: 341).");
+  if (conta.bancoCodigo && !/^\d{3}$/.test(conta.bancoCodigo)) return erro("O banco é o código de 3 dígitos (ex.: 341).");
   const fixas = await rubricasFixasDoFormulario(a.tenantId, fd);
   if (!fixas.ok) return erro(fixas.erro);
-  const anterior = await prisma.dp2Vinculo.findUnique({ where: { personId: pessoa.id }, select: { salarioBase: true } });
   const mudouSalario = !anterior || Number(anterior.salarioBase) !== salarioBase;
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(texto(fd, "salarioDesde")) ? texto(fd, "salarioDesde") : new Date().toISOString().slice(0, 10);
   if (mudouSalario && anterior) {
@@ -2785,7 +2832,11 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   }
   await prisma.$transaction(async (tx) => {
     await tx.dp2Vinculo.upsert({ where: { personId: pessoa.id }, create: { tenantId: a.tenantId, personId: pessoa.id, ...dados, funcaoId }, update: { ...dados, funcaoId } });
-    if (cargoId) await tx.person.update({ where: { id: pessoa.id }, data: { cargoId } });
+    // O que é do trabalho e a ficha também mostra (X1): o salário, o cargo e o departamento.
+    await tx.person.update({
+      where: { id: pessoa.id },
+      data: { currentSalary: salarioBase, ...(cargoId ? { cargoId } : {}), ...(departamentoDaPessoa !== undefined ? { departmentId: departamentoDaPessoa } : {}) },
+    });
     // Histórico salarial (funcionalidade-760): o primeiro salário e cada mudança.
     if (mudouSalario && salarioBase !== null) {
       await tx.dp2HistoricoSalarial.create({
@@ -3191,7 +3242,8 @@ export async function salvarTabelaAction(_: EstadoDoDp2, fd: FormData): Promise<
     entityType: "Dp2TabelaOficial",
     metadata: { tipo, vigencia },
   });
-  revalidatePath("/dp2/tabelas");
+  // As tabelas moram na aba Tabelas dos Cálculos desde 09/12/2026 (MEL-1280, X2).
+  revalidatePath("/dp2/calculos");
   return { ok: true, texto: "Tabela gravada. Ela vale a partir da competência informada." };
 }
 

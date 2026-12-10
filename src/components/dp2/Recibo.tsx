@@ -19,7 +19,7 @@ export function Recibo({ linhas, proventos, descontos, liquido, alertas = [] }: 
         </Aviso>
       )}
       <TabelaPadrao>
-        <table className="w-full min-w-[720px]">
+        <table className="w-full">
           <thead>
             <tr>
               <th className={TH}>Verba</th>
@@ -34,12 +34,12 @@ export function Recibo({ linhas, proventos, descontos, liquido, alertas = [] }: 
               <tr key={`${l.nome}-${i}`} className={`${TR} ${l.tipo === "INFORMATIVA" ? "text-fg-muted" : ""}`}>
                 <td className={TD}>
                   {l.nome}
-                  {l.tipo === "INFORMATIVA" && <span className="text-fs-1"> (não entra no líquido)</span>}
+                  {l.tipo === "INFORMATIVA" && <span className="text-helper"> (não entra no líquido)</span>}
                 </td>
                 <td className={`${TD} whitespace-nowrap`}>{l.referencia ?? ""}</td>
                 <td className={TD_NUM}>{l.tipo === "PROVENTO" ? brl(l.valor) : l.tipo === "INFORMATIVA" ? brl(l.valor) : ""}</td>
                 <td className={TD_NUM}>{l.tipo === "DESCONTO" ? brl(l.valor) : ""}</td>
-                <td className={`${TD} text-fs-2 text-fg-muted max-w-[46ch]`}>{l.motivo ?? l.memoria}</td>
+                <td className={`${TD} text-helper text-fg-muted max-w-md`}>{l.motivo ?? l.memoria}</td>
               </tr>
             ))}
             <tr className={`${TR} font-semibold`}>

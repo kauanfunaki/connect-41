@@ -20,7 +20,7 @@ type Props = { rubricas: (RubricaEsocial & { id: string })[] };
 function TabelaDeDivergencias({ itens, idDe }: { itens: Divergencia[]; idDe: Map<string, string> }) {
   return (
     <TabelaPadrao>
-      <table className="w-full min-w-[620px]">
+      <table className="w-full">
         <thead>
           <tr>
             <th className={TH}>Rubrica</th>
@@ -104,18 +104,18 @@ export function LeitorDeRubricas({ rubricas }: Props) {
       >
         <FileDropzone accept=".xml" maxSizeMb={20} multiple arquivos={fila} onAdicionar={ler} onRemover={(id) => setFila((prev) => prev.filter((a) => a.id !== id))} />
         {erro && (
-          <p className="text-fs-3 text-danger mt-3" role="alert">
+          <p className="text-ui text-danger mt-3" role="alert">
             {erro}
           </p>
         )}
         {comparacao && (
           <div className="mt-5 flex flex-col gap-4">
-            <p className="text-fs-3 text-fg">
+            <p className="text-ui text-fg">
               {doEsocial!.length} rubricas no eSocial: {comparacao.iguais} iguais, {new Set(comparacao.divergencias.map((d) => d.codigo)).size} com diferença,{" "}
               {comparacao.soNoEsocial.length} só no eSocial e {comparacao.soNoSistema.length} só no Connect.
             </p>
             {comparacao.outrasTabelas.length > 0 && (
-              <p className="text-fs-2 text-fg-muted">
+              <p className="text-helper text-fg-muted">
                 No eSocial a tabela de rubricas é {comparacao.outrasTabelas.join(", ")}; o Connect envia como DP2. Enquanto for assim, as rubricas do Connect entram como uma tabela nova, e a comparação é feita
                 pelo código.
               </p>
@@ -123,8 +123,8 @@ export function LeitorDeRubricas({ rubricas }: Props) {
             {comparacao.divergencias.length > 0 && <TabelaDeDivergencias itens={comparacao.divergencias} idDe={idDe} />}
             {comparacao.soNoEsocial.length > 0 && (
               <div>
-                <h3 className="text-fs-3 font-semibold text-fg mb-2">Só no eSocial</h3>
-                <ul className="text-fs-3 text-fg grid gap-1 sm:grid-cols-2">
+                <h3 className="c41-rotulo mb-2">Só no eSocial</h3>
+                <ul className="text-ui text-fg grid gap-1 sm:grid-cols-2">
                   {comparacao.soNoEsocial.map((r) => (
                     <li key={`${r.tabela}-${r.codigo}`}>
                       {r.codigo} · {r.nome} {r.natureza ? <span className="text-fg-muted">(natureza {r.natureza})</span> : null}
@@ -134,7 +134,7 @@ export function LeitorDeRubricas({ rubricas }: Props) {
               </div>
             )}
             {comparacao.soNoSistema.length > 0 && (
-              <p className="text-fs-2 text-fg-muted">
+              <p className="text-helper text-fg-muted">
                 Só no Connect: {comparacao.soNoSistema.map((r) => `${r.codigo} · ${r.nome}`).join("; ")}. Vão para o eSocial no próximo S-1010.
               </p>
             )}

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { PREFIXO_DO_ITEM } from "@/lib/dp2/lancamentoPorRubrica";
 import { TD, TH, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
@@ -95,22 +95,17 @@ export function LancarPorRubrica({
       <div className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_1.4fr]">
           <CampoForm label="Rubrica" htmlFor="porRubrica-rubrica">
-            <Select
+            {/* Escolhida digitando o nome ou o código (09/12/2026, MEL-1280, X6). */}
+            <EscolhaComBusca
               id="porRubrica-rubrica"
               name="rubricaId"
               required
+              mensagemObrigatoria="Escolha a rubrica."
+              placeholder="Digite o nome ou o código…"
               value={rubricaId}
-              onChange={(e) => setRubricaId(e.target.value)}
-            >
-              <option value="" disabled>
-                Escolha…
-              </option>
-              {rubricas.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.rotulo}
-                </option>
-              ))}
-            </Select>
+              onChange={(v) => setRubricaId(v)}
+              opcoes={rubricas.map((r) => ({ value: r.id, label: r.rotulo }))}
+            />
           </CampoForm>
           <CampoForm
             label="Observação (vale para todos)"
@@ -159,8 +154,8 @@ export function LancarPorRubrica({
           </span>
         </div>
 
-        <TabelaPadrao className="max-h-[420px] overflow-auto">
-          <table className="w-full min-w-[420px]">
+        <TabelaPadrao className="max-h-105 overflow-auto">
+          <table className="w-full min-w-105">
             <thead>
               <tr>
                 <th className={`${TH} w-10`}>

@@ -21,6 +21,8 @@ import { validatePersonForm } from "@/lib/validation/person";
 import type { ActionState } from "@/lib/actionState";
 import { logAudit } from "@/lib/audit";
 import { recusaDaFolha } from "@/lib/dp2/acoesComuns";
+import { contaDaFichaParaOContrato, escolaridadeDoGrau, mesclarDadosPessoais, semOsAusentes } from "@/lib/pessoas/dadosDaFichaNoContrato";
+import type { Prisma } from "@/generated/prisma/client";
 
 export type PessoaState = ActionState;
 
@@ -103,6 +105,8 @@ export async function criarPessoa(
   if (validationError) return { error: validationError };
 
   const data = await pessoaData(form, ctx);
+  // A escolaridade é o grau de instrução do eSocial desde 09/12/2026 (EP2).
+  if (!form.has("education")) data.education = escolaridadeDoGrau(pick(form, "grauInstrucao"));
   // O funcionário interno sem empresa entra na do escritório, quando há uma só
   // (06/12/2026, MEL-1141): a equipe é o quadro dela nos Colaboradores do DP.
   if (data.isInternal && !data.currentCompanyId) {
@@ -168,19 +172,46 @@ export async function atualizarPessoa(
 
   const existing = await prisma.person.findFirst({
     where: { id, type: PersonType.COLABORADOR, ...(await scopedPersonWhere(ctx)) },
-    select: { id: true, number: true, dp2Vinculo: { select: { id: true } } },
+    select: { id: true, number: true, dp2Vinculo: { select: { id: true, dadosEsocial: true } } },
   });
   if (!existing) return { error: "Pessoa não encontrada ou fora do seu escopo." };
   // Com contrato no DP, o salário é o do contrato, e o campo da ficha fica só
   // para leitura (08/12/2026, BUG-1273; src/lib/dp/salarioDaPessoa.ts): o que
   // vier no formulário não grava.
-  const gravar = existing.dp2Vinculo ? { ...data, currentSalary: undefined } : data;
+  // Desde 09/12/2026 (MEL-1280, EP2) o salário, a jornada, as cargas, o status
+  // e a demissão são só leitura na edição: o que não veio no formulário fica
+  // como está, em vez de virar vazio (src/lib/pessoas/dadosDaFichaNoContrato.ts).
+  // A escolaridade da ficha passa a ser o nome do grau de instrução do eSocial.
+  const semAusentes = semOsAusentes(data, (c) => form.has(c));
+  const grau = form.has("grauInstrucao") ? pick(form, "grauInstrucao") : undefined;
+  const gravar = {
+    ...(existing.dp2Vinculo ? { ...semAusentes, currentSalary: undefined } : semAusentes),
+    // "Não informado" não apaga o texto antigo da escolaridade.
+    education: grau ? (escolaridadeDoGrau(grau) ?? undefined) : form.has("education") ? data.education : undefined,
+  };
+  // O que é da pessoa e mora no contrato do DP (sexo, raça/cor, estado civil,
+  // grau de instrução, município) e a conta do pagamento, que a folha e a
+  // remessa leem do contrato (X1).
+  const doContrato = existing.dp2Vinculo
+    ? {
+        dadosEsocial: mesclarDadosPessoais(existing.dp2Vinculo.dadosEsocial, {
+          sexo: form.has("sexo") ? pick(form, "sexo") : undefined,
+          racaCor: form.has("racaCor") ? pick(form, "racaCor") : undefined,
+          estadoCivil: form.has("estadoCivil") ? pick(form, "estadoCivil") : undefined,
+          grauInstrucao: grau,
+          codigoMunicipio: form.has("codigoMunicipio") ? pick(form, "codigoMunicipio") : undefined,
+        }) as Prisma.InputJsonValue,
+        ...("bankName" in data && form.has("bankName")
+          ? contaDaFichaParaOContrato({ bankName: data.bankName ?? null, bankAgency: data.bankAgency ?? null, bankAccount: data.bankAccount ?? null, bankAccountType: data.bankAccountType ?? null })
+          : {}),
+      }
+    : null;
 
   try {
     await prisma.person.update({ where: { id }, data: gravar });
     // O nome e as datas da pessoa saem na API do DP pelo vínculo, que ordena
     // pelo updatedAt dele: muda junto (08/12/2026, BUG-1273).
-    if (existing.dp2Vinculo) await prisma.dp2Vinculo.updateMany({ where: { personId: id, tenantId: ctx.tenantId }, data: { updatedAt: new Date() } });
+    if (existing.dp2Vinculo) await prisma.dp2Vinculo.updateMany({ where: { personId: id, tenantId: ctx.tenantId }, data: { updatedAt: new Date(), ...doContrato } });
   } catch (err) {
     if (isPrismaUniqueError(err)) {
       return { error: "Já existe uma pessoa cadastrada com este CPF." };
@@ -195,7 +226,8 @@ export async function atualizarPessoa(
     action: "person.update",
     entityType: "Person",
     entityId: id,
-    metadata: { name: data.name },
+    // `contrato`: a ficha gravou também os dados da pessoa no contrato do DP (X1).
+    metadata: { name: data.name, ...(doContrato ? { contrato: true } : {}) },
   });
 
   // Os campos customizados não se gravam mais aqui (02/12/2026, melhoria-945):

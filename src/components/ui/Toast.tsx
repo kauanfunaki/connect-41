@@ -45,6 +45,15 @@ export function useToast(): ToastContextValue {
   return ctx;
 }
 
+/**
+ * O mesmo hook, sem exigir o provedor (09/12/2026, MEL-1280): para a peça que
+ * também roda fora do app (teste, página pública), como o formulário do DP,
+ * que avisa o resultado num aviso rápido quando há provedor.
+ */
+export function useToastSeHouver(): ToastContextValue | null {
+  return useContext(ToastContext);
+}
+
 let nextId = 1;
 
 /**

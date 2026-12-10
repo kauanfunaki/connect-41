@@ -1,17 +1,20 @@
-import { Card } from "@/components/ui/Card";
 import { AjudaDoCampo } from "@/components/ui/CampoForm";
-import { Contador } from "@/components/ui/Contador";
+import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
 
 /**
- * Um bloco da tela do DP 2: título, o "?" com a explicação e o conteúdo.
+ * Um bloco da tela do DP: título, o "?" com a explicação e o conteúdo.
  *
- * Menos texto (02/12/2026, melhoria-975): o `apoio` era um parágrafo de "como
- * funciona" embaixo de cada título — 50 deles nas telas do DP 2, alguns de
- * quatro linhas, empurrando a tabela para baixo. Agora vai para o "?" ao lado
- * do título (o mesmo da `dica` do CampoForm): o mouse, o foco pelo teclado e o
- * toque abrem, e o leitor de tela lê pelo `aria-label`. O que é dado ou estado
- * curto (o período das férias, "Vale hoje a de março") vai no `detalhe`, na
- * mesma linha do título — não vira dica escondida.
+ * Desde 09/12/2026 (MEL-1280, escolha X19 da página de opções do DP) o bloco é
+ * a `ListaComTitulo` do sistema: a faixa de título com o nome, o `Contador`,
+ * o "?" e a ação à direita, e o conteúdo embaixo, com o respiro do cartão. Era
+ * um cartão próprio do DP, com o título em tamanho fixo e sem a faixa — o DP
+ * destoava das outras listas. A API ficou a mesma, então as ~180 seções do DP
+ * mudaram de uma vez.
+ *
+ * Menos texto (02/12/2026, melhoria-975): o `apoio` vai para o "?" ao lado do
+ * título, nunca em parágrafo. O que é dado ou estado curto (o período das
+ * férias, "Vale hoje a de março") vai no `detalhe`, na mesma linha do título.
+ * `semRespiro` tira o respiro do conteúdo, para a tabela encostar na moldura.
  */
 export function Secao({
   titulo,
@@ -19,6 +22,7 @@ export function Secao({
   apoio,
   detalhe,
   acao,
+  semRespiro = false,
   children,
   className = "",
 }: {
@@ -26,7 +30,7 @@ export function Secao({
   /**
    * Quantos itens a lista do bloco tem: o `Contador` ao lado do título, como em
    * todo bloco dentro de cartão (04/12/2026, melhoria-975). O número não vai
-   * mais no texto do título ("3 colaborador(es) de …").
+   * no texto do título ("3 colaborador(es) de …").
    */
   contagem?: number;
   /** Como funciona — no "?" ao lado do título, nunca em parágrafo. */
@@ -34,34 +38,28 @@ export function Secao({
   /** Dado ou estado curto, na linha do título, em cinza. */
   detalhe?: React.ReactNode;
   acao?: React.ReactNode;
+  semRespiro?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <Card as="section" aria-label={titulo} className={`p-5 ${className}`.trim()}>
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="text-fs-5 font-semibold text-fg">{titulo}</h2>
-          {contagem !== undefined && <Contador valor={contagem} teto={999} />}
-          {apoio && <AjudaDoCampo texto={apoio} rotulo={titulo} />}
-          {detalhe && <span className="text-fs-2 text-fg-muted">{detalhe}</span>}
-        </div>
-        {acao}
-      </div>
-      {children}
-    </Card>
+    <ListaComTitulo titulo={titulo} contagem={contagem} dica={apoio} detalhe={detalhe} acao={acao} className={className}>
+      <div className={semRespiro ? "" : "p-4"}>{children}</div>
+    </ListaComTitulo>
   );
 }
 
 /**
  * O subtítulo de um bloco dentro da seção (um formulário, um relatório), com o
- * "?" no lugar da frase de "como funciona" que vinha embaixo (02/12/2026,
- * melhoria-975). `className` para ocupar colunas na grade do formulário.
+ * "?" no lugar da frase de "como funciona" (02/12/2026, melhoria-975). Desde
+ * 09/12/2026 (MEL-1280, X19) é o rótulo de seção do sistema (`.c41-rotulo`, o
+ * mesmo do `FormSection`), não mais um h3 em tamanho próprio.
+ * `className` para ocupar colunas na grade do formulário.
  */
 export function SubtituloComDica({ titulo, dica, className = "" }: { titulo: string; dica: string; className?: string }) {
   return (
     <div className={`flex items-center gap-2 ${className}`.trim()}>
-      <h3 className="text-fs-3 font-semibold text-fg">{titulo}</h3>
+      <h3 className="c41-rotulo">{titulo}</h3>
       <AjudaDoCampo texto={dica} rotulo={titulo} />
     </div>
   );

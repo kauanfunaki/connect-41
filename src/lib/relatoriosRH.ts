@@ -13,6 +13,14 @@ import { CONTRATO_DO_SALARIO, salarioDaPessoa } from "@/lib/dp/salarioDaPessoa";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * O recorte de empresa dos relatórios (09/12/2026, MEL-1280, D-IRH-1): a
+ * empresa escolhida na tela de cima dos Indicadores de RH chega aos
+ * relatórios. Ausente = o escritório inteiro (o de antes).
+ */
+export type FiltroDosRelatorios = { companyIds?: readonly string[] };
+const daEmpresaDaPessoa = (f: FiltroDosRelatorios) => (f.companyIds ? { currentCompanyId: { in: [...f.companyIds] } } : {});
+
 export function daysUntil(target: Date, from: Date): number {
   const startOfDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   return Math.round((startOfDay(target) - startOfDay(from)) / DAY_MS);
@@ -60,8 +68,8 @@ export const FERIAS_JANELA_DIAS = DIAS_DAS_FERIAS_A_VENCER;
  * no DP — antes, os registros de férias do DP atual que não estavam
  * concluídos nem cancelados. O "início marcado" é o próximo gozo gravado.
  */
-export async function getRelatorioFerias(ctx: AuthContext, hoje = new Date()): Promise<FeriasRow[]> {
-  const pessoas = await feriasEmAbertoDoDp(ctx.tenantId, {}, hoje);
+export async function getRelatorioFerias(ctx: AuthContext, hoje = new Date(), filtro: FiltroDosRelatorios = {}): Promise<FeriasRow[]> {
+  const pessoas = await feriasEmAbertoDoDp(ctx.tenantId, filtro.companyIds ? { companyIds: filtro.companyIds } : {}, hoje);
   const br = (iso: string) => iso.split("-").reverse().join("/");
   const umDiaAntes = (iso: string) => new Date(new Date(`${iso}T00:00:00Z`).getTime() - DAY_MS).toISOString().slice(0, 10);
 
@@ -101,6 +109,11 @@ export type TreinamentoRow = {
   id: string;
   personId: string;
   personName: string;
+  /** A empresa da ficha da pessoa (09/12/2026, X13): a lista mostra todas, com a coluna Empresa. */
+  companyId: string | null;
+  companyName: string | null;
+  trainingId: string;
+  classId: string;
   trainingName: string;
   classDate: Date;
   status: string;
@@ -140,13 +153,18 @@ export function classificarTreinamento(
 
 export const TREINAMENTO_JANELA_DIAS = 60;
 
-export async function getRelatorioTreinamentos(ctx: AuthContext, hoje = new Date()): Promise<TreinamentoRow[]> {
+/**
+ * As participações em treinamento com a validade calculada. Uma fonte só
+ * (09/12/2026, MEL-1280, X2 e D-TRE-1): a aba Participações do módulo
+ * Treinamentos e a aba Treinamentos dos Relatórios de pessoas leem daqui.
+ */
+export async function getRelatorioTreinamentos(ctx: AuthContext, hoje = new Date(), filtro: FiltroDosRelatorios = {}): Promise<TreinamentoRow[]> {
   const prisma = getPrisma();
   const participants = await prisma.trainingParticipant.findMany({
-    where: { tenantId: ctx.tenantId },
+    where: { tenantId: ctx.tenantId, ...(filtro.companyIds ? { person: daEmpresaDaPessoa(filtro) } : {}) },
     include: {
-      person: { select: { id: true, name: true } },
-      class: { select: { date: true, training: { select: { name: true, validityMonths: true } } } },
+      person: { select: { id: true, name: true, currentCompany: { select: { id: true, name: true, displayName: true } } } },
+      class: { select: { id: true, date: true, training: { select: { id: true, name: true, validityMonths: true } } } },
     },
   });
 
@@ -162,6 +180,10 @@ export async function getRelatorioTreinamentos(ctx: AuthContext, hoje = new Date
       id: p.id,
       personId: p.person.id,
       personName: p.person.name,
+      companyId: p.person.currentCompany?.id ?? null,
+      companyName: p.person.currentCompany ? (p.person.currentCompany.displayName || p.person.currentCompany.name) : null,
+      trainingId: p.class.training.id,
+      classId: p.class.id,
       trainingName: p.class.training.name,
       classDate: p.class.date,
       status: p.status,
@@ -204,7 +226,7 @@ export const DOCUMENTO_JANELA_DIAS = 30;
 // O "exame pendente" é, desde 07/12/2026 (MIG-1173, etapa 2 do DP único), o
 // ASO periódico vencendo ou vencido dos avisos do DP (o último S-2220 da
 // pessoa), e não mais o exame admissional sem ASO do DP atual.
-export async function getRelatorioPendencias(ctx: AuthContext, hoje = new Date()): Promise<PendenciaRow[]> {
+export async function getRelatorioPendencias(ctx: AuthContext, hoje = new Date(), filtro: FiltroDosRelatorios = {}): Promise<PendenciaRow[]> {
   const prisma = getPrisma();
   const limite = new Date(hoje.getTime() + DOCUMENTO_JANELA_DIAS * DAY_MS);
 
@@ -214,16 +236,16 @@ export async function getRelatorioPendencias(ctx: AuthContext, hoje = new Date()
       select: { id: true, entityId: true, fileName: true, category: true, expiresAt: true },
     }),
     prisma.person.findMany({
-      where: { tenantId: ctx.tenantId, type: "COLABORADOR", employmentStatus: "ADMISSAO_EM_ANDAMENTO" },
+      where: { tenantId: ctx.tenantId, type: "COLABORADOR", employmentStatus: "ADMISSAO_EM_ANDAMENTO", ...daEmpresaDaPessoa(filtro) },
       select: { id: true, name: true, admissionDate: true },
     }),
-    avisosDoDp(ctx.tenantId, hoje.toISOString().slice(0, 10)),
+    avisosDoDp(ctx.tenantId, hoje.toISOString().slice(0, 10), filtro.companyIds),
   ]);
   const examesPendentes = avisos.filter((a) => a.tipo === "ASO_PERIODICO");
 
   const personIds = [...new Set(docs.map((d) => d.entityId))];
   const people = personIds.length
-    ? await prisma.person.findMany({ where: { id: { in: personIds } }, select: { id: true, name: true } })
+    ? await prisma.person.findMany({ where: { id: { in: personIds }, tenantId: ctx.tenantId, ...daEmpresaDaPessoa(filtro) }, select: { id: true, name: true } })
     : [];
   const nameById = new Map(people.map((p) => [p.id, p.name]));
 
@@ -231,6 +253,8 @@ export async function getRelatorioPendencias(ctx: AuthContext, hoje = new Date()
 
   for (const d of docs) {
     if (!d.expiresAt) continue;
+    // Com empresa escolhida, o documento de quem é de outra empresa fica de fora.
+    if (filtro.companyIds && !nameById.has(d.entityId)) continue;
     const dias = daysUntil(d.expiresAt, hoje);
     rows.push({
       key: `doc:${d.id}`,
@@ -317,7 +341,7 @@ export function classificarDistorcao(
 
 export type DistorcaoResult = { permitido: boolean; rows: DistorcaoRow[] };
 
-export async function getRelatorioDistorcoes(ctx: AuthContext): Promise<DistorcaoResult> {
+export async function getRelatorioDistorcoes(ctx: AuthContext, filtro: FiltroDosRelatorios = {}): Promise<DistorcaoResult> {
   // Salário é campo sensível — sem permissão, o relatório inteiro não abre
   // (não adianta esconder a coluna: o relatório É sobre salário).
   if (!(await canViewSensitiveField(ctx, "SALARIO"))) return { permitido: false, rows: [] };
@@ -329,6 +353,7 @@ export async function getRelatorioDistorcoes(ctx: AuthContext): Promise<Distorca
       type: "COLABORADOR",
       active: true,
       employmentStatus: { not: "DESLIGADO" },
+      ...daEmpresaDaPessoa(filtro),
     },
     select: {
       id: true,

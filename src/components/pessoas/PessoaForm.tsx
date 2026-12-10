@@ -23,6 +23,7 @@ import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import { nomeExibicao } from "@/lib/companyName";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { ESTADOS_CIVIS, GRAUS_DE_INSTRUCAO, RACAS, SEXOS, sugerirGrauDeInstrucao } from "@/lib/dp2/esocial/cadastro";
 
 const STATUS_OPTIONS: { value: PersonEmploymentStatus; label: string }[] = [
   { value: "ADMISSAO_EM_ANDAMENTO", label: "Admissão em andamento" },
@@ -123,7 +124,23 @@ type Props = {
    * contrato e o caminho para mudar.
    */
   salarioDoContrato?: { valor: string; href: string };
+  /**
+   * O contrato da pessoa no DP, na edição (09/12/2026, MEL-1280, escolha EP2):
+   * o que é do trabalho (status, demissão, jornada, cargas, salário) fica só
+   * para leitura, com "Editar no DP"; sexo, raça/cor e estado civil gravam no
+   * contrato. `null`: a pessoa ainda não tem contrato.
+   */
+  contratoNoDp?: { href: string } | null;
+  /** Sexo, raça/cor, estado civil e grau de instrução lidos do contrato. */
+  dadosDaPessoa?: { sexo: string | null; racaCor: string | null; estadoCivil: string | null; grauInstrucao: string | null };
 };
+
+/** O motivo de o campo do trabalho estar travado na ficha (EP2). */
+function travaDoContrato(contrato: { href: string } | null | undefined): string {
+  return contrato
+    ? "É do contrato do DP (um dono por dado): mude em DP › Colaboradores, no contrato da pessoa."
+    : "É do contrato do DP: disponível quando o DP criar o contrato da pessoa.";
+}
 
 // Campos que só existem pra quem tem vínculo empregatício com a 41.
 function isEmploymentField(kind: PessoaKind): boolean {
@@ -140,7 +157,16 @@ export function PessoaForm({
   canEditSensitive,
   defaultIsInternal = false,
   salarioDoContrato,
+  contratoNoDp,
+  dadosDaPessoa,
 }: Props) {
+  // Na edição, o que é do contrato fica só para leitura (EP2). No cadastro
+  // novo continua editável: é o ponto de partida do contrato.
+  const editando = Boolean(defaultValues?.id);
+  const travaDoTrabalho = editando ? travaDoContrato(contratoNoDp) : undefined;
+  // Sexo, raça/cor e estado civil moram no contrato do DP (sem coluna na
+  // pessoa por enquanto): sem contrato, o campo aparece desabilitado.
+  const semContrato = !contratoNoDp;
   const [state, formAction, isPending] = useActionState(action, null);
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -261,6 +287,11 @@ export function PessoaForm({
     bankAccount: defaultValues?.bankAccount ?? "",
     bankAccountType: defaultValues?.bankAccountType ?? "",
     currentSalary: defaultValues?.currentSalary ?? "",
+    sexo: dadosDaPessoa?.sexo ?? "",
+    racaCor: dadosDaPessoa?.racaCor ?? "",
+    estadoCivil: dadosDaPessoa?.estadoCivil ?? "",
+    grauInstrucao: dadosDaPessoa?.grauInstrucao ?? sugerirGrauDeInstrucao(defaultValues?.education) ?? "",
+    codigoMunicipio: "",
   }));
 
   const companyId = values.currentCompanyId;
@@ -371,6 +402,8 @@ export function PessoaForm({
         set("neighborhood", d.bairro);
         set("city", d.localidade);
         set("stateCode", d.uf);
+        // O município do eSocial (código IBGE) vem do CEP (EP2): grava no contrato.
+        set("codigoMunicipio", d.ibge);
       } catch {
         // falha silenciosa — usuário preenche manualmente
       }
@@ -393,6 +426,7 @@ export function PessoaForm({
       <form ref={formRef} action={formAction} noValidate onChange={onFormChange} className="px-6 py-5">
         {defaultValues?.id && <input type="hidden" name="id" value={defaultValues.id} />}
         <input type="hidden" name="isInternal" value={String(isInternal)} />
+        {values.codigoMunicipio && <input type="hidden" name="codigoMunicipio" value={values.codigoMunicipio} />}
 
         {state && "error" in state && (
           <Aviso className="mb-4">
@@ -527,8 +561,13 @@ export function PessoaForm({
             )}
             {showEmployment && (
               <FieldGrid columns={GRADE}>
-                <CampoForm label="Status" htmlFor="employmentStatus">
-                  <Select id="employmentStatus" name="employmentStatus" value={values.employmentStatus}>
+                <CampoForm
+                  label="Status"
+                  htmlFor="employmentStatus"
+                  travado={travaDoTrabalho}
+                  acao={editando && contratoNoDp ? <Button href={contratoNoDp.href} variant="link" size="sm">Editar no DP</Button> : undefined}
+                >
+                  <Select id="employmentStatus" name={editando ? undefined : "employmentStatus"} value={values.employmentStatus} disabled={editando}>
                     {STATUS_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
@@ -542,22 +581,23 @@ export function PessoaForm({
                     onChange={(v) => setValues((prev) => ({ ...prev, admissionDate: v }))}
                   />
                 </CampoForm>
-                <CampoForm label="Data de demissão" htmlFor="dismissalDate">
+                <CampoForm label="Data de demissão" htmlFor="dismissalDate" travado={editando ? "Gravada pela rescisão do DP." : undefined}>
                   <CampoData
                     id="dismissalDate"
-                    name="dismissalDate"
+                    name={editando ? undefined : "dismissalDate"}
+                    disabled={editando}
                     value={values.dismissalDate}
                     onChange={(v) => setValues((prev) => ({ ...prev, dismissalDate: v }))}
                   />
                 </CampoForm>
-                <CampoForm label="Jornada" htmlFor="workShift">
-                  <Input id="workShift" name="workShift" type="text" placeholder="ex: 08h-18h" value={values.workShift} />
+                <CampoForm label="Jornada" htmlFor="workShift" travado={travaDoTrabalho}>
+                  <Input id="workShift" name={editando ? undefined : "workShift"} type="text" placeholder="ex: 08h-18h" value={values.workShift} disabled={editando} />
                 </CampoForm>
-                <CampoForm label="Carga horária semanal" htmlFor="weeklyWorkHours">
-                  <Input id="weeklyWorkHours" name="weeklyWorkHours" type="number" step="0.5" suffix="h" value={values.weeklyWorkHours} />
+                <CampoForm label="Carga horária semanal" htmlFor="weeklyWorkHours" travado={travaDoTrabalho}>
+                  <Input id="weeklyWorkHours" name={editando ? undefined : "weeklyWorkHours"} type="number" step="0.5" suffix="h" value={values.weeklyWorkHours} disabled={editando} />
                 </CampoForm>
-                <CampoForm label="Carga horária mensal" htmlFor="monthlyWorkHours">
-                  <Input id="monthlyWorkHours" name="monthlyWorkHours" type="number" step="0.5" suffix="h" value={values.monthlyWorkHours} />
+                <CampoForm label="Carga horária mensal" htmlFor="monthlyWorkHours" travado={travaDoTrabalho}>
+                  <Input id="monthlyWorkHours" name={editando ? undefined : "monthlyWorkHours"} type="number" step="0.5" suffix="h" value={values.monthlyWorkHours} disabled={editando} />
                 </CampoForm>
               </FieldGrid>
             )}
@@ -581,14 +621,72 @@ export function PessoaForm({
                 <CampoForm label="Série da CTPS" htmlFor="ctpsSerie">
                   <Input id="ctpsSerie" name="ctpsSerie" type="text" value={values.ctpsSerie} placeholder="000-0" />
                 </CampoForm>
-                <CampoForm label="Escolaridade" htmlFor="education">
-                  <Input id="education" name="education" type="text" value={values.education} placeholder="ex: Ensino superior completo" />
+                <CampoForm label="Grau de instrução" htmlFor="grauInstrucao" dica="A lista do eSocial. Grava também o texto da escolaridade da ficha.">
+                  <Select id="grauInstrucao" name="grauInstrucao" value={values.grauInstrucao}>
+                    <option value="">Não informado</option>
+                    {GRAUS_DE_INSTRUCAO.map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Sexo" htmlFor="sexo" helper={semContrato ? "Disponível quando o DP criar o contrato" : undefined}>
+                  <Select id="sexo" name={semContrato ? undefined : "sexo"} value={values.sexo} disabled={semContrato}>
+                    <option value="">Não informado</option>
+                    {SEXOS.map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Raça/cor" htmlFor="racaCor" helper={semContrato ? "Disponível quando o DP criar o contrato" : undefined}>
+                  <Select id="racaCor" name={semContrato ? undefined : "racaCor"} value={values.racaCor} disabled={semContrato}>
+                    <option value="">Não informada</option>
+                    {RACAS.map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Estado civil" htmlFor="estadoCivil" helper={semContrato ? "Disponível quando o DP criar o contrato" : undefined}>
+                  <Select id="estadoCivil" name={semContrato ? undefined : "estadoCivil"} value={values.estadoCivil} disabled={semContrato}>
+                    <option value="">Não informado</option>
+                    {ESTADOS_CIVIS.map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </Select>
                 </CampoForm>
               </FieldGrid>
             ) : (
               <FieldGrid columns={GRADE}>
-                <CampoForm label="Escolaridade" htmlFor="education" className="sm:col-span-2">
-                  <Input id="education" name="education" type="text" value={values.education} placeholder="ex: Ensino superior completo" />
+                <CampoForm label="Grau de instrução" htmlFor="grauInstrucao" dica="A lista do eSocial. Grava também o texto da escolaridade da ficha.">
+                  <Select id="grauInstrucao" name="grauInstrucao" value={values.grauInstrucao}>
+                    <option value="">Não informado</option>
+                    {GRAUS_DE_INSTRUCAO.map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Sexo" htmlFor="sexo" helper={semContrato ? "Disponível quando o DP criar o contrato" : undefined}>
+                  <Select id="sexo" name={semContrato ? undefined : "sexo"} value={values.sexo} disabled={semContrato}>
+                    <option value="">Não informado</option>
+                    {SEXOS.map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Raça/cor" htmlFor="racaCor" helper={semContrato ? "Disponível quando o DP criar o contrato" : undefined}>
+                  <Select id="racaCor" name={semContrato ? undefined : "racaCor"} value={values.racaCor} disabled={semContrato}>
+                    <option value="">Não informada</option>
+                    {RACAS.map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Estado civil" htmlFor="estadoCivil" helper={semContrato ? "Disponível quando o DP criar o contrato" : undefined}>
+                  <Select id="estadoCivil" name={semContrato ? undefined : "estadoCivil"} value={values.estadoCivil} disabled={semContrato}>
+                    <option value="">Não informado</option>
+                    {ESTADOS_CIVIS.map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </Select>
                 </CampoForm>
               </FieldGrid>
             )}
@@ -618,6 +716,10 @@ export function PessoaForm({
                       acao={<Button href={salarioDoContrato.href} variant="link" size="sm">No DP: Contrato e salário</Button>}
                     >
                       <Input id="currentSalary" type="text" prefix="R$" value={salarioDoContrato.valor} disabled />
+                    </CampoForm>
+                  ) : editando ? (
+                    <CampoForm label="Salário atual" htmlFor="currentSalary" travado={travaDoContrato(null)}>
+                      <Input id="currentSalary" type="number" prefix="R$" placeholder="0,00" value={values.currentSalary} disabled />
                     </CampoForm>
                   ) : (
                     <CampoForm label="Salário atual" htmlFor="currentSalary">
@@ -770,13 +872,13 @@ export function PessoaForm({
               items={
                 showEmployment
                   ? [
-                      { label: "Escolaridade", value: values.education },
+                      { label: "Grau de instrução", value: GRAUS_DE_INSTRUCAO.find(([k]) => k === values.grauInstrucao)?.[1] ?? values.education },
                       { label: "PIS", value: values.pis },
                       { label: "CTPS", value: values.ctps },
                       { label: "Observações", value: values.notes },
                     ]
                   : [
-                      { label: "Escolaridade", value: values.education },
+                      { label: "Grau de instrução", value: GRAUS_DE_INSTRUCAO.find(([k]) => k === values.grauInstrucao)?.[1] ?? values.education },
                       { label: "Observações", value: values.notes },
                     ]
               }

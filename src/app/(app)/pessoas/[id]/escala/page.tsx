@@ -1,25 +1,36 @@
-import { PageHeader } from "@/components/ui/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { PessoaBreadcrumb } from "@/components/pessoas/PessoaBreadcrumb";
 import { notFound } from "next/navigation";
-import { getPrisma } from "@/lib/prisma";
+import { Plus } from "lucide-react";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Button } from "@/components/ui/Button";
+import { PessoaBreadcrumb } from "@/components/pessoas/PessoaBreadcrumb";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
+import { TabelaDaEscala } from "@/components/pessoas/TabelaDaEscala";
+import { JanelaDeMontarEscala } from "@/components/pessoas/JanelaDeMontarEscala";
+import { getPrisma } from "@/lib/prisma";
 import { canManageSector, podeExcluir } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
-import { AddEscalaForm } from "@/components/pessoas/AddEscalaForm";
-import { EscalaRow } from "@/components/pessoas/EscalaRow";
 import { formatCalendarDate } from "@/lib/format";
-import { criarEscala, atualizarEscala, excluirEscala } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
-import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { hojeIso, lerIso } from "@/lib/datas/calendario";
+import { atalhosDaEscala, horarioDoDia, periodoPadraoDaEscala } from "@/lib/dp/montarEscala";
+import { horariosDasEmpresas } from "@/lib/dp/escalaServidor";
+import { empresaDaPessoa, nomesDasEmpresas } from "@/lib/dp/filaDoEscritorioServidor";
+import { atualizarEscala, excluirEscala } from "./actions";
+import { dadosParaMontarEscalaAction, montarEscalaAction } from "@/app/(app)/escalas/actions";
 
-export default async function EscalaPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+/**
+ * A escala da pessoa (09/12/2026, MEL-1280, escolhas S1 e S2): a tabela no
+ * casco, com a pílula de período, o selo da situação e a troca dela no "⋯"; e
+ * "+ Montar escala" na janela da tela de Escalas, com a empresa e a pessoa já
+ * escolhidas e o Horário de trabalho da Configuração da empresa. Era uma lista
+ * com um seletor de situação e "Atualizar" em cada linha, e o "Novo dia na
+ * escala" com o Turno do cadastro antigo, um dia por vez.
+ */
+export default async function EscalaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ de?: string; ate?: string; montar?: string }> }) {
   const { id: idDaRota } = await params;
+  const busca = await searchParams;
   const { ctx, setor } = await abrirTelaDoModulo("dp_escalas");
   // A pessoa pelo uuid ou pelo id curto, /pessoas/pessoa-12/… (10/11/2026, pedido do Kauan).
   const { id, number: numeroDaPessoa } = await registroDaRota("pessoa", ctx.tenantId, idDaRota, "/escala");
@@ -28,26 +39,30 @@ export default async function EscalaPage({
   const prisma = getPrisma();
   const person = await prisma.person.findFirst({
     where: { id, type: "COLABORADOR", ...(await scopedPersonWhere(ctx)) },
-    select: { id: true, name: true, isInternal: true, currentCompanyId: true },
+    select: { id: true, name: true, isInternal: true, currentCompanyId: true, dp2Vinculo: { select: { companyId: true } } },
   });
   if (!person) notFound();
+  const empresa = empresaDaPessoa(person);
 
-  const [escala, turnosDisponiveis] = await Promise.all([
+  const hoje = hojeIso();
+  const pedido = lerIso(busca.de) && lerIso(busca.ate) && busca.de! <= busca.ate!;
+  const de = pedido ? busca.de! : "";
+  const ate = pedido ? busca.ate! : "";
+  const [escala, horarios] = await Promise.all([
     prisma.scheduleEntry.findMany({
-      where: { tenantId: ctx.tenantId, personId: id },
-      orderBy: { date: "desc" },
-      include: { shift: { select: { name: true } } },
+      where: { tenantId: ctx.tenantId, personId: id, ...(pedido ? { date: { gte: new Date(`${de}T00:00:00.000Z`), lte: new Date(`${ate}T00:00:00.000Z`) } } : {}) },
+      orderBy: { date: pedido ? "asc" : "desc" },
+      take: 1000,
+      select: { id: true, date: true, dayOff: true, isHoliday: true, status: true, notes: true, startTime: true, endTime: true, shift: { select: { name: true } } },
     }),
-    person.currentCompanyId
-      ? prisma.workShift.findMany({
-          where: { tenantId: ctx.tenantId, companyId: person.currentCompanyId, active: true },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true },
-        })
-      : Promise.resolve([]),
+    horariosDasEmpresas(ctx.tenantId, empresa ? [empresa] : []),
   ]);
+  const doHorario = horarios.get(empresa ?? "") ?? [];
 
-  const criarEscalaAction = criarEscala.bind(null, id);
+  const base = `/pessoas/${idDaRota}/escala`;
+  const comPeriodo = pedido ? `?de=${de}&ate=${ate}` : "";
+  const abrir = canEdit && busca.montar === "1" && !!empresa;
+  const empresaDaJanela = abrir && empresa ? await nomesDasEmpresas(ctx.tenantId, [empresa]) : null;
 
   return (
     <PageContainer>
@@ -58,36 +73,50 @@ export default async function EscalaPage({
         numero={numeroDaPessoa}
         personName={person.name}
         atual="Escala de trabalho"
-        aba="vinculo"
+        aba="trabalho"
       />
       <PageHeader title="Escala de trabalho" />
 
-      <Card className="p-5">
-        {escala.length === 0 ? (
-          <VazioDeSecao>Nenhuma escala montada ainda.</VazioDeSecao>
-        ) : (
-          <div>
-            {escala.map((e) => (
-              <EscalaRow
-                key={e.id}
-                escala={{
-                  id: e.id,
-                  dateLabel: formatCalendarDate(e.date),
-                  shiftName: e.shift?.name ?? null,
-                  dayOff: e.dayOff,
-                  isHoliday: e.isHoliday,
-                  status: e.status,
-                }}
-                updateAction={atualizarEscala.bind(null, id, e.id)}
-                removeAction={podeExcluir(ctx) ? excluirEscala.bind(null, id, e.id) : undefined}
-                canManage={canEdit}
-              />
-            ))}
-          </div>
-        )}
+      <TabelaDaEscala
+        linhas={escala.map((e) => ({
+          id: e.id,
+          personId: id,
+          data: formatCalendarDate(e.date),
+          horario: horarioDoDia(e, doHorario),
+          feriado: e.isHoliday,
+          status: e.status,
+          notas: e.notes,
+        }))}
+        podeGerir={canEdit}
+        atualizar={atualizarEscala}
+        excluir={podeExcluir(ctx) ? excluirEscala : undefined}
+        vazio={{ titulo: pedido ? "Nenhum dia de escala no período" : "Nenhuma escala montada ainda", texto: canEdit ? "Monte a escala da pessoa em “+ Montar escala”." : "A escala montada pelo DP aparece aqui." }}
+        filtros={<PilulaDePeriodo de={de} ate={ate} atalhos={atalhosDaEscala(hoje)} vazio="Qualquer data" />}
+        acoes={
+          canEdit ? (
+            empresa ? (
+              <Button href={`${base}${comPeriodo ? `${comPeriodo}&` : "?"}montar=1`} size="sm" scroll={false}>
+                <Plus size={14} /> Montar escala
+              </Button>
+            ) : (
+              <span className="text-helper text-fg-muted">A pessoa não está em nenhuma empresa: escolha a empresa na ficha para montar a escala.</span>
+            )
+          ) : undefined
+        }
+      />
 
-        {canEdit && <AddEscalaForm action={criarEscalaAction} shifts={turnosDisponiveis} />}
-      </Card>
+      {abrir && empresa && (
+        <JanelaDeMontarEscala
+          acao={montarEscalaAction}
+          fecharHref={`${base}${comPeriodo}`}
+          empresas={empresaDaJanela ? [...empresaDaJanela.entries()].map(([value, e]) => ({ value, label: e.nome, imagem: e.logoUrl })) : []}
+          empresaInicial={empresa}
+          empresaFixa
+          pessoaInicial={id}
+          periodoInicial={periodoPadraoDaEscala(hoje)}
+          carregar={dadosParaMontarEscalaAction}
+        />
+      )}
     </PageContainer>
   );
 }

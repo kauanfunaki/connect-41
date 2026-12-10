@@ -70,6 +70,7 @@ export async function criarHoraExtra(
   }
 
   revalidatePath(`/pessoas/${personId}`);
+  revalidatePath("/horas-extras");
   return null;
 }
 
@@ -131,6 +132,7 @@ export async function atualizarHoraExtra(
   }
 
   revalidatePath(`/pessoas/${personId}`);
+  revalidatePath("/horas-extras");
   return aviso ? { aviso } : null;
 }
 

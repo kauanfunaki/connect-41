@@ -3,6 +3,32 @@
 import { useState } from "react";
 
 /**
+ * Baixa o arquivo da rota na mesma tela (09/12/2026, MEL-1280: saiu do
+ * `FormularioDeDownload` para o formulário único de Documentos e relatórios
+ * usar também). Devolve a frase do erro da rota, ou null quando baixou.
+ */
+export async function baixarPelaApi(url: string): Promise<string | null> {
+  try {
+    const resposta = await fetch(url);
+    if (!resposta.ok) {
+      const corpo = (await resposta.json().catch(() => null)) as { error?: string } | null;
+      return corpo?.error ?? "Não foi possível gerar o arquivo. Tente de novo.";
+    }
+    const disposicao = resposta.headers.get("Content-Disposition") ?? "";
+    const nome = /filename\*=UTF-8''([^;]+)/.exec(disposicao)?.[1] ?? /filename="?([^";]+)"?/.exec(disposicao)?.[1] ?? "arquivo";
+    const endereco = URL.createObjectURL(await resposta.blob());
+    const link = document.createElement("a");
+    link.href = endereco;
+    link.download = decodeURIComponent(nome);
+    link.click();
+    URL.revokeObjectURL(endereco);
+    return null;
+  } catch {
+    return "Não foi possível gerar o arquivo. Tente de novo.";
+  }
+}
+
+/**
  * Formulário GET que baixa o arquivo na mesma tela (08/12/2026, funcionalidade-861).
  * Era um `<form target="_blank">`: quando a rota recusava (ano sem competência
  * fechada, colaborador sem contrato), a aba nova mostrava o JSON do erro. Agora o
@@ -20,22 +46,7 @@ export function FormularioDeDownload({ action, className = "", children }: { act
     setErro(null);
     setBaixando(true);
     try {
-      const resposta = await fetch(`${action}?${busca}`);
-      if (!resposta.ok) {
-        const corpo = (await resposta.json().catch(() => null)) as { error?: string } | null;
-        setErro(corpo?.error ?? "Não foi possível gerar o arquivo. Tente de novo.");
-        return;
-      }
-      const disposicao = resposta.headers.get("Content-Disposition") ?? "";
-      const nome = /filename\*=UTF-8''([^;]+)/.exec(disposicao)?.[1] ?? /filename="?([^";]+)"?/.exec(disposicao)?.[1] ?? "arquivo";
-      const url = URL.createObjectURL(await resposta.blob());
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = decodeURIComponent(nome);
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setErro("Não foi possível gerar o arquivo. Tente de novo.");
+      setErro(await baixarPelaApi(`${action}?${busca}`));
     } finally {
       setBaixando(false);
     }

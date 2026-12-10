@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { CalendarDays, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
@@ -11,6 +12,10 @@ import { AcoesDoItem } from "@/components/admin/AcoesDoItem";
 import { NovoFeriado } from "@/components/admin/AddFeriadoForm";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { podeNoModulo } from "@/lib/auth/modulo";
+import { acesso } from "@/lib/dp2/acoesComuns";
+import { AbaLocais } from "./locais";
 import { criarFeriado, excluirFeriado } from "./actions";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -23,13 +28,54 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 // Desde 07/12/2026 (FUN-1192) as exceções incluem os dias sem expediente do
 // escritório: ponte, troca de feriado e férias coletivas
 // (src/lib/datas/diasSemExpediente.ts).
-export default async function FeriadosPage({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
+//
+// Desde 09/12/2026 (MEL-1280, escolha FER-L1) a tela tem duas abas: "Do
+// escritório" (a de sempre, só do administrador) e "Locais", os feriados
+// estaduais e municipais que moravam na Configuração da empresa do DP. A aba
+// Locais abre para quem via o DP (e grava quem gravava feriado lá); quem só tem
+// ela não vê a aba do escritório.
+export default async function FeriadosPage({ searchParams }: { searchParams: Promise<{ ano?: string; aba?: string; uf?: string; origem?: string; q?: string; novo?: string; importar?: string; feriado?: string }> }) {
   const ctx = await getAuthContext();
-  if (!isFullWrite(ctx.role)) notFound();
+  const params = await searchParams;
+  const doEscritorio = isFullWrite(ctx.role);
+  const veLocais = await podeNoModulo(ctx, "dp2_configuracao", "ver");
+  if (!doEscritorio && !veLocais) notFound();
+  const aba = veLocais && (params.aba === "locais" || !doEscritorio) ? "locais" : "escritorio";
 
   const anoAtual = Number(hojeIso().slice(0, 4));
-  const pedido = lerAnoIso((await searchParams).ano);
+  const pedido = lerAnoIso(params.ano);
   const ano = pedido && pedido >= 2000 && pedido <= 2100 ? pedido : anoAtual;
+  const enderecoDosLocais = (campos: Record<string, string | undefined> = {}) => {
+    const q = new URLSearchParams({ aba: "locais" });
+    if (params.ano) q.set("ano", params.ano);
+    for (const [k, v] of Object.entries(campos)) if (v) q.set(k, v);
+    return `/admin/feriados?${q}`;
+  };
+  const abas =
+    doEscritorio && veLocais ? (
+      <AbasDeLink
+        aria-label="Feriados"
+        ativa={aba}
+        abas={[
+          { chave: "escritorio", rotulo: "Do escritório", href: `/admin/feriados${params.ano ? `?ano=${params.ano}` : ""}`, icone: <CalendarDays />, dica: "Os nacionais, que entram sozinhos, e os dias do escritório" },
+          { chave: "locais", rotulo: "Locais", href: enderecoDosLocais(), icone: <MapPin />, dica: "Os estaduais e municipais, por UF e município, que entram na folha do DP" },
+        ]}
+      />
+    ) : null;
+  if (aba === "locais") {
+    return (
+      <PageContainer>
+        <PageHeader title="Feriados" />
+        {abas}
+        <AbaLocais
+          tenantId={ctx.tenantId}
+          grava={!!(await acesso("dp2_configuracao", "agir"))}
+          enderecoDaAba={enderecoDosLocais}
+          p={{ ano, uf: params.uf, origem: params.origem, busca: params.q, novo: params.novo, importar: params.importar, feriado: params.feriado }}
+        />
+      </PageContainer>
+    );
+  }
 
   // As férias coletivas que começam no ano anterior e entram neste aparecem
   // também, e a troca aparece no ano do feriado trabalhado.
@@ -64,6 +110,7 @@ export default async function FeriadosPage({ searchParams }: { searchParams: Pro
         title="Feriados"
         action={<NovoFeriado action={criarFeriado} />}
       />
+      {abas}
 
       {/* MEL-944 (02/12/2026): o ano era uma fileira de abas; virou filtro,
           como manda a regra de 30/09 (aba troca a tela, ano é filtro). Segue

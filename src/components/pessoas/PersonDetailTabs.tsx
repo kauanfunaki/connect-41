@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { LayoutGrid, Building2, Briefcase, FileText, History, KeyRound, MessageCircle } from "lucide-react";
+import { LayoutGrid, Briefcase, FileText, History, KeyRound, MessageCircle, GraduationCap } from "lucide-react";
 import { Tabs } from "@/components/ui/Tabs";
 
 type Props = {
   overview: React.ReactNode;
-  vinculo: React.ReactNode;
+  /** Vínculo e dados trabalhistas juntos (09/12/2026, MEL-1280, escolha F1). */
+  trabalho: React.ReactNode;
   /** A conta de acesso ao Connect (lote 8, 28/10/2026) — só do colaborador interno. */
   acesso?: React.ReactNode;
-  trabalhista: React.ReactNode;
+  /** Treinamentos e avaliações (09/12/2026, MEL-1280, escolha X24). */
+  desenvolvimento: React.ReactNode;
   documents: React.ReactNode;
   history: React.ReactNode;
   conversations: React.ReactNode;
@@ -20,9 +22,9 @@ type Props = {
 // do detalhe de pessoa distribuindo as seções em abas em vez de empilhar tudo.
 export function PersonDetailTabs({
   overview,
-  vinculo,
+  trabalho,
   acesso,
-  trabalhista,
+  desenvolvimento,
   documents,
   history,
   conversations,
@@ -30,17 +32,20 @@ export function PersonDetailTabs({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const validTabs = ["overview", "vinculo", ...(acesso ? ["acesso"] : []), "trabalhista", "documents", "conversations", "history"];
-  const tabFromUrl = searchParams.get("tab");
+  const validTabs = ["overview", "trabalho", ...(acesso ? ["acesso"] : []), "desenvolvimento", "documents", "conversations", "history"];
+  // As abas "Vínculo" e "Dados trabalhistas" viraram "Trabalho" (F1): o link
+  // antigo (trilha das sub-páginas, link salvo) abre a nova.
+  const pedida = searchParams.get("tab");
+  const tabFromUrl = pedida === "vinculo" || pedida === "trabalhista" ? "trabalho" : pedida;
   const [active, setActive] = useState(
     tabFromUrl && validTabs.includes(tabFromUrl) ? tabFromUrl : "overview"
   );
 
   const tabs = [
     { key: "overview", label: "Visão geral", icon: <LayoutGrid /> },
-    { key: "vinculo", label: "Vínculo", icon: <Building2 /> },
+    { key: "trabalho", label: "Trabalho", icon: <Briefcase /> },
     ...(acesso ? [{ key: "acesso", label: "Acesso", icon: <KeyRound /> }] : []),
-    { key: "trabalhista", label: "Dados trabalhistas", icon: <Briefcase /> },
+    { key: "desenvolvimento", label: "Desenvolvimento", icon: <GraduationCap /> },
     { key: "documents", label: "Documentos", icon: <FileText /> },
     { key: "conversations", label: "Conversas", icon: <MessageCircle /> },
     { key: "history", label: "Histórico", icon: <History /> },
@@ -61,9 +66,9 @@ export function PersonDetailTabs({
       <Tabs tabs={tabs.map((t) => ({ ...t, panelId: "painel-da-pessoa" }))} active={active} onChange={handleChange} className="mb-5" />
       <div role="tabpanel" id="painel-da-pessoa" aria-label={tabs.find((t) => t.key === active)?.label}>
         {active === "overview" && overview}
-        {active === "vinculo" && vinculo}
+        {active === "trabalho" && trabalho}
         {active === "acesso" && acesso}
-        {active === "trabalhista" && trabalhista}
+        {active === "desenvolvimento" && desenvolvimento}
         {active === "documents" && documents}
         {active === "conversations" && conversations}
         {active === "history" && history}

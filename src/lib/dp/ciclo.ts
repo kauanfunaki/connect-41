@@ -185,15 +185,17 @@ const EVENTO_DA_TELA: Partial<Record<TelaDoCiclo, string>> = { afastamento: "S-2
 /**
  * O endereço da tela do DP para a pessoa: a empresa vai junto (as telas do DP
  * trabalham uma empresa por vez), e a pessoa já vem aberta onde a tela aceita.
- * O afastamento (S-2230) e o ASO (S-2220) são DP › eSocial, que não abre por
- * pessoa: abre filtrado pelo evento.
+ * O afastamento (S-2230) e o ASO (S-2220) são DP › eSocial. Desde 09/12/2026
+ * (MEL-1280, escolha RD1) abrem o que o nome promete: o afastamento, a fila
+ * filtrada pelo S-2230 da pessoa; o ASO, a janela do S-2220 com a pessoa
+ * escolhida (`?gerar=`).
  */
 export function enderecoNoDp(tela: TelaDoCiclo, p: { personId: string; companyId: string | null }): string {
   const q = new URLSearchParams();
   if (p.companyId) q.set("empresa", p.companyId);
   const evento = EVENTO_DA_TELA[tela];
-  if (evento) q.set("tipo", evento);
-  else q.set("pessoa", p.personId);
+  if (evento) q.set(tela === "aso" ? "gerar" : "tipo", evento);
+  q.set("pessoa", p.personId);
   const base = { contrato: "/dp2/colaboradores", ferias: "/dp2/ferias", rescisao: "/dp2/rescisoes", afastamento: "/dp2/esocial", aso: "/dp2/esocial" }[tela];
   const query = q.toString();
   return query ? `${base}?${query}` : base;

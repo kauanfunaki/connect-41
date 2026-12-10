@@ -54,10 +54,13 @@ export async function atualizarTreinamento(_prev: TrainingState, form: FormData)
   const existing = await prisma.training.findFirst({ where: { id, tenantId: ctx.tenantId } });
   if (!existing) return { error: "Treinamento não encontrado." };
 
+  // O interruptor "Ativo" (09/12/2026, MEL-1280): sem ele no formulário, fica como estava.
+  const ativo = form.get("active");
   try {
     await prisma.training.update({
       where: { id },
       data: {
+        ...(ativo === null ? {} : { active: ativo === "1" }),
         name,
         description: pick(form, "description"),
         workloadHours: pick(form, "workloadHours"),
@@ -70,6 +73,7 @@ export async function atualizarTreinamento(_prev: TrainingState, form: FormData)
   }
 
   revalidatePath(`/treinamentos/${id}`);
+  revalidatePath("/treinamentos");
   redirect(`/treinamentos/${id}`);
 }
 
