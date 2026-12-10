@@ -46,7 +46,7 @@ const html = (doProcesso: DoProcesso) =>
       selectedWatcherIds: [],
       watcherToggleAction: acao,
       doProcesso,
-    } as React.ComponentProps<typeof TaskFieldsPanel>),
+    } as unknown as React.ComponentProps<typeof TaskFieldsPanel>),
   );
 
 const estourado = { dias: 25, situacao: "estourado" as const, previstoMin: 10, previstoMax: 20 };

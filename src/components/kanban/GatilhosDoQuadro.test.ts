@@ -33,7 +33,7 @@ const html = (gatilhos: GatilhoNaTela[], gatilhoDosProcessos: { ligado: boolean 
       criar: async () => ({ ok: true }),
       alternar: async () => ({ ok: true }),
       excluir: async () => ({ ok: true }),
-    }),
+    } as unknown as React.ComponentProps<typeof GatilhosDoQuadro>),
   );
 
 describe("GatilhosDoQuadro: a mensagem de vazio", () => {
