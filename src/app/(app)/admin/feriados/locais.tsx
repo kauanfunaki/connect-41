@@ -9,10 +9,10 @@ import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
-import { cadastrarFeriadoAction, excluirFeriadoAction, importarFeriadosAction } from "@/app/(app)/dp2/actions";
-import { editarFeriadoLocalAction } from "@/app/(app)/dp2/acoes/configuracao";
-import { JanelaDaConfiguracao, LinhaQueAbre, MenuDaLinha } from "@/app/(app)/dp2/configuracao/pecas";
-import { casaComABusca } from "@/app/(app)/dp2/configuracao/endereco";
+import { cadastrarFeriadoAction, excluirFeriadoAction, importarFeriadosAction } from "@/app/(app)/dp/actions";
+import { editarFeriadoLocalAction } from "@/app/(app)/dp/acoes/configuracao";
+import { JanelaDaConfiguracao, LinhaQueAbre, MenuDaLinha } from "@/app/(app)/dp/configuracao/pecas";
+import { casaComABusca } from "@/app/(app)/dp/configuracao/endereco";
 import { CamposDoFeriadoLocal, ImportarFeriados } from "./camposLocais";
 
 export type ParametrosDosLocais = { ano: number; uf?: string; origem?: string; busca?: string; novo?: string; importar?: string; feriado?: string };

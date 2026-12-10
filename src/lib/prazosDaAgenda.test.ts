@@ -233,7 +233,7 @@ describe("o dia de cada prazo (BUG-992)", () => {
     m.ferias = [ferias("f1", "2026-12-08")];
     const prazos = await prazosDoPeriodo(ctx(), "2026-12-07", "2026-12-13", { fontes: ["dp"], hoje: "2026-12-07" });
     const f = prazos.find((p) => p.tipo === "ferias");
-    expect(JSON.stringify(f)).toContain("/dp2/ferias?empresa=c1&pessoa=p-f1");
+    expect(JSON.stringify(f)).toContain("/dp/ferias?empresa=c1&pessoa=p-f1");
     expect(prazos.every((p) => p.tipo === "ferias")).toBe(true);
   });
 });

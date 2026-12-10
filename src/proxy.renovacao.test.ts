@@ -99,7 +99,7 @@ describe("página sem access token que valha", () => {
 
   it("ação do servidor (Server Action) sem sessão: 401 com o motivo em text/plain, não o HTML do login (bug-1055)", async () => {
     for (const cookie of [undefined, `access_token=${vencido()}`]) {
-      const res = await abrir("/dp2/configuracao?empresa=e1", { metodo: "POST", cookie, cabecalhos: { "next-action": "7f00aa" } });
+      const res = await abrir("/dp/configuracao?empresa=e1", { metodo: "POST", cookie, cabecalhos: { "next-action": "7f00aa" } });
       expect(res.status, cookie ?? "sem cookie").toBe(401);
       expect(destino(res)).toBeNull();
       // O Next só repassa o texto do erro com o content-type exatamente text/plain.

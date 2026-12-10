@@ -67,6 +67,6 @@ export async function enviarEventosDoMesAction(_: EstadoDoDp2, fd: FormData): Pr
     prisma.dp2PedidoDeEventos.update({ where: { id: p.id }, data: { situacao: "RESPONDIDO", respondidoEm: new Date(), semEventos, observacao } }),
     ...(p.competencia.situacao === "CALCULADA" ? [prisma.dp2Competencia.update({ where: { id: p.competenciaId }, data: { situacao: "ABERTA" } })] : []),
   ]);
-  revalidatePath(`/dp2/competencia/${p.competenciaId}`);
+  revalidatePath(`/dp/competencia/${p.competenciaId}`);
   redirect(`/eventos-do-mes/${token}?enviado=1`);
 }

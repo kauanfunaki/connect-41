@@ -13,7 +13,7 @@ import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { LinhaDaPrevia, SituacaoNaPrevia } from "@/lib/dp2/esocial/importacaoServidor";
 import { BuscaNoEsocial } from "@/components/dp2/BuscaNoEsocial";
-import { importarDoEsocialAction, previaDoEsocialAction, type EstadoDaImportacao } from "@/app/(app)/dp2/actions";
+import { importarDoEsocialAction, previaDoEsocialAction, type EstadoDaImportacao } from "@/app/(app)/dp/actions";
 
 const NOME: Record<SituacaoNaPrevia, string> = { NOVA: "Novo", EXISTE: "Já cadastrado", OUTRA_EMPRESA: "Em outra empresa", DESLIGADO: "Desligado", ERRO: "Com erro" };
 const TOM: Record<SituacaoNaPrevia, "sucesso" | "neutro" | "atencao" | "perigo"> = { NOVA: "sucesso", EXISTE: "neutro", OUTRA_EMPRESA: "atencao", DESLIGADO: "neutro", ERRO: "perigo" };

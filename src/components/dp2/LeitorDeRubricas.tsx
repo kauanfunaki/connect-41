@@ -34,7 +34,7 @@ function TabelaDeDivergencias({ itens, idDe }: { itens: Divergencia[]; idDe: Map
             <tr key={`${d.codigo}-${d.campo}-${i}`} className={TR}>
               <td className={TD}>
                 {idDe.has(d.codigo) ? (
-                  <Link href={`/dp2/rubricas?rubrica=${idDe.get(d.codigo)}`} scroll={false} className="text-brand hover:underline">
+                  <Link href={`/dp/rubricas?rubrica=${idDe.get(d.codigo)}`} scroll={false} className="text-brand hover:underline">
                     {d.codigo} · {d.nome}
                   </Link>
                 ) : (

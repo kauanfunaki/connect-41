@@ -86,10 +86,10 @@ describe("onde a regra vale", () => {
   const ler = (...p: string[]) => readFileSync(path.join(RAIZ, ...p), "utf8");
 
   it("toda ação do DP que recusava com o \"Sem permissão\" genérico diz o motivo do \"Também em…\"", () => {
-    const pasta = path.join(RAIZ, "src", "app", "(app)", "dp2");
+    const pasta = path.join(RAIZ, "src", "app", "(app)", "dp");
     const arquivos = [path.join(pasta, "actions.ts"), ...readdirSync(path.join(pasta, "acoes")).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts")).map((f) => path.join(pasta, "acoes", f))];
     for (const f of arquivos) expect(readFileSync(f, "utf8"), f).not.toMatch(/if \(!a\) return SEM_PERMISSAO;/);
-    expect(ler("src", "app", "(app)", "dp2", "actions.ts").match(/if \(!a\) return semAcesso\(/g)?.length).toBeGreaterThan(100);
+    expect(ler("src", "app", "(app)", "dp", "actions.ts").match(/if \(!a\) return semAcesso\(/g)?.length).toBeGreaterThan(100);
   });
 
   it("as telas: podeAgir sem o \"Também em…\", e o lançamento, a ocorrência e o inativar desabilitados com o motivo", () => {
@@ -97,11 +97,11 @@ describe("onde a regra vale", () => {
     expect(tela).toMatch(/podeAgir: canActOnSector\(ctx, setor\) && mexeNaFolha\(ctx, setor\)/);
     expect(tela).toMatch(/semFolha: canActOnSector\(ctx, setor\) && !mexeNaFolha\(ctx, setor\) \? TEXTO_DA_FOLHA_SO_DO_DONO : null/);
     // Desde 09/12/2026 (MEL-1280) a ocorrência é um tipo do "+ Registrar ▾" da aba Ocorrências, e o atestado, a janela da aba.
-    const ocorrencias = ler("src", "app", "(app)", "dp2", "colaboradores", "AbaOcorrencias.tsx");
+    const ocorrencias = ler("src", "app", "(app)", "dp", "colaboradores", "AbaOcorrencias.tsx");
     expect(ocorrencias).toMatch(/acao: registrarOcorrenciaAction,[^}]*bloqueado: tela\.semFolha \?\? undefined/);
     expect(ocorrencias).toMatch(/tela\.podeAgir \|\| tela\.semFolha \? <MenuDeRegistro/);
-    expect(ler("src", "app", "(app)", "dp2", "colaboradores", "page.tsx")).toMatch(/semFolha=\{tela\.semFolha\}/);
-    expect(ler("src", "app", "(app)", "dp2", "colaboradores", "AbaColaboradores.tsx")).toMatch(/bloqueado: tela\.podeAgir \? null : tela\.semFolha/);
+    expect(ler("src", "app", "(app)", "dp", "colaboradores", "page.tsx")).toMatch(/semFolha=\{tela\.semFolha\}/);
+    expect(ler("src", "app", "(app)", "dp", "colaboradores", "AbaColaboradores.tsx")).toMatch(/bloqueado: tela\.podeAgir \? null : tela\.semFolha/);
     expect(ler("src", "components", "dp2", "AtestadosEFaltas.tsx")).toMatch(/acao=\{registrarAusenciaAction\}[^>]*bloqueado=/);
     expect(ler("src", "components", "colaboradores", "ColaboradoresTable.tsx")).toMatch(/disabled title=\{semFolha\}/);
     // A fila de Horas extras (09/12/2026, MEL-1280, H1): a tela passa o motivo, e os botões da linha e do lote ficam desabilitados com ele.

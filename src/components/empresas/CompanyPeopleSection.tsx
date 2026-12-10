@@ -123,7 +123,7 @@ export function CompanyPeopleSection({ companyId, contatos, novoContato, colabor
           contagem={quadro}
           rotuloDaContagem={quadro === 1 ? "1 colaborador no quadro" : `${quadro} colaboradores no quadro`}
           acao={
-            <Button href={`/dp2/colaboradores?empresa=${encodeURIComponent(companyId)}`} variant="link">
+            <Button href={`/dp/colaboradores?empresa=${encodeURIComponent(companyId)}`} variant="link">
               Ver no DP <ArrowRight size={14} aria-hidden />
             </Button>
           }

@@ -21,7 +21,7 @@ import { Selo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
 import { brl } from "@/lib/dp2/tela";
 import { parcelaNoMes, saldoDevedor } from "@/lib/dp2/consignado";
-import { cadastrarConsignadoAction, encerrarConsignadoAction } from "@/app/(app)/dp2/acoes/consignado";
+import { cadastrarConsignadoAction, encerrarConsignadoAction } from "@/app/(app)/dp/acoes/consignado";
 import { ImportarConsignados } from "@/components/dp2/ImportarConsignados";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 

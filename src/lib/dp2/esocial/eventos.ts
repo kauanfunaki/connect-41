@@ -260,7 +260,7 @@ export function pendenciasDoEmpregador(e: EmpregadorEsocial): Pendencia[] {
 export function eventoS1000(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGerado {
   const pendencias = pendenciasDoEmpregador(e);
   if (!e.classTrib) {
-    pendencias.push({ onde: "empresa", texto: "Classificação tributária não identificada pelo regime: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
+    pendencias.push({ onde: "empresa", texto: "Classificação tributária não identificada pelo regime: informe em Configuração da empresa.", link: "/dp/configuracao", bloqueia: true });
   }
   const id = novoId();
   const xml = envelope("S-1000", id, [
@@ -353,12 +353,12 @@ export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId, tomador?:
     ]);
     return { tipo: "S-1020", referencia: LOTACAO_PADRAO, personId: null, idEvento: idDom, xml: xmlDom, pendencias };
   }
-  if (!/^\d{3}$/.test(e.fpas ?? "")) pendencias.push({ onde: "empresa", texto: "Código FPAS (3 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
+  if (!/^\d{3}$/.test(e.fpas ?? "")) pendencias.push({ onde: "empresa", texto: "Código FPAS (3 dígitos) ausente: informe em Configuração da empresa.", link: "/dp/configuracao", bloqueia: true });
   // Simples Nacional (classTrib 01 a 04): o terceiros vai 0000, seja qual for o
   // configurado; o eSocial recusa outro código com a ocorrência 247 (07/12/2026).
   const simples = ["01", "02", "03", "04"].includes(e.classTrib ?? "");
   const codTercs = simples ? "0000" : e.codTercs;
-  if (!/^\d{4}$/.test(codTercs ?? "")) pendencias.push({ onde: "empresa", texto: "Código de terceiros (4 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
+  if (!/^\d{4}$/.test(codTercs ?? "")) pendencias.push({ onde: "empresa", texto: "Código de terceiros (4 dígitos) ausente: informe em Configuração da empresa.", link: "/dp/configuracao", bloqueia: true });
   const id = novoId();
   const xml = envelope("S-1020", id, [
     ideEventoDeTabela(),
@@ -380,7 +380,7 @@ export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId, tomador?:
 
 export function eventoS1010(e: EmpregadorEsocial, r: RubricaEsocial, novoId: GeradorDeId): EventoGerado {
   const pendencias = pendenciasDoEmpregador(e);
-  const linkDaRubrica = "/dp2/rubricas";
+  const linkDaRubrica = "/dp/rubricas";
   if (!/^\d{4}$/.test(r.naturezaEsocial ?? "")) {
     pendencias.push({ onde: "rubrica", texto: `Rubrica ${r.codigo} · ${r.nome}: informe a natureza (Tabela 3 do eSocial, 4 dígitos).`, link: linkDaRubrica, bloqueia: true });
   }
@@ -421,7 +421,7 @@ export function ideDmDev(perApur: string): string {
 }
 
 function pendenciasDoTrabalhador(t: TrabalhadorEsocial): Pendencia[] {
-  const link = `/dp2/colaboradores?pessoa=${t.personId}`;
+  const link = `/dp/colaboradores?pessoa=${t.personId}`;
   const p: Pendencia[] = [];
   if (!cpfValido(t.cpf)) p.push({ onde: "colaborador", texto: `${t.nome}: CPF inválido ou ausente.`, link, bloqueia: true });
   // Sócio e autônomo podem ficar sem S-2300: sem matrícula, o S-1200 leva nome e
@@ -657,7 +657,7 @@ export function eventoS1280(
 ): EventoGerado {
   const pendencias = pendenciasDoEmpregador(e);
   if (info.desonerada && !["02", "03", "99"].includes(e.classTrib ?? "")) {
-    pendencias.push({ onde: "empresa", texto: "A desoneração só vale com a classificação tributária 02, 03 ou 99 no S-1000.", link: "/dp2/configuracao", bloqueia: true });
+    pendencias.push({ onde: "empresa", texto: "A desoneração só vale com a classificação tributária 02, 03 ou 99 no S-1000.", link: "/dp/configuracao", bloqueia: true });
   }
   const id = novoId();
   const xml = envelope("S-1280", id, [

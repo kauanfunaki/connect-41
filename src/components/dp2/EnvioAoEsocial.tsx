@@ -12,7 +12,7 @@ import { TD, TH, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatCnpj, formatInstantDateTime } from "@/lib/format";
 import { certificadoDaEmpresa, consultarLote, enviarLote, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
-import { aplicarRetornoEsocialAction, prepararEnvioEsocialAction, registrarEnvioEsocialAction } from "@/app/(app)/dp2/acoes/envioEsocial";
+import { aplicarRetornoEsocialAction, prepararEnvioEsocialAction, registrarEnvioEsocialAction } from "@/app/(app)/dp/acoes/envioEsocial";
 
 type Grupo = "1" | "2" | "3";
 const GRUPOS: { grupo: Grupo; nome: string }[] = [

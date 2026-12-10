@@ -15,11 +15,11 @@ import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDa
 import { getPrisma } from "@/lib/prisma";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
 import type { TotaisDaCompetencia } from "@/lib/dp2/servidor";
-import { abrirCompetenciaAction } from "@/app/(app)/dp2/actions";
+import { abrirCompetenciaAction } from "@/app/(app)/dp/actions";
 import { salarioRestrito } from "@/lib/dp2/salarioRestritoServidor";
-import { JanelaDaFolha } from "@/app/(app)/dp2/competencia/[id]/_pecas/JanelaDaFolha";
-import { PilulaDoAno } from "@/app/(app)/dp2/competencia/_pecas/PilulaDoAno";
-import { CamposDoDecimo } from "@/app/(app)/dp2/competencia/_pecas/CamposDoDecimo";
+import { JanelaDaFolha } from "@/app/(app)/dp/competencia/[id]/_pecas/JanelaDaFolha";
+import { PilulaDoAno } from "@/app/(app)/dp/competencia/_pecas/PilulaDoAno";
+import { CamposDoDecimo } from "@/app/(app)/dp/competencia/_pecas/CamposDoDecimo";
 
 type Aba = "mensal" | "decimo" | "todas";
 const ehDecimo = (tipo: string) => tipo === "DECIMO_1" || tipo === "DECIMO_2";
@@ -55,7 +55,7 @@ export async function TelaDeCompetencias({
   ano?: string;
 }) {
   const tela = await abrirTelaDeEmpresaDoDp2(modulo, empresaPedida);
-  const caminho = soDecimo ? "/dp2/decimo-terceiro" : "/dp2/competencia";
+  const caminho = soDecimo ? "/dp/decimo-terceiro" : "/dp/competencia";
   const rotuloDeAbrir = soDecimo ? "Abrir parcela" : "Abrir competência";
 
   // Os subtítulos fixos (os prazos das parcelas do 13º e os passos da folha)
@@ -172,7 +172,7 @@ export async function TelaDeCompetencias({
                     <tr key={c.id} className="relative">
                       <td>
                         <Link
-                          href={`/dp2/competencia/${c.id}`}
+                          href={`/dp/competencia/${c.id}`}
                           aria-label={`Abrir ${NOME_DO_TIPO_DE_COMPETENCIA[c.tipo] ?? c.tipo} de ${nomeDaCompetencia(c.ano, c.mes)}`}
                           className="font-medium text-fg hover:underline after:absolute after:inset-0 after:content-['']"
                         >

@@ -24,8 +24,8 @@ describe("telaDoCaminho", () => {
   });
 
   it("as telas do DP pelo próprio endereço (as Admissões, com as abas de Desligamentos e Férias, saíram na etapa 5 do DP único)", () => {
-    expect(telaDoCaminho("/dp2/rescisoes")).toBe("dp2_rescisoes");
-    expect(telaDoCaminho("/dp2/ferias")).toBe("dp2_ferias");
+    expect(telaDoCaminho("/dp/rescisoes")).toBe("dp2_rescisoes");
+    expect(telaDoCaminho("/dp/ferias")).toBe("dp2_ferias");
     expect(telaDoCaminho("/desligamentos")).toBeNull();
   });
 

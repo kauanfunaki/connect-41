@@ -22,7 +22,7 @@ import {
   reservarAcessoEsocialAction,
   type BuscaNaTela,
   type EstadoDaBusca,
-} from "@/app/(app)/dp2/actions";
+} from "@/app/(app)/dp/actions";
 
 const NOME: Record<SituacaoDaBusca, string> = { PENDENTE: "Na fila", ENCONTRADO: "Achado, falta baixar", NAO_ENCONTRADO: "Não achado", BAIXADO: "Baixado", ERRO: "Com erro" };
 const TOM: Record<SituacaoDaBusca, "neutro" | "marca" | "atencao" | "sucesso" | "perigo"> = { PENDENTE: "neutro", ENCONTRADO: "marca", NAO_ENCONTRADO: "atencao", BAIXADO: "sucesso", ERRO: "perigo" };

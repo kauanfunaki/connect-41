@@ -62,12 +62,12 @@ type Trabalhador = { personId: string; nome: string; cpf: string | null; matricu
 const ideEvento = () => el("ideEvento", [el("indRetif", "1"), el("tpAmb", AMBIENTE), el("procEmi", PROCESSO_DE_EMISSAO), el("verProc", VERSAO_DO_PROCESSO)]);
 const ideVinculo = (t: Trabalhador) => el("ideVinculo", [el("cpfTrab", digitos(t.cpf)), el("matricula", t.matricula)]);
 const falta = (onde: Pendencia["onde"], texto: string, link: string | null): Pendencia => ({ onde, texto, link, bloqueia: true });
-const CONFIGURACAO = "/dp2/configuracao";
+const CONFIGURACAO = "/dp/configuracao";
 
 function pendenciasDoVinculo(t: Trabalhador): Pendencia[] {
   const p: Pendencia[] = [];
   if (!cpfValido(t.cpf)) p.push(falta("colaborador", `${t.nome}: CPF inválido ou ausente.`, `/pessoas/${t.personId}`));
-  if (!t.matricula) p.push(falta("colaborador", `${t.nome}: informe a matrícula do eSocial no contrato.`, `/dp2/colaboradores?pessoa=${t.personId}`));
+  if (!t.matricula) p.push(falta("colaborador", `${t.nome}: informe a matrícula do eSocial no contrato.`, `/dp/colaboradores?pessoa=${t.personId}`));
   return p;
 }
 

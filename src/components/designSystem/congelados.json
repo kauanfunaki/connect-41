@@ -46,7 +46,7 @@
     "app/(app)/contratos/page.tsx": 1,
     "app/(app)/controle-interno/[id]/page.tsx": 3,
     "app/(app)/documentos-fiscais/reinf/page.tsx": 1,
-    "app/(app)/dp2/esocial/page.tsx": 2,
+    "app/(app)/dp/esocial/page.tsx": 2,
     "app/(app)/dre/economica/page.tsx": 2,
     "app/(app)/emitir-nfse/page.tsx": 2,
     "app/(app)/empresas/[id]/cargos/[cargoId]/editar/page.tsx": 1,

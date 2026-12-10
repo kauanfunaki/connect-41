@@ -50,6 +50,6 @@ export const ehTelaDoConnect = (href: string) => POR_ENDERECO.has(telaAtual(href
  * desligado depois — para o seletor não esconder o que está gravado.
  */
 export function telasParaEscolher(modulosLigados: ReadonlySet<string>, emUso: readonly string[] = []): TelaDoConnect[] {
-  const usadas = new Set(emUso);
+  const usadas = new Set(emUso.map(telaAtual));
   return TELAS_DO_CONNECT.filter((t) => t.modulo === null || modulosLigados.has(t.modulo) || usadas.has(t.href));
 }

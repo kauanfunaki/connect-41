@@ -47,7 +47,7 @@ export const ideEventoNaoPeriodico = (retifica: string | null = null, guiaDae = 
 
 const ideVinculo = (t: { cpf: string | null; matricula: string | null }) => el("ideVinculo", [el("cpfTrab", digitos(t.cpf)), el("matricula", t.matricula)]);
 
-export const linkDoContrato = (personId: string) => `/dp2/colaboradores?pessoa=${personId}`;
+export const linkDoContrato = (personId: string) => `/dp/colaboradores?pessoa=${personId}`;
 export const linkDoCadastro = (personId: string) => `/pessoas/${personId}`;
 
 export function falta(onde: Pendencia["onde"], texto: string, link: string | null): Pendencia {
@@ -73,7 +73,7 @@ function pendenciasDoContrato(t: TrabalhadorCompleto, sindicato: SindicatoDoVinc
   if (d.tipoContrato !== "1" && !d.dataTermino) p.push(falta("colaborador", `${t.nome}: contrato por prazo determinado sem a data de término.`, contrato));
   if (!(t.salario > 0)) p.push(falta("colaborador", `${t.nome}: salário zerado no contrato.`, contrato));
   if (!cnpjValido(sindicato.cnpj)) {
-    p.push(falta("empresa", "Informe o CNPJ do sindicato na convenção coletiva da empresa (vai no vínculo).", "/dp2/convencoes"));
+    p.push(falta("empresa", "Informe o CNPJ do sindicato na convenção coletiva da empresa (vai no vínculo).", "/dp/convencoes"));
   }
   if (t.aprendiz) p.push({ onde: "colaborador", texto: `${t.nome}: aprendiz — confira os dados do contrato de aprendizagem (entidade qualificadora) antes do envio.`, link: contrato, bloqueia: false });
   return p;

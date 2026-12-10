@@ -446,7 +446,7 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
       ev.pendencias.push({
         onde: "empresa",
         texto: `Simples com o anexo IV: informe a receita total e a do anexo IV ${anual ? "dos meses do ano" : "do mês"} na apuração da competência, para o fator do S-1280.`,
-        link: `/dp2/competencia/${competenciaId}`,
+        link: `/dp/competencia/${competenciaId}`,
         bloqueia: true,
       });
     }

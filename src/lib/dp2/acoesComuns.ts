@@ -2,7 +2,7 @@
 // formulário, a empresa e a competência na faixa da empresa em foco.
 //
 // Cada funcionalidade nova do DP 2 tem as ações num arquivo próprio em
-// src/app/(app)/dp2/acoes/ (um "use server" por tema), que importa daqui, em
+// src/app/(app)/dp/acoes/ (um "use server" por tema), que importa daqui, em
 // vez de crescer o actions.ts: com vários PRs abertos, todos mexiam no mesmo
 // arquivo e no mesmo ponto, e cada merge dava conflito.
 
@@ -90,8 +90,8 @@ export async function competenciaEditavel(a: Acesso, competenciaId: string) {
 }
 
 export function revalidarCompetencia(id?: string) {
-  revalidatePath("/dp2");
-  revalidatePath("/dp2/competencia");
-  revalidatePath("/dp2/decimo-terceiro");
-  if (id) revalidatePath(`/dp2/competencia/${id}`);
+  revalidatePath("/dp");
+  revalidatePath("/dp/competencia");
+  revalidatePath("/dp/decimo-terceiro");
+  if (id) revalidatePath(`/dp/competencia/${id}`);
 }

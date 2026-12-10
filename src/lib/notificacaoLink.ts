@@ -75,7 +75,7 @@ export function linkDaNotificacao(n: NotificacaoParaLink, numero?: { tela: TelaC
   // tela certa (da empresa ou das internas).
   if (n.type === "DRIVE_FILE_EXPIRING") return `/arquivos/pasta/${n.entityId}`;
   // Vencimento do DP 2 (07/12/2026, funcionalidade-757): abre o Painel, onde está o aviso.
-  if (n.type === "DP2_AVISO") return "/dp2";
+  if (n.type === "DP2_AVISO") return "/dp";
   // Aviso de transferência (10/11/2026, pedido do Kauan): o novo guarda o id
   // da transferência, sem `entityType`, e abre ela. O de antes guardava a
   // empresa ou a pessoa (com `entityType`) e segue abrindo a ficha, logo abaixo.

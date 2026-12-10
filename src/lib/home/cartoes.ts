@@ -476,7 +476,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
 
   // DP — cada cartão pede o módulo da tela do DP para onde leva. Desde
   // 07/12/2026 (MIG-1173, etapa 2 do DP único) são as telas do DP que calcula
-  // a folha (os endereços `/dp2/…` ficam); as chaves ficaram, para não perder
+  // a folha (em `/dp/…` desde 10/12/2026, MEL-1320); as chaves ficaram, para não perder
   // os cartões já escolhidos.
   {
     chave: "ferias_vencidas",
@@ -485,7 +485,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "ferias",
     pode: porModulo({ modulo: "dp2_ferias", acesso: "ver" }),
     tom: TOM.criticoSePositivo,
-    href: fixo("/dp2/ferias"),
+    href: fixo("/dp/ferias"),
   },
   {
     chave: "ferias_a_vencer",
@@ -494,7 +494,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "calendario",
     pode: porModulo({ modulo: "dp2_ferias", acesso: "ver" }),
     tom: TOM.atencaoSePositivo,
-    href: fixo("/dp2/ferias"),
+    href: fixo("/dp/ferias"),
   },
   {
     chave: "admissoes_andamento",
@@ -503,7 +503,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "admissao",
     pode: porModulo({ modulo: "dp2_colaboradores", acesso: "ver" }),
     tom: TOM.nenhum,
-    href: fixo("/dp2/colaboradores"),
+    href: fixo("/dp/colaboradores"),
   },
   {
     // "Rescisões no prazo" no catálogo: o número são as rescisões gravadas
@@ -515,7 +515,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "rescisao",
     pode: porModulo({ modulo: "dp2_rescisoes", acesso: "ver" }),
     tom: TOM.criticoSeAlerta,
-    href: fixo("/dp2/rescisoes"),
+    href: fixo("/dp/rescisoes"),
   },
   {
     // A chave é a dos exames admissionais do DP atual: o cartão passou a ser o
@@ -526,7 +526,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "exame",
     pode: porModulo({ modulo: "dp2_painel", acesso: "ver" }),
     tom: TOM.atencaoSePositivo,
-    href: fixo("/dp2"),
+    href: fixo("/dp"),
   },
 
   // Recrutamento — pelo escopo de /vagas.

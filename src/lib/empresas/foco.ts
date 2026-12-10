@@ -87,18 +87,18 @@ export const TELAS_DO_FOCO = [
   // As Notas a receber (08/12/2026, módulo 5 do plano do BPO): uma empresa por vez.
   "/notas-a-receber",
   "/previa-de-fechamento",
-  // DP 2 (11/11/2026): as telas de uma empresa, uma a uma. `/dp2` inteiro não
+  // DP 2 (11/11/2026): as telas de uma empresa, uma a uma. `/dp` inteiro não
   // pode entrar — a regra casa pelo começo do endereço, e o painel e os
   // cadastros do escritório (tabelas, rubricas, convenções) passariam a seguir
   // a faixa.
-  "/dp2/competencia",
-  "/dp2/colaboradores",
-  "/dp2/ferias",
-  "/dp2/decimo-terceiro",
-  "/dp2/rescisoes",
-  "/dp2/configuracao",
-  "/dp2/esocial",
-  "/dp2/indicadores",
+  "/dp/competencia",
+  "/dp/colaboradores",
+  "/dp/ferias",
+  "/dp/decimo-terceiro",
+  "/dp/rescisoes",
+  "/dp/configuracao",
+  "/dp/esocial",
+  "/dp/indicadores",
   // Contábil Core (01/12/2026): uma empresa por vez, escolhida na faixa, como o SPED do Contábil.
   "/contabil-core",
 ] as const;

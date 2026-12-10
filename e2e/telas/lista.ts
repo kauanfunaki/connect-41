@@ -21,8 +21,8 @@ export const TELAS: Tela[] = [
   { id: "pessoas", nome: "Pessoas", perfil: "alfa-admin", caminho: () => "/pessoas" },
   // As telas do DP atual saíram (07/12/2026, MIG-1173, etapa 5 do DP único): as
   // referências de Colaboradores e Férias são as das telas do DP (vêm do artefato verificacao-telas).
-  { id: "colaboradores", nome: "Colaboradores", perfil: "alfa-admin", caminho: () => "/dp2/colaboradores" },
-  { id: "ferias", nome: "Férias", perfil: "alfa-admin", caminho: () => "/dp2/ferias" },
+  { id: "colaboradores", nome: "Colaboradores", perfil: "alfa-admin", caminho: () => "/dp/colaboradores" },
+  { id: "ferias", nome: "Férias", perfil: "alfa-admin", caminho: () => "/dp/ferias" },
   { id: "tarefas", nome: "Tarefas", perfil: "alfa-admin", caminho: () => "/tarefas" },
   { id: "kanban", nome: "Quadros", perfil: "alfa-admin", caminho: () => "/kanban" },
   { id: "quadro", nome: "Um quadro", perfil: "alfa-admin", caminho: () => `/kanban/${alfa().quadro?.id ?? ""}` },

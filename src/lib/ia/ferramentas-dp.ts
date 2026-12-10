@@ -50,12 +50,12 @@ const PRAZO_DA_RESCISAO: Readonly<Record<string, string>> = { VENCIDO: "vencido"
 /** A ficha do colaborador, para a Ceci apontar a pessoa pelo nome — e não pelo id. */
 const fichaDoColaborador = (pessoa: { id: string; name: string }) => linkDaTela(pessoa.name, `/pessoas/${pessoa.id}`);
 
-/** As telas do DP que cada ferramenta espelha (os endereços `/dp2/…` ficam, decisão 5 do DP único). */
+/** As telas do DP que cada ferramenta espelha (em `/dp/…` desde 10/12/2026, MEL-1320; antes `/dp2/…`). */
 export const MODULOS_DO_DP = {
-  dp2_colaboradores: "/dp2/colaboradores",
-  dp2_ferias: "/dp2/ferias",
-  dp2_rescisoes: "/dp2/rescisoes",
-  dp2_esocial: "/dp2/esocial",
+  dp2_colaboradores: "/dp/colaboradores",
+  dp2_ferias: "/dp/ferias",
+  dp2_rescisoes: "/dp/rescisoes",
+  dp2_esocial: "/dp/esocial",
   dp_horas_extras: "/horas-extras",
 } as const;
 
@@ -158,7 +158,7 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
         empresa: nomeExibicao(empresa),
         porSituacao: chavesLegiveis(porSituacao, SITUACAO_DO_COLABORADOR),
         comContratoNoDp: pessoas.filter((p) => p.dp2Vinculo).length,
-        link: linkDaTela("Abrir os colaboradores da empresa", `/dp2/colaboradores?empresa=${empresa.id}`),
+        link: linkDaTela("Abrir os colaboradores da empresa", `/dp/colaboradores?empresa=${empresa.id}`),
         mostrando: Math.min(pessoas.length, LINHAS),
         ...(salario ? {} : { aviso: "Salário omitido: seu perfil não tem acesso a esse dado." }),
         colaboradores: pessoas.slice(0, LINHAS).map((p) => {
@@ -264,7 +264,7 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
       const filtro = empresa ? { companyIds: [empresa.id] } : {};
       const agora = new Date();
       const hoje = hojeIso();
-      const link = linkDaTela("Abrir as férias", empresa ? `/dp2/ferias?empresa=${empresa.id}` : "/dp2/ferias");
+      const link = linkDaTela("Abrir as férias", empresa ? `/dp/ferias?empresa=${empresa.id}` : "/dp/ferias");
 
       if (args.recorte === "em_gozo") {
         const gravadas = await feriasDoDp(ctx.tenantId, filtro, { inicioGozo: { gte: new Date(agora.getTime() - 31 * DIA), lte: agora } });
@@ -293,7 +293,7 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
       return {
         empresa: empresa ? nomeExibicao(empresa) : "todas",
         quantidade: linhas.length,
-        link: args.recorte === "vencendo" ? linkDaTela("Abrir as férias perto de vencer", empresa ? `/dp2/ferias?empresa=${empresa.id}` : "/dp2/ferias") : link,
+        link: args.recorte === "vencendo" ? linkDaTela("Abrir as férias perto de vencer", empresa ? `/dp/ferias?empresa=${empresa.id}` : "/dp/ferias") : link,
         ferias: linhas.slice(0, LINHAS).map(({ p, per }) => {
           const dias = Math.round((per.concessivoFim.getTime() - agora.getTime()) / DIA);
           return {
@@ -332,7 +332,7 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
       const linhas = gravadas.filter((r) => rescisaoEmAndamento(r.desligamento, r.dataPagamento, hoje));
       return {
         quantidade: linhas.length,
-        link: linkDaTela("Abrir as rescisões", empresa ? `/dp2/rescisoes?empresa=${empresa.id}` : "/dp2/rescisoes"),
+        link: linkDaTela("Abrir as rescisões", empresa ? `/dp/rescisoes?empresa=${empresa.id}` : "/dp/rescisoes"),
         rescisoes: linhas.slice(0, LINHAS).map((r) => {
           const prazo = prazoDaRescisao(r.desligamento, r.dataPagamento, hoje);
           return {
@@ -363,7 +363,7 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
       const abertos = (await afastamentosDoDp(ctx.tenantId, empresa ? { companyIds: [empresa.id] } : {})).filter((a) => afastamentoAbertoNoDia(a, hoje));
       return {
         quantidade: abertos.length,
-        link: linkDaTela("Abrir o eSocial do DP", empresa ? `/dp2/esocial?empresa=${empresa.id}` : "/dp2/esocial"),
+        link: linkDaTela("Abrir o eSocial do DP", empresa ? `/dp/esocial?empresa=${empresa.id}` : "/dp/esocial"),
         ...(medico ? {} : { aviso: "Motivo omitido: seu perfil não tem acesso a dados médicos." }),
         afastamentos: abertos.slice(0, LINHAS).map((a) => ({
           colaborador: a.nome,

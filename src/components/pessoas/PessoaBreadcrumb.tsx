@@ -48,12 +48,12 @@ export function PessoaBreadcrumb({
   // Desde 06/12/2026 (MEL-1141) as duas são os Colaboradores do DP: a equipe
   // é o quadro da empresa do escritório, e /pessoas leva até ela. Desde
   // 07/12/2026 (MIG-1173, etapa 2 do DP único) a lista é uma só, os
-  // Colaboradores do DP (/dp2/colaboradores): o Quadro de pessoal juntou-se a ela.
+  // Colaboradores do DP (/dp/colaboradores): o Quadro de pessoal juntou-se a ela.
   const origem = empresaId
-    ? { href: `/dp2/colaboradores?empresa=${encodeURIComponent(empresaId)}`, raiz: "DP", label: "Colaboradores" }
+    ? { href: `/dp/colaboradores?empresa=${encodeURIComponent(empresaId)}`, raiz: "DP", label: "Colaboradores" }
     : isInternal
       ? { href: "/pessoas", raiz: "DP", label: "Colaboradores" }
-      : { href: "/dp2/colaboradores", raiz: "DP", label: "Colaboradores" };
+      : { href: "/dp/colaboradores", raiz: "DP", label: "Colaboradores" };
 
   return (
     <Breadcrumb

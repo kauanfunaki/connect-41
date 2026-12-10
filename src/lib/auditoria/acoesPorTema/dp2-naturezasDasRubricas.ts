@@ -4,5 +4,5 @@ import type { DescricaoDaAcao } from "../acoes";
 import { e } from "./verbos";
 
 export const ACOES_DP2_NATUREZAS_DAS_RUBRICAS: Readonly<Record<string, DescricaoDaAcao>> = {
-  "folha.naturezas_preenchidas": e("preencheu as naturezas do eSocial das rubricas do DP 2 pelo papel"),
+  "folha.naturezas_preenchidas": e("preencheu as naturezas do eSocial das rubricas do DP pelo papel"),
 };

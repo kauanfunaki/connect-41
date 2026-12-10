@@ -1,7 +1,7 @@
 import { Aviso } from "@/components/ui/Aviso";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { naturezasConhecidas } from "@/lib/dp2/esocial/leitorDeRubricas";
-import { preencherNaturezasAction } from "@/app/(app)/dp2/acoes/naturezasDasRubricas";
+import { preencherNaturezasAction } from "@/app/(app)/dp/acoes/naturezasDasRubricas";
 
 /**
  * O aviso das rubricas sem natureza do eSocial (07/12/2026): sem ela o S-1010

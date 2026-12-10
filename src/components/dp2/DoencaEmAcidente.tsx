@@ -17,8 +17,8 @@ import { Button } from "@/components/ui/Button";
 import { getPrisma } from "@/lib/prisma";
 import { afastamentosDosXml } from "@/lib/dp2/afastamentos";
 import { ACIDENTE, DOENCA, dataBr, diasDoAfastamento, estabilidadeDoAcidente, mesesDoAfastamento } from "@/lib/dp2/doencaEmAcidente";
-import { converterDoencaEmAcidenteAction } from "@/app/(app)/dp2/acoes/doencaEmAcidente";
-import { JanelaDoEvento } from "@/app/(app)/dp2/esocial/JanelaDoEvento";
+import { converterDoencaEmAcidenteAction } from "@/app/(app)/dp/acoes/doencaEmAcidente";
+import { JanelaDoEvento } from "@/app/(app)/dp/esocial/JanelaDoEvento";
 
 const CONVERSIVEIS = new Set(["ACEITO", "PRONTO", "PENDENCIA"]);
 

@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import type { EstadoDaImportacao } from "@/app/(app)/dp2/acoes/importacaoPorPlanilha";
+import type { EstadoDaImportacao } from "@/app/(app)/dp/acoes/importacaoPorPlanilha";
 
 type Acao = (anterior: EstadoDaImportacao, dados: FormData) => Promise<EstadoDaImportacao>;
 

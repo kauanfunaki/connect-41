@@ -65,10 +65,10 @@ const RELATORIOS = [
  * desta tela.
  */
 const DESTINOS = {
-  // As telas do DP único (07/12/2026, MIG-1173, etapa 2): os endereços `/dp2/…` ficam.
-  quadro: { href: "/dp2/colaboradores", modulo: "dp2_colaboradores" },
-  turnover: { href: "/dp2/rescisoes", modulo: "dp2_rescisoes" },
-  absenteismo: { href: "/dp2/esocial", modulo: "dp2_esocial" },
+  // As telas do DP único (07/12/2026, MIG-1173, etapa 2): os endereços eram `/dp2/…` até 10/12/2026 (MEL-1320), quando passaram a `/dp/…`.
+  quadro: { href: "/dp/colaboradores", modulo: "dp2_colaboradores" },
+  turnover: { href: "/dp/rescisoes", modulo: "dp2_rescisoes" },
+  absenteismo: { href: "/dp/esocial", modulo: "dp2_esocial" },
   vagas: { href: "/vagas?status=ABERTA", modulo: "recrutamento_vagas" },
   ferias: { href: "/indicadores-rh/relatorios?aba=ferias" },
   horas: { href: "/horas-extras", modulo: "dp_horas_extras" },
@@ -323,7 +323,7 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
       {veOsCustos && (
         <p className="mt-6 text-helper text-fg-muted">
           Custo da folha, encargos, horas extras pagas e faltas e atrasos, por empresa:{" "}
-          <Link href={`/dp2/indicadores${empresaId ? `?empresa=${encodeURIComponent(empresaId)}` : ""}`} className="font-medium text-brand hover:underline">
+          <Link href={`/dp/indicadores${empresaId ? `?empresa=${encodeURIComponent(empresaId)}` : ""}`} className="font-medium text-brand hover:underline">
             DP › Indicadores e relatórios
           </Link>
           .

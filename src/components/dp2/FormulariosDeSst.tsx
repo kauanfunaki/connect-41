@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
-import { CampoDoColaborador, type PessoaDoEvento } from "@/app/(app)/dp2/esocial/CampoDoColaborador";
+import { CampoDoColaborador, type PessoaDoEvento } from "@/app/(app)/dp/esocial/CampoDoColaborador";
 import { LATERALIDADES, SEM_AGENTE_NOCIVO, TIPOS_DE_ACIDENTE, TIPOS_DE_EXAME } from "@/lib/dp2/esocial/sst";
 
 const EPC_EPI: [string, string][] = [
