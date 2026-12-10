@@ -44,6 +44,13 @@ arquivo_do_mysql() {
     echo "user=$MYSQL_USER"
     printf 'password="%s"\n' "${senha//\"/\\\"}"
     echo "default-character-set=utf8mb4"
+    # O MySQL da produção não usa TLS e o usuário é caching_sha2_password: com o
+    # cache do servidor vazio (logo depois de um restart do MySQL), o primeiro
+    # login sem TLS só passa se o cliente pedir a chave pública do servidor.
+    # Sem isto, a cópia da madrugada depois de um restart falhava com "não
+    # conectou no MySQL". Vale para o mysql e o mysqldump, que leem o [client]
+    # (os dois do MySQL 9.7 da imagem aceitam a opção).
+    echo "get-server-public-key=1"
   } >"$arq"
   echo "$arq"
 }

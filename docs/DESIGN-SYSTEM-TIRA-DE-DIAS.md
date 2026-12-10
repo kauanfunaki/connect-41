@@ -21,9 +21,15 @@ Não use para série com valor (quanto, quantos): isso é gráfico. A tira é s�
 - **Deu certo:** cheio, `bg-success`. **Falhou:** cheio, `bg-danger`.
   **Não rodou** (dia passado sem nada): contorno tracejado `border-danger`.
   **Hoje, antes da hora:** contorno tracejado `border-border-strong`.
-- Na linha: o rótulo à esquerda ("Últimos 14 dias", `text-fg-muted`) e o resumo
-  à direita (`text-helper`): "14 de 14 certas", "28/11 falhou" ou "3 noites
-  com problema".
+- Na linha: o rótulo antes da tira ("Últimos 14 dias", `text-fg-muted`) e o
+  resumo depois (`text-helper`): "14 de 14 certas", "28/11 falhou" ou "3
+  noites com problema".
+- **A linha fica no centro da página** (10/12/2026, BUG-1321), como a tabela
+  e o `Stepper`: encostada à esquerda, embaixo da faixa de totais, ela parecia
+  um pedaço solto da faixa. A peça é a `FaixaDaTira` (no mesmo arquivo), que
+  monta rótulo, tira e resumo centralizados; no celular, o que não couber
+  desce para a linha de baixo, ainda no centro. Use a `FaixaDaTira` na tela e
+  a `TiraDeDias` sozinha só dentro de outra peça.
 
 ## Acessibilidade
 

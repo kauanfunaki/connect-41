@@ -133,9 +133,24 @@ ninguém. **Não rode `migrate deploy` durante o backup** (03:15), porque um
    ```sql
    CREATE USER 'connect41_backup'@'<IP-da-app>' IDENTIFIED BY '<senha gerada>';
    GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON connect41.* TO 'connect41_backup'@'<IP-da-app>';
+   GRANT SHOW_ROUTINE ON *.* TO 'connect41_backup'@'<IP-da-app>';
    ```
    (`'%'` no lugar do IP se o MySQL não enxergar o IP real; ver o passo 1.2 do
    `docs/BANCO-REDE.md`.)
+
+   - O `SHOW_ROUTINE` (10/12/2026, BUG-1321): o dump leva `--routines`, e o
+     MySQL 9 pede esse privilégio global para ler o corpo das procedures e
+     funções. Sem ele, o dump para com erro de acesso.
+   - O mysqldump 9.7 tenta ler `mysql.column_masking_policy`, uma tabela que
+     só existe na edição Enterprise. No Community (o da produção) sai um aviso
+     no log do serviço, e o dump segue e termina normalmente: não é preciso
+     dar permissão nenhuma por causa dele.
+   - O usuário é `caching_sha2_password` e o MySQL da produção não usa TLS:
+     o serviço pede a chave pública do servidor (`get-server-public-key=1` no
+     arquivo de opções do cliente, `infra/backup/comum.sh`). Sem isso, o
+     primeiro login depois de um restart do MySQL falhava com "não conectou no
+     MySQL". Quando a conexão falha, o log do serviço traz a mensagem do
+     próprio mysql (sem a senha).
 4. **Serviço no EasyPanel da app:** novo App a partir deste repositório, com
    *Build path* `infra/backup`, sem domínio e sem porta. Variáveis:
    ```

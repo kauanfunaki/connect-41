@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CircleCheck, Clock, Cloud, Database, FlaskConical, Hand, ListChecks, Lock, Settings2 } from "lucide-react";
+import { CircleCheck, Clock, Cloud, Database, FlaskConical, Hand, ListChecks, Lock, Settings2, TriangleAlert } from "lucide-react";
 import { getAuthContext } from "@/lib/auth/context";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -11,9 +11,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
-import { TiraDeDias, type EstadoDoDiaNaTira } from "@/components/ui/TiraDeDias";
+import { FaixaDaTira, type EstadoDoDiaNaTira } from "@/components/ui/TiraDeDias";
+import { FormSection } from "@/components/ui/FormSection";
+import { PassosNumerados } from "@/components/ui/PassosNumerados";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { CodigoParaCopiar } from "@/components/shared/CodigoParaCopiar";
 import { AcoesDoBackup } from "@/components/admin/backup/AcoesDoBackup";
 import { CancelarPedidoDeBackup, PassoFeitoHoje } from "@/components/admin/backup/BotoesDoBackup";
@@ -24,6 +26,7 @@ import { formatarNumero, formatInstantDate, formatInstantDateTime } from "@/lib/
 import { lerPainelDoBackup, type PedidoDaTela } from "@/lib/backup/painelServidor";
 import { duracaoLegivel, linhasDasCopias, linhasDosTestes, type LinhaDaCopia } from "@/lib/backup/linhas";
 import {
+  AVISOS_DO_INCIDENTE,
   COPIA_ATRASADA_HORAS,
   INTERVALO_DOS_PEDIDOS_MIN,
   PASTAS_ESPERADAS,
@@ -115,6 +118,8 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
     p ? { situacao: p.situacao, desde: formatInstantDateTime(p.pegoEm ?? p.pedidoEm, { hour: "2-digit", minute: "2-digit" }) } : null;
   const href = (a: Aba, extra = "") => `/admin/backup${a === "copias" ? "" : `?aba=${a}`}${extra}`;
   const selecionada = params.copia ? copias.find((c) => c.chave === params.copia) ?? null : null;
+  // A cópia do "Como baixar ou restaurar": a escolhida na tabela ou, sem escolha, a mais nova.
+  const naTela = selecionada ?? copias[0] ?? null;
   const abertos = Object.values(painel.abertos).filter((p): p is PedidoDaTela => !!p);
 
   return (
@@ -178,11 +183,13 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
         ]}
       />
 
-      <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-ui">
-        <span className="text-fg-muted">Últimos 14 dias</span>
-        <TiraDeDias rotulo="As cópias dos últimos 14 dias" dias={tira.map((d) => ({ chave: d.dia, estado: NA_TIRA[d.estado], rotulo: d.rotulo }))} />
-        <span className="text-helper text-fg-muted">{resumoDaTira(tira)}</span>
-      </div>
+      <FaixaDaTira
+        className="mb-5"
+        titulo="Últimos 14 dias"
+        resumo={resumoDaTira(tira)}
+        rotulo="As cópias dos últimos 14 dias"
+        dias={tira.map((d) => ({ chave: d.dia, estado: NA_TIRA[d.estado], rotulo: d.rotulo }))}
+      />
 
       <AbasDeLink
         ativa={aba}
@@ -214,40 +221,44 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
               />
             ) : (
               <TabelaPadrao>
-                <table className="w-full min-w-180">
+                <table className="w-full">
                   <thead>
                     <tr>
-                      <th className="text-left">Quando</th>
-                      <th className={COLUNA_PELO_CONTEUDO}>Guardada como</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Quando</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
+                      <th>Guardada como</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Banco</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Arquivos</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Novo no R2</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Tempo</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Código</th>
-                      <th className={COLUNA_PELO_CONTEUDO}>
-                        <span className="sr-only">Detalhes</span>
-                      </th>
+                      <CabecalhoDeAcoes />
                     </tr>
                   </thead>
                   <tbody>
                     {linhas.map((l) =>
                       l.tipo === "falha" ? (
                         <tr key={l.chave} className="border-b border-border-soft bg-danger/5">
-                          <td className="text-left">{formatInstantDateTime(l.quando)}</td>
-                          <td colSpan={7} className="text-left">
-                            <span className="inline-flex flex-wrap items-center gap-2">
-                              <Selo tom="perigo">Falhou</Selo>
-                              <TextoDaCelula largura="max-w-160" className="text-danger-fg">
-                                {l.motivo ?? "O serviço não disse o motivo. Veja o log do serviço no EasyPanel."}
-                              </TextoDaCelula>
-                            </span>
+                          <td className={COLUNA_PELO_CONTEUDO}>{formatInstantDateTime(l.quando)}</td>
+                          <td className={COLUNA_PELO_CONTEUDO}>
+                            <SituacaoNaCelula ok={false} motivo={l.motivo ?? "O serviço não disse o motivo. Veja o log do serviço no EasyPanel."} />
                           </td>
+                          <td className="text-fg-muted">—</td>
+                          <td className="text-fg-muted">—</td>
+                          <td className="text-fg-muted">—</td>
+                          <td className="text-fg-muted">—</td>
+                          <td className="text-fg-muted">—</td>
+                          <td className="text-fg-muted">—</td>
+                          <td />
                         </tr>
                       ) : (
-                        <tr key={l.chave} className={`border-b border-border-soft ${selecionada?.chave === l.chave ? "bg-surface-hover" : ""}`}>
-                          <td className="text-left">{formatInstantDateTime(l.quando)}</td>
+                        <tr key={l.chave} className={`border-b border-border-soft ${selecionada?.chave === l.chave ? "bg-surface-hover" : ""}`.trim()}>
+                          <td className={COLUNA_PELO_CONTEUDO}>{formatInstantDateTime(l.quando)}</td>
+                          <td className={COLUNA_PELO_CONTEUDO}>
+                            <SituacaoNaCelula ok />
+                          </td>
                           <td>
-                            <span className="inline-flex gap-1">
+                            <span className="inline-flex flex-wrap gap-1">
                               {l.motivos.length === 0 ? (
                                 <span className="text-fg-muted">—</span>
                               ) : (
@@ -259,20 +270,20 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                               )}
                             </span>
                           </td>
-                          <td className="tabular-nums">{l.banco?.tamanho != null ? formatarBytes(l.banco.tamanho) : "—"}</td>
-                          <td className="tabular-nums">
-                            {l.pastas?.tamanho != null ? formatarBytes(l.pastas.tamanho) : "—"}
-                            {l.pastas && l.pastas.faltam.length > 0 && (
-                              <Selo tom="perigo" className="ml-1">
-                                {l.pastas.faltam.length === 1 ? `falta ${l.pastas.faltam[0]}` : `faltam ${l.pastas.faltam.length} pastas`}
-                              </Selo>
-                            )}
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{l.banco?.tamanho != null ? formatarBytes(l.banco.tamanho) : "—"}</td>
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>
+                            <span className="inline-flex items-center gap-1">
+                              {l.pastas?.tamanho != null ? formatarBytes(l.pastas.tamanho) : "—"}
+                              {l.pastas && l.pastas.faltam.length > 0 && (
+                                <Selo tom="perigo">{l.pastas.faltam.length === 1 ? `falta ${l.pastas.faltam[0]}` : `faltam ${l.pastas.faltam.length} pastas`}</Selo>
+                              )}
+                            </span>
                           </td>
-                          <td className="tabular-nums">{l.novo === null ? "—" : `+${formatarBytes(l.novo)}`}</td>
-                          <td className="tabular-nums">{duracaoLegivel(l.duracaoSeg)}</td>
-                          <td className="font-mono">{l.banco?.codigo ?? l.pastas?.codigo ?? "—"}</td>
-                          <td>
-                            <Button href={href("copias", `?copia=${encodeURIComponent(l.chave)}#copia`)} variant="link" size="xs">
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{l.novo === null ? "—" : `+${formatarBytes(l.novo)}`}</td>
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{duracaoLegivel(l.duracaoSeg)}</td>
+                          <td className={`${COLUNA_PELO_CONTEUDO} font-mono`}>{l.banco?.codigo ?? l.pastas?.codigo ?? "—"}</td>
+                          <td className={COLUNA_PELO_CONTEUDO}>
+                            <Button href={href("copias", `?copia=${encodeURIComponent(l.chave)}#copia`)} variant="secondary" size="xs">
                               Ver o que entrou<span className="sr-only"> na cópia de {formatInstantDateTime(l.quando)}</span>
                             </Button>
                           </td>
@@ -287,16 +298,20 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
           <p className="text-helper text-fg-muted">
             “Novo no R2” é o que a cópia acrescentou: o restic guarda só o que mudou. Ficam {reter.diarios} diárias, {reter.semanais} semanais e {reter.mensais} mensais.
           </p>
-          {selecionada ? (
-            <Card id="copia" className="scroll-mt-4">
-              <DetalheDaCopia linha={selecionada} />
-            </Card>
-          ) : (
-            copias[0] && (
-              <BlocoRecolhivel titulo="Como baixar ou restaurar" resumo={`a cópia mais nova, ${copias[0].banco?.codigo ?? copias[0].pastas?.codigo ?? ""}`} className="bg-surface shadow-xs">
-                <DetalheDaCopia linha={copias[0]} />
+          {naTela && (
+            <div id="copia" className="scroll-mt-4">
+              <BlocoRecolhivel
+                key={naTela.chave}
+                abertoInicial={!!selecionada}
+                titulo="Como baixar ou restaurar"
+                resumo={resumoDaCopia(naTela, !selecionada)}
+                resumoLongo
+                className="bg-surface shadow-xs"
+                classeDoConteudo="px-4 pb-4"
+              >
+                <DetalheDaCopia linha={naTela} />
               </BlocoRecolhivel>
-            )
+            </div>
           )}
         </div>
       )}
@@ -308,13 +323,13 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
               <EmptyState icon={<FlaskConical />} title="Nenhum teste de restauração ainda" description="O serviço testa sozinho no dia 1 de cada mês, depois da cópia. Peça um agora em “Mais ações”." />
             ) : (
               <TabelaPadrao>
-                <table className="w-full min-w-180">
+                <table className="w-full">
                   <thead>
                     <tr>
-                      <th className="text-left">Quando</th>
-                      <th className={COLUNA_PELO_CONTEUDO}>Quem pediu</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Quando</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
+                      <th>Quem pediu</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Cópia testada</th>
-                      <th className="text-left">Resultado</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Tabelas</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Contagens</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Tempo</th>
@@ -322,23 +337,18 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                   </thead>
                   <tbody>
                     {testes.map((t) => (
-                      <tr key={t.id} className={`border-b border-border-soft ${t.ok ? "" : "bg-danger/5"}`}>
-                        <td className="text-left">{formatInstantDateTime(t.quando)}</td>
-                        <td className={t.quemPediu === "Automático" ? "text-fg-muted" : ""}>{t.quemPediu}</td>
-                        <td className="font-mono">{t.copiaTestada ?? "—"}</td>
-                        <td className="text-left">
-                          <span className="inline-flex flex-wrap items-center gap-2">
-                            <Selo tom={t.ok ? "sucesso" : "perigo"}>{t.ok ? "Passou" : "Falhou"}</Selo>
-                            {!t.ok && (
-                              <TextoDaCelula largura="max-w-96" className="text-danger-fg">
-                                {[t.motivo, ...t.problemas].filter(Boolean).join("; ") || "Sem motivo no relatório."}
-                              </TextoDaCelula>
-                            )}
-                          </span>
+                      <tr key={t.id} className={`border-b border-border-soft ${t.ok ? "" : "bg-danger/5"}`.trim()}>
+                        <td className={COLUNA_PELO_CONTEUDO}>{formatInstantDateTime(t.quando)}</td>
+                        <td className={COLUNA_PELO_CONTEUDO}>
+                          <SituacaoNaCelula ok={t.ok} rotuloOk="Passou" motivo={[t.motivo, ...t.problemas].filter(Boolean).join("; ") || "Sem motivo no relatório."} />
                         </td>
-                        <td className="tabular-nums">{t.tabelas === null ? "—" : formatarNumero(t.tabelas, 0)}</td>
-                        <td className="tabular-nums">{t.contagensConferidas ? `${t.contagensQueBateram} de ${t.contagensConferidas}` : "—"}</td>
-                        <td className="tabular-nums">{duracaoLegivel(t.duracaoSeg)}</td>
+                        <td className={t.quemPediu === "Automático" ? "text-fg-muted" : undefined}>
+                          <TextoDaCelula linhas={2}>{t.quemPediu}</TextoDaCelula>
+                        </td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} font-mono`}>{t.copiaTestada ?? "—"}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{t.tabelas === null ? "—" : formatarNumero(t.tabelas, 0)}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{t.contagensConferidas ? `${t.contagensQueBateram} de ${t.contagensConferidas}` : "—"}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{duracaoLegivel(t.duracaoSeg)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -364,35 +374,39 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
               />
             ) : (
               <TabelaPadrao>
-                <table className="w-full min-w-180">
+                <table className="w-full">
                   <thead>
                     <tr>
-                      <th className="text-left">Quando</th>
-                      <th className={COLUNA_PELO_CONTEUDO}>Quem</th>
-                      <th className="text-left">Arquivo</th>
-                      <th className={COLUNA_PELO_CONTEUDO}>Tamanho</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Quando</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Conferência</th>
+                      <th>Arquivo</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Tamanho</th>
                       <th className={COLUNA_PELO_CONTEUDO}>SHA-256</th>
-                      <th className="text-left">Onde guardou</th>
+                      <th>Onde guardou</th>
+                      <th>Quem</th>
                     </tr>
                   </thead>
                   <tbody>
                     {painel.manuais.map((m) => (
                       <tr key={m.id} className="border-b border-border-soft">
-                        <td className="text-left">{formatInstantDateTime(m.feitoEm)}</td>
-                        <td>{m.registradoPorNome}</td>
-                        <td className="text-left font-mono">
-                          <TextoDaCelula largura="max-w-72">{m.arquivo}</TextoDaCelula>
-                        </td>
-                        <td className="tabular-nums">{m.tamanho === null ? "—" : formatarBytes(m.tamanho)}</td>
-                        <td>
+                        <td className={COLUNA_PELO_CONTEUDO}>{formatInstantDateTime(m.feitoEm)}</td>
+                        <td className={COLUNA_PELO_CONTEUDO}>
                           <Selo tom={m.resultado === "ok" ? "sucesso" : m.resultado === "desconhecido" ? "neutro" : "atencao"}>{ROTULO_DO_RESULTADO[m.resultado] ?? m.resultado}</Selo>
                         </td>
-                        <td className="font-mono" title={m.sha256}>
+                        <td className="font-mono">
+                          <TextoDaCelula largura="max-w-56">{m.arquivo}</TextoDaCelula>
+                        </td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{m.tamanho === null ? "—" : formatarBytes(m.tamanho)}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} font-mono`} title={m.sha256}>
                           {m.sha256.slice(0, 8)}…{m.sha256.slice(-4)}
                         </td>
-                        <td className="text-left">
-                          <TextoDaCelula largura="max-w-64">{m.ondeGuardou}</TextoDaCelula>
+                        <td>
+                          <TextoDaCelula largura="max-w-56" linhas={2}>
+                            {m.ondeGuardou}
+                          </TextoDaCelula>
+                        </td>
+                        <td>
+                          <TextoDaCelula linhas={2}>{m.registradoPorNome}</TextoDaCelula>
                         </td>
                       </tr>
                     ))}
@@ -429,8 +443,10 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
 
       {aba === "config" && (
         <div className="flex flex-col gap-4">
-          <Card>
-            <h2 className="mb-3 text-section font-semibold text-fg">O serviço de backup</h2>
+          <Card as="section" aria-labelledby="backup-servico" className="space-y-4 p-5">
+            <h2 id="backup-servico" className="text-section font-semibold text-fg">
+              O serviço de backup
+            </h2>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-ui sm:grid-cols-2 xl:grid-cols-3">
               <Item rotulo="Horário">Todo dia às {horaDoBackup} (Brasília)</Item>
               <Item rotulo="Teste de restauração">Dia {diaDoTeste} de cada mês, depois da cópia</Item>
@@ -448,15 +464,17 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                 </dd>
               </div>
             </dl>
-            <Aviso tom="info" icone={<Lock size={14} />} className="mt-4">
+            <Aviso tom="info" icone={<Lock size={14} />}>
               {configuracao ? "Valores do último relatório do serviço." : "Ainda sem relatório: estes são os valores de fábrica."} Mudar qualquer valor: nas variáveis do serviço de backup no EasyPanel
               (HORA_DO_BACKUP, DIA_DO_TESTE_DE_RESTAURACAO, RETER_DIARIOS, RETER_SEMANAIS, RETER_MENSAIS, VOLUMES). Senhas e chaves nunca aparecem aqui.
             </Aviso>
           </Card>
 
-          <Card>
-            <h2 className="mb-1 text-section font-semibold text-fg">Avisos de falha</h2>
-            <ul className="mb-3 flex list-disc flex-col gap-1 pl-5 text-ui text-fg-secondary">
+          <Card as="section" aria-labelledby="backup-avisos" className="space-y-4 p-5">
+            <h2 id="backup-avisos" className="text-section font-semibold text-fg">
+              Avisos de falha
+            </h2>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-ui text-fg-secondary">
               <li>No Connect: o sino dos Super Admins, a cada cópia ou teste de restauração que falha.</li>
               <li>
                 No Slack: pelo Healthchecks, que também avisa quando o serviço para de mandar sinal — o que o Connect não consegue, se ele mesmo estiver fora do ar.{" "}
@@ -469,23 +487,24 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                 ) : null}
               </li>
             </ul>
-            <BlocoRecolhivel titulo="Como ligar o Healthchecks ao Slack" resumo="feito uma vez, fora do Connect">
-              <ol className="flex list-decimal flex-col gap-1 pl-5 text-ui text-fg-secondary">
-                <li>No Healthchecks, crie o monitor do backup com período de 1 dia e tolerância de 2 horas, e copie o endereço de ping.</li>
-                <li>No EasyPanel, cole o endereço na variável PING_URL do serviço de backup e reinicie o serviço.</li>
-                <li>No Healthchecks, abra “Integrations”, escolha “Slack” e clique em “Add Integration”: o Slack pede para escolher o canal (o de alertas da Tech).</li>
-                <li>Volte ao monitor do backup e, em “Integrations”, deixe o Slack ligado.</li>
-                <li>Teste: em “Integrations”, “Test!” manda uma mensagem de exemplo ao canal.</li>
-              </ol>
+            <BlocoRecolhivel titulo="Como ligar o Healthchecks ao Slack" resumo="5 passos, feito uma vez, fora do Connect" className="bg-surface-2" classeDoConteudo="px-4 pb-4">
+              <PassosNumerados
+                aria-label="Como ligar o Healthchecks ao Slack"
+                passos={PASSOS_DO_HEALTHCHECKS.map((passo, i) => ({ chave: String(i), conteudo: <p>{passo}</p> }))}
+              />
             </BlocoRecolhivel>
           </Card>
 
-          <Card>
-            <h2 className="mb-1 text-section font-semibold text-fg">Chave do serviço</h2>
-            <p className="mb-3 text-helper text-fg-muted">
-              O serviço manda o relatório e busca os pedidos com esta chave (variáveis CONNECT_URL e CONNECT_TOKEN). Ela só serve para isso: não lê nada do Connect. Sem ela, o serviço
-              funciona como antes, só sem falar com o Connect.
-            </p>
+          <Card as="section" aria-labelledby="backup-chave" className="space-y-4 p-5">
+            <div className="space-y-1">
+              <h2 id="backup-chave" className="text-section font-semibold text-fg">
+                Chave do serviço
+              </h2>
+              <p className="text-helper text-fg-muted">
+                O serviço manda o relatório e busca os pedidos com esta chave (variáveis CONNECT_URL e CONNECT_TOKEN). Ela só serve para isso: não lê nada do Connect. Sem ela, o serviço
+                funciona como antes, só sem falar com o Connect.
+              </p>
+            </div>
             <ChaveDoServico
               existe={painel.chave.existe}
               version={painel.chave.version}
@@ -506,30 +525,30 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
           {painel.pedidos.length > 0 && (
             <CascoDaTabela contagem={contarItens(painel.pedidos.length, "pedido recente", "pedidos recentes")}>
               <TabelaPadrao>
-                <table className="w-full min-w-150">
+                <table className="w-full">
                   <thead>
                     <tr>
-                      <th className="text-left">Quando</th>
-                      <th className={COLUNA_PELO_CONTEUDO}>Pedido</th>
-                      <th className={COLUNA_PELO_CONTEUDO}>Quem</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Quando</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
-                      <th className="text-left">Motivo</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Pedido</th>
+                      <th>Quem</th>
+                      <th>Motivo</th>
                     </tr>
                   </thead>
                   <tbody>
                     {painel.pedidos.map((p) => (
                       <tr key={p.id} className="border-b border-border-soft">
-                        <td className="text-left">{formatInstantDateTime(p.pedidoEm)}</td>
-                        <td>{ROTULO_DO_PEDIDO[p.tipo as TipoDePedido]}</td>
-                        <td>{p.pedidoPorNome}</td>
-                        <td>
+                        <td className={COLUNA_PELO_CONTEUDO}>{formatInstantDateTime(p.pedidoEm)}</td>
+                        <td className={COLUNA_PELO_CONTEUDO}>
                           <Selo tom={p.situacao === "FEITO" ? "sucesso" : p.situacao === "FALHOU" || p.situacao === "PERDIDO" ? "perigo" : p.situacao === "CANCELADO" ? "neutro" : "marca"}>
                             {ROTULO_DA_SITUACAO_DO_PEDIDO[p.situacao as keyof typeof ROTULO_DA_SITUACAO_DO_PEDIDO] ?? p.situacao}
                           </Selo>
                         </td>
-                        <td className="text-left">
-                          <TextoDaCelula largura="max-w-72">{p.motivo ?? "—"}</TextoDaCelula>
+                        <td className={COLUNA_PELO_CONTEUDO}>{ROTULO_DO_PEDIDO[p.tipo as TipoDePedido]}</td>
+                        <td>
+                          <TextoDaCelula linhas={2}>{p.pedidoPorNome}</TextoDaCelula>
                         </td>
+                        <td>{p.motivo ? <TextoDaCelula largura="max-w-72">{p.motivo}</TextoDaCelula> : <span className="text-fg-muted">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -575,49 +594,131 @@ function PastasDaCopia({ caminhos, semRelatorio = false }: { caminhos: readonly 
   );
 }
 
-/** O que entrou numa cópia e como baixá-la ou restaurá-la pelo notebook (escolhas 2.3 e 2.4). */
+
+/** Os passos do Healthchecks com o Slack, feitos uma vez, fora do Connect. */
+const PASSOS_DO_HEALTHCHECKS = [
+  "No Healthchecks, crie o monitor do backup com período de 1 dia e tolerância de 2 horas, e copie o endereço de ping.",
+  "No EasyPanel, cole o endereço na variável PING_URL do serviço de backup e reinicie o serviço.",
+  "No Healthchecks, abra “Integrations”, escolha “Slack” e clique em “Add Integration”: o Slack pede para escolher o canal (o de alertas da Tech).",
+  "Volte ao monitor do backup e, em “Integrations”, deixe o Slack ligado.",
+  "Teste: em “Integrations”, “Test!” manda uma mensagem de exemplo ao canal.",
+] as const;
+
+/**
+ * A situação da linha numa coluna só (10/12/2026, BUG-1321): o selo e, quando
+ * falhou, o motivo cortado numa linha com a dica. Era uma célula com colSpan
+ * de toda a largura, que desmontava as colunas das linhas boas.
+ */
+function SituacaoNaCelula({ ok, rotuloOk = "Certa", motivo }: { ok: boolean; rotuloOk?: string; motivo?: string }) {
+  if (ok) return <Selo tom="sucesso">{rotuloOk}</Selo>;
+  return (
+    <span className="inline-flex max-w-full items-center gap-2">
+      <Selo tom="perigo">Falhou</Selo>
+      {motivo && (
+        <TextoDaCelula largura="max-w-56" className="text-danger-fg">
+          {motivo}
+        </TextoDaCelula>
+      )}
+    </span>
+  );
+}
+
+/** O resumo na linha do "Como baixar ou restaurar": de quando é a cópia e o código. */
+function resumoDaCopia(linha: Extract<LinhaDaCopia, { tipo: "copia" }>, maisNova: boolean): string {
+  const codigo = linha.banco?.codigo ?? linha.pastas?.codigo;
+  return [maisNova ? `a mais nova, de ${formatInstantDateTime(linha.quando)}` : `cópia de ${formatInstantDateTime(linha.quando)}`, codigo].filter(Boolean).join(" · ");
+}
+
+/** Um par rótulo/valor dos dados da cópia, como no detalhe da Auditoria. */
+function Par({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <div className="contents">
+      <dt className="c41-rotulo pt-0.5">{rotulo}</dt>
+      <dd className="min-w-0 break-words text-fg">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * O que entrou numa cópia e como baixá-la ou restaurá-la pelo notebook
+ * (escolhas 2.3 e 2.4). Desde 10/12/2026 (BUG-1321) em três seções: os dados
+ * da cópia em pares rótulo/valor, os comandos em passos numerados com o
+ * "Copiar" e o roteiro do incidente com o aviso em destaque. Era texto corrido.
+ */
 function DetalheDaCopia({ linha }: { linha: Extract<LinhaDaCopia, { tipo: "copia" }> }) {
   const contagens = Object.entries(linha.contagens ?? {});
+  const comandos = comandosDaCopia({ banco: linha.banco?.codigo ?? null, pastas: linha.pastas?.codigo ?? null });
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-section font-semibold text-fg">Cópia de {formatInstantDateTime(linha.quando)}</h2>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-1 text-ui">
-          <p className="text-micro font-semibold uppercase tracking-wide text-fg-muted">Banco</p>
-          {linha.banco ? (
-            <>
-              <p className="text-fg-secondary">
-                Código <span className="font-mono text-fg">{linha.banco.codigo}</span>
-                {linha.versaoDoMysql && <> · MySQL {linha.versaoDoMysql}</>}
-              </p>
-              <p className="text-fg-secondary">Última migration: {linha.ultimaMigration ?? "—"}</p>
-              {contagens.length > 0 && <p className="text-fg-secondary">{contagens.map(([t, n]) => `${t} ${n < 0 ? "—" : formatarNumero(n, 0)}`).join(" · ")}</p>}
-            </>
-          ) : (
-            <p className="text-fg-muted">Esta rodada não copiou o banco.</p>
+    <div className="pt-1">
+      <FormSection title="O que entrou" descricao={`Cópia de ${formatInstantDateTime(linha.quando)}.`}>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-ui">
+            <Par rotulo="Banco">{linha.banco ? <span className="font-mono">{linha.banco.codigo}</span> : <span className="text-fg-muted">Esta rodada não copiou o banco.</span>}</Par>
+            {linha.banco && <Par rotulo="MySQL">{linha.versaoDoMysql ?? "—"}</Par>}
+            {linha.banco && <Par rotulo="Última migration">{linha.ultimaMigration ? <span className="font-mono">{linha.ultimaMigration}</span> : "—"}</Par>}
+            <Par rotulo="Pastas">
+              {linha.pastas ? (
+                <span className="flex flex-col gap-1.5">
+                  <span>
+                    <span className="font-mono">{linha.pastas.codigo}</span>
+                    <span className="text-fg-muted">
+                      {" "}
+                      · {PASTAS_ESPERADAS.length - linha.pastas.faltam.length} de {PASTAS_ESPERADAS.length}
+                    </span>
+                  </span>
+                  <PastasDaCopia caminhos={linha.pastas.caminhos} />
+                </span>
+              ) : (
+                <span className="text-fg-muted">Esta rodada não copiou as pastas.</span>
+              )}
+            </Par>
+          </dl>
+          {contagens.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="text-ui font-semibold text-fg">Contagens no manifesto</p>
+              <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-ui sm:grid-cols-2">
+                {contagens.map(([tabela, n]) => (
+                  <div key={tabela} className="flex items-baseline justify-between gap-2 border-b border-border-soft pb-1">
+                    <dt className="min-w-0 truncate font-mono text-fg-secondary" title={tabela}>
+                      {tabela}
+                    </dt>
+                    <dd className="font-medium tabular-nums text-fg">{n < 0 ? "—" : formatarNumero(n, 0)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           )}
         </div>
-        <div className="flex flex-col gap-1 text-ui">
-          <p className="text-micro font-semibold uppercase tracking-wide text-fg-muted">
-            Pastas {linha.pastas ? `(${PASTAS_ESPERADAS.length - linha.pastas.faltam.length} de ${PASTAS_ESPERADAS.length})` : ""}
-          </p>
-          {linha.pastas ? <PastasDaCopia caminhos={linha.pastas.caminhos} /> : <p className="text-fg-muted">Esta rodada não copiou as pastas.</p>}
-        </div>
-      </div>
-      <div className="flex flex-col gap-3">
-        <p className="text-micro font-semibold uppercase tracking-wide text-fg-muted">Baixar pelo notebook (PowerShell, com o Docker Desktop)</p>
-        {comandosDaCopia({ banco: linha.banco?.codigo ?? null, pastas: linha.pastas?.codigo ?? null }).map((c) => (
-          <CodigoParaCopiar key={c.rotulo} rotulo={c.rotulo} codigo={c.codigo} />
-        ))}
-      </div>
-      <div className="flex flex-col gap-2">
-        <p className="text-micro font-semibold uppercase tracking-wide text-fg-muted">Restaurar de verdade (incidente)</p>
-        <ol className="flex list-decimal flex-col gap-1 pl-5 text-ui text-fg-secondary">
-          {roteiroDoIncidente(linha.banco?.codigo ?? null).map((passo) => (
-            <li key={passo}>{passo}</li>
-          ))}
-        </ol>
-      </div>
+      </FormSection>
+
+      <FormSection title="Baixar pelo notebook" descricao="No PowerShell, com o Docker Desktop. O arquivo sai na pasta em que o PowerShell está.">
+        <PassosNumerados
+          aria-label="Baixar pelo notebook"
+          passos={comandos.map((c) => ({
+            chave: c.rotulo,
+            conteudo: (
+              <>
+                <p>{c.rotulo}</p>
+                <CodigoParaCopiar codigo={c.codigo} />
+              </>
+            ),
+          }))}
+        />
+      </FormSection>
+
+      <FormSection title="Restaurar de verdade (incidente)" descricao="Restaurar troca o banco que o próprio Connect usa: por isso não é um botão.">
+        <Aviso tom="atencao" icone={<TriangleAlert />}>
+          <ul className="flex flex-col gap-1">
+            {AVISOS_DO_INCIDENTE.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </Aviso>
+        <PassosNumerados
+          aria-label="Restaurar de verdade"
+          passos={roteiroDoIncidente(linha.banco?.codigo ?? null).map((passo) => ({ chave: passo, conteudo: <p>{passo}</p> }))}
+        />
+      </FormSection>
     </div>
   );
 }
