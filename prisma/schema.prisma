@@ -13677,6 +13677,7 @@ model CoreEmpresa {
   agencias     CoreAgencia[]
   contrapartes CoreContraparte[]
   regras       CoreRegra[]
+  regrasRetroativas CoreRegraRetroativa[]
   importacoes  CoreImportacao[]
   transacoes   CoreTransacao[]
   registros    CoreRegistro[]
@@ -13855,11 +13856,77 @@ model CoreRegra {
   conta    CorePlanoConta   @relation(fields: [contaId], references: [id], onDelete: Restrict)
   agencia  CoreAgencia?     @relation(fields: [agenciaId], references: [id], onDelete: Restrict)
   decisoes CoreNeoDecisao[]
+  retroativas CoreRegraRetroativa[]
 
   @@unique([empresaId, chaveAtiva])
   @@index([empresaId, ativa, tipo])
   @@index([tenantId])
   @@map("core_regras")
+}
+
+/// Pedido de aplicar uma regra aos lançamentos já classificados (09/12/2026, porte do ADR-021 do contabil-core
+/// `453cce8`). Editar a regra continua valendo só para frente; reescrever o passado é esta operação separada:
+/// pedido com período e motivo, prévia congelada, e a decisão de quem gere o setor Contábil, que não pode ser
+/// quem pediu (no domínio e no CHECK). Ver servidor/regraRetroativa.ts.
+model CoreRegraRetroativa {
+  id                   String    @id @default(uuid())
+  tenantId             String
+  empresaId            String
+  regraId              String
+  /// pendente | aprovada | rejeitada | cancelada
+  status               String    @default("pendente") @db.VarChar(10)
+  dataDe               DateTime  @db.Date
+  dataAte              DateTime  @db.Date
+  motivo               String    @db.VarChar(500)
+  /// A regra como estava no pedido: a aprovação recusa se ela mudou depois.
+  regraSnapshot        Json
+  previaSolicitacao    Json
+  /// Ids de `User`, sem chave, como trilha.
+  solicitadoPorId      String
+  decididoPorId        String?
+  decididoEm           DateTime?
+  decisaoObservacao    String?   @db.VarChar(500)
+  /// O texto exato do termo de responsabilidade que quem aprovou aceitou.
+  termoAceito          String?   @db.Text
+  /// A prévia refeita na aprovação: é a que foi aplicada.
+  previaDecisao        Json?
+  lancamentosAlterados Int?
+  /// `regraId` enquanto o pedido está pendente: no máximo um pedido pendente por regra (ver chaves.ts).
+  chavePendente        String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  empresa    CoreEmpresa                    @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  regra      CoreRegra                      @relation(fields: [regraId], references: [id], onDelete: Restrict)
+  alteracoes CoreRegraRetroativaAlteracao[]
+
+  @@unique([chavePendente])
+  @@index([empresaId, status])
+  @@index([tenantId, status])
+  @@map("core_regras_retroativas")
+}
+
+/// O antes e o depois de cada lançamento reescrito por uma aprovação: o estado anterior pode ser provado e reconstituído.
+model CoreRegraRetroativaAlteracao {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  empresaId          String
+  solicitacaoId      String
+  transacaoId        String
+  /// esta_regra | outra_regra | favorecido_cliente | manual | composicao
+  origem             String   @db.VarChar(20)
+  emPeriodoExportado Boolean
+  antes              Json
+  depois             Json
+  createdAt          DateTime @default(now())
+
+  solicitacao CoreRegraRetroativa @relation(fields: [solicitacaoId], references: [id], onDelete: Restrict)
+  transacao   CoreTransacao       @relation(fields: [transacaoId], references: [id], onDelete: Restrict)
+
+  @@index([solicitacaoId])
+  @@index([transacaoId])
+  @@index([tenantId])
+  @@map("core_regras_retroativas_alteracoes")
 }
 
 /// Um envio de extrato (`extrato_importacoes`): o lote a que as transações pertencem.
@@ -13940,6 +14007,7 @@ model CoreTransacao {
   notas      CoreNotaFiscal[]
   comprovantes CoreComprovante[]
   faturas      CoreFaturaCartao[]
+  alteracoesRetroativas CoreRegraRetroativaAlteracao[]
 
   @@unique([empresaId, hashAtivo])
   @@index([empresaId, status, autoRecusadoEm])

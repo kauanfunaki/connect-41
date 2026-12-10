@@ -17,6 +17,7 @@ import { ordemDeExclusao, validarFaixas } from "../cadastro/faixas";
 import type { FaixaDoPlano } from "../cadastro/loteDoPlano";
 import { ehDuplicado, empresaDoTenant, falha, NAO_ENCONTRADA, ok, type Resultado } from "./base";
 import { lerPagina, rotuloDaAgencia } from "../tela";
+import { cancelarPedidosDaRegra } from "./regraRetroativa";
 import { POR_PAGINA } from "./consultas";
 
 export { descricaoDaAgencia };
@@ -506,12 +507,17 @@ export async function excluirRegra(tenantId: string, empresaId: string, regraId:
   const prisma = getPrisma();
   const r = await prisma.coreRegra.findFirst({ where: { id: regraId, tenantId, empresaId, deletedAt: null }, select: { id: true, historico: true, ativa: true } });
   if (!r) return falha("Regra não encontrada nesta empresa.");
-  // `updateMany` condicionado à regra ainda viva: duas exclusões ao mesmo tempo não contam duas vezes.
-  const feito = await prisma.coreRegra.updateMany({
-    where: { id: r.id, tenantId, empresaId, deletedAt: null },
-    data: { ativa: false, deletedAt: new Date(), chaveAtiva: null },
+  // `updateMany` condicionado à regra ainda viva: duas exclusões ao mesmo tempo não contam duas vezes. O pedido de
+  // aplicar a regra aos lançamentos anteriores que estiver pendente é cancelado junto (como no original).
+  const feito = await prisma.$transaction(async (tx) => {
+    const n = await tx.coreRegra.updateMany({
+      where: { id: r.id, tenantId, empresaId, deletedAt: null },
+      data: { ativa: false, deletedAt: new Date(), chaveAtiva: null },
+    });
+    if (n.count) await cancelarPedidosDaRegra(tx, r.id);
+    return n.count;
   });
-  if (!feito.count) return falha("Regra não encontrada nesta empresa.");
+  if (!feito) return falha("Regra não encontrada nesta empresa.");
   return ok({ nome: r.historico, ativa: r.ativa });
 }
 
