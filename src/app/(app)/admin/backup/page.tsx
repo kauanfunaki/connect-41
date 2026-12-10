@@ -228,7 +228,7 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                     <tr>
                       <th className={COLUNA_PELO_CONTEUDO}>Quando</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
-                      <th>Guardada como</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Guardada como</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Banco</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Arquivos</th>
                       <th className={COLUNA_PELO_CONTEUDO}>Novo no R2</th>
@@ -259,8 +259,8 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                           <td className={COLUNA_PELO_CONTEUDO}>
                             <SituacaoNaCelula ok />
                           </td>
-                          <td>
-                            <span className="inline-flex flex-wrap gap-1">
+                          <td className={COLUNA_PELO_CONTEUDO}>
+                            <span className="inline-flex gap-1">
                               {l.motivos.length === 0 ? (
                                 <span className="text-fg-muted">—</span>
                               ) : (
@@ -597,7 +597,7 @@ function SituacaoNaCelula({ ok, rotuloOk = "Certa", motivo }: { ok: boolean; rot
     <span className="inline-flex max-w-full items-center gap-2">
       <Selo tom="perigo">Falhou</Selo>
       {motivo && (
-        <TextoDaCelula largura="max-w-56" className="text-danger-fg">
+        <TextoDaCelula largura="max-w-40" className="text-danger-fg">
           {motivo}
         </TextoDaCelula>
       )}
