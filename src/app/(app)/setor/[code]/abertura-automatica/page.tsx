@@ -132,23 +132,9 @@ export default async function AberturaAutomaticaPage({
 
           <div className="flex flex-col gap-2">
             <p className="c41-rotulo">Gatilhos</p>
-            {quadro.id === destinoDosProcessos && (
-              <div className="flex items-center gap-3 rounded-md border border-border bg-surface px-3.5 py-3">
-                <span aria-hidden className="grid size-8 flex-shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
-                  <Briefcase size={16} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-fs-3 font-semibold text-fg">Processos · Processo aberto</p>
-                  <p className="truncate text-fs-2 text-fg-muted">Coluna da situação do processo · o responsável do processo</p>
-                </div>
-                <Selo tom={p.destino.ligada ? "sucesso" : "neutro"}>{p.destino.ligada ? "Ligado" : "Desligado"}</Selo>
-                <a href="#processos-societarios" className="text-fs-2 font-medium text-brand hover:underline">
-                  Configurar
-                </a>
-              </div>
-            )}
             <GatilhosDoQuadro
               gatilhos={quadro.gatilhos}
+              gatilhoDosProcessos={quadro.id === destinoDosProcessos ? { ligado: p.destino.ligada } : null}
               colunas={quadro.colunas}
               pessoas={pessoas.map((u) => ({ id: u.id, name: u.name }))}
               modelos={modelos}
