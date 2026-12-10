@@ -70,9 +70,16 @@ const DIGITOS_POR_UF: Record<string, readonly number[]> = {
 export function normalizarIe(valor: string | null | undefined): string {
   const v = (valor ?? "").trim().toUpperCase();
   if (v === "ISENTO" || v === "ISENTA") return "ISENTO";
-  const rural = /^P/.test(v);
+  const rural = v.startsWith("P");
   const digitos = v.replace(/\D/g, "");
   return rural ? `P${digitos}` : digitos;
+}
+
+/** Texto não vazio só com 0–9, sem regex (o Semgrep barra regex em entrada do usuário). */
+function soDigitos(texto: string): boolean {
+  if (!texto) return false;
+  for (const c of texto) if (c < "0" || c > "9") return false;
+  return true;
 }
 
 function emLista(ns: readonly number[]): string {
@@ -85,12 +92,13 @@ function emLista(ns: readonly number[]): string {
  */
 export function erroDoFormatoDaIe(ie: string, uf: string | null | undefined): string | null {
   const estado = (uf ?? "").toUpperCase();
-  if (/^P/.test(ie)) {
+  if (ie.startsWith("P")) {
     if (estado && estado !== "SP") return "IE com \"P\" é a do produtor rural de SP; confira a UF.";
-    return /^P\d{12}$/.test(ie) ? null : "IE de produtor rural de SP é \"P\" seguido de 12 dígitos.";
+    const resto = ie.slice(1);
+    return resto.length === 12 && soDigitos(resto) ? null : "IE de produtor rural de SP é \"P\" seguido de 12 dígitos.";
   }
-  if (!/^\d+$/.test(ie)) return "Inscrição estadual aceita só números (ou \"P\" do produtor rural de SP).";
-  if (/^0+$/.test(ie)) return "Inscrição estadual só com zeros não existe.";
+  if (!soDigitos(ie)) return "Inscrição estadual aceita só números (ou \"P\" do produtor rural de SP).";
+  if ([...ie].every((c) => c === "0")) return "Inscrição estadual só com zeros não existe.";
   const tamanhos = DIGITOS_POR_UF[estado];
   if (!tamanhos) {
     return ie.length >= 8 && ie.length <= 14 ? null : "Inscrição estadual tem de 8 a 14 dígitos.";

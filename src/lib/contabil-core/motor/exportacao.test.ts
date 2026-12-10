@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { dec } from "./decimal";
 import { linhasDoDominio, reduzidosRepetidos, type PartidaParaExportar } from "./exportacao";
-import { linhasParaTxt } from "./dominio";
+import { historicoParaDominio, linhasParaCsv, linhasParaCsvBr, linhasParaTxt } from "./dominio";
 
 const contas = new Map([
   ["despesa", { contaNumero: 1026, codigo: "3.4.2.05.0009", descricao: "Tarifas" }],
@@ -58,5 +58,22 @@ describe("arquivo de lançamentos do Domínio", () => {
     ]);
     expect(linhasDoDominio(par("l1", "t1", "TARIFA"), contas, new Map([["t1", "D"]]), false).reduzidosRepetidos).toEqual([]);
     expect(reduzidosRepetidos([{ contaNumero: null, codigo: "1", descricao: "a" }, { contaNumero: null, codigo: "2", descricao: "b" }])).toEqual([]);
+  });
+
+  test("CSV para o Excel em português: ponto e vírgula e vírgula decimal (09/12/2026)", () => {
+    const linhas = [{ Data: "05/01/2026", Valor: dec("1500.10"), "Complemento Histórico": "PGTO; REF =SOMA" }];
+    const colunas = ["Data", "Valor", "Complemento Histórico"];
+    expect(linhasParaCsvBr(linhas, colunas)).toBe('\ufeffData;Valor;Complemento Histórico\r\n05/01/2026;1500,10;"PGTO; REF =SOMA"\r\n');
+    // O do original continua igual (o gabarito compara).
+    expect(linhasParaCsv(linhas, colunas)).toBe("\ufeffData,Valor,Complemento Histórico\r\n05/01/2026,1500.10,PGTO; REF =SOMA\r\n");
+    expect(linhasParaCsvBr([{ Data: "=1+1" }], ["Data"])).toBe("\ufeffData\r\n'=1+1\r\n");
+  });
+
+  test("pagamento que já começa com PGTO ou PAGTO não ganha outro PGTO REF (09/12/2026)", () => {
+    expect(historicoParaDominio("PGTO BOLETO ENERGIA", "D")).toBe("PGTO BOLETO ENERGIA");
+    expect(historicoParaDominio("pagto fornecedor acme", "D")).toBe("pagto fornecedor acme");
+    expect(historicoParaDominio("PGTOS DIVERSOS", "D")).toBe("PGTO REF PGTOS DIVERSOS");
+    // No recebimento o VALOR REF continua: é ele que diz a direção.
+    expect(historicoParaDominio("PGTO BOLETO ENERGIA", "C")).toBe("VALOR REF PGTO BOLETO ENERGIA");
   });
 });

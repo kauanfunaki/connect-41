@@ -23,7 +23,7 @@ import { randomUUID } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { reescala, type Dec } from "../motor/decimal";
-import { linhasParaCsv, linhasParaTxt } from "../motor/dominio";
+import { linhasParaCsvBr, linhasParaTxt } from "../motor/dominio";
 import { planilhaDasLinhas } from "../exportacao/planilha";
 import type { DependenciasDaIa } from "../ia/leituraPorIa";
 import { calcularHashArquivo, detectarFormatoArquivo, type DiagnosticoDoRazao } from "../concilpro/leitor";
@@ -509,7 +509,7 @@ export async function exportarLancamentos(c: Contexto, arquivoId: string, format
   });
   const linhas = linhasDosLancamentos(ls.map(({ fornecedor, ...l }) => ({ ...lancamentoLido(l), codigoConta: fornecedor.codigoConta, nomeFornecedor: fornecedor.nomeFornecedor })));
   const nome = `lancamentos_importacao_${arquivoId}.${formato}`;
-  if (formato === "csv") return { ok: true, valor: { bytes: new TextEncoder().encode(linhasParaCsv(linhas, COLUNAS_DOS_LANCAMENTOS)), tipoDeMidia: "text/csv; charset=utf-8", nome } };
+  if (formato === "csv") return { ok: true, valor: { bytes: new TextEncoder().encode(linhasParaCsvBr(linhas, COLUNAS_DOS_LANCAMENTOS)), tipoDeMidia: "text/csv; charset=utf-8", nome } };
   if (formato === "txt") return { ok: true, valor: { bytes: new TextEncoder().encode(linhasParaTxt(linhas, COLUNAS_DOS_LANCAMENTOS)), tipoDeMidia: "text/plain; charset=utf-8", nome } };
   const bytes = await planilhaDasLinhas(linhas, COLUNAS_DOS_LANCAMENTOS, FOLHA_DOS_LANCAMENTOS, ESTILO_DO_CONCILPRO);
   return { ok: true, valor: { bytes, tipoDeMidia: XLSX, nome } };

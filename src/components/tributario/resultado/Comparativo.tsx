@@ -6,6 +6,7 @@
 // e o resultado de referência, e o alcance do cálculo.
 
 import { CheckCircle2, FileText, SlidersHorizontal } from "lucide-react";
+import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -19,6 +20,10 @@ import type { IrPara, ResultadoDaAvaliacao } from "../tipos";
 type Props = { estudo: Study; resultado: ResultadoDaAvaliacao; ano: number; onAno: (ano: number) => void; irPara: IrPara };
 
 export function Comparativo({ estudo, resultado, ano, onAno, irPara }: Props) {
+  // O que falta e vale para os quatro cenários (09/12/2026): aparece uma vez, aberto, acima dos cartões. Antes
+  // cada cartão repetia a lista inteira, fechada ("9 informação(ões) necessária(s)"), e quem olhava a tela não
+  // via o que preencher. No cartão fica só o que é do cenário.
+  const comum = resultado.cards.length ? resultado.cards[0].pending.filter((p) => resultado.cards.every((c) => c.pending.includes(p))) : [];
   return (
     <section className={PAINEL} id="comparativo-da-avaliacao">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -38,9 +43,21 @@ export function Comparativo({ estudo, resultado, ano, onAno, irPara }: Props) {
         </CampoForm>
       </div>
 
+      {comum.length > 0 && (
+        <Aviso tom="atencao">
+          <p className="font-medium">Para calcular os cenários, falta:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            {comum.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </Aviso>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {resultado.cards.map((c, i) => {
           const melhor = resultado.best === c.key;
+          const doCenario = c.pending.filter((p) => !comum.includes(p));
           return (
             <article
               key={c.key}
@@ -53,7 +70,13 @@ export function Comparativo({ estudo, resultado, ano, onAno, irPara }: Props) {
               <h3 className="text-card-title font-semibold text-fg">{c.name}</h3>
               <strong className="text-section font-semibold text-fg tabular-nums">{c.value === null ? "—" : brl(c.value)}</strong>
               <p className={TEXTO_DE_APOIO}>
-                {c.rate === null ? "Complete os dados indicados abaixo" : `${percent(c.rate)} da receita projetada`}
+                {c.rate !== null
+                  ? `${percent(c.rate)} da receita projetada`
+                  : c.eligibility === "no"
+                    ? "Cenário marcado como não elegível"
+                    : doCenario.length
+                      ? "Complete os dados indicados abaixo"
+                      : "Complete os dados indicados acima"}
               </p>
               {c.value !== null && c.eligibility === "unknown" && (
                 <small className="text-helper text-warning-fg">Elegibilidade ainda não verificada.</small>
@@ -63,10 +86,10 @@ export function Comparativo({ estudo, resultado, ano, onAno, irPara }: Props) {
                   <CheckCircle2 size={14} /> Menor carga neste cenário
                 </Selo>
               )}
-              {c.pending.length > 0 && (
-                <BlocoRecolhivel titulo={`${c.pending.length} informação(ões) necessária(s)`} classeDoConteudo="px-4 pb-3">
+              {doCenario.length > 0 && (
+                <BlocoRecolhivel titulo={`${doCenario.length} informação(ões) deste cenário`} classeDoConteudo="px-4 pb-3" abertoInicial={doCenario.length <= 3}>
                   <ul className="list-disc space-y-1 pl-4 text-helper text-fg-secondary">
-                    {c.pending.map((p, j) => (
+                    {doCenario.map((p, j) => (
                       <li key={j}>{p}</li>
                     ))}
                   </ul>

@@ -16,7 +16,7 @@ import type { Distribuicoes } from "../cartoes/servico";
 import { ordemDeExclusao, validarFaixas } from "../cadastro/faixas";
 import type { FaixaDoPlano } from "../cadastro/loteDoPlano";
 import { ehDuplicado, empresaDoTenant, falha, NAO_ENCONTRADA, ok, type Resultado } from "./base";
-import { lerPagina } from "../tela";
+import { lerPagina, rotuloDaAgencia } from "../tela";
 import { POR_PAGINA } from "./consultas";
 
 export { descricaoDaAgencia };
@@ -119,7 +119,7 @@ export async function editarConta(tenantId: string, empresaId: string, contaId: 
 }
 
 /**
- * Exclui (soft delete) a conta. Recusa conta em uso por regra, contraparte, conta bancária,
+ * Exclui (soft delete) a conta. Recusa conta em uso por regra ou contraparte (ativas ou inativas), conta bancária,
  * lançamento vivo ou gasto de cartão vivo (C3, o `_tem_movimentacao` do original), e conta com filhas: o
  * original deixava isso para a tela; aqui o servidor garante.
  */
@@ -132,10 +132,14 @@ function excluirContaDaEmpresa(tenantId: string, empresaId: string, contaId: str
   return getPrisma().$transaction(async (tx) => {
     const conta = await tx.corePlanoConta.findFirst({ where: { id: contaId, tenantId, empresaId, deletedAt: null }, select: { id: true, codigo: true, descricao: true } });
     if (!conta) return falha<{ nome: string }>("Conta não encontrada nesta empresa.");
-    const [filhas, regras, contrapartes, agencias, registros, gastosDeCartao] = await Promise.all([
+    // Regras e contrapartes inativas contam (09/12/2026): reativadas, apontariam para a conta excluída e
+    // classificariam nela. O original olhava só as ativas.
+    const [filhas, regras, regrasInativas, contrapartes, contrapartesInativas, agencias, registros, gastosDeCartao] = await Promise.all([
       tx.corePlanoConta.count({ where: { paiId: contaId, deletedAt: null } }),
       tx.coreRegra.count({ where: { contaId, deletedAt: null, ativa: true } }),
+      tx.coreRegra.count({ where: { contaId, deletedAt: null, ativa: false } }),
       tx.coreContraparte.count({ where: { contaContabilId: contaId, deletedAt: null, ativa: true } }),
+      tx.coreContraparte.count({ where: { contaContabilId: contaId, deletedAt: null, ativa: false } }),
       tx.coreAgencia.count({ where: { contaContabilId: contaId, deletedAt: null } }),
       tx.coreRegistro.count({ where: { contaId, deletedAt: null } }),
       tx.coreLancamentoCartao.count({ where: { contaId, empresaId, deletedAt: null } }),
@@ -143,7 +147,9 @@ function excluirContaDaEmpresa(tenantId: string, empresaId: string, contaId: str
     const usos = [
       filhas && `${filhas} conta(s) filha(s)`,
       regras && `${regras} regra(s)`,
+      regrasInativas && `${regrasInativas} regra(s) inativa(s)`,
       contrapartes && `${contrapartes} contraparte(s)`,
+      contrapartesInativas && `${contrapartesInativas} contraparte(s) inativa(s)`,
       agencias && "a conta bancária",
       registros && `${registros} lançamento(s)`,
       gastosDeCartao && `${gastosDeCartao} gasto(s) de cartão`,
@@ -243,7 +249,7 @@ export async function salvarAgencia(tenantId: string, empresaId: string, agencia
     if (!ehDuplicado(e)) throw e;
     const conta = d.contaContabilId && (await prisma.coreAgencia.findFirst({ where: { contaContabilId: d.contaContabilId, NOT: { id: agenciaId ?? "" } }, select: { id: true } }));
     if (conta) return falha("Esta conta do Plano de Contas já está vinculada a outra conta bancária.");
-    return falha(`Já existe a conta ${d.bancoSigla} ag.${d.agencia} c/c ${d.numero} nesta empresa.`);
+    return falha(`Já existe a conta ${rotuloDaAgencia({ ...d, digito: null })} nesta empresa.`);
   }
 }
 

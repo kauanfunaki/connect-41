@@ -46,6 +46,16 @@ export type BackupManualLido = {
 
 export type LeituraDoManual = { ok: true; dados: BackupManualLido } | { ok: false; erro: string };
 
+/** Nome de tabela do MySQL: letras ASCII, números e "_", sem regex. */
+function ehNomeDeTabela(nome: string): boolean {
+  if (!nome) return false;
+  for (const c of nome) {
+    const ok = (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c === "_";
+    if (!ok) return false;
+  }
+  return true;
+}
+
 function semControle(texto: string, tamanho: number): string {
   let limpo = "";
   for (const c of texto) {
@@ -142,16 +152,19 @@ export function lerJsonDoBackupManual(texto: string, agora: Date = new Date()): 
     resultado = lido;
   }
 
-  const contagens: Record<string, number> = {};
+  // O nome da tabela vem do .json: guardado num Map e só com letras, números e "_"
+  // (nome de tabela do MySQL), nunca escrito direto como propriedade de um objeto.
+  const lidas = new Map<string, number>();
   const brutas = j.contagens_producao;
   if (brutas && typeof brutas === "object" && !Array.isArray(brutas)) {
     let n = 0;
     for (const [tabela, valor] of Object.entries(brutas as Record<string, unknown>)) {
       if (++n > 50) break;
       const nome = semControle(tabela, 64);
-      if (nome && typeof valor === "number" && Number.isSafeInteger(valor) && valor >= 0) contagens[nome] = valor;
+      if (ehNomeDeTabela(nome) && typeof valor === "number" && Number.isSafeInteger(valor) && valor >= 0) lidas.set(nome, valor);
     }
   }
+  const contagens: Record<string, number> = Object.fromEntries(lidas);
 
   return {
     ok: true,

@@ -1554,7 +1554,7 @@ Divergências da D3b (contadas no teste quando mudam a saída):
 
 **Precisam de decisão:**
 
-- **Corrigir o último fornecedor sem conciliação?** É claramente um defeito (a compra dele não mostra o que foi pago). Corrigir é uma linha no porte (conciliar todos) e mudaria a saída de quase todo processamento do gabarito no último fornecedor.
+- ~~**Corrigir o último fornecedor sem conciliação?**~~ **Resolvido em 09/12/2026 (Angelo: "a maneira mais viável que funcione"):** todos os fornecedores são conciliados. O comportamento do original fica em `gravacaoDoRazao(razao, { comoOriginal: true })`, que só o gabarito usa. Arquivos processados antes continuam como foram gravados; reprocessar (reenviar depois de excluir) concilia o último.
 - **Gravar as divergências?** O original lê `cp_divergencia` mas nunca a grava; a aba "Divergências" fica vazia. Opções: deixar como está (porte fiel), esconder a aba, ou gravar uma divergência por fornecedor com `divergencia_calculo` (o total declarado que não fecha).
 - **Preencher o CNPJ do fornecedor** (o leitor acha o CNPJ do histórico, `cnpj_historico`), para a coluna da planilha não sair vazia?
 
@@ -1649,3 +1649,15 @@ Porte de `d269615` (25/11, Sicredi) e `0b29725` (07/12, chamado "Extrato Itau - 
 - **A pergunta de confirmação** mostra o motivo da dúvida em vez do texto genérico.
 - **Linhas de saldo** ("SALDO PARCIAL", "SALDO ANTERIOR", "SALDO APLIC AUT MAIS"…, `ehLinhaDeSaldo`) saem do OFX e da planilha, por rótulo inteiro. No extrato do chamado eram 40 de 479 linhas do OFX.
 - **Testes:** os casos do `test_extrato_identidade.py` do original em `motor/identidade.test.ts`.
+
+### O resto do checklist da virada (09/12/2026)
+
+Cada item tem o seu PR e a explicação no próprio código; aqui fica o mapa. As decisões são do Angelo (09/12): integridade **avisa e deixa salvar**, quem aprova "aplicar aos anteriores" é **quem gere o setor Contábil** e, nas divergências do original, vale o jeito mais viável que funcione.
+
+- **Sicoob, BTG e triagem do PDF** (`e87c532`, `e6e6a43`, `1f8ca9f`): `leitores/sicoob.ts`, `leitores/btg.ts`, `extrato/triagem.ts`.
+- **Regras:** excluir (`4ce6abd`), aviso de regra curta (`avisos.ts`) e **aplicar aos lançamentos anteriores com aprovação** (`453cce8`, ADR-021): `motor/regraRetroativa.ts` e `servidor/regraRetroativa.ts`, tabelas `core_regras_retroativas` e `core_regras_retroativas_alteracoes`. Divergências: decide quem gere o setor, e não um cargo coordenador; a fila fica na aba Regras.
+- **Avisos de integridade** (`servidor/avisos.ts`): D e C na conta do banco, código reduzido repetido (também na importação do plano e no arquivo do Domínio), conta do banco fora do Ativo analítico, CPF/CNPJ com dígito errado.
+- **Planilha manual no lugar do extrato** (`1042439`): `extrato/planilhaManual.ts`, rota `/api/contabil-core/planilha-manual`, coluna `core_importacoes.origem`.
+- **Extrato × SISPAG** (`50f239d`, `1f8ca9f`, front `9d2849d7`/`bb089b32`/`033f323b`): o motor é o do **Concilia BPO** (commit 41c51b6), copiado em `extratoSispag/` com os testes dele, e não o porte em Python do contabil-core (os dois são o mesmo motor; o original em TypeScript dispensa uma segunda tradução). Do contabil-core vieram a leitura da consulta em PDF (`sispagPdf.ts`, conferida pelo rodapé), o extrato importado da conta como fonte e a conferência de CNPJ e conta (`servidor/extratoSispag.ts`). Divergência: o PDF de extrato fora dos layouts do Itaú é recusado (no BPO, leitura genérica com aviso). Só leitura; rota `/api/contabil-core/extrato-sispag`; vista "Extrato × SISPAG" na Conciliação.
+- **Gabaritos que mudaram de propósito:** `historico_para_dominio` (não dobra o "PGTO REF" em pagamento que começa com PGTO/PAGTO), o serviço dos cartões (`mensagemReescrita`), o ConcilPro (o último fornecedor é conciliado; o original fica em `gravacaoDoRazao(..., { comoOriginal: true })`) e a Revisão (`.xls` lido pelo porte do xlrd).
+- **Fica para depois:** a Revisão ler o Razão em Excel (precisa de um Razão real do Domínio) e excluir fatura de cartão.
