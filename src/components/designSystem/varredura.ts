@@ -18,7 +18,10 @@ export type Regra =
   | "tabela-fora-do-casco"
   | "h1-a-mao"
   | "filtro-a-mao"
-  | "prioridade-fora-do-componente";
+  | "prioridade-fora-do-componente"
+  | "cartao-a-mao"
+  | "linha-na-largura-toda"
+  | "coluna-sem-cabecalho";
 
 export type Achado = { regra: Regra; arquivo: string; linha: number; trecho: string };
 
@@ -44,6 +47,12 @@ export const REGRAS: Record<Regra, string> = {
     "`<FilterButton>` com painel próprio: o recorte da lista é o `FiltrosDaTela` (src/components/shared), com as etiquetas do filtro ligado (docs/DESIGN-SYSTEM-FILTROS-DA-LISTA.md, 04/12/2026).",
   "prioridade-fora-do-componente":
     "Prioridade desenhada à mão: um mapa de cor/tom por prioridade (`PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`…) ou um `<Selo>` com \"Prioridade …\". Use `ui/Prioridade` (bandeira e texto) e a escala de `lib/prioridade.ts`; no formulário, `SelectDePrioridade` (docs/DESIGN-SYSTEM-PRIORIDADE.md).",
+  "cartao-a-mao":
+    "Cartão montado à mão (`<div>`/`<section>` com `border`, `rounded-lg` e `bg-surface`). Use o `Card` — a seção da tela com título é o `SecaoDaTela`, a lista com título é a `ListaComTitulo` (docs/DESIGN-SYSTEM-RECEITAS.md, 10/12/2026).",
+  "linha-na-largura-toda":
+    "`colSpan` de 3 ou mais colunas (ou do total delas) numa tabela do casco: a célula na largura toda desmonta as colunas das outras linhas. A situação ou o motivo vão numa coluna própria, com `TextoDaCelula`; a lista vazia é o `EmptyState` no lugar da tabela, dentro do `CascoDaTabela` (docs/DESIGN-SYSTEM-TABELAS.md, docs/DESIGN-SYSTEM-RECEITAS.md).",
+  "coluna-sem-cabecalho":
+    "`<th>` vazio: a coluna dos botões da linha é o `CabecalhoDeAcoes` (src/components/shared/ListaResponsiva), que tem o nome para o leitor de tela (docs/DESIGN-SYSTEM-TABELAS.md).",
 };
 
 /**
@@ -92,6 +101,21 @@ export const PERMITIDOS: { regra: Regra | "todas"; arquivos: RegExp; motivo: str
     arquivos: /^components\/(ui|shared)\//,
     motivo: "São os componentes: o `FiltrosDaTela` é feito do `FilterButton`.",
   },
+  {
+    regra: "cartao-a-mao",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes: o `Card`, a `ListaComTitulo` e o casco desenham o cartão.",
+  },
+  {
+    regra: "linha-na-largura-toda",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes do casco.",
+  },
+  {
+    regra: "coluna-sem-cabecalho",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes: o `CabecalhoDeAcoes` é feito de `<th>`.",
+  },
 ];
 
 export function permitido(regra: Regra, arquivo: string): boolean {
@@ -134,6 +158,31 @@ const RE_FILTER_BUTTON = /<FilterButton(?![\w-])/g;
 const RE_MAPA_DA_PRIORIDADE =
   /\b(?:const|let|var)\s+(?:(?:[A-Z]+_)*PRIORI(?:TY|DADE)_(?:TOM|TONE|COR|COLOR|CORES|COLORS|VARIANTE|VARIANT)|(?:TOM|TONE|COR|COLOR|VARIANTE)_DA_PRIORIDADE)\b/g;
 const RE_SELO_DA_PRIORIDADE = /<Selo\b[^>]*>\s*Prioridade\b/g;
+
+// A montagem (10/12/2026, MEL-1322). As regras acima conferem o vocabulário
+// (cor, tamanho, botão e `<table>` à mão); estas conferem a montagem que a
+// tela do Backup passou com o `TabelaPadrao` importado: a célula na largura
+// toda, a coluna sem cabeçalho e o cartão desenhado à mão no lugar do `Card`.
+//
+// O cartão: a abertura de um `<div>`/`<section>` cujo `className` (texto entre
+// aspas ou template sem nada antes) junta as três marcas do `Card` — a borda
+// (`border`, a classe sozinha), o raio grande (`rounded-lg`, `-xl`, `-2xl`) e o
+// fundo da superfície (`bg-surface`, não o `bg-surface-2` dos blocos de apoio).
+// Raio `md`, fundo de apoio e borda de um lado só ficam de fora de propósito:
+// são caixas de código, chips e blocos dentro do cartão (calibragem no
+// levantamento de 10/12, docs/DESIGN-SYSTEM.md, seção 5).
+const RE_ABERTURA_DE_CAIXA = /<(?:div|section)(?![\w-])[^>]*?\bclassName=(?:"([^"]*)"|\{\s*`([^`]*)`|\{\s*"([^"]*)")/g;
+const MARCAS_DO_CARTAO = [/(?<![\w-])border(?![\w-])/, /(?<![\w-])rounded-(?:lg|xl|2xl)(?![\w-])/, /(?<![\w-])bg-surface(?![\w-])/];
+/** `colSpan={3}` ou mais, `colSpan="4"` e `colSpan={colunas.length}` (expressão: o total de colunas). */
+const RE_COLSPAN = /\bcolSpan=(?:\{\s*([^}]+?)\s*\}|"(\d+)")/g;
+const TABELA_DO_CASCO = /\b(?:CascoDaTabela|TabelaPadrao|TabelaNoDesktop)\b/;
+/** `<th></th>`, `<th />` e `<th className="w-10"></th>`: a coluna sem nome. */
+const RE_TH_VAZIO = /<th(?![\w-])(?:\s[^>]*?)?(?:\/>|>\s*<\/th>)/g;
+
+function linhaNaLarguraToda(valor: string): boolean {
+  const n = Number(valor);
+  return Number.isFinite(n) ? n >= 3 : true;
+}
 
 /** Valor arbitrário que não é token (`var(--…)`) nem só fração de grade (`1fr_auto`). */
 function valorFixo(valor: string): boolean {
@@ -180,6 +229,14 @@ export function varrerTexto(arquivo: string, bruto: string): Achado[] {
     if (!CASCO.test(texto)) for (const m of texto.matchAll(RE_TABELA)) achar("tabela-fora-do-casco", m.index, "<table>");
     for (const m of texto.matchAll(RE_H1)) achar("h1-a-mao", m.index, "<h1>");
     for (const m of texto.matchAll(RE_FILTER_BUTTON)) achar("filtro-a-mao", m.index, "<FilterButton>");
+    for (const m of texto.matchAll(RE_ABERTURA_DE_CAIXA)) {
+      const classes = m[1] ?? m[2] ?? m[3] ?? "";
+      if (MARCAS_DO_CARTAO.every((re) => re.test(classes))) achar("cartao-a-mao", m.index, `${/^<\w+/.exec(m[0])?.[0]} "${classes.trim()}"`);
+    }
+    if (TABELA_DO_CASCO.test(texto)) {
+      for (const m of texto.matchAll(RE_COLSPAN)) if (linhaNaLarguraToda(m[1] ?? m[2])) achar("linha-na-largura-toda", m.index, m[0]);
+    }
+    for (const m of texto.matchAll(RE_TH_VAZIO)) achar("coluna-sem-cabecalho", m.index, m[0]);
   }
   return achados;
 }

@@ -43,7 +43,9 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `FaixaDeTotais`, `MetricCard`, `TiraDeDias` (os últimos dias de uma rotina
   diária, 09/12/2026, FUN-1296; na tela, a `FaixaDaTira` centralizada,
   10/12/2026, BUG-1321), `PassosNumerados` (o roteiro que a pessoa segue fora
-  da tela, 10/12/2026, BUG-1321), `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`
+  da tela, 10/12/2026, BUG-1321), `SecaoDaTela` (a seção com título da tela
+  de detalhe ou de configuração) e `ParesRotuloValor` (os dados de um registro
+  em pares, ao lado ou em grade), 10/12/2026, MEL-1322, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`
   (a etapa desabilitada com o motivo na `dica`, 09/12/2026, MEL-1287),
   `EtiquetaRemovivel`,
   `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `ValorComTrocar` (o valor
@@ -76,6 +78,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 
 | Documento | Cobre |
 |---|---|
+| [DESIGN-SYSTEM-RECEITAS.md](./DESIGN-SYSTEM-RECEITAS.md) | **Comece por aqui ao montar uma tela** (10/12/2026, MEL-1322). São cinco moldes tirados das telas que já estão no padrão: Lista, Detalhe ou configuração em seções (`SecaoDaTela`, `ParesRotuloValor`), Passo a passo com comando, Painel com faixa de totais e tira, e Abas. Cada um traz quando usar, o esqueleto em JSX, os componentes, a tela de referência e o que não fazer. O PR de tela nova ou redesenhada leva a captura ao lado da tela de referência da mesma receita. |
 | [VERIFICACAO-VISUAL-TELAS.md](./VERIFICACAO-VISUAL-TELAS.md) | O que o CI confere nas telas com login: captura em 375/768/1366/1920 px, vazamento na horizontal e axe, com seed e login de teste (04/12, MEL-1044). |
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12), números curtos em selo com ícone (04/12). |
 | [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068); no alto, uma ação principal e o "Mais ações" (06/12/2026, MEL-1132); o que apaga o registro vai no "⋯", não à vista (06/12, D1, MEL-1083); `colado` para a seção que continua o título (07/12, detalhe da tarefa); a faixa de fatos da ficha da empresa em selos e a marca rara ("Empresa do escritório") no "⋯" (07/12, Notion 07/12, ponto 26, MEL-1203), com o CNPJ que copia logo abaixo do nome, no subtítulo (09/12, MEL-1288); a ficha de um registro com os números em cima, a informação à esquerda e as ações num cartão à direita (o detalhe da nota fiscal, 08/12, MEL-1216); dado lido de fora com "Atualizado há X" ao lado do botão "Atualizar do Omie", a barrinha sob o título enquanto atualiza e a espera do Omie no próprio botão (Estoque do cliente, 08/12, BUG-1200), numa peça só para toda cópia do Omie (`AtualizarDoOmie`, Estoque, Produção e Notas a receber, 08/12, FUN-1227; Contratos de serviço, FUN-1262), e no relatório sobre cópia do Omie antes do Exportar (Compras por categoria, 08/12). |
@@ -174,6 +177,8 @@ vence.
 
 ## 4. Antes de abrir um PR com tela
 
+- A tela segue uma [receita](./DESIGN-SYSTEM-RECEITAS.md), e o PR traz a
+  captura dela ao lado da tela de referência da mesma receita.
 - A tela usa os componentes daqui, sem botão, campo, rodapé, aba ou tabela
   montados à mão.
 - Texto pelos papéis (`text-*`), cor pelos tokens, raio e sombra pela escala.
@@ -199,6 +204,9 @@ como texto e falha, com o arquivo e a linha, quando aparece:
 | `h1-a-mao` | `<h1>` fora de `ui/` e `shared/` (as páginas públicas fora do casco ficam de fora) — desde 04/12/2026, MEL-1068 | o `PageHeader` ([cabeçalho](./DESIGN-SYSTEM-CABECALHO.md)) |
 | `filtro-a-mao` | `<FilterButton>` fora de `ui/` e `shared/` (o `FilterButtonSection` sozinho não conta) — desde 04/12/2026, MEL-1068 | o `FiltrosDaTela` ([filtros da lista](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md)) |
 | `prioridade-fora-do-componente` | a definição de um mapa de cor ou tom da prioridade (`const PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`…) e o `<Selo>` escrito "Prioridade …" (04/12, MEL-1067) | `ui/Prioridade` e `lib/prioridade.ts` |
+| `cartao-a-mao` | `<div>`/`<section>` cujo `className` (entre aspas ou num template) junta `border`, `rounded-lg`/`-xl`/`-2xl` e `bg-surface`, fora de `ui/` e `shared/`. Ficam de fora o raio `md`, o fundo `bg-surface-2` e a borda de um lado só (caixa de código, chip, bloco de apoio) — desde 10/12/2026, MEL-1322 | `Card`, `SecaoDaTela`, `ListaComTitulo`, `CascoDaTabela` ([receitas](./DESIGN-SYSTEM-RECEITAS.md)) |
+| `linha-na-largura-toda` | `colSpan` de 3 ou mais, ou uma expressão (`colSpan={colunas.length}`), num arquivo com `CascoDaTabela`, `TabelaPadrao` ou `TabelaNoDesktop` — desde 10/12/2026, MEL-1322 | a situação numa coluna com `TextoDaCelula`; o vazio é o `EmptyState` no lugar da tabela ([tabelas](./DESIGN-SYSTEM-TABELAS.md)) |
+| `coluna-sem-cabecalho` | `<th>` vazio (`<th></th>`, `<th />`, `<th className="w-10"></th>`) fora de `ui/` e `shared/` — desde 10/12/2026, MEL-1322 | `CabecalhoDeAcoes` |
 
 Não pega: `var(--…)` entre colchetes, fração de grade (`grid-cols-[1fr_auto]`),
 variante (`has-[:checked]:`, `max-[480px]:`) e comentário. Os campos crus
@@ -240,3 +248,40 @@ Academia entrou congelado em `filtro-a-mao`), e só os Chamados continuaram lá
 até 05/12/2026: a varredura de design (MEL-1083) levou o filtro deles ao
 `FiltrosDaTela` e a prioridade ao `ui/Prioridade`, e o `PERMITIDOS` não tem mais
 temporário; `prioridade-fora-do-componente` ficou com zero congelado.
+
+**As regras de montagem (10/12/2026, MEL-1322).** Até aqui a guarda conferia
+o vocabulário (cor, tamanho, botão e `<table>` à mão), e a montagem escapava:
+a tela do Backup importava o `TabelaPadrao` e passava, com o `colSpan` na
+largura toda e a coluna sem cabeçalho. Entraram três regras, com o legado do
+dia congelado de uma vez:
+
+| Regra | Congelado em 10/12 |
+|---|---|
+| `cartao-a-mao` | 163 em 134 arquivos |
+| `linha-na-largura-toda` | 4 em 3 arquivos |
+| `coluna-sem-cabecalho` | 24 em 15 arquivos |
+
+Calibragem do `cartao-a-mao`, contando as aberturas de `<div>`/`<section>`
+fora de `ui/` e `shared/`, numa medição à parte (sem tirar os comentários,
+por isso um a menos que a regra): com raio `lg`/`xl`/`2xl`, `border` e
+`bg-surface`, 162 em 133. Aceitando o raio `md`, 172 em 141. Aceitando o
+`bg-surface-2`, 173 em 138. Ficou a primeira: as dez a mais do `md` e as onze do `surface-2` são,
+na maioria, caixas de código, chips e blocos de apoio dentro de um cartão. Na
+amostra da regra escolhida, tudo é cartão de verdade: blocos do Início,
+esqueletos de carregamento, molduras de `.c41-tabela` e listas
+`c41-casco-lista` à mão. A regra lê o `className` escrito entre aspas ou num
+template. O que vem do `cn(…)`/`clsx(…)` fica para a revisão.
+`linha-na-largura-toda` só olha arquivo de tabela do casco: o `colSpan` de
+tabela `.c41-tabela` ou solta já cai no `tabela-fora-do-casco`. A tela do
+Backup (`app/(app)/admin/backup/page.tsx` e `components/admin/backup`) passa
+nas três sem congelado.
+
+O legado de uma regra nova se grava com um comando explícito, que só aceita
+regra sem chave no JSON (uma regra que já está lá nunca sobe por ele):
+
+```
+CONGELAR_REGRA_NOVA=cartao-a-mao,linha-na-largura-toda,coluna-sem-cabecalho npx vitest run src/components/designSystem
+```
+
+No PowerShell: `$env:CONGELAR_REGRA_NOVA="cartao-a-mao,…"; npx vitest run src/components/designSystem`.
+Depois, o número só baixa, pelo `BAIXAR_CONGELADOS=1`, como as outras.

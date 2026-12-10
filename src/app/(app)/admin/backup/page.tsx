@@ -14,6 +14,8 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { FaixaDaTira, type EstadoDoDiaNaTira } from "@/components/ui/TiraDeDias";
 import { FormSection } from "@/components/ui/FormSection";
 import { PassosNumerados } from "@/components/ui/PassosNumerados";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
+import { ParesRotuloValor } from "@/components/ui/ParesRotuloValor";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { CodigoParaCopiar } from "@/components/shared/CodigoParaCopiar";
@@ -443,37 +445,31 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
 
       {aba === "config" && (
         <div className="flex flex-col gap-4">
-          <Card as="section" aria-labelledby="backup-servico" className="space-y-4 p-5">
-            <h2 id="backup-servico" className="text-section font-semibold text-fg">
-              O serviço de backup
-            </h2>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-ui sm:grid-cols-2 xl:grid-cols-3">
-              <Item rotulo="Horário">Todo dia às {horaDoBackup} (Brasília)</Item>
-              <Item rotulo="Teste de restauração">Dia {diaDoTeste} de cada mês, depois da cópia</Item>
-              <Item rotulo="Retenção">
-                {reter.diarios} diárias · {reter.semanais} semanais · {reter.mensais} mensais
-              </Item>
-              <Item rotulo="Conferência dos dados">5% do guardado, aos domingos</Item>
-              <Item rotulo="Destino">{configuracao?.destino ?? "—"}</Item>
-              <Item rotulo="Versão do restic">{configuracao?.versao_restic ?? "—"}</Item>
-              <Item rotulo="Último relatório">{ultimoBackup ? formatInstantDateTime(ultimoBackup.terminadaEm) : "Nenhum ainda"}</Item>
-              <div className="sm:col-span-2 xl:col-span-3">
-                <dt className="text-helper text-fg-muted">Pastas copiadas</dt>
-                <dd className="mt-1">
-                  <PastasDaCopia caminhos={ultimoBackup?.detalhes.volumes ?? []} semRelatorio={!ultimoBackup} />
-                </dd>
-              </div>
-            </dl>
+          <SecaoDaTela id="backup-servico" titulo="O serviço de backup">
+            <ParesRotuloValor
+              disposicao="grade"
+              pares={[
+                { rotulo: "Horário", valor: `Todo dia às ${horaDoBackup} (Brasília)` },
+                { rotulo: "Teste de restauração", valor: `Dia ${diaDoTeste} de cada mês, depois da cópia` },
+                { rotulo: "Retenção", valor: `${reter.diarios} diárias · ${reter.semanais} semanais · ${reter.mensais} mensais` },
+                { rotulo: "Conferência dos dados", valor: "5% do guardado, aos domingos" },
+                { rotulo: "Destino", valor: configuracao?.destino ?? "—" },
+                { rotulo: "Versão do restic", valor: configuracao?.versao_restic ?? "—" },
+                { rotulo: "Último relatório", valor: ultimoBackup ? formatInstantDateTime(ultimoBackup.terminadaEm) : "Nenhum ainda" },
+                {
+                  rotulo: "Pastas copiadas",
+                  largo: true,
+                  valor: <PastasDaCopia caminhos={ultimoBackup?.detalhes.volumes ?? []} semRelatorio={!ultimoBackup} />,
+                },
+              ]}
+            />
             <Aviso tom="info" icone={<Lock size={14} />}>
               {configuracao ? "Valores do último relatório do serviço." : "Ainda sem relatório: estes são os valores de fábrica."} Mudar qualquer valor: nas variáveis do serviço de backup no EasyPanel
               (HORA_DO_BACKUP, DIA_DO_TESTE_DE_RESTAURACAO, RETER_DIARIOS, RETER_SEMANAIS, RETER_MENSAIS, VOLUMES). Senhas e chaves nunca aparecem aqui.
             </Aviso>
-          </Card>
+          </SecaoDaTela>
 
-          <Card as="section" aria-labelledby="backup-avisos" className="space-y-4 p-5">
-            <h2 id="backup-avisos" className="text-section font-semibold text-fg">
-              Avisos de falha
-            </h2>
+          <SecaoDaTela id="backup-avisos" titulo="Avisos de falha">
             <ul className="flex list-disc flex-col gap-1 pl-5 text-ui text-fg-secondary">
               <li>No Connect: o sino dos Super Admins, a cada cópia ou teste de restauração que falha.</li>
               <li>
@@ -493,18 +489,13 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                 passos={PASSOS_DO_HEALTHCHECKS.map((passo, i) => ({ chave: String(i), conteudo: <p>{passo}</p> }))}
               />
             </BlocoRecolhivel>
-          </Card>
+          </SecaoDaTela>
 
-          <Card as="section" aria-labelledby="backup-chave" className="space-y-4 p-5">
-            <div className="space-y-1">
-              <h2 id="backup-chave" className="text-section font-semibold text-fg">
-                Chave do serviço
-              </h2>
-              <p className="text-helper text-fg-muted">
-                O serviço manda o relatório e busca os pedidos com esta chave (variáveis CONNECT_URL e CONNECT_TOKEN). Ela só serve para isso: não lê nada do Connect. Sem ela, o serviço
-                funciona como antes, só sem falar com o Connect.
-              </p>
-            </div>
+          <SecaoDaTela
+            id="backup-chave"
+            titulo="Chave do serviço"
+            descricao="O serviço manda o relatório e busca os pedidos com esta chave (variáveis CONNECT_URL e CONNECT_TOKEN). Ela só serve para isso: não lê nada do Connect. Sem ela, o serviço funciona como antes, só sem falar com o Connect."
+          >
             <ChaveDoServico
               existe={painel.chave.existe}
               version={painel.chave.version}
@@ -520,7 +511,7 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                 )
               }
             />
-          </Card>
+          </SecaoDaTela>
 
           {painel.pedidos.length > 0 && (
             <CascoDaTabela contagem={contarItens(painel.pedidos.length, "pedido recente", "pedidos recentes")}>
@@ -559,15 +550,6 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
         </div>
       )}
     </PageContainer>
-  );
-}
-
-function Item({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-helper text-fg-muted">{rotulo}</dt>
-      <dd className="text-fg">{children}</dd>
-    </div>
   );
 }
 
@@ -629,16 +611,6 @@ function resumoDaCopia(linha: Extract<LinhaDaCopia, { tipo: "copia" }>, maisNova
   return [maisNova ? `a mais nova, de ${formatInstantDateTime(linha.quando)}` : `cópia de ${formatInstantDateTime(linha.quando)}`, codigo].filter(Boolean).join(" · ");
 }
 
-/** Um par rótulo/valor dos dados da cópia, como no detalhe da Auditoria. */
-function Par({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
-  return (
-    <div className="contents">
-      <dt className="c41-rotulo pt-0.5">{rotulo}</dt>
-      <dd className="min-w-0 break-words text-fg">{children}</dd>
-    </div>
-  );
-}
-
 /**
  * O que entrou numa cópia e como baixá-la ou restaurá-la pelo notebook
  * (escolhas 2.3 e 2.4). Desde 10/12/2026 (BUG-1321) em três seções: os dados
@@ -652,27 +624,33 @@ function DetalheDaCopia({ linha }: { linha: Extract<LinhaDaCopia, { tipo: "copia
     <div className="pt-1">
       <FormSection title="O que entrou" descricao={`Cópia de ${formatInstantDateTime(linha.quando)}.`}>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-ui">
-            <Par rotulo="Banco">{linha.banco ? <span className="font-mono">{linha.banco.codigo}</span> : <span className="text-fg-muted">Esta rodada não copiou o banco.</span>}</Par>
-            {linha.banco && <Par rotulo="MySQL">{linha.versaoDoMysql ?? "—"}</Par>}
-            {linha.banco && <Par rotulo="Última migration">{linha.ultimaMigration ? <span className="font-mono">{linha.ultimaMigration}</span> : "—"}</Par>}
-            <Par rotulo="Pastas">
-              {linha.pastas ? (
-                <span className="flex flex-col gap-1.5">
-                  <span>
-                    <span className="font-mono">{linha.pastas.codigo}</span>
-                    <span className="text-fg-muted">
-                      {" "}
-                      · {PASTAS_ESPERADAS.length - linha.pastas.faltam.length} de {PASTAS_ESPERADAS.length}
+          <ParesRotuloValor
+            pares={[
+              {
+                rotulo: "Banco",
+                valor: linha.banco ? <span className="font-mono">{linha.banco.codigo}</span> : <span className="text-fg-muted">Esta rodada não copiou o banco.</span>,
+              },
+              { rotulo: "MySQL", valor: linha.banco && (linha.versaoDoMysql ?? "—") },
+              { rotulo: "Última migration", valor: linha.banco && (linha.ultimaMigration ? <span className="font-mono">{linha.ultimaMigration}</span> : "—") },
+              {
+                rotulo: "Pastas",
+                valor: linha.pastas ? (
+                  <span className="flex flex-col gap-1.5">
+                    <span>
+                      <span className="font-mono">{linha.pastas.codigo}</span>
+                      <span className="text-fg-muted">
+                        {" "}
+                        · {PASTAS_ESPERADAS.length - linha.pastas.faltam.length} de {PASTAS_ESPERADAS.length}
+                      </span>
                     </span>
+                    <PastasDaCopia caminhos={linha.pastas.caminhos} />
                   </span>
-                  <PastasDaCopia caminhos={linha.pastas.caminhos} />
-                </span>
-              ) : (
-                <span className="text-fg-muted">Esta rodada não copiou as pastas.</span>
-              )}
-            </Par>
-          </dl>
+                ) : (
+                  <span className="text-fg-muted">Esta rodada não copiou as pastas.</span>
+                ),
+              },
+            ]}
+          />
           {contagens.length > 0 && (
             <div className="flex flex-col gap-2">
               <p className="text-ui font-semibold text-fg">Contagens no manifesto</p>

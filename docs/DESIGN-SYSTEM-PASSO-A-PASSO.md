@@ -30,9 +30,9 @@ um link ou um passo de formulário, e uma delas é a atual). No
 - Roteiro com mais de uma parte (baixar, depois restaurar): uma `FormSection`
   por parte, com o título em caixa alta e uma linha de descrição.
 - Os dados de um registro ao lado do roteiro (a cópia: banco, MySQL, última
-  migration, pastas) em pares rótulo/valor: `<dl>` em
-  `grid-cols-[auto_1fr]` com o rótulo `c41-rotulo`, como no detalhe da
-  Auditoria; contagens em pares "nome … número" com o fio embaixo, como na
+  migration, pastas) em pares rótulo/valor: o `ParesRotuloValor` (rótulo
+  `c41-rotulo` ao lado, como no detalhe da Auditoria; desde 10/12/2026,
+  MEL-1322, era a `<dl>` montada na tela); contagens em pares "nome … número" com o fio embaixo, como na
   gaveta do título.
 - Roteiro longo fica num `BlocoRecolhivel` fechado, com o resumo na linha
   ("5 passos, feito uma vez, fora do Connect"; "a mais nova, de 10/12 03:15 ·
