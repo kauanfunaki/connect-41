@@ -3,7 +3,7 @@ import { ArrowUpRight, CalendarRange, ChevronLeft, ChevronRight } from "lucide-r
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { MODULO_TECH_INTERNO, PESO_DO_TAMANHO, ROTA_TECH_INTERNO, SITUACOES, enderecoDoItem, hojeEmSaoPaulo, periodoDeConclusaoEntre } from "@/lib/tech-interno/regras";
 import { CORES_DA_SITUACAO } from "@/lib/tech-interno/cores";
-import { NOME_DO_PERIODO_DO_RESUMO, PERIODOS_DO_RESUMO, PERIODO_PADRAO_DO_RESUMO, deslocarPeriodo, resumoPorSistema, type ItemParaResumo, type PeriodoDoResumo } from "@/lib/tech-interno/resumo";
+import { NOME_DO_PERIODO_DO_RESUMO, PERIODOS_DO_RESUMO, PERIODO_PADRAO_DO_RESUMO, deslocarPeriodo, enderecoDoRecorte, resumoPorSistema, type ItemParaResumo, type ListaDoResumo, type PeriodoDoResumo } from "@/lib/tech-interno/resumo";
 import { agrupamentoDoRitmo, ritmoDoPeriodo, type AgrupamentoDoRitmo, type GrupoDoRitmo } from "@/lib/tech-interno/ritmo";
 import { cartoesDeEntrega, cartoesDoFluxo, lerTelaDoResumo } from "@/lib/tech-interno/resumoPorPessoa";
 import { carregarResumo } from "@/lib/tech-interno/resumoServidor";
@@ -128,18 +128,12 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
     return `${ROTA_TECH_INTERNO}?${q}`;
   };
   // Cada lista do período na lista do Controle interno (MEL-1051), com a mesma
-  // pessoa e, no gráfico, o sistema: os concluídos pelo "Concluído em", os
-  // planejados pelo filtro novo "planejado", os em andamento no Kanban (são
-  // duas situações, Em andamento e Em validação) e os cancelados pela situação.
-  const recorte = (lista: "concluidos" | "emAndamento" | "planejados" | "cancelados", sistema?: string | null) => {
-    const q = new URLSearchParams({ responsavel: pessoaId ?? "todos" });
-    if (lista === "concluidos") q.set("concluido", doPeriodo);
-    if (lista === "planejados") q.set("planejado", doPeriodo);
-    if (lista === "emAndamento") q.set("visao", "kanban");
-    if (lista === "cancelados") q.set("situacao", "CANCELED");
-    if (sistema) q.set("sistema", sistema);
-    return `${ROTA_TECH_INTERNO}?${q}`;
-  };
+  // pessoa, o mesmo período e, no gráfico, o sistema. Desde 10/12/2026
+  // (BUG-1301) os cancelados levam o período ("cancelado") e os em andamento
+  // abrem a lista, não o Kanban (`enderecoDoRecorte`).
+  const recorte = (lista: ListaDoResumo, sistema?: string | null) =>
+    enderecoDoRecorte(lista, { pessoaId, primeiroDia: r.primeiroDia, ultimoDia: r.ultimoDia, sistema });
+  const verNaLista = (quantos: number) => (quantos === 1 ? "Ver na lista" : `Ver os ${quantos} na lista`);
   const nomeDoPeriodo = `${NOME_DO_PERIODO_DO_RESUMO[periodo]} de ${r.rotulo}`;
   const porSistema = resumoPorSistema(r);
   const segmentos = (s: (typeof porSistema)[number]): Segmento[] => [
@@ -295,16 +289,16 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <ColunaDoPeriodo id="concluidos" titulo="Concluídos" situacao="DONE" quantos={r.concluidos.length} vazio="Nenhum item concluído neste período."
                 itens={r.concluidos.slice(0, NA_COLUNA).map((i) => ({ item: i, detalhe: `${i.systemName ?? "Sem sistema"} · ${quem(i)} · ${diaMesDe(i.em)}` }))}
-                ver={{ href: recorte("concluidos"), texto: r.concluidos.length === 1 ? "Ver na lista" : `Ver os ${r.concluidos.length} na lista` }} />
+                ver={{ href: recorte("concluidos"), texto: verNaLista(r.concluidos.length) }} />
               <ColunaDoPeriodo id="em-andamento" titulo="Em andamento" situacao="IN_PROGRESS" quantos={r.emAndamento.length} vazio="Nenhum item em andamento."
                 itens={r.emAndamento.slice(0, NA_COLUNA).map((i) => ({ item: i, detalhe: `${SITUACOES[i.status]} · ${quem(i)}${i.dueDate ? ` · prazo ${diaMes(i.dueDate)}` : ""}` }))}
-                ver={{ href: recorte("emAndamento"), texto: "Ver no Kanban" }} />
+                ver={{ href: recorte("emAndamento"), texto: verNaLista(r.emAndamento.length) }} />
               <ColunaDoPeriodo id="planejados" titulo="Planejados" situacao="PENDING" quantos={r.planejados.length} vazio="Nenhum item pendente entrou ou vence neste período."
                 itens={r.planejados.slice(0, NA_COLUNA).map((i) => ({ item: i, detalhe: `${i.dueDate ? `prazo ${diaMes(i.dueDate)}` : `entrou em ${diaMesDe(i.createdAt)}`} · ${quem(i)}` }))}
-                ver={{ href: recorte("planejados"), texto: r.planejados.length === 1 ? "Ver na lista" : `Ver os ${r.planejados.length} na lista` }} />
+                ver={{ href: recorte("planejados"), texto: verNaLista(r.planejados.length) }} />
               <ColunaDoPeriodo id="cancelados" titulo="Cancelados" situacao="CANCELED" quantos={r.cancelados.length} vazio="Nenhum item cancelado neste período."
                 itens={r.cancelados.slice(0, NA_COLUNA).map((i) => ({ item: i, detalhe: `${i.systemName ?? "Sem sistema"} · ${quem(i)} · ${diaMesDe(i.em)}` }))}
-                ver={{ href: recorte("cancelados"), texto: "Ver os cancelados na lista" }} />
+                ver={{ href: recorte("cancelados"), texto: verNaLista(r.cancelados.length) }} />
             </div>
           </section>
         </>

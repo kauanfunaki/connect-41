@@ -18,7 +18,7 @@ describe("filtro dos planejados de um período", () => {
     expect(lerFiltros({ planejado: "2026-11-30_2026-12-06" }).planned).toBe("2026-11-30_2026-12-06");
     expect(lerFiltros({ planejado: "2026-12-06_2026-11-30" }).planned).toBeUndefined();
     expect(lerFiltros({}).planned).toBeUndefined();
-    expect(CHAVES_DO_FILTRO_SALVO.at(-1)).toBe("planejado");
+    expect(CHAVES_DO_FILTRO_SALVO).toContain("planejado");
   });
 
   it("pendentes que entraram no período ou vencem nele, junto com o atrasado", () => {

@@ -18,7 +18,7 @@ import { VisoesTech } from "@/components/tech-interno/VisoesTech";
 import { SituacaoTech } from "@/components/tech-interno/SituacaoTech";
 import { listarItens, opcoesTech } from "@/lib/tech-interno/servidor";
 import { LembrarDaLista } from "@/components/tech-interno/VoltaDaLista";
-import { MODULO_TECH_INTERNO, ROTA_TECH_INTERNO, TIPOS, SITUACOES, PRIORIDADES, EM_ABERTO, PERIODOS_DE_CONCLUSAO, hojeEmSaoPaulo, filtrosDaLista, intervaloDeConclusao, rotuloDoPr, enderecoDoItem, nomeDoSistema, LINK_DO_ITEM } from "@/lib/tech-interno/regras";
+import { MODULO_TECH_INTERNO, ROTA_TECH_INTERNO, TIPOS, SITUACOES, SITUACAO_EM_CURSO, PRIORIDADES, EM_ABERTO, PERIODOS_DE_CONCLUSAO, hojeEmSaoPaulo, filtrosDaLista, intervaloDeConclusao, rotuloDoPr, enderecoDoItem, nomeDoSistema, LINK_DO_ITEM } from "@/lib/tech-interno/regras";
 import { setoresDoModulo } from "@/lib/modules";
 import { Prioridade } from "@/components/ui/Prioridade";
 import { nivelDoControleInterno } from "@/lib/prioridade";
@@ -71,6 +71,9 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
   // Os planejados de um período (04/12/2026, MEL-1051): só chegam pelo "Ver na
   // lista" do Resumo, e o campo só aparece com eles, para a etiqueta dizer as datas.
   const planejado = filtros.planned ? intervaloDeConclusao(filtros.planned) : null;
+  // Os cancelados de um período (10/12/2026, BUG-1301): como os planejados, só
+  // chegam pelo "Ver na lista" do Resumo, e o campo só aparece com eles.
+  const cancelamento = filtros.canceled ? intervaloDeConclusao(filtros.canceled) : null;
   const comConclusao = !!conclusao || filtros.status === "DONE" || filtros.status === "ALL";
   const colunas = ["Título", "Tipo", "Prioridade", "Sistema", "Situação", "Responsável", "Data de abertura", "Prazo", ...(comConclusao ? ["Concluído em"] : []), "PR"];
   const doPr = (item: typeof lista.items[number]) => item.prUrl
@@ -85,7 +88,7 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
       action={<AcoesDoControle podeEditar={podeEditar} novoHref={`${ROTA_TECH_INTERNO}/novo`} visao={{ ativa: view, lista: hrefVisao("lista"), kanban: hrefVisao("kanban") }} />} />
     <div className="flex-shrink-0"><VisoesDoControle ativa={view} href={v => hrefVisao(v)} /></div>
     <CascoDaTabela className={view === "kanban" ? "flex min-h-0 flex-1 flex-col" : ""} buscaAEsquerda contagem={`${lista.total} ${lista.total === 1 ? "item" : "itens"}`} busca={<DebouncedSearchInput key={filtros.q} paramName="q" placeholder="Buscar título ou descrição" />} filtros={<FiltrosDosItens salvos={filtrosSalvos} campos={[
-      { chave: "situacao", rotulo: "Situação", vazioLabel: view === "kanban" || conclusao ? "Todas" : "Em aberto", opcoes: [...Object.entries(SITUACOES).map(([value, label]) => ({ value, label })), ...(view !== "kanban" || filtros.status === "ALL" ? [{ value: "ALL", label: "Todos" }] : [])] },
+      { chave: "situacao", rotulo: "Situação", vazioLabel: view === "kanban" || conclusao || cancelamento ? "Todas" : "Em aberto", opcoes: [...Object.entries(SITUACOES).map(([value, label]) => ({ value, label })), { value: SITUACAO_EM_CURSO, label: "Em andamento ou validação" }, ...(view !== "kanban" || filtros.status === "ALL" ? [{ value: "ALL", label: "Todos" }] : [])] },
       { chave: "tipo", rotulo: "Tipo", opcoes: Object.entries(TIPOS).map(([value, label]) => ({ value, label })) },
       { chave: "prioridade", rotulo: "Prioridade", opcoes: PRIORIDADES.map((label, i) => ({ value: String(i), label })) },
       { chave: "sistema", rotulo: "Sistema", opcoes: [{ value: "NONE", label: "Sem sistema" }, { value: "NEW", label: "Novo sistema" }, ...opcoes.sistemas.map(s => ({ value: s.chave, label: `${s.nome}${s.ativo ? "" : " (inativo)"}` }))] },
@@ -95,6 +98,7 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
       // O período do Resumo ("AAAA-MM-DD_AAAA-MM-DD") entra como opção, para a etiqueta dizer as datas.
       { chave: "concluido", rotulo: "Concluído em", vazioLabel: "Qualquer data", opcoes: [...PERIODOS_DE_CONCLUSAO.map(p => ({ value: p.chave, label: p.rotulo })), ...(conclusao && !PERIODOS_DE_CONCLUSAO.some(p => p.chave === filtros.completed) ? [{ value: filtros.completed!, label: conclusao.rotulo }] : [])] },
       ...(planejado ? [{ chave: "planejado", rotulo: "Planejados", vazioLabel: "Qualquer data", opcoes: [{ value: filtros.planned!, label: planejado.rotulo }] }] : []),
+      ...(cancelamento ? [{ chave: "cancelado", rotulo: "Cancelado em", vazioLabel: "Qualquer data", opcoes: [{ value: filtros.canceled!, label: cancelamento.rotulo }] }] : []),
     ]} />} acoes={view === "lista" ? <BotaoDeExportar href={`${ROTA_TECH_INTERNO}/exportar${exportar.size ? `?${exportar}` : ""}`} descricoes={{ xlsx: "A lista filtrada, todas as páginas, numa Tabela do Excel.", csv: "A lista filtrada, separada por ponto e vírgula." }} /> : undefined}>
       {view === "kanban" ? <div className="min-h-0 flex-1 rounded-lg border border-border bg-surface"><VisoesTech today={hoje} canEdit={podeEditar} totais={lista.porSituacao ?? {}} verTodos={verTodos} items={lista.items.map(item => ({ id: item.id, endereco: enderecoDoItem(item), title: item.title, type: item.type, status: item.status, priority: item.priority, version: item.version, dueDate: item.dueDate?.toISOString().slice(0, 10) ?? null, assignee: item.assignee?.name ?? null, system: nomeSistema(item), prUrl: item.prUrl, commitSha: item.commitSha }))} /></div> : !lista.items.length ? <EmptyState icon={<ClipboardList />} title="Nenhum item neste recorte" description="Cadastre uma pendência ou ajuste os filtros para encontrar outros itens." /> : <>
         <CartoesNoCelular>{lista.items.map(item => <Cartao key={item.id} className="relative cursor-pointer hover:bg-surface-hover">

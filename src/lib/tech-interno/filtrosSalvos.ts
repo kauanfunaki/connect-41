@@ -20,9 +20,10 @@ import { ROTA_TECH_INTERNO } from "./regras";
  * Os parâmetros que formam um filtro salvo, na ordem em que são gravados.
  * "concluido" (02/12/2026, melhoria-956) é o período de conclusão, que era a
  * aba Entregas; vai no fim para as queries já salvas não mudarem. "planejado"
- * (04/12/2026, MEL-1051), os pendentes que entraram ou vencem no período, idem.
+ * (04/12/2026, MEL-1051), os pendentes que entraram ou vencem no período, idem;
+ * "cancelado" (10/12/2026, BUG-1301), os cancelados no período, idem.
  */
-export const CHAVES_DO_FILTRO_SALVO = ["situacao", "tipo", "prioridade", "sistema", "responsavel", "atrasados", "q", "concluido", "planejado"] as const;
+export const CHAVES_DO_FILTRO_SALVO = ["situacao", "tipo", "prioridade", "sistema", "responsavel", "atrasados", "q", "concluido", "planejado", "cancelado"] as const;
 /** Quantos filtros salvos cada pessoa pode ter. */
 export const LIMITE_DE_FILTROS_SALVOS = 20;
 export const TAMANHO_DO_NOME_DO_FILTRO = 80;

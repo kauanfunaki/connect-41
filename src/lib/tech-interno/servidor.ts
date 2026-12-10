@@ -7,12 +7,12 @@ import { podeNoModulo, type NivelNoModulo } from "@/lib/auth/modulo";
 import { logAudit } from "@/lib/audit";
 import { intervaloMes } from "./agenda";
 import {
-  MODULO_TECH_INTERNO, TAMANHO_PAGINA, CARTOES_POR_COLUNA, TIPOS, SITUACOES, PRIORIDADES, EM_ABERTO, TAMANHOS,
+  MODULO_TECH_INTERNO, TAMANHO_PAGINA, CARTOES_POR_COLUNA, TIPOS, SITUACOES, PRIORIDADES, EM_ABERTO, EM_CURSO, SITUACAO_EM_CURSO, TAMANHOS,
   CONFLITO, SEM_VINCULO, CAMPO_DO_CRITERIO, itemSchema, comentarioSchema, versaoSchema, hojeEmSaoPaulo, diferencas,
   vinculoDoSistema, chaveDoSistema, nomeDoSistema, entregaSchema, enderecoDoItem, ehUuid, lerIdCurto, intervaloDeConclusao, conclusaoAoMudar,
   type DadosItem, type Filtros, type SistemaTech, type Alteracao,
 } from "./regras";
-import { intervaloDoResumo, montarResumo, type PeriodoDoResumo } from "./resumo";
+import { canceladosNoIntervalo, intervaloDoResumo, montarResumo, type PeriodoDoResumo } from "./resumo";
 import { lerCriterioDeAceite, mesmoTexto } from "./criterioDeAceite";
 import { lerUltimaConferencia, resumoDaConferencia, type ResultadoDaConferencia } from "./conferenciaDaEntrega";
 import { comGithub, commitQueEstaRodando, conferirItem, repositorioDoConnect, situacaoDasMigrations } from "./conferenciaDaEntregaServidor";
@@ -101,7 +101,23 @@ export async function opcoesTech(ctx: AuthContext) {
   return { sistemas, users, entregas };
 }
 
-export function whereDosItens(tenantId: string, userId: string, filtros: Filtros): Prisma.TechInternalItemWhereInput {
+/**
+ * Os ids do filtro "cancelado" (10/12/2026, BUG-1301): a data do cancelamento
+ * não tem coluna, só está no histórico. Os itens cancelados agora cuja última
+ * passagem para "Cancelado" caiu no período — a regra do Resumo
+ * (`canceladosNoIntervalo`). undefined sem o filtro.
+ */
+export async function idsCanceladosDoFiltro(tenantId: string, filtros: Filtros): Promise<string[] | undefined> {
+  const periodo = filtros.canceled ? intervaloDeConclusao(filtros.canceled) : null;
+  if (!periodo) return undefined;
+  const mudancas = await getPrisma().techInternalChange.findMany({
+    where: { tenantId, createdAt: { gte: periodo.inicio }, item: { status: "CANCELED" } }, select: { itemId: true, createdAt: true, changes: true }, take: 20000,
+  });
+  return canceladosNoIntervalo(mudancas.map(m => ({ itemId: m.itemId, createdAt: m.createdAt, changes: (Array.isArray(m.changes) ? m.changes : []) as unknown as Alteracao[] })), periodo);
+}
+
+/** `cancelados`: os ids do filtro "cancelado", de `idsCanceladosDoFiltro`. */
+export function whereDosItens(tenantId: string, userId: string, filtros: Filtros, cancelados?: string[]): Prisma.TechInternalItemWhereInput {
   // O id curto na busca ("bug-123", 10/11/2026) acha o item pelo número.
   const curto = filtros.q ? lerIdCurto(filtros.q) : null;
   // O período de conclusão (02/12/2026, melhoria-956): só concluídos têm a
@@ -110,7 +126,11 @@ export function whereDosItens(tenantId: string, userId: string, filtros: Filtros
   // Os planejados de um período (04/12/2026, MEL-1051): pendentes que entraram
   // ou vencem nele, a mesma regra da lista "Planejados" do Resumo (`montarResumo`).
   const planejado = filtros.planned ? intervaloDeConclusao(filtros.planned) : null;
+  // Os cancelados de um período (10/12/2026, BUG-1301): pelos ids que
+  // `idsCanceladosDoFiltro` achou no histórico; sem eles, nenhum.
+  const cancelamento = filtros.canceled ? intervaloDeConclusao(filtros.canceled) : null;
   const e: Prisma.TechInternalItemWhereInput[] = [
+    ...(cancelamento ? [{ status: "CANCELED" as const }, { id: { in: cancelados ?? [] } }] : []),
     ...(filtros.overdue ? [{ status: { in: [...EM_ABERTO] } }] : []),
     ...(planejado ? [{ status: "PENDING" as const }, { OR: [
       { createdAt: { gte: planejado.inicio, lt: planejado.fim } },
@@ -122,7 +142,9 @@ export function whereDosItens(tenantId: string, userId: string, filtros: Filtros
     ...(conclusao ? { completedAt: { gte: conclusao.inicio, lt: conclusao.fim } } : {}),
     // No Kanban, sem filtro, todas as situações: as colunas Concluído e Cancelado
     // ficavam sempre vazias e o cartão sumia ao ser movido para lá (26/10/2026).
-    status: filtros.status === "ALL" || (!filtros.status && (filtros.view === "kanban" || conclusao)) ? undefined : filtros.status ? filtros.status as keyof typeof SITUACOES : { in: [...EM_ABERTO] },
+    // "Em andamento ou validação" (BUG-1301) é a coluna Em andamento do Resumo.
+    status: filtros.status === "ALL" || (!filtros.status && (filtros.view === "kanban" || conclusao || cancelamento)) ? undefined
+      : filtros.status === SITUACAO_EM_CURSO ? { in: [...EM_CURSO] } : filtros.status ? filtros.status as keyof typeof SITUACOES : { in: [...EM_ABERTO] },
     ...(filtros.type ? { type: filtros.type } : {}),
     ...(filtros.priority ? { priority: Number(filtros.priority) } : {}),
     // Um endereço salvo antes de 29/10/2026 traz só o id do cadastro anterior.
@@ -145,13 +167,14 @@ export const LIMITE_DA_EXPORTACAO = 5000;
 /** A lista filtrada inteira, para o Exportar (CSV e Excel), na ordem da tela. */
 export async function itensParaExportar(ctx: AuthContext, filtros: Filtros) {
   await conferirAcesso(ctx, "ver");
+  const cancelados = await idsCanceladosDoFiltro(ctx.tenantId, filtros);
   return getPrisma().techInternalItem.findMany({
-    where: whereDosItens(ctx.tenantId, ctx.userId, { ...filtros, view: "lista" }), include: incluir, orderBy: ordemDosItens(filtros), take: LIMITE_DA_EXPORTACAO,
+    where: whereDosItens(ctx.tenantId, ctx.userId, { ...filtros, view: "lista" }, cancelados), include: incluir, orderBy: ordemDosItens(filtros), take: LIMITE_DA_EXPORTACAO,
   });
 }
 export async function listarItens(ctx: AuthContext, filtros: Filtros) {
   await conferirAcesso(ctx, "ver");
-  const db = getPrisma(), base = whereDosItens(ctx.tenantId, ctx.userId, filtros);
+  const db = getPrisma(), base = whereDosItens(ctx.tenantId, ctx.userId, filtros, await idsCanceladosDoFiltro(ctx.tenantId, filtros));
   const mes = intervaloMes(filtros.month);
   const where: Prisma.TechInternalItemWhereInput = filtros.view === "agenda"
     ? { AND: [base, { OR: [{ dueDate: null }, { dueDate: { gte: mes.inicio, lt: mes.fim } }] }] } : base;
