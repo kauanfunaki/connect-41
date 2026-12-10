@@ -26,7 +26,7 @@ export function LinkDoCliente({ token, urlPublica }: { token: string; urlPublica
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Input readOnly value={link} aria-label="Link para o cliente" className="w-[28rem] max-w-full" compact onFocus={(e) => e.currentTarget.select()} />
+      <Input readOnly value={link} aria-label="Link para o cliente" className="w-md max-w-full" compact onFocus={(e) => e.currentTarget.select()} />
       <Button type="button" variant="secondary" size="sm" onClick={copiar}>
         <Copy size={13} aria-hidden /> Copiar link
       </Button>

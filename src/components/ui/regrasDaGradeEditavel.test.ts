@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colagemDeVarias, colarNaGrade, gradeParaTexto, lerDaColagem, textoParaGrade } from "./gradeEditavel";
+import { colagemDeVarias, colarNaGrade, gradeParaTexto, lerDaColagem, textoParaGrade } from "./regrasDaGradeEditavel";
 
 describe("grade editável do DP (MEL-1280, X15)", () => {
   it("lê o que veio do Excel: linhas, tabulação e a quebra do fim", () => {
