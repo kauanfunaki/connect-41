@@ -95,6 +95,10 @@ export function DetailSection({ itemId, secao, title, summary, temConteudo, pode
       <BlocoRecolhivel
         titulo={title}
         resumo={adicionarNaLinha ? undefined : summary}
+        // O resumo dos Campos é longo ("Aguardando órgão · até 21/12/2026 ·
+        // Camila Duarte · prioridade média") e passava por cima do título
+        // (10/12/2026): o título fica inteiro e o resumo corta com "…".
+        resumoLongo
         aberto={aberto}
         onAbertoChange={mudar}
         classeDoConteudo="px-4 pb-4"
