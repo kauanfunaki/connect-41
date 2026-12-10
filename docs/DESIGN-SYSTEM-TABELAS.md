@@ -184,6 +184,24 @@ Documentos fiscais e a busca do Arquivos são `table-fixed`, com o corte na
 largura da coluna; o Controle interno e as categorias dos Chamados ficam com a
 barreira do casco; a lista de Chamados é de cartões com `min-w-0`.
 
+## A linha que falhou (10/12/2026, BUG-1321)
+
+No backup da plataforma, a rodada que falhou era uma célula com `colSpan` de
+toda a largura ("Falhou" e o motivo). Com o motivo longo, a tabela se
+desmontava: a coluna Quando esticava, a linha boa ficava altíssima e a coluna
+da ação, sem cabeçalho, saía com uma letra por linha. A regra:
+
+- **Nada de `colSpan` numa lista.** A linha que falhou tem as mesmas colunas
+  das outras; o que ela não tem sai "—" em `text-fg-muted`, e a célula da ação
+  fica vazia.
+- **A situação numa coluna própria**, logo depois da data
+  (`COLUNA_PELO_CONTEUDO`): o selo ("Certa", "Passou" em verde; "Falhou" em
+  vermelho) e, quando falhou, o motivo ao lado, numa linha, cortado com a dica
+  (`TextoDaCelula largura="max-w-56"`, `text-danger-fg`). A linha que falhou
+  pode levar o fundo `bg-danger/5`, nunca como a única marca.
+- **A ação da linha** é botão (`Button variant="secondary" size="xs"`), numa
+  linha só, na coluna do `CabecalhoDeAcoes`.
+
 ## A linha que abre a ficha (05/12/2026, Ajustes Connect, ponto 21)
 
 Na lista de Documentos fiscais só o número abria a nota, e nem quem usa a tela

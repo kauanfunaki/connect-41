@@ -10,8 +10,11 @@ import { Button } from "@/components/ui/Button";
  * cima, o código inteiro em letra de máquina numa caixa de apoio (quebra onde
  * precisar, nunca corta com "…") e o "Copiar" ao lado, que diz "Copiado" por
  * um instante. Regra em docs/DESIGN-SYSTEM-FORMULARIOS.md.
+ *
+ * Sem `rotulo` (10/12/2026, BUG-1321): o código de um passo do
+ * `PassosNumerados`, em que a frase do passo já diz o que ele faz.
  */
-export function CodigoParaCopiar({ rotulo, codigo }: { rotulo: string; codigo: string }) {
+export function CodigoParaCopiar({ rotulo, codigo }: { rotulo?: string; codigo: string }) {
   const [estado, setEstado] = useState<"parado" | "copiado" | "falhou">("parado");
   async function copiar() {
     try {
@@ -24,7 +27,7 @@ export function CodigoParaCopiar({ rotulo, codigo }: { rotulo: string; codigo: s
   }
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-helper text-fg-secondary">{rotulo}</span>
+      {rotulo && <span className="text-helper text-fg-secondary">{rotulo}</span>}
       <div className="flex items-start gap-2">
         <code className="min-w-0 flex-1 break-all rounded-md border border-border-soft bg-surface-2 px-2 py-1.5 font-mono text-ui text-fg">{codigo}</code>
         <Button type="button" size="sm" variant="secondary" onClick={copiar} className="shrink-0">
