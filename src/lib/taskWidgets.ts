@@ -1,6 +1,11 @@
 // Catálogo dos blocos da tela /tarefas (Meu dia) e leitura/escrita da
 // configuração gravada (SectorTaskView.widgets e UserTaskView.widgets).
 //
+// 09/12/2026 (MEL-1282): o Meu dia passou a ser só da pessoa (UserTaskView);
+// o padrão gravado por setor (SectorTaskView, com os `fixos`) não é mais lido
+// nem gravado pelo app. O formato continua aqui porque é o mesmo JSON, e as
+// linhas antigas seguem no banco.
+//
 // Diferente de homeWidgets, que é preferência pessoal: aqui a unidade de
 // configuração é o SETOR, e a pessoa pode ter a sua por cima (ver
 // src/lib/meuDia/configuracao.ts). Os blocos não são universais — conforme

@@ -1,0 +1,11 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 3,
+  "total_de_registros": 3,
+  "clientes_cadastro": [
+    { "codigo_cliente_omie": 9003, "razao_social": "CLIENTE EXEMPLO GAMA LTDA", "nome_fantasia": "Gama", "cnpj_cpf": "33.444.555/0001-00", "cidade": "CURITIBA", "estado": "PR", "inativo": "N", "bloquear_faturamento": "N" },
+    { "codigo_cliente_omie": 9004, "razao_social": "CLIENTE EXEMPLO DELTA LTDA", "nome_fantasia": "Delta", "cnpj_cpf": "44.555.666/0001-11", "cidade": "CURITIBA", "estado": "PR", "inativo": "N", "bloquear_faturamento": "N" },
+    { "codigo_cliente_omie": 9005, "razao_social": "CLIENTE EXEMPLO BLOQUEADO LTDA", "nome_fantasia": "Bloqueado", "cnpj_cpf": "55.666.777/0001-22", "cidade": "CURITIBA", "estado": "PR", "inativo": "N", "bloquear_faturamento": "S" }
+  ]
+}

@@ -149,7 +149,7 @@ describe("área pela começo do código", () => {
     expect(areaDaAcao("algo.que.nao.existe")).toBe("outros");
   });
 
-  it("assinaturas, planos e o site ficam em Clientes e planos — inclusive os códigos que chegam com o PR #192", () => {
+  it("assinaturas, planos, o site e o backup ficam na Plataforma — inclusive os códigos que chegam com o PR #192", () => {
     for (const c of [
       "subscription.create",
       "subscription_plan.update",
@@ -158,6 +158,8 @@ describe("área pela começo do código", () => {
       "site.prices.hide",
       "site.custom_card.show",
       "site.custom_card.hide",
+      "backup.pedido_criado",
+      "backup.relatorio_recebido",
     ]) {
       expect(ACOES[c], c).toBeDefined();
       expect(areaDaAcao(c), c).toBe("planos");

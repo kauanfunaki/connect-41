@@ -1,0 +1,11 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 3,
+  "total_de_registros": 3,
+  "cadastros": [
+    { "cCodigo": "000", "cDescricao": "À vista", "nQtdeParc": 1 },
+    { "cCodigo": "A30", "cDescricao": "Para 30 dias", "nQtdeParc": 1 },
+    { "cCodigo": "999", "cDescricao": "Parcelas customizadas", "nQtdeParc": 0 }
+  ]
+}

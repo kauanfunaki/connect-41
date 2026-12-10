@@ -6,7 +6,7 @@ import { setoresDoSobMedida } from "./site-regras";
 // viram a lista do corpo do e-mail; sem escolha (ou sem JavaScript), só o
 // assunto.
 
-const CONTATO = "marcos@41contabil.com.br";
+const CONTATO = "contato@41contabil.com.br";
 
 /** O assunto e o corpo do link, já decodificados. */
 function lerLink(link: string) {
@@ -23,7 +23,7 @@ function lerLink(link: string) {
 describe("linkDoSobMedida", () => {
   it("sem setor escolhido: o e-mail do site com o assunto, sem corpo — o mesmo link de quem abre sem JavaScript", () => {
     const link = linkDoSobMedida(CONTATO, []);
-    expect(link).toBe("mailto:marcos@41contabil.com.br?subject=Connect%20sob%20medida");
+    expect(link).toBe("mailto:contato@41contabil.com.br?subject=Connect%20sob%20medida");
     expect(lerLink(link).assunto).toBe(ASSUNTO_SOB_MEDIDA);
   });
 

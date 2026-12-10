@@ -291,6 +291,15 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Os relatórios do BPO na aba Prontos",
+        passos: [
+          "Em “Vendas e faturamento”: Pedidos a faturar, Faturamento do mês e Faturamento das notas emitidas (NF-e e NFS-e, autorizadas e canceladas, com o total por cliente e mês). Em “Compras”: Compras por categoria e Notas de compra (as notas de entrada, uma por linha, com o total por fornecedor). Em “Estoque”: Produtos e estoque (saldo, custo médio, valor e o que está abaixo do mínimo, por local).",
+          "Cada relatório é de uma empresa por vez: escolha em “Trabalhando em”, no topo.",
+          "Para mudar o período, clique na pílula de data ao lado de “Filtros” (“Emissão” ou “Previsão”): escolha um atalho — Hoje, Últimos 7 ou 30 dias, Este mês, Mês passado, Últimos 3 meses, Este ano, Últimos 12 meses, Ano passado — ou, em “Escolher as datas”, a data inicial e a final, e clique em “Aplicar as datas”.",
+          "Em “Exportar”, no alto, baixe o Excel, o CSV ou o PDF: vai o mesmo recorte da tela, com o período e os filtros no cabeçalho.",
+        ],
+      },
+      {
         titulo: "Abrir uma visão pronta",
         passos: [
           "Em “Empresa”, no topo, escolha a empresa ou “Todas as empresas” (“Todas da base”, trabalhando numa empresa por vez).",

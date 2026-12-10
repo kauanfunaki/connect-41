@@ -14,6 +14,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { formatarReaisDeCentavos } from "@/lib/format";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { dadosParaAdiantar, desfazerAdiantamento, registrarAdiantamento, type DadosParaAdiantar } from "@/lib/financeiro/adiantamentoAcoes";
 import type { AdiantamentoLancado } from "@/lib/financeiro/adiantamentoServidor";
 import type { SaldoDoAdiantamento } from "@/lib/financeiro/adiantamento";
@@ -196,16 +197,15 @@ function JanelaDoAdiantamento({ companyId, aPagar, onFechar, onFeito }: { compan
           <input type="hidden" name="kind" value={aPagar ? "PAGAR" : "RECEBER"} />
           <FieldGrid>
             <CampoForm label={aPagar ? "Fornecedor" : "Cliente"} htmlFor={`${id}-contraparte`} required>
-              <Select id={`${id}-contraparte`} name="counterpartyId" defaultValue="" required>
-                <option value="" disabled>
-                  Escolha…
-                </option>
-                {dados.contrapartes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </Select>
+              {/* Com busca (09/12/2026, BUG-1294): a empresa lida do Omie tem o cadastro inteiro de lá. */}
+              <EscolhaComBusca
+                id={`${id}-contraparte`}
+                name="counterpartyId"
+                opcoes={dados.contrapartes.map((c) => ({ value: c.id, label: c.nome, busca: c.nome }))}
+                placeholder="Busque pelo nome ou pelo CNPJ…"
+                required
+                mensagemObrigatoria={aPagar ? "Escolha o fornecedor." : "Escolha o cliente."}
+              />
             </CampoForm>
             <CampoForm label="Valor" htmlFor={`${id}-valor`} required>
               <Input id={`${id}-valor`} name="valor" prefix="R$" inputMode="decimal" placeholder="1.234,56" required />

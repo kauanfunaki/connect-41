@@ -47,11 +47,12 @@ function CartaoDoRelatorio({ href, titulo, descricao, selo }: { href: string; ti
 }
 
 /** As seções dos modelos do BPO, na ordem da aba. */
-const SECOES_DO_BPO: readonly SecaoDoBpo[] = ["vendas", "compras"];
+const SECOES_DO_BPO: readonly SecaoDoBpo[] = ["vendas", "compras", "estoque"];
 
 /**
  * A aba Prontos: os relatórios que abrem com um clique. Desde 08/12/2026
- * (MEL-1150, ponto 2) em seções: "Vendas e faturamento" e "Compras", os
+ * (MEL-1150, ponto 2) em seções: "Vendas e faturamento", "Compras" e
+ * "Estoque" (09/12/2026, MEL-1291), os
  * modelos que o BPO abre toda semana no Omie (cada um na sua tela, com os
  * filtros já postos e a exportação em Excel e PDF), e "Contas e caixa", as
  * visões prontas, que abrem na Tabela dinâmica e se ajustam, salvam e

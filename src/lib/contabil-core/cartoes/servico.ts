@@ -146,7 +146,7 @@ export function validarCartao(c: Record<string, unknown>): Validacao<CartaoValid
   if (c.ultimosDigitos !== null && c.ultimosDigitos !== undefined) {
     if (typeof c.ultimosDigitos !== "string") return { ok: false, erro: "Os últimos dígitos devem ser texto." };
     const v = strip(c.ultimosDigitos);
-    if (!soDigitosPy(v) || len(v) !== 4) return { ok: false, erro: "ultimos_digitos deve ter exatamente 4 dígitos numéricos." };
+    if (!soDigitosPy(v) || len(v) !== 4) return { ok: false, erro: "Os últimos dígitos do cartão são 4 números (ex.: 4417)." };
     ultimosDigitos = v;
   }
   const fechamento = dia(c.diaFechamento, "O dia de fechamento");
@@ -996,9 +996,19 @@ export const somar = (valores: readonly Dec[]): Dec => valores.reduce((s, v) => 
  * `remover_cartao`, depois de achar o cartão: nenhuma distribuição aplicada em fatura dele (qualquer fatura,
  * mesmo excluída) e nenhuma fatura viva "aberta" ou "fechada".
  */
+/**
+ * A recusa de remover o cartão com fatura viva (09/12/2026). "Em aberto" do original confundia: a fatura
+ * fechada (ainda não paga) também segura o cartão, e a tela a mostra como "Fechada".
+ */
+export function mensagemDeFaturasPendentes(quantas: number): string {
+  return quantas === 1
+    ? "O cartão tem 1 fatura aberta ou fechada (ainda não paga). Registre o pagamento dela antes de remover o cartão."
+    : `O cartão tem ${quantas} faturas abertas ou fechadas (ainda não pagas). Registre o pagamento delas antes de remover o cartão.`;
+}
+
 export function conferirRemocaoDoCartao(distribuicaoAplicada: boolean, faturasEmAberto: number): RecusaCartao | null {
   if (distribuicaoAplicada) return conflito("Desfaça as distribuições contábeis antes de remover o cartão.");
-  if (faturasEmAberto > 0) return conflito(`Cartão possui ${faturasEmAberto} fatura(s) em aberto. Quite-as antes de remover.`);
+  if (faturasEmAberto > 0) return conflito(mensagemDeFaturasPendentes(faturasEmAberto));
   return null;
 }
 

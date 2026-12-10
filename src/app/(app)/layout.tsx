@@ -33,7 +33,7 @@ import { configDoHelpdesk } from "@/lib/chamados/contexto";
 import { contarChamadosDoMenu, temAcessoAoModulo } from "@/lib/chamados/consultas";
 import { contextoDaTela } from "@/lib/atendimento/contexto";
 import { contarParaMenu } from "@/lib/atendimento/consultas";
-import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
+import { comAtalhosDaPlataforma, telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 import { aparenciaDoEscritorio } from "@/lib/aparencia/leitura";
 import { EstiloDaAparencia, EstiloDaPaleta } from "@/components/aparencia/EstiloDaAparencia";
@@ -49,6 +49,7 @@ import { ProvedorDaManutencao } from "@/components/shell/TelasEmManutencao";
 import { FaixaDaTelaEmTeste } from "@/components/shell/FaixaDaTelaEmTeste";
 import { lerTelasEmManutencao } from "@/lib/manutencao/leitura";
 import { modoQueVale } from "@/lib/manutencao/regras";
+import { semTelasEscondidas, telasEscondidasDaPessoa } from "@/lib/telasEscondidas";
 import { contarAvisosPendentes } from "@/lib/societario/avisos";
 
 export default async function AppLayout({
@@ -222,7 +223,14 @@ export default async function AppLayout({
   // A Academia (10/11/2026): de toda a equipe, inclusive o Somente leitura. O
   // chapéu de formatura do topo só aparece com o módulo ligado.
   const academiaLigada = moduleStates.some((m) => m.code === "academia" && m.enabled);
-  const [telasDoGeral, chamadosLigados, solicitacoesNovas, chamadosNovos, atendimentoNovos, academiaSequencia] = await Promise.all([
+  // As telas escondidas de quem não testa (09/12/2026, FUN-1169): a tela em
+  // Bloqueio e a tela nova ainda só na Tech saem do menu, da busca, das
+  // fixadas e do Geral de quem não é da Tech nem Super Admin. O endereço da
+  // tela em Bloqueio continua mostrando o aviso (o proxy); o da tela nova, o
+  // "não encontrada" da porta da tela. Regra em src/lib/telasEscondidas.ts.
+  const agora = new Date();
+  const escondidas = telasEscondidasDaPessoa({ quem: ctx, estados: moduleStates, manutencoes: manutencao.telas, agora });
+  const [telasDoGeralLidas, chamadosLigados, solicitacoesNovas, chamadosNovos, atendimentoNovos, academiaSequencia] = await Promise.all([
     telasDoGeralDaPessoa({ ...ctx, activeSector: activeSector?.code ?? null }),
     temAcessoAoModulo({ ctx, config: helpdeskConfig }),
     solicitacoesLigadas && ctx.userId
@@ -255,6 +263,12 @@ export default async function AppLayout({
           })
       : Promise.resolve(0),
   ]);
+  // As telas do Geral (Chamados, Solicitações, Atendimento, Arquivos) também
+  // saem quando o módulo delas está escondido para a pessoa (FUN-1169).
+  const telasDoGeral = telasDoGeralLidas.filter((t) => {
+    const modulo = TELAS_DO_GERAL.find((d) => d.chave === t)?.modulo;
+    return !modulo || !escondidas.has(modulo);
+  });
   // As Conversas da Controladoria estão em MODULOS_FORA_DO_MENU desde
   // 04/12/2026 (MEL-1060): antes saíam do menu só com o Atendimento desligado.
   const semMenu: ReadonlySet<string> = MODULOS_FORA_DO_MENU;
@@ -262,7 +276,7 @@ export default async function AppLayout({
   // com os seus — quem pode agir em algum setor vê (a tela decide qual). A
   // Diretoria (02/12/2026, FUN-962) lê os manuais e os fluxos, e não as senhas.
   const ligadoNoApoio = (code: string) => moduleStates.some((m) => m.code === code && m.enabled);
-  const doApoio = (code: string) => ligadoNoApoio(code) && (code !== "bpo_senhas" || !eDiretoria(ctx));
+  const doApoio = (code: string) => ligadoNoApoio(code) && !escondidas.has(code) && (code !== "bpo_senhas" || !eDiretoria(ctx));
   // O Repositório de fluxos (10/11/2026) entra no mesmo grupo, com a mesma regra.
   // Cálculos do DP 2 esteve aqui de 18/11 a 02/12/2026 (melhoria-949): voltou
   // ao menu do DP 2, como tela do setor.
@@ -273,7 +287,7 @@ export default async function AppLayout({
   };
   const telasNavegaveis = semTelasDoGeralOcultas(
     moduleStates
-      .filter((m) => m.enabled && !semMenu.has(m.code) && (m.code === "helpdesk" ? chamadosLigados : MODULOS_DE_TODA_A_EQUIPE.has(m.code) || m.code === "atendimento" ? true : (MODULOS_DO_APOIO as readonly string[]).includes(m.code) ? doApoio(m.code) : canViewSector(ctx, m.sectorCodes)))
+      .filter((m) => m.enabled && !semMenu.has(m.code) && !escondidas.has(m.code) && (m.code === "helpdesk" ? chamadosLigados : MODULOS_DE_TODA_A_EQUIPE.has(m.code) || m.code === "atendimento" ? true : (MODULOS_DO_APOIO as readonly string[]).includes(m.code) ? doApoio(m.code) : canViewSector(ctx, m.sectorCodes)))
       .map((m) => ({
         code: m.code,
         label: m.label,
@@ -309,7 +323,14 @@ export default async function AppLayout({
   );
   // As telas do setor, pela mesma regra da tela "Organizar menu" (`telasDoMenuDoSetor`),
   // e a ordem que o super admin escolheu para ele (05/11/2026).
-  const activeSectorModules = activeSector ? telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu, geralNoSetor }) : [];
+  // Mais os atalhos de plataforma do setor (09/12/2026, FUN-1296): o Backup na Tech, só para o Super Admin.
+  const activeSectorModules = activeSector
+    ? comAtalhosDaPlataforma(
+        semTelasEscondidas(telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu, geralNoSetor }), escondidas),
+        activeSector.code,
+        role,
+      )
+    : [];
   // Os avisos da Junta pendentes (06/12/2026, MEL-1148): o número do item no
   // menu do Societário. Só com a tela no menu do setor aberto; uma contagem pelo índice.
   const avisosDaJuntaNovos = activeSectorModules.some((m) => m.code === "societario_avisos")
@@ -336,7 +357,6 @@ export default async function AppLayout({
   // Só as telas ligadas: desligada, a tela já não aparece nem abre. Em teste
   // (04/12/2026, FUN-1038), só enquanto vale: passado o "Em teste até", a
   // faixa e o frasco saem sozinhos.
-  const agora = new Date();
   const telasEmManutencao = manutencao.telas.flatMap((t) => {
     const modulo = moduleStates.find((m) => m.code === t.moduleCode && m.enabled);
     const modo = modoQueVale(t, agora);
@@ -385,7 +405,7 @@ export default async function AppLayout({
         atendimentoNovos={atendimentoNovos}
         avisosDaJuntaNovos={avisosDaJuntaNovos}
         apoioLigado={apoioLigado}
-        academiaLigada={academiaLigada}
+        academiaLigada={academiaLigada && !escondidas.has("academia")}
         academiaSequencia={academiaSequencia}
         ordemDoMenu={ordemDoMenu}
         telasDoGeral={telasDoGeral}

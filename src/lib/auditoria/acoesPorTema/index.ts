@@ -10,6 +10,7 @@ import { ACOES_DA_API_DO_CONNECT } from "./apiDoConnect";
 import { ACOES_DE_ARQUIVOS } from "./arquivos";
 import { ACOES_DP_JORNADA } from "./dp-jornada";
 import { ACOES_DP_DESENVOLVIMENTO } from "./dp-desenvolvimento";
+import { ACOES_DO_BACKUP } from "./backup";
 import { ACOES_DP2_EVENTOS_DE_PROCESSOS } from "./dp2-eventosDeProcessos";
 import { ACOES_DP2_BASES_DE_CALCULO } from "./dp2-basesDeCalculo";
 import { ACOES_DP2_CONFIGURACAO } from "./dp2-configuracao";
@@ -26,6 +27,7 @@ export const ACOES_POR_TEMA: Readonly<Record<string, DescricaoDaAcao>> = {
   ...ACOES_DE_ARQUIVOS,
   ...ACOES_DP_JORNADA,
   ...ACOES_DP_DESENVOLVIMENTO,
+  ...ACOES_DO_BACKUP,
   ...ACOES_DP2_EVENTOS_DE_PROCESSOS,
   ...ACOES_DP2_BASES_DE_CALCULO,
   ...ACOES_DP2_CONFIGURACAO,

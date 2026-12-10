@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Eye, EyeOff, Copy, Pencil, Trash2, Plus, KeyRound, Lock, Users, UserX } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { ItemDoMenu } from "@/components/ui/Popover";
-import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, TextoDaCelula, CORTE_NUMA_LINHA } from "@/components/shared/ListaResponsiva";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { Modal } from "@/components/ui/Modal";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -445,9 +445,12 @@ function PasswordCell({ credentialId, revealAction }: { credentialId: string; re
     navigator.clipboard.writeText(password).then(() => toast.success("Senha copiada."));
   }
 
+  // A senha revelada é valor técnico (BUG-1286): numa linha, cortada com a
+  // dica, e o botão de copiar ao lado. A de 100 caracteres sem espaço
+  // esticava a coluna e a tabela inteira rolava de lado.
   return (
     <div className="flex items-center gap-1.5">
-      <span className="tnum text-fg-secondary">{password ?? "••••••••"}</span>
+      <TextoDaCelula largura="max-w-40" className="min-w-0 tnum text-fg-secondary">{password ?? "••••••••"}</TextoDaCelula>
       <IconButton
         size="sm"
         onClick={() => (password ? setPassword(null) : reveal())}
@@ -566,7 +569,7 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
                 </InfoDoCartao>
               )}
               {row.url && (
-                <a href={row.url} target="_blank" rel="noopener noreferrer" className="block text-micro text-brand hover:underline truncate">
+                <a href={row.url} target="_blank" rel="noopener noreferrer" className={`${CORTE_NUMA_LINHA} text-micro text-brand hover:underline`} title={row.url}>
                   {row.url}
                 </a>
               )}
@@ -620,16 +623,23 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
               <tbody>
                 {filteredCredentials.map((row) => (
                   <LinhaFiltravel key={row.id} id={row.id} className="border-b border-border">
+                    {/* BUG-1286: o título e a empresa em até duas linhas; o
+                        usuário e a URL, valores técnicos, numa linha — todos
+                        com a dica do texto inteiro. */}
                     <td className="px-4 py-3 font-medium text-fg">
-                      {row.title}
+                      <TextoDaCelula linhas={2}>{row.title}</TextoDaCelula>
                       {row.url && (
-                        <a href={row.url} target="_blank" rel="noopener noreferrer" className="block text-micro font-normal text-brand hover:underline truncate max-w-[220px]" title={row.url}>
+                        <a href={row.url} target="_blank" rel="noopener noreferrer" className={`${CORTE_NUMA_LINHA} max-w-[220px] text-micro font-normal text-brand hover:underline`} title={row.url}>
                           {row.url}
                         </a>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-fg-secondary">{row.soExistencia ? "—" : (row.companyName ?? "Geral")}</td>
-                    <td className="px-4 py-3 text-fg-secondary">{row.username ?? "—"}</td>
+                    <td className="px-4 py-3 text-fg-secondary">
+                      {row.soExistencia ? "—" : <TextoDaCelula linhas={2}>{row.companyName ?? "Geral"}</TextoDaCelula>}
+                    </td>
+                    <td className="px-4 py-3 text-fg-secondary">
+                      {row.username ? <TextoDaCelula largura="max-w-48">{row.username}</TextoDaCelula> : "—"}
+                    </td>
                     <td className="px-4 py-3">
                       {row.pode.revelar ? <PasswordCell credentialId={row.id} revealAction={revealAction} /> : <SemRevelar />}
                     </td>

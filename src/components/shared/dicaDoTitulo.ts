@@ -14,30 +14,40 @@ export type ElementoDaDica = {
 /**
  * O que ganha a dica: quem pede com `data-dica`, todo `title` da interface
  * (08/10/2026 — até ali, só o de dentro de tabela), o texto cortado de tabela e
- * o texto cortado marcado com `c41-cortavel` (o valor dos cartões de total).
+ * o texto cortado marcado com `c41-cortavel` (o valor dos cartões de total) e
+ * o nome ou a descrição em até duas linhas (`c41-duas-linhas`, o
+ * `TextoDaCelula linhas={2}`, 09/12/2026, BUG-1286).
  *
  * Fora: o `title` de `<iframe>` (é o nome do quadro, não uma dica), o do campo
  * com `pattern` (é o texto que o navegador mostra quando o formato não bate) e
  * o `title` vazio.
  */
 export const SELETOR_DOS_ALVOS =
-  '[data-dica], [title]:not([title=""]):not(iframe):not(input[pattern]), table .truncate, .truncate.c41-cortavel';
+  '[data-dica], [title]:not([title=""]):not(iframe):not(input[pattern]), table .truncate, .truncate.c41-cortavel, .c41-duas-linhas';
 
 function temClasse(el: ElementoDaDica, classe: string): boolean {
   return (el.getAttribute("class") ?? "").split(/\s+/).includes(classe);
 }
 
 /**
- * O texto da dica, ou `null` quando não há dica. Texto cortado (`.truncate`)
- * só tem dica se o corte existe — a célula que coube inteira não precisa
- * repetir o que já está à vista; `cortado` só é chamado nesse caso (ler a
- * largura custa um cálculo de layout).
+ * O texto cortado em até duas linhas: o corte é na altura (a terceira linha
+ * some), não na largura — a `DicaFlutuante` mede a altura nele.
+ */
+export function cortaNaAltura(el: ElementoDaDica): boolean {
+  return temClasse(el, "c41-duas-linhas");
+}
+
+/**
+ * O texto da dica, ou `null` quando não há dica. Texto cortado (`.truncate`,
+ * ou em até duas linhas) só tem dica se o corte existe — a célula que coube
+ * inteira não precisa repetir o que já está à vista; `cortado` só é chamado
+ * nesse caso (ler a largura custa um cálculo de layout).
  */
 export function textoDaDica(el: ElementoDaDica, cortado: () => boolean): string | null {
   const dica = el.getAttribute("data-dica");
   if (dica) return dica;
   const titulo = el.getAttribute("title");
-  if (temClasse(el, "truncate")) return cortado() ? titulo || el.textContent?.trim() || null : null;
+  if (temClasse(el, "truncate") || cortaNaAltura(el)) return cortado() ? titulo || el.textContent?.trim() || null : null;
   return titulo || null;
 }
 

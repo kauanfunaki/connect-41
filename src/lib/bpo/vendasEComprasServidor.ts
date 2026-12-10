@@ -5,6 +5,7 @@ import { getPrisma } from "@/lib/prisma";
 import { saoPauloParts } from "@/lib/agenda";
 import { centavosDeDecimal } from "@/lib/financeiro/contas";
 import { nomeDaEtapa, type ContagemDasNotas, type PedidoDaTela, type SituacaoDaNota, type TipoDaNota } from "./vendasECompras";
+import { arquivosDaNota, type FormatoDoArquivo, type OpcaoDoArquivo } from "./arquivosDaNota";
 
 /** Teto da lista de notas: a tela é um mês de uma empresa. */
 export const NOTAS_NA_TELA = 300;
@@ -18,6 +19,8 @@ export type NotaEmitida = {
   emissao: string;
   centavos: number;
   situacao: SituacaoDaNota;
+  /** Se há de onde baixar o PDF e o XML (09/12/2026, MEL-1293) — ver arquivosDaNota.ts. */
+  arquivos: Record<FormatoDoArquivo, OpcaoDoArquivo>;
 };
 
 /**
@@ -39,7 +42,23 @@ export async function notasEmitidasDoMes(p: { tenantId: string; companyId: strin
     prisma.fiscalDocument.groupBy({ by: ["type", "situation"], where: base, _count: { _all: true }, _sum: { amount: true } }),
     prisma.fiscalDocument.findMany({
       where: { ...base, ...(p.tipo ? { type: p.tipo } : {}) },
-      select: { id: true, type: true, number: true, series: true, recipientName: true, issuedAt: true, amount: true, situation: true },
+      select: {
+        id: true,
+        type: true,
+        number: true,
+        series: true,
+        recipientName: true,
+        issuedAt: true,
+        amount: true,
+        situation: true,
+        // De onde sai o PDF e o XML (MEL-1293).
+        accessKey: true,
+        renderizavel: true,
+        spedTipo: true,
+        spedIdentificador: true,
+        omieIdNF: true,
+        omieEmissao: { select: { nfseUrl: true } },
+      },
       orderBy: [{ issuedAt: "desc" }, { id: "asc" }],
       take: NOTAS_NA_TELA + 1,
     }),
@@ -59,6 +78,17 @@ export async function notasEmitidasDoMes(p: { tenantId: string; companyId: strin
     emissao: saoPauloParts(d.issuedAt).dateKey,
     centavos: d.amount ? centavosDeDecimal(d.amount) : 0,
     situacao: d.situation,
+    arquivos: arquivosDaNota({
+      tipo: d.type,
+      numero: d.number,
+      serie: d.series,
+      chave: d.accessKey,
+      renderizavel: d.renderizavel,
+      spedTipo: d.spedTipo,
+      spedIdentificador: d.spedIdentificador,
+      omieIdNF: d.omieIdNF,
+      nfseUrl: d.omieEmissao?.nfseUrl ?? null,
+    }),
   }));
   return { contagem, notas, noTeto: linhas.length > NOTAS_NA_TELA };
 }

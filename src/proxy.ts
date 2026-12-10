@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ehIngestaoOps } from "@/lib/ops/regras";
+import { ehRotaDoServicoDeBackup } from "@/lib/backup/rotas";
 import { ehRotaDeTokenPessoal } from "@/lib/tokens-pessoais/regras";
 import { ehCaminhoDoPortal, ehRotaPublicaDoPortal, PORTAL_COOKIE } from "@/lib/auth/portal";
 import { jwtVerify } from "jose";
@@ -230,7 +231,7 @@ function applyIdentityHeaders(headers: Headers, payload: AccessTokenPayload, req
 // Uma tela de setor em manutenção abre o aviso no lugar dela, no mesmo
 // endereço — inclusive pela navegação do menu, que não recarrega o layout.
 // Por isso a regra mora aqui, e não em cada página. A tela fica bloqueada para
-// todos; quem conserta (Tech e administrador) entra só depois de "Abrir para
+// todos; quem conserta (Tech e Super Admin) entra só depois de "Abrir para
 // testar", no aviso (o cookie de `COOKIE_DE_TESTE`). A lista vem da rota
 // `/api/manutencao/telas`, guardada por alguns segundos (src/lib/manutencao/noProxy.ts):
 // o proxy continua sem ir ao banco. Qualquer falha deixa a tela abrir.
@@ -393,6 +394,10 @@ async function proxyDoConnect(req: NextRequest) {
   // Somente os POSTs de ingestão usam o token do watcher no próprio handler.
   // Leituras e administração continuam exigindo a sessão da equipe.
   if (ehIngestaoOps(req.method, pathname)) return NextResponse.next({ request: { headers } });
+
+  // O serviço de backup (09/12/2026, FUN-1296): o relatório e a busca de pedidos,
+  // só POST e só os dois caminhos. A rota confere a chave do serviço (bkp_…).
+  if (ehRotaDoServicoDeBackup(req.method, pathname)) return NextResponse.next({ request: { headers } });
 
   // A API pública e o servidor MCP (05/11/2026) se autenticam pelo token
   // pessoal (`Bearer c41_…`), conferido no próprio handler. Aqui só passam sem

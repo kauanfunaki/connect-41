@@ -736,7 +736,7 @@ function ResultadosDaBusca({ busca, base }: { busca: { termo: string; resultados
                 href={enderecoDoArquivo(a)}
                 target={a.previa ? "_blank" : undefined}
                 rel="noreferrer"
-                className="block text-fs-3 font-medium text-fg hover:text-brand transition-colors truncate"
+                className="block text-fs-3 font-medium text-fg hover:text-brand transition-colors truncate c41-cortavel"
               >
                 {a.nome}
               </a>

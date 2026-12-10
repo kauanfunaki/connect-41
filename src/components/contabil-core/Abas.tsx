@@ -9,19 +9,22 @@ import { listarPendencias, PENDENCIAS_POR_PAGINA } from "@/lib/contabil-core/ser
 import { filaAgrupada } from "@/lib/contabil-core/servidor/neoAvancado";
 import { texto as textoDec } from "@/lib/contabil-core/motor/decimal";
 import { listarExtrato, listarRegistros, POR_PAGINA, TAMANHOS_DE_PAGINA_DO_EXTRATO, ultimoMesComLancamento } from "@/lib/contabil-core/servidor/consultas";
-import { moeda, moedaComSinal, rotuloDaAgencia, rotuloDaConta } from "@/lib/contabil-core/tela";
+import { moeda, moedaComSinal, rotuloDaAgencia, motivoParaATela, rotuloDaConta } from "@/lib/contabil-core/tela";
 import { paramsDoFiltro, type FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } from "@/lib/contabil-core/servidor/historicoDoNeo";
 import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao, ExcluirRegra } from "./Botoes";
 import { CorrigirContaDoRazao } from "./CorrigirContaDoRazao";
 import { EnvioDeExtrato } from "./EnvioDeExtrato";
+import { PlanilhaManual } from "./PlanilhaManual";
+import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { ExtratoSispag } from "./ExtratoSispag";
 import { ImportarCadastro } from "./ImportarCadastro";
 import { Exportar, ExportarExtrato } from "./Exportar";
 import { Conciliacao } from "./Conciliacao";
 import { ConciliacaoFinanceiro } from "./ConciliacaoFinanceiro";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, ListTodo, Scale, Shuffle, TriangleAlert, Truck, Undo2, Wallet } from "lucide-react";
+import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, ListChecks, ListTodo, Scale, Shuffle, TriangleAlert, Truck, Undo2, Wallet } from "lucide-react";
 import { Filtros } from "./Filtros";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { CABECALHO, LINHA, SemLinhas, TH } from "./Tabela";
@@ -146,7 +149,13 @@ export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
     <div className="flex flex-col gap-4">
       {c.podeAgir &&
         (opcoesDeAgencia.length ? (
-          <EnvioDeExtrato empresaId={c.empresaId} agencias={opcoesDeAgencia} />
+          <>
+            <EnvioDeExtrato empresaId={c.empresaId} agencias={opcoesDeAgencia} />
+            {/* A planilha digitada pelo escritório no lugar do extrato (09/12/2026): fechada, porque é a exceção. */}
+            <BlocoRecolhivel titulo="Planilha manual (no lugar do extrato do banco)">
+              <PlanilhaManual empresaId={c.empresaId} agencias={opcoesDeAgencia} />
+            </BlocoRecolhivel>
+          </>
         ) : (
           <Aviso tom="atencao">Cadastre uma conta bancária em Configurações antes de importar extratos.</Aviso>
         ))}
@@ -172,6 +181,11 @@ export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
                 <tr key={l.id} className={LINHA}>
                   <td className="py-2 pr-3">
                     {l.nomeArquivo}
+                    {l.origem === "planilha_manual" && (
+                      <span className="ml-2">
+                        <Selo tom="atencao">Planilha manual</Selo>
+                      </span>
+                    )}
                     {l.alertaSaldo && <span className="mt-1 block text-micro text-warning-fg">{l.alertaSaldo}</span>}
                   </td>
                   <td className="py-2 pr-3 whitespace-nowrap">{rotuloDaAgencia(l.agencia)}</td>
@@ -414,7 +428,7 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
                     </td>
                     <td className={`py-2 pr-3 text-right tabular-nums whitespace-nowrap ${d.transacao.dc === "D" ? "text-danger" : "text-success-fg"}`}>{moedaComSinal(d.transacao.valor, d.transacao.dc)}</td>
                     <td className="py-2 pr-3">{d.contas.map((x) => rotuloDaConta(x)).join("; ") || "—"}</td>
-                    <td className="py-2 pr-3">{d.motivo ?? "—"}</td>
+                    <td className="py-2 pr-3">{motivoParaATela(d.motivo) ?? "—"}</td>
                     <td className="py-2">
                       {d.transacao.status === "excluida" ? (
                         <Selo tom="neutro">Importação desfeita</Selo>
@@ -481,7 +495,7 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
                       </td>
                     </>
                   ) : (
-                    <td className="py-2 pr-3">{d.motivo ?? "—"}</td>
+                    <td className="py-2 pr-3">{motivoParaATela(d.motivo) ?? "—"}</td>
                   )}
                   <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{formatInstantDateTime(d.processadoEm)}</td>
                   {vista === "classificadas" && (
@@ -552,7 +566,7 @@ async function PendenciasDoNeo({ c, vistas }: { c: ContextoDaAba; vistas: React.
           historico: p.historico,
           dc: p.dc,
           valor: moedaComSinal(p.valor, p.dc),
-          motivo: p.decisoes[0]?.motivo ?? null,
+          motivo: motivoParaATela(p.decisoes[0]?.motivo ?? null),
           estrategia: p.decisoes[0]?.estrategia ?? null,
           recusadaPorPessoa: !!p.autoRecusadoEm,
         }))}
@@ -789,7 +803,8 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
   // As três vistas da Conciliação Bancária do original, na URL para dar para voltar a elas: o Razão × extrato
   // (abre), a conferência do financeiro (Fase B4) e o Razão de fornecedores (o ConcilPro, Fase D3b, que até
   // 01/12/2026 tinha aba própria).
-  const vista: "razao" | "financeiro" | "fornecedores" = c.vista === "financeiro" || c.vista === "fornecedores" ? c.vista : "razao";
+  const vista: "razao" | "financeiro" | "fornecedores" | "sispag" =
+    c.vista === "financeiro" || c.vista === "fornecedores" || c.vista === "sispag" ? c.vista : "razao";
   const href = (v: string | null) => `/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "conciliacao", ...(v ? { vista: v } : {}) })}`;
   // Três ferramentas, cada uma com a sua tela: é navegação, no desenho de aba do Connect (02/12/2026, MEL-978).
   const vistas = (
@@ -801,6 +816,8 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
         { chave: "razao", rotulo: "Razão × extrato", icone: <ArrowLeftRight aria-hidden />, href: href(null) },
         { chave: "financeiro", rotulo: "Conciliação do financeiro", icone: <Wallet aria-hidden />, href: href("financeiro") },
         { chave: "fornecedores", rotulo: "Razão de fornecedores", icone: <Truck aria-hidden />, href: href("fornecedores") },
+        // A conferência do SISPAG do Itaú (09/12/2026, ferramenta do Concilia BPO trazida pelo contabil-core).
+        { chave: "sispag", rotulo: "Extrato × SISPAG", icone: <ListChecks aria-hidden />, href: href("sispag") },
       ]}
     />
   );
@@ -822,6 +839,8 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
       {vistas}
       {opcoesDeConta.length === 0 ? (
         <Aviso tom="atencao">Cadastre uma conta bancária em Configurações e importe o extrato dela antes de conciliar.</Aviso>
+      ) : vista === "sispag" ? (
+        <ExtratoSispag key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} />
       ) : vista === "financeiro" ? (
         /* A chave zera a tela ao trocar de empresa, como o `useEffect` do original. */
         <ConciliacaoFinanceiro key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} podeAgir={c.podeAgir} />

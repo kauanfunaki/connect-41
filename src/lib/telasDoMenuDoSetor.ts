@@ -1,4 +1,4 @@
-import { FORA_DO_MENU_COM_SOLICITACOES, MODULOS_DO_MENU_GERAL, getModuleRoute } from "@/lib/module-catalog";
+import { ATALHOS_DA_PLATAFORMA, FORA_DO_MENU_COM_SOLICITACOES, MODULOS_DO_MENU_GERAL, getModuleRoute } from "@/lib/module-catalog";
 import type { TelaDoMenu } from "@/lib/menuDoSetor";
 
 /**
@@ -31,4 +31,18 @@ export function telasDoMenuDoSetor(
         !(opcoes.solicitacoesLigadas && FORA_DO_MENU_COM_SOLICITACOES.has(m.code)),
     )
     .map((m) => ({ code: m.code, label: m.label, href: getModuleRoute(m.code) ?? `/setor/${setor}/${m.code}` }));
+}
+
+/**
+ * Os atalhos de plataforma do setor (09/12/2026, FUN-1296, escolha 4.1): o
+ * "Backup" no menu da Tech, só para o Super Admin, que leva a /admin/backup.
+ * Vêm depois das telas do setor; o grupo (Operação) é o do atalho. Só o menu:
+ * quem abre a tela é a regra da própria página.
+ */
+export function comAtalhosDaPlataforma(telas: readonly TelaDoMenu[], setor: string | null | undefined, papel: string): TelaDoMenu[] {
+  if (!setor) return [...telas];
+  const atalhos = Object.entries(ATALHOS_DA_PLATAFORMA)
+    .filter(([, a]) => a.setor === setor && a.papel === papel)
+    .map(([code, a]) => ({ code, label: a.label, href: a.href }));
+  return [...telas, ...atalhos];
 }

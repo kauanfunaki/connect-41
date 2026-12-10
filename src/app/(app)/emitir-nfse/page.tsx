@@ -28,6 +28,8 @@ import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { NovaNfse } from "@/components/omie/NovaNfse";
 import { CancelarEmissao } from "@/components/omie/CancelarEmissao";
+import { ProvedorDosRascunhos, RascunhosDaNfse } from "@/components/omie/RascunhosDaNfse";
+import { listarRascunhos } from "@/lib/integracoes/omie/rascunhoDaNfseServidor";
 
 export const dynamic = "force-dynamic";
 
@@ -135,15 +137,19 @@ export default async function EmitirNfsePage({ searchParams }: { searchParams: P
     <EmpresaDaTela empresa={{ nome: empresa.nome, cnpj: empresa.cnpj }}>{tela}</EmpresaDaTela>
   );
   const conta = contas.find((c) => c.companyId === companyId)!;
-  const [emissoes, compartilhada] = await Promise.all([
+  const [emissoes, compartilhada, rascunhos] = await Promise.all([
     listarEmissoes(ctx.tenantId, companyId, LIMITE_DA_LISTA + 1),
     outrasEmpresasDaMesmaConta(ctx.tenantId, companyId),
+    // Os rascunhos da Nova NFS-e (MEL-1292): só para quem emite.
+    podeEmitir ? listarRascunhos(ctx.tenantId, companyId) : Promise.resolve([]),
   ]);
   const limitado = emissoes.length > LIMITE_DA_LISTA;
   const linhas = limitado ? emissoes.slice(0, LIMITE_DA_LISTA) : emissoes;
 
-  // A nota sai pela empresa escolhida — o rodapé do "Nova NFS-e" diz qual.
+  // A nota sai pela empresa escolhida — o rodapé do "Nova NFS-e" diz qual. O
+  // provedor liga o "Continuar" da lista de rascunhos à janela do cabeçalho.
   return comEmpresa(
+    <ProvedorDosRascunhos>
     <PageContainer>
       {cabecalho(
         podeEmitir ? (
@@ -166,6 +172,8 @@ export default async function EmitirNfsePage({ searchParams }: { searchParams: P
       </div>
 
       {!podeEmitir && <p className="text-ui text-fg-muted mb-4">Só quem é do setor emite NFS-e. Aqui você acompanha o que foi pedido.</p>}
+
+      {podeEmitir && <RascunhosDaNfse rascunhos={rascunhos} />}
 
       <CascoDaTabela contagem={contarItens(linhas.length, "emissão", "emissões", limitado)}>
         {linhas.length === 0 ? (
@@ -280,5 +288,6 @@ export default async function EmitirNfsePage({ searchParams }: { searchParams: P
         fiscais com origem Omie. Carta de correção não tem API: fica na tela do Omie.
       </NotaDeFonte>
     </PageContainer>
+    </ProvedorDosRascunhos>
   );
 }

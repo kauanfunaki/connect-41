@@ -9,8 +9,8 @@ import { IconButton } from "@/components/ui/IconButton";
 import { CampoPeriodo } from "@/components/ui/CampoPeriodo";
 import { useNavegarSemRecarregar } from "@/components/shared/NavegacaoSemRecarregar";
 import {
+  atalhosDaPilulaDePeriodo,
   atalhosDeCompetencia,
-  atalhosDePeriodo,
   competenciaPorExtenso,
   hojeIso,
   lerAnoIso,
@@ -61,9 +61,22 @@ function GatilhoDaPilula({ rotulo, valor, ligada, open, toggle }: { rotulo: stri
 }
 
 /** Os atalhos, um por linha, com a marca no escolhido — a lista do painel do Filtros. */
-function ListaDeAtalhos({ atalhos, escolhido, escolher, rotulo }: { atalhos: Atalho[]; escolhido: string | null; escolher: (a: Atalho) => void; rotulo: string }) {
+function ListaDeAtalhos({
+  atalhos,
+  escolhido,
+  escolher,
+  rotulo,
+  duasColunas = false,
+}: {
+  atalhos: Atalho[];
+  escolhido: string | null;
+  escolher: (a: Atalho) => void;
+  rotulo: string;
+  /** Muitos atalhos (os de dia e os de mês e ano): em duas colunas, para o painel não crescer. */
+  duasColunas?: boolean;
+}) {
   return (
-    <ul className="flex flex-col gap-0.5" aria-label={rotulo}>
+    <ul className={duasColunas ? "grid grid-cols-2 gap-0.5" : "flex flex-col gap-0.5"} aria-label={rotulo}>
       {atalhos.map((a) => {
         const marcado = a.rotulo === escolhido;
         return (
@@ -146,6 +159,7 @@ export function PilulaDePeriodo({
   vazio,
   aoEscolher,
   atalhos: atalhosDaTela,
+  comMeses = false,
 }: Comum & {
   /**
    * Os atalhos da tela, no lugar dos de sempre (que olham para trás): a
@@ -159,6 +173,12 @@ export function PilulaDePeriodo({
   min?: string;
   max?: string;
   /**
+   * Também os atalhos de mês e de ano (Últimos 3 e 12 meses, Este ano, Ano
+   * passado), em dias: a tela que era por mês e passou a ser por dia — os
+   * relatórios prontos do BPO (09/12/2026, MEL-1291).
+   */
+  comMeses?: boolean;
+  /**
    * A escolha fica com a tela, sem ir para a URL — a lista que guarda o filtro
    * no navegador (as Notas do Contábil Core). Passe também `ligada`.
    */
@@ -168,7 +188,7 @@ export function PilulaDePeriodo({
   const trocar = (m: Record<string, string | null>) => (aoEscolher ? aoEscolher(m[nomeDe] ?? "", m[nomeAte] ?? "") : trocarNaUrl(m));
   const [datas, setDatas] = useState({ de, ate });
   const atalhos = comVazio(
-    (atalhosDaTela ?? atalhosDePeriodo(hojeIso())).filter((a) => (!min || a.de >= min) && (!max || a.ate <= max)),
+    (atalhosDaTela ?? atalhosDaPilulaDePeriodo(hojeIso(), comMeses)).filter((a) => (!min || a.de >= min) && (!max || a.ate <= max)),
     vazio,
   );
   const escolhido = atalhos.find((a) => a.de === de && a.ate === ate)?.rotulo ?? null;
@@ -176,11 +196,11 @@ export function PilulaDePeriodo({
   const completas = /^\d{4}-\d{2}-\d{2}$/.test(datas.de) && /^\d{4}-\d{2}-\d{2}$/.test(datas.ate) && datas.de <= datas.ate;
   const acesa = ligada ?? (params.has(nomeDe) || params.has(nomeAte));
   return (
-    <Dropdown width={320} trigger={({ open, toggle }) => <GatilhoDaPilula rotulo={rotulo} valor={valor} ligada={acesa} open={open} toggle={() => { setDatas({ de, ate }); toggle(); }} />}>
+    <Dropdown width={comMeses ? 360 : 320} trigger={({ open, toggle }) => <GatilhoDaPilula rotulo={rotulo} valor={valor} ligada={acesa} open={open} toggle={() => { setDatas({ de, ate }); toggle(); }} />}>
       {({ close }) => (
         <div className="flex flex-col gap-2">
           <p className="c41-rotulo px-1">{rotulo}</p>
-          <ListaDeAtalhos rotulo={rotulo} atalhos={atalhos} escolhido={escolhido} escolher={(a) => { close(); trocar({ [nomeDe]: a.de || null, [nomeAte]: a.ate || null }); }} />
+          <ListaDeAtalhos rotulo={rotulo} atalhos={atalhos} escolhido={escolhido} duasColunas={comMeses} escolher={(a) => { close(); trocar({ [nomeDe]: a.de || null, [nomeAte]: a.ate || null }); }} />
           <div className="border-t border-border pt-2.5 mt-1 flex flex-col gap-2">
             <p className="c41-rotulo px-1">Escolher as datas</p>
             <CampoPeriodo compact de={datas.de} ate={datas.ate} min={min} max={max} onChange={(p) => setDatas(p)} aria-label={rotulo} />

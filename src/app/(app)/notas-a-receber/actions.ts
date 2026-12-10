@@ -3,8 +3,8 @@
 // Notas a receber (08/12/2026, módulo 5 do plano do BPO): pedir a leitura das
 // notas de entrada do Omie de novo, pelo "Atualizar do Omie". Só leitura no
 // Omie; nada é gravado lá. Quem vê a tela pode pedir (é consulta), como na
-// Produção — e quem vê o relatório "Compras por categoria", que lê o mesmo
-// espelho. A leitura roda em segundo plano e grava o espelho no banco: o botão
+// Produção — e quem vê os relatórios "Compras por categoria" e "Notas de
+// compra" (09/12/2026, MEL-1291), que leem o mesmo espelho. A leitura roda em segundo plano e grava o espelho no banco: o botão
 // pede e volta na hora, e a tela se relê até a leitura terminar.
 
 import { after } from "next/server";
@@ -27,5 +27,6 @@ export async function lerNotasDeNovo(companyId: string): Promise<{ success: true
   after(() => r.leitura);
   revalidatePath("/notas-a-receber");
   revalidatePath("/tabela-dinamica/compras-por-categoria");
+  revalidatePath("/tabela-dinamica/notas-de-compra");
   return { success: true, jaLendo: r.jaLendo };
 }

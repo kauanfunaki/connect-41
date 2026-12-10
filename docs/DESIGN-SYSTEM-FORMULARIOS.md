@@ -130,6 +130,36 @@ o identificador técnico logo no início.
 - **O botão diz o que cria**: "Cadastrar robô", "Cadastrar site",
   "Cadastrar app"; na edição, "Salvar alterações".
 
+### Lista de itens que o formulário cria junto (0, 1 ou mais)
+
+Regra de 09/12/2026 (MEL-1284, pedido do Kauan), nascida nos contatos do
+cadastro da empresa (`contatos/ContatosNovosDaEmpresa`, regra pura em
+`lib/contatos/novosDaEmpresa`). Era um primeiro bloco já aberto, um "Adicionar
+contato" fantasma solto embaixo e, em cima, uma seção "Contato" com o e-mail e
+o telefone da empresa — pareciam uma seção do "primeiro contato" e outra dos
+"adicionais".
+
+- **Uma lista só, no desenho da lista da ficha**: o `ListaComTitulo` com o
+  nome da lista, a contagem no `Contador` e o "+ Adicionar …" na linha de
+  título (`Button variant="secondary" size="xs"`, o mesmo do "+ Novo contato"
+  da aba Contatos). O botão fica à vista com 0, 1 ou 20 itens e só some no teto.
+- **Cada item é o mesmo bloco**: a linha "Contato N" com o remover
+  (`IconButton` com a lixeira) à direita, em todos — inclusive no primeiro —, e
+  os mesmos campos embaixo (`FieldGrid`, `CampoForm`). Os blocos ficam em
+  `<ul className="divide-y divide-border">`, cada um um grupo com o título
+  (`role="group"` + `aria-labelledby`).
+- **Começa vazia** quando o item é opcional, com o `VazioDeSecao` dizendo o que
+  entra ali e que dá para salvar sem. O bloco acrescentado recebe o foco no
+  primeiro campo. Bloco em branco não vai no envio; com algo preenchido, o
+  campo que identifica o item (o nome) passa a ser pedido.
+- **Item obrigatório** (ao menos um) não ganha seção à parte para o primeiro:
+  a lista começa com um bloco, no mesmo desenho. Ainda fora deste desenho: as
+  "Empresas e papéis" do formulário de Contatos (`ContatoForm`), em que o
+  primeiro bloco é obrigatório e o remover só aparece com dois ou mais.
+- **Dado do próprio registro não fica com cara de item da lista**: o e-mail, o
+  telefone e o site da empresa são a seção "Canais da empresa", com a frase que
+  diz que as pessoas vão na lista abaixo.
+
 ### Prévia antes de gravar no Omie do cliente
 
 Desde 08/12/2026 (MEL-1150 fase 2, módulo 4), toda tela que grava no Omie de
@@ -192,7 +222,9 @@ O mesmo caminho da prévia, para a cobrança da conta a receber que vem do Omie
   lugar.
 - **A situação da remessa é selo:** "Esperando remessa" (âmbar, com a dica do
   que fazer no Omie) até alguém marcar; depois, "Foi na remessa em dd/mm".
-  O boleto achado na leitura leva o selo "Gerado no Omie".
+  O boleto gerado direto no Omie leva só o selo "Gerado no Omie" (com a dica
+  de que a remessa dele é feita lá) e não entra em "Esperando remessa"; se o
+  Connect o prorrogar, volta a esperar a marca (09/12/2026, FUN-1263).
 - **"Esperando remessa" é aba de Contas a receber**, só na empresa lida do
   Omie, com a contagem na aba: um `ListaComTitulo` por conta corrente (é por
   conta que o Omie gera o arquivo), com a seleção e "Foram na remessa (N)" na
@@ -201,6 +233,42 @@ O mesmo caminho da prévia, para a cobrança da conta a receber que vem do Omie
 - **Em lote:** "Gerar boleto das marcadas" na barra de seleção; a prévia diz,
   num `BlocoRecolhivel` fechado, as contas que ficam de fora e o porquê, e o
   resto segue.
+
+### Rascunho de um formulário longo (09/12/2026, MEL-1292)
+
+O primeiro é a Nova NFS-e (Emitir NFS-e), a pedido do BPO no CHA-21: a ordem
+de serviço se prepara aos poucos (o pedido do cliente chega, falta o rateio, o
+valor muda) e se emite depois. Vale para todo formulário que a pessoa precise
+largar no meio e retomar.
+
+- **"Salvar como rascunho" no rodapé da janela**, botão secundário ao lado do
+  Cancelar; retomado, ele diz "Salvar rascunho" e grava por cima. Ao lado, a
+  hora em que foi salvo ("Rascunho salvo às 14:32", em `text-helper`) e, no
+  lugar dela, a recusa. A janela continua aberta: salvar não é terminar.
+- **O rascunho é do registro de cima, não da pessoa** (na NFS-e, da empresa):
+  quem pode emitir pela empresa vê e retoma qualquer um, porque no setor quem
+  prepara nem sempre é quem conclui. A lista diz quem salvou por último e
+  quando; nada é bloqueado por pessoa — o último a salvar vale.
+- **A lista "Rascunhos" fica no corpo da tela, acima da lista principal**, num
+  `ListaComTitulo` com a contagem; sem rascunho, ela não aparece. Uma linha
+  por rascunho: o que identifica (tomador), o que se faz e o valor, e "salvo em
+  dd/mm hh:mm por Fulano". "Continuar" (secundário, `sm`) abre a mesma janela
+  preenchida; "Excluir rascunho" fica no "⋯", vermelho, com o `ConfirmDialog`
+  dizendo que nada foi enviado e que não há como recuperar.
+- **Retomar não repete o que o formulário faria ao escolher** (na NFS-e, ler a
+  última OS do tomador e passar por cima dos grupos): a linha embaixo dos
+  grupos diz "Do rascunho salvo em … por …". O que sumiu da origem (tomador
+  inativo no Omie) volta vazio, com a frase no campo pedindo para escolher de
+  novo.
+- **Concluir apaga o rascunho; a recusa, não.** Na NFS-e, a nota que vai ao
+  Omie tira o rascunho da lista; a recusada deixa a janela aberta e o rascunho
+  onde estava. Abrir "Nova" depois de um rascunho começa vazio.
+- **Peças:** a lista e o contexto que liga o "Continuar" à janela do cabeçalho
+  estão em `src/components/omie/RascunhosDaNfse.tsx`
+  (`ProvedorDosRascunhos`, `useRascunhos`); a leitura defensiva do que foi
+  salvo (o formulário muda de versão), em
+  `lib/integracoes/omie/rascunhoDaNfse.ts`. O próximo formulário com rascunho
+  parte deles.
 
 ## Peças comuns de 02/12/2026 (melhoria-993)
 
@@ -215,3 +283,44 @@ O mesmo caminho da prévia, para a cobrança da conta a receber que vem do Omie
 - **Baixa na mesma tela:** o formulário GET que gera um PDF ou Excel é o `FormularioDeDownload` (`src/components/dp2/FormularioDeDownload.tsx`), não um `<form target="_blank">`. O arquivo vem por `fetch` e é salvo com o nome que a rota manda; o botão clicado vai junto (`name="formato"`).
 - **A recusa aparece ao lado dos botões:** quando a rota responde com erro (`{ error }`), a frase fica na mesma linha dos botões, como nos formulários do DP. Com a aba nova, a pessoa via o JSON cru do erro.
 - Os demais formulários de download do DP com `target="_blank"` passam para ele quando forem mexidos.
+
+## Registro com passo a passo na janela da configuração (09/12/2026, MEL-1287)
+
+Escolha **B** do Kauan na página de opções de 09/12 (Decisão 2), nascida no
+Omie por empresa (Configurações › Integrações › Omie,
+`src/components/admin/ContasOmie.tsx`). O que voltava de Testar, das prévias e
+de Importar aparecia em texto dentro da coluna Situação, a linha crescia com a
+prévia das contas, e a prévia das notas caía no fim da tabela, longe da
+empresa.
+
+- **A lista fica limpa:** uma linha da mesma altura por registro — o nome, o
+  dado curto (App Key), **um selo** de situação e "Abrir". Nada de texto de
+  resultado dentro da linha; o detalhe que cabe numa frase (o erro, a data da
+  virada) vai na `dica` do selo. A lista é a tabela padrão (`CascoDaTabela`,
+  contagem e "+ Adicionar" na barra, a situação no Filtros).
+- **Abrir troca o conteúdo da mesma janela:** sem painel por cima da janela
+  (uma camada só). No alto, "‹ Todas as empresas" (`Button variant="link"`), o
+  nome com o selo e o "⋯" do registro; o foco vai para o nome ao abrir.
+- **As etapas no `Stepper`, no centro** (a "outra ideia" do Kauan): 1 Testar →
+  2 Prévia → 3 Importar, embaixo a etapa atual, com o rodapé padrão
+  (`FormFooter` com `onSubmit`, o próximo passo como principal e o refazer em
+  `secundaria`). No celular, a fileira compacta do `Stepper` (só os números e
+  o nome da atual) e os botões do rodapé descem um embaixo do outro.
+- **A etapa que ainda não abre fica à vista, desabilitada, com o motivo:** o
+  `Stepper` ganhou a `dica` na etapa (`StepDef.dica`): com ela a etapa fica
+  `aria-disabled`, recebe o foco e mostra o motivo na dica do app, como a aba
+  desabilitada com dica. No Omie, o Importar espera a prévia ("Veja a prévia
+  antes…"), e a regra é pura e testada (`lib/integracoes/omie/etapasDaEmpresa`).
+- **Resultado em números, não em frase:** a prévia das contas vem do servidor
+  com os números separados (`resumoDoFinanceiro`: `numeros`, `pontos`,
+  `conciliacao` e a `frase` de sempre). Na tela, os quatro na `FaixaDeTotais
+  compacta`, o que pede um olhar numa lista curta ("Para conferir") e a
+  conciliação num `BlocoRecolhivel` fechado.
+- **O técnico fica num bloco fechado:** a prévia das notas (a estrutura que o
+  Omie devolve) é um `BlocoRecolhivel` fechado no fim da empresa, lido só
+  quando se abre.
+- **As ações raras no "⋯" do registro:** trocar a chave (numa janela, não mais
+  na linha), importar notas, prévia das notas, virar para o Connect e desfazer
+  a virada.
+- Vale para a próxima configuração em que cada registro tem um fluxo de
+  conferir antes de gravar (outra integração por empresa, por exemplo).

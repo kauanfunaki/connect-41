@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState, useTransition } from "react";
-import { Check, EyeOff, Lock, Plus, Settings2, SlidersHorizontal } from "lucide-react";
+import { Check, EyeOff, Plus, Settings2, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { AjudaDoCampo } from "@/components/ui/CampoForm";
@@ -24,8 +24,6 @@ export type BlocoDoMeuDia = {
   rotulo: string;
   descricao: string;
   coluna: TaskWidgetSlot;
-  /** Fixo no padrão de um setor dela: aparece sempre, com o cadeado no lugar do olho. */
-  fixo: boolean;
   /** Tem a engrenagem das fontes (as listas). */
   comFontes: boolean;
 };
@@ -45,8 +43,9 @@ const COLUNAS: TaskWidgetSlot[] = ["main", "side"];
  * mover pelas setas), o olho para esconder e, nas listas, a engrenagem com as
  * fontes. "+ Adicionar bloco", no fim da coluna, abre a galeria com o leque
  * inteiro — os blocos de sempre, os dos setores e os novos. Grava só no
- * Concluir, e só o Meu dia de quem abre: o da equipe e o padrão do setor
- * continuam no "Configurar".
+ * Concluir, e só o Meu dia de quem abre. Desde 09/12/2026 (MEL-1282) é a única
+ * configuração do Meu dia: saiu o "Configurar" da equipe e do padrão do setor,
+ * e o "Personalizar" ficou no lugar dele, depois da troca Meu dia/Meu time.
  *
  * A coluna é do bloco, como no Início: a arrumação ordena dentro dela. Os
  * blocos chegam prontos do servidor, só os visíveis; o que volta pela galeria
@@ -56,7 +55,8 @@ const COLUNAS: TaskWidgetSlot[] = ["main", "side"];
 export function MeuDiaEditavel({
   titulo,
   subtitulo,
-  acoes,
+  antes,
+  depois,
   topo,
   colunas,
   fontesLigadas,
@@ -69,8 +69,10 @@ export function MeuDiaEditavel({
 }: {
   titulo: string;
   subtitulo: React.ReactNode;
-  /** As ações do cabeçalho depois do "Personalizar" (Meu dia/Meu time, Configurar, Agenda). */
-  acoes: React.ReactNode;
+  /** O que vem antes do "Personalizar" no cabeçalho (a troca Meu dia/Meu time). */
+  antes?: React.ReactNode;
+  /** O que vem depois dele (a Agenda). */
+  depois?: React.ReactNode;
   /** A faixa de totais, fora da arrumação. */
   topo: React.ReactNode;
   /** Os blocos visíveis de cada coluna, na ordem gravada. */
@@ -82,7 +84,7 @@ export function MeuDiaEditavel({
   /** As origens das listas que a pessoa alcança. */
   fontes: FonteDoMeuDia[];
   nos: Partial<Record<TaskWidgetKey, React.ReactNode>>;
-  /** Os modelos por função dos setores dela (o "Configurar" também tem). */
+  /** Os modelos por função dos setores dela. */
   modelos: ModeloDoMeuDia[];
   salvar: (keys: TaskWidgetKey[], ordem: TaskWidgetKey[], conhecidas: TaskWidgetKey[]) => Promise<ActionState>;
   restaurar: () => Promise<ActionState>;
@@ -99,7 +101,6 @@ export function MeuDiaEditavel({
   const rotuloDe = (key: TaskWidgetKey) => defDe(key)?.rotulo ?? key;
   const exibido = editando ? rascunho : colunas;
   const visiveis = new Set(COLUNAS.flatMap((c) => exibido[c]));
-  const fixos = blocos.filter((b) => b.fixo).map((b) => b.key);
   const disponiveis = [...blocos.map((b) => b.key), ...fontes.map((f) => f.key)];
 
   function comecar() {
@@ -126,7 +127,7 @@ export function MeuDiaEditavel({
   function usarModelo(chave: string) {
     const modelo = modelos.find((m) => m.chave === chave);
     if (!modelo) return;
-    const ficam = new Set(aplicarModelo([...rascunho.main, ...rascunho.side, ...ligadas], modelo, { disponiveis, fixos }));
+    const ficam = new Set(aplicarModelo([...rascunho.main, ...rascunho.side, ...ligadas], modelo, { disponiveis, fixos: [] }));
     // O que já estava fica onde estava; o que o modelo traz entra no fim da coluna dele.
     setRascunho((r) => {
       const nova: ColunasDoMeuDia = { main: r.main.filter((k) => ficam.has(k)), side: r.side.filter((k) => ficam.has(k)) };
@@ -161,7 +162,7 @@ export function MeuDiaEditavel({
         return;
       }
       setEditando(false);
-      toast.success("Meu dia voltou ao padrão do setor.");
+      toast.success("Meu dia voltou ao padrão.");
     });
   }
 
@@ -189,7 +190,6 @@ export function MeuDiaEditavel({
           setAviso(`${rotuloDe(key)}: posição ${para + 1} de ${lista.length}.`);
         }}
         onEsconder={() => esconder(key)}
-        fixo={def?.fixo ? "Fixo no padrão do setor" : undefined}
         ajuste={def?.comFontes && fontes.length > 0 ? <FontesDasListas fontes={fontes} ligadas={ligadas} onTrocar={trocarFonte} /> : undefined}
         vazio={key in nos ? "Sem nada para mostrar agora." : "Aparece ao concluir."}
       >
@@ -209,6 +209,7 @@ export function MeuDiaEditavel({
         subtitle={subtitulo}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            {antes}
             <Button
               variant="secondary"
               size="sm"
@@ -219,7 +220,7 @@ export function MeuDiaEditavel({
               <SlidersHorizontal size={14} />
               <span className="hidden sm:inline">{editando ? "Sair da edição" : "Personalizar"}</span>
             </Button>
-            {acoes}
+            {depois}
           </div>
         }
       />
@@ -247,7 +248,7 @@ export function MeuDiaEditavel({
                 blocos={blocos}
                 visiveis={visiveis}
                 modelos={modelos}
-                emUso={modeloEmUso([...visiveis], modelos, { disponiveis, fixos })}
+                emUso={modeloEmUso([...visiveis], modelos, { disponiveis, fixos: [] })}
                 onAdicionar={adicionar}
                 onModelo={usarModelo}
               />
@@ -415,9 +416,8 @@ function GaleriaDeBlocos({
               <ul className="flex flex-col">
                 {dentro.map((b) => (
                   <li key={b.key} className="flex items-center gap-2 px-1 py-1.5 text-ui text-fg-secondary">
-                    {b.fixo ? <Lock size={14} className="flex-shrink-0 text-fg-muted" aria-hidden /> : <Check size={14} className="flex-shrink-0 text-success-fg" aria-hidden />}
+                    <Check size={14} className="flex-shrink-0 text-success-fg" aria-hidden />
                     <span className="min-w-0 truncate">{b.rotulo}</span>
-                    {b.fixo && <span className="ml-auto flex-shrink-0 text-helper text-fg-muted">fixo do setor</span>}
                   </li>
                 ))}
               </ul>

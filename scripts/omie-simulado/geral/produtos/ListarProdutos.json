@@ -1,0 +1,13 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 5,
+  "total_de_registros": 5,
+  "produto_servico_cadastro": [
+    { "codigo_produto": 9200101, "codigo": "CH-3MM", "descricao": "Chapa de aço 3 mm (simulado)", "unidade": "UN", "descricao_familia": "Matéria-prima - aço", "ncm": "7208.52.00", "inativo": "N" },
+    { "codigo_produto": 9200102, "codigo": "TB-20", "descricao": "Tubo quadrado 20 mm (simulado)", "unidade": "M", "descricao_familia": "Matéria-prima - aço", "ncm": "7306.61.00", "inativo": "N" },
+    { "codigo_produto": 9200103, "codigo": "TN-PT", "descricao": "Tinta preta 18 L (simulado)", "unidade": "LT", "descricao_familia": "Pintura", "ncm": "3208.90.10", "inativo": "N" },
+    { "codigo_produto": 9200104, "codigo": "LX-80", "descricao": "Lixa grão 80 (simulado)", "unidade": "UN", "descricao_familia": "Consumíveis", "ncm": "6805.30.10", "inativo": "N" },
+    { "codigo_produto": 9200105, "codigo": "PF-M8", "descricao": "Parafuso M8 (simulado)", "unidade": "UN", "descricao_familia": "", "ncm": "7318.15.00", "inativo": "N" }
+  ]
+}

@@ -19,7 +19,7 @@ import { getPrisma } from "@/lib/prisma";
 import { formatInstantDate } from "@/lib/format";
 import { conferirFechamento } from "../motor/conferencia";
 import { hashAtivo } from "../motor/chaves";
-import { modulo, naoNegativo, somaTodos, type Dec } from "../motor/decimal";
+import { fixo, modulo, naoNegativo, somaTodos, type Dec } from "../motor/decimal";
 import { hashDedup, hashDoArquivo } from "../motor/dedup";
 import { conferirIdentidade, identidadeDaPlanilha, identidadeDoOfx, identidadeDoPdf } from "../motor/identidade";
 import { ErroOfx, lerOfx, type TransacaoOfx } from "../motor/ofx";
@@ -31,6 +31,8 @@ import { historicoPareceLinhaCrua, motivoValorNaoConfiavel } from "../motor/valo
 import { corta } from "@/lib/revisao-contabil/motor/py";
 import { dataDoDia, decDoBanco, dia, empresaDoTenant, falha, NAO_ENCONTRADA, ok, paraBanco, type Resultado } from "./base";
 import { cancelarLancamento } from "./neo";
+import { lerPlanilhaManual, PlanilhaManualInvalida, type ErroDaLinha, type PlanilhaManualLida } from "../extrato/planilhaManual";
+import { rotuloDaAgencia } from "../tela";
 import { descricaoDaAgencia } from "./cadastros";
 
 /** O maior extrato aceito. O OFX de um ano inteiro de uma conta movimentada fica bem abaixo disto. */
@@ -95,6 +97,90 @@ type Leitura = {
   semHistorico: (t: TransacaoOfx) => string;
 };
 
+/** O mesmo arquivo com transações vivas na empresa: a frase da recusa, com a data, a conta e o que fazer. */
+async function arquivoJaImportado(empresaId: string, hashArquivo: string): Promise<string | null> {
+  const anterior = await getPrisma().coreImportacao.findFirst({
+    where: { empresaId, hashArquivo, deletedAt: null, canceladaEm: null, transacoes: { some: { deletedAt: null } } },
+    include: { agencia: true, _count: { select: { transacoes: { where: { deletedAt: null } } } } },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!anterior) return null;
+  return (
+    `Este arquivo já foi importado em ${formatInstantDate(anterior.createdAt)} na conta ${rotuloDaAgencia(anterior.agencia)} ` +
+    `(${anterior.nomeArquivo}, ${anterior._count.transacoes} transações no sistema). Para importá-lo de novo, desfaça aquela importação na aba Importações.`
+  );
+}
+
+/**
+ * Grava as transações lidas no lote: a barreira do valor suspeito, a chave de duplicidade (igual à do Python,
+ * no arquivo e contra as linhas vivas da empresa) e a coluna `hashAtivo`. `conferirValorNoHistorico` desliga a
+ * recusa da linha cujo valor não aparece no histórico: ela existe porque o leitor de PDF às vezes pega o saldo
+ * no lugar do valor; na planilha manual o valor vem de coluna própria, e um histórico com número ("NF 1.234,56
+ * parcela 2") seria recusado sem motivo (o `conferir_valor_no_historico` do original).
+ */
+async function gravarTransacoes(
+  tenantId: string,
+  empresaId: string,
+  agenciaId: string,
+  loteId: string,
+  transacoes: readonly TransacaoOfx[],
+  semHistorico: (t: TransacaoOfx) => string,
+  opcoes: { conferirValorNoHistorico?: boolean } = {},
+): Promise<{ gravadas: number; duplicadas: number; rejeitadas: number; motivosRejeicao: string[] }> {
+  const prisma = getPrisma();
+  const conferir = opcoes.conferirValorNoHistorico ?? true;
+  const motivosRejeicao: string[] = [];
+  let rejeitadas = 0;
+  let duplicadas = 0;
+  const vistos = new Set<string>();
+  const novas: { hash: string; t: TransacaoOfx }[] = [];
+  for (const t of transacoes) {
+    const motivo = conferir ? motivoValorNaoConfiavel(t.historico, t.valor) : null;
+    if (motivo) {
+      // Não entra: valor errado contamina o razão em silêncio; a linha que falta aparece na conciliação.
+      rejeitadas++;
+      motivosRejeicao.push(`${corta(t.historico, 80)} — ${motivo}`);
+      continue;
+    }
+    if (historicoPareceLinhaCrua(t.historico)) console.warn("[contabil-core] extrato com histórico de linha crua");
+    const hash = hashDedup(empresaId, agenciaId, t.fitid);
+    if (vistos.has(hash)) {
+      duplicadas++;
+      continue;
+    }
+    vistos.add(hash);
+    novas.push({ hash, t });
+  }
+  // Só linha VIVA duplica: a de uma importação desfeita não ocupa mais o lugar.
+  const existentes = new Set(
+    (await prisma.coreTransacao.findMany({ where: { empresaId, hashAtivo: { in: novas.map((n) => n.hash) } }, select: { hashDedup: true } })).map((t) => t.hashDedup),
+  );
+  const paraGravar = novas.filter((n) => !existentes.has(n.hash));
+  duplicadas += novas.length - paraGravar.length;
+  // `skipDuplicates`: se outra importação do mesmo extrato entrou nesse meio-tempo, a coluna única recusa a linha repetida.
+  const gravadas = paraGravar.length
+    ? (
+        await prisma.coreTransacao.createMany({
+          data: paraGravar.map(({ hash, t }) => ({
+            tenantId, empresaId, agenciaId, importacaoId: loteId,
+            data: dataDoDia(t.data),
+            valor: paraBanco(modulo(t.valor)),
+            saldoApos: t.saldoApos ? paraBanco(t.saldoApos) : null,
+            historico: corta(t.historico || semHistorico(t), 500),
+            dc: naoNegativo(t.valor) ? "C" : "D",
+            ordem: t.ordem,
+            hashDedup: hash,
+            hashAtivo: hashAtivo({ hashDedup: hash, deletedAt: null }),
+            status: "pendente",
+          })),
+          skipDuplicates: true,
+        })
+      ).count
+    : 0;
+  duplicadas += paraGravar.length - gravadas;
+  return { gravadas, duplicadas, rejeitadas, motivosRejeicao };
+}
+
 export async function importarExtrato(
   tenantId: string,
   userId: string,
@@ -112,19 +198,8 @@ export async function importarExtrato(
   // 1. O mesmo arquivo já está no sistema? Vem antes da conta (09/12/2026): reenviar um arquivo já
   // importado pedia a confirmação da conta e só depois dizia que ele já estava lá. Também não abre o arquivo.
   const hashArquivo = hashDoArquivo(bytes);
-  const anterior = await prisma.coreImportacao.findFirst({
-    where: { empresaId, hashArquivo, deletedAt: null, canceladaEm: null, transacoes: { some: { deletedAt: null } } },
-    include: { agencia: true, _count: { select: { transacoes: { where: { deletedAt: null } } } } },
-    orderBy: { createdAt: "asc" },
-  });
-  if (anterior) {
-    return {
-      ok: false,
-      erro:
-        `Este arquivo já foi importado em ${formatInstantDate(anterior.createdAt)} na conta ${anterior.agencia.bancoSigla} ag. ${anterior.agencia.agencia} c/c ${anterior.agencia.numero} ` +
-        `(${anterior.nomeArquivo}, ${anterior._count.transacoes} transações no sistema). Para importá-lo de novo, desfaça aquela importação na aba Importações.`,
-    };
-  }
+  const jaImportado = await arquivoJaImportado(empresaId, hashArquivo);
+  if (jaImportado) return { ok: false, erro: jaImportado };
 
   // O tipo vem do conteúdo, não da extensão.
   const ehPdf = parecePdf(bytes);
@@ -165,7 +240,7 @@ export async function importarExtrato(
       precisaConfirmar: true,
       // O motivo da dúvida vem da conferência (07/12/2026): dígito ou agência diferentes, dado que
       // falta, formato de número desconhecido.
-      erro: `${conferencia.mensagens.join(" ") || "O arquivo não diz todos os dados da conta."} Confira se ele é mesmo de ${descricaoDaAgencia(agencia)} e confirme para importar.`,
+      erro: `${conferencia.mensagens.join(" ") || "O arquivo não diz todos os dados da conta."} Confira se ele é mesmo de ${rotuloDaAgencia(agencia)} e confirme para importar.`,
     };
   }
 
@@ -205,55 +280,7 @@ export async function importarExtrato(
   }
 
   // 4. As transações.
-  const motivosRejeicao: string[] = [];
-  let rejeitadas = 0;
-  let duplicadas = 0;
-  const vistos = new Set<string>();
-  const novas: { hash: string; t: TransacaoOfx }[] = [];
-  for (const t of leitura.transacoes) {
-    const motivo = motivoValorNaoConfiavel(t.historico, t.valor);
-    if (motivo) {
-      // Não entra: valor errado contamina o razão em silêncio; a linha que falta aparece na conciliação.
-      rejeitadas++;
-      motivosRejeicao.push(`${corta(t.historico, 80)} — ${motivo}`);
-      continue;
-    }
-    if (historicoPareceLinhaCrua(t.historico)) console.warn("[contabil-core] extrato com histórico de linha crua");
-    const hash = hashDedup(empresaId, agenciaId, t.fitid);
-    if (vistos.has(hash)) {
-      duplicadas++;
-      continue;
-    }
-    vistos.add(hash);
-    novas.push({ hash, t });
-  }
-  // Só linha VIVA duplica: a de uma importação desfeita não ocupa mais o lugar.
-  const existentes = new Set(
-    (await prisma.coreTransacao.findMany({ where: { empresaId, hashAtivo: { in: novas.map((n) => n.hash) } }, select: { hashDedup: true } })).map((t) => t.hashDedup),
-  );
-  const paraGravar = novas.filter((n) => !existentes.has(n.hash));
-  duplicadas += novas.length - paraGravar.length;
-  // `skipDuplicates`: se outra importação do mesmo extrato entrou nesse meio-tempo, a coluna única recusa a linha repetida.
-  const gravadas = paraGravar.length
-    ? (
-        await prisma.coreTransacao.createMany({
-          data: paraGravar.map(({ hash, t }) => ({
-            tenantId, empresaId, agenciaId, importacaoId: lote.id,
-            data: dataDoDia(t.data),
-            valor: paraBanco(modulo(t.valor)),
-            saldoApos: t.saldoApos ? paraBanco(t.saldoApos) : null,
-            historico: corta(t.historico || leitura.semHistorico(t), 500),
-            dc: naoNegativo(t.valor) ? "C" : "D",
-            ordem: t.ordem,
-            hashDedup: hash,
-            hashAtivo: hashAtivo({ hashDedup: hash, deletedAt: null }),
-            status: "pendente",
-          })),
-          skipDuplicates: true,
-        })
-      ).count
-    : 0;
-  duplicadas += paraGravar.length - gravadas;
+  const { gravadas, duplicadas, rejeitadas, motivosRejeicao } = await gravarTransacoes(tenantId, empresaId, agenciaId, lote.id, leitura.transacoes, leitura.semHistorico);
 
   // 5. O saldo declarado (só o OFX traz) contra o lote anterior da conta.
   let alertaSaldo: string | null = null;
@@ -294,13 +321,138 @@ export async function importarExtrato(
   };
 }
 
+// ─── Planilha manual (no lugar do extrato do banco, 09/12/2026) ─────────────
+
+export type PreviaDaPlanilhaManual =
+  | { valido: false; erros: ErroDaLinha[] }
+  | {
+      valido: true;
+      avisos: string[];
+      lancamentos: number;
+      periodoInicio: string;
+      periodoFim: string;
+      totalEntradas: string;
+      totalSaidas: string;
+      saldoInicial: string | null;
+      saldoFinal: string | null;
+      saldoConferido: boolean;
+      /** Importar por cima do extrato do banco duplica tudo, e a chave de duplicidade não pega (origens diferentes). */
+      transacoesExistentesNoPeriodo: number;
+    };
+
+const dataBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
+/**
+ * Valida a planilha e resume o que ela traria, sem gravar nada (`POST /planilha-manual/previa` do original).
+ * A recusa não é erro: a tela precisa da lista inteira para a pessoa corrigir tudo de uma vez.
+ */
+export async function previaDaPlanilhaManual(
+  tenantId: string,
+  empresaId: string,
+  agenciaId: string,
+  nomeArquivo: string,
+  bytes: Uint8Array,
+): Promise<Resultado<PreviaDaPlanilhaManual>> {
+  if (!(await empresaDoTenant(tenantId, empresaId))) return falha(NAO_ENCONTRADA);
+  const prisma = getPrisma();
+  if (!(await prisma.coreAgencia.findFirst({ where: { id: agenciaId, tenantId, empresaId, deletedAt: null }, select: { id: true } }))) {
+    return falha("Conta bancária não encontrada nesta empresa.");
+  }
+  let lida: PlanilhaManualLida;
+  try {
+    lida = lerPlanilhaManual(bytes, nomeArquivo);
+  } catch (e) {
+    if (e instanceof PlanilhaManualInvalida) return ok({ valido: false, erros: e.erros });
+    throw e;
+  }
+  const existentes = await prisma.coreTransacao.count({
+    where: { tenantId, empresaId, agenciaId, deletedAt: null, data: { gte: dataDoDia(lida.periodoInicio), lte: dataDoDia(lida.periodoFim) } },
+  });
+  const avisos = [...lida.avisos];
+  if (existentes) {
+    avisos.unshift(
+      `A conta já tem ${existentes} transação(ões) entre ${dataBr(lida.periodoInicio)} e ${dataBr(lida.periodoFim)}. Se elas vieram do extrato do banco, importar a planilha vai DUPLICAR os lançamentos: desfaça a importação anterior em Importações antes.`,
+    );
+  }
+  if (await arquivoJaImportado(empresaId, hashDoArquivo(bytes))) avisos.unshift("Este mesmo arquivo já foi importado.");
+  return ok({
+    valido: true,
+    avisos,
+    lancamentos: lida.transacoes.length,
+    periodoInicio: lida.periodoInicio,
+    periodoFim: lida.periodoFim,
+    totalEntradas: fixo(lida.totalEntradas, 2),
+    totalSaidas: fixo(lida.totalSaidas, 2),
+    saldoInicial: lida.saldoInicial ? fixo(lida.saldoInicial, 2) : null,
+    saldoFinal: lida.saldoFinal ? fixo(lida.saldoFinal, 2) : null,
+    saldoConferido: lida.saldoConferido,
+    transacoesExistentesNoPeriodo: existentes,
+  });
+}
+
+/** O que a auditoria guarda da planilha manual, além do resultado: quem confirmou já está no registro. */
+export type ResumoDaPlanilhaManual = { lancamentos: number; periodo: [string, string]; saldoConferido: boolean; conta: string; arquivoHash: string };
+
+/**
+ * Importa a planilha manual (`executar_importacao_planilha_manual` do original). Lê de novo (a prévia pode ter
+ * sido de outro arquivo), recusa o arquivo já importado, abre o lote como `planilha_manual` e grava sem a recusa
+ * do valor no histórico. Sem conferência da conta: a planilha não traz banco, agência nem conta; quem escolhe a
+ * conta é a pessoa, e a confirmação de que conferiu com o extrato do banco (`cienteDoRisco`) é obrigatória.
+ */
+export async function importarPlanilhaManual(
+  tenantId: string,
+  userId: string,
+  empresaId: string,
+  agenciaId: string,
+  nomeArquivo: string,
+  bytes: Uint8Array,
+  cienteDoRisco: boolean,
+): Promise<Resultado<ResultadoDaImportacao & { resumo: ResumoDaPlanilhaManual }>> {
+  if (!cienteDoRisco) return falha("Confirme que conferiu a planilha com o extrato do banco antes de importar.");
+  if (!(await empresaDoTenant(tenantId, empresaId))) return falha(NAO_ENCONTRADA);
+  const prisma = getPrisma();
+  const agencia = await prisma.coreAgencia.findFirst({ where: { id: agenciaId, tenantId, empresaId, deletedAt: null } });
+  if (!agencia) return falha("Conta bancária não encontrada nesta empresa.");
+  let lida: PlanilhaManualLida;
+  try {
+    lida = lerPlanilhaManual(bytes, nomeArquivo);
+  } catch (e) {
+    if (e instanceof PlanilhaManualInvalida) return falha(e.message);
+    throw e;
+  }
+  const hashArquivo = hashDoArquivo(bytes);
+  const jaImportado = await arquivoJaImportado(empresaId, hashArquivo);
+  if (jaImportado) return falha(jaImportado);
+
+  const lote = await prisma.coreImportacao.create({
+    data: { tenantId, empresaId, agenciaId, nomeArquivo: corta(nomeArquivo || "sem-nome", 255), hashArquivo, criadoPorId: userId, origem: "planilha_manual" },
+    select: { id: true },
+  });
+  const r = await gravarTransacoes(tenantId, empresaId, agenciaId, lote.id, lida.transacoes, () => "PLANILHA MANUAL", { conferirValorNoHistorico: false });
+  await prisma.coreImportacao.update({
+    where: { id: lote.id },
+    data: { totalNoArquivo: lida.transacoes.length, importadas: r.gravadas, duplicadas: r.duplicadas, rejeitadas: r.rejeitadas },
+  });
+  return ok({
+    importacaoId: lote.id, totalNoArquivo: lida.transacoes.length, importadas: r.gravadas, duplicadas: r.duplicadas, erros: 0,
+    rejeitadas: r.rejeitadas, motivosRejeicao: r.motivosRejeicao, errosDeLeitura: [], alertaSaldo: null, identidadeConfirmada: false,
+    resumo: {
+      lancamentos: lida.transacoes.length,
+      periodo: [lida.periodoInicio, lida.periodoFim],
+      saldoConferido: lida.saldoConferido,
+      conta: descricaoDaAgencia(agencia),
+      arquivoHash: hashArquivo,
+    },
+  });
+}
+
 export async function listarImportacoes(tenantId: string, empresaId: string) {
   if (!(await empresaDoTenant(tenantId, empresaId))) return [];
   return getPrisma().coreImportacao.findMany({
     where: { tenantId, empresaId, deletedAt: null },
     select: {
       id: true, nomeArquivo: true, createdAt: true, totalNoArquivo: true, importadas: true, duplicadas: true, rejeitadas: true,
-      canceladaEm: true, motivoCancelamento: true, alertaSaldo: true, saldoDeclarado: true, dataSaldoDeclarado: true,
+      canceladaEm: true, motivoCancelamento: true, alertaSaldo: true, saldoDeclarado: true, dataSaldoDeclarado: true, origem: true,
       agencia: { select: { bancoSigla: true, agencia: true, numero: true, digito: true } },
       _count: { select: { transacoes: { where: { deletedAt: null } } } },
     },

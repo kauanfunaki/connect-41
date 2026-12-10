@@ -35,7 +35,7 @@ export async function consultarCnpjDaContraparte(documento: string, companyId: s
   if (!setores.some((s) => canActOnSector(ctx, s))) return { ok: false, erro: "Sem permissão." };
 
   const cnpj = (documento ?? "").replace(/\D/g, "");
-  if (cnpj.length === 11) return { ok: false, erro: "CPF não tem consulta pública — preencha o nome à mão." };
+  if (cnpj.length === 11) return { ok: false, erro: "CPF não tem consulta pública: preencha os dados como a pessoa informar." };
   if (cnpj.length !== 14) return { ok: false, erro: "CNPJ precisa de 14 dígitos." };
 
   let corpo: unknown;

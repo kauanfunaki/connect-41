@@ -7,7 +7,7 @@ import "server-only";
 
 import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
-import { mesAtual } from "../tela";
+import { mesAtual, rotuloDaAgencia } from "../tela";
 import {
   mesesDaSerie,
   montarCarteira,
@@ -92,7 +92,7 @@ export async function estatisticasDaEmpresa(
     prisma.coreNotaFiscal.count({ where: { ...viva, status: { not: "cancelada" } } }),
     prisma.coreComprovante.count({ where: viva }),
     // As ativas, como o original: a apagada que ficou ativa também entra (ver os achados).
-    prisma.coreAgencia.findMany({ where: { tenantId, empresaId, ativa: true }, select: { id: true, bancoSigla: true, agencia: true, numero: true } }),
+    prisma.coreAgencia.findMany({ where: { tenantId, empresaId, ativa: true }, select: { id: true, bancoSigla: true, agencia: true, numero: true, digito: true } }),
     prisma.coreTransacao.groupBy({ by: ["agenciaId"], where: viva, _count: { _all: true } }),
     prisma.coreTransacao.groupBy({ by: ["agenciaId"], where: { ...viva, ...comLancamento }, _count: { _all: true } }),
     prisma.$queryRaw<PorMes>(Prisma.sql`
@@ -125,7 +125,10 @@ export async function estatisticasDaEmpresa(
     meses,
     atual,
   );
-  return ok({ ...estatisticas, mesAtual: atual });
+  // A conta bancária escrita como no resto das telas (09/12/2026); o motor guarda a frase do original (o gabarito compara).
+  const rotulo = new Map(agencias.map((a) => [a.id, rotuloDaAgencia(a)]));
+  const porAgenciaNaTela = estatisticas.porAgencia.map((a) => ({ ...a, descricao: rotulo.get(a.agenciaId) ?? a.descricao }));
+  return ok({ ...estatisticas, porAgencia: porAgenciaNaTela, mesAtual: atual });
 }
 
 // ─── Carteira do escritório ───────────────────────────────────────────────

@@ -32,3 +32,44 @@ export function avisoDeRegraCurta(historico: string): string | null {
     `Use um trecho maior, com pelo menos ${MINIMO_DO_TEXTO_DA_REGRA} letras, ou confirme se é isso mesmo.`
   );
 }
+
+/** Dígito verificador do módulo 11 com os pesos dados: o do CPF e o do CNPJ. */
+function digitoVerificador(base: string, pesos: readonly number[], cpf: boolean): number {
+  const soma = [...base].reduce((s, c, i) => s + Number(c) * pesos[i], 0);
+  if (cpf) {
+    const r = (soma * 10) % 11;
+    return r === 10 ? 0 : r;
+  }
+  const r = soma % 11;
+  return r < 2 ? 0 : 11 - r;
+}
+
+const PESOS_CNPJ_1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+const PESOS_CNPJ_2 = [6, ...PESOS_CNPJ_1];
+const PESOS_CPF_1 = [10, 9, 8, 7, 6, 5, 4, 3, 2];
+const PESOS_CPF_2 = [11, ...PESOS_CPF_1];
+
+/** CPF (11 dígitos) ou CNPJ (14) com os verificadores certos. Outro tamanho não é conferido aqui. */
+export function documentoConfere(digitos: string): boolean {
+  if (digitos.length === 11) {
+    if (/^(\d)\1{10}$/.test(digitos)) return false;
+    return digitoVerificador(digitos.slice(0, 9), PESOS_CPF_1, true) === Number(digitos[9]) && digitoVerificador(digitos.slice(0, 10), PESOS_CPF_2, true) === Number(digitos[10]);
+  }
+  if (digitos.length === 14) {
+    if (/^(\d)\1{13}$/.test(digitos)) return false;
+    return digitoVerificador(digitos.slice(0, 12), PESOS_CNPJ_1, false) === Number(digitos[12]) && digitoVerificador(digitos.slice(0, 13), PESOS_CNPJ_2, false) === Number(digitos[13]);
+  }
+  return true;
+}
+
+/**
+ * CPF ou CNPJ da contraparte com dígito verificador errado (09/12/2026, decisão do Angelo: avisar). O NEO acha
+ * a contraparte pelo documento que aparece no histórico do banco: um número digitado errado nunca casa. O
+ * original aceitava qualquer número com 11 ou 14 dígitos.
+ */
+export function avisoDeDocumento(documento: string | null | undefined): string | null {
+  const d = (documento ?? "").replace(/\D/g, "");
+  if (!d || documentoConfere(d)) return null;
+  const qual = d.length === 11 ? "CPF" : "CNPJ";
+  return `O ${qual} ${documento} não confere: os dígitos verificadores (os dois últimos) estão errados. O NEO acha a contraparte pelo documento que aparece no extrato, e um número errado nunca casa. Confira o número.`;
+}

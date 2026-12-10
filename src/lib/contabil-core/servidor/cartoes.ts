@@ -33,6 +33,7 @@ import {
   invalida,
   LANCAMENTO_NAO_ENCONTRADO,
   linhasDoCsv,
+  mensagemDeFaturasPendentes,
   naoEncontrado,
   somar,
   validarAtualizacaoDaFatura,
@@ -48,7 +49,7 @@ import {
 import { lerFaturaPdf, LeituraRecusada } from "../cartoes/leitor";
 import type { CartaoDaTela, FaturaDaTela, LancamentoDaTela, ListaDeLancamentos, PagamentoPossivel, ResultadoDaImportacaoNaTela } from "../cartoes/telaDosCartoes";
 import { iaLiberadaParaDocumentos } from "./notas";
-import { descricaoDaAgencia } from "./cadastros";
+import { rotuloDaAgencia } from "../tela";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -242,7 +243,7 @@ export async function removerCartao(tenantId: string, empresaId: string, cartaoI
   const aplicadas = await prisma.coreFaturaDistribuicao.count({ where: { fatura: { cartaoId }, aplicacao: { not: Prisma.DbNull } } });
   if (aplicadas) return conflito("Desfaça as distribuições contábeis antes de remover o cartão.");
   const abertas = await prisma.coreFaturaCartao.count({ where: { cartaoId, status: { in: ["aberta", "fechada"] }, deletedAt: null } });
-  if (abertas > 0) return conflito(`Cartão possui ${abertas} fatura(s) em aberto. Quite-as antes de remover.`);
+  if (abertas > 0) return conflito(mensagemDeFaturasPendentes(abertas));
   const r = await prisma.coreCartaoCredito.updateMany({ where: { id: cartaoId, tenantId, empresaId, deletedAt: null }, data: { deletedAt: new Date() } });
   if (r.count !== 1) return naoEncontrado(CARTAO_NAO_ENCONTRADO);
   return { ok: true, valor: { valor: null, auditoria: [{ entidade: "CoreCartaoCredito", entidadeId: cartaoId, acao: ACOES_DOS_CARTOES.cartaoRemovido, dados: { nome: cartao.nome, cartao_id: cartaoId } }] } };
@@ -420,7 +421,7 @@ export async function pagamentosPossiveis(tenantId: string, empresaId: string, c
     orderBy: [{ data: "desc" }, { id: "asc" }],
     take: 100,
   });
-  return { ok: true, valor: linhas.map((t) => ({ id: t.id, data: dia(t.data), historico: t.historico, valor: dinheiro(t.valor), status: t.status, agencia: descricaoDaAgencia(t.agencia) })) };
+  return { ok: true, valor: linhas.map((t) => ({ id: t.id, data: dia(t.data), historico: t.historico, valor: dinheiro(t.valor), status: t.status, agencia: rotuloDaAgencia(t.agencia) })) };
 }
 
 // ─── Lançamentos ────────────────────────────────────────────────────────────
