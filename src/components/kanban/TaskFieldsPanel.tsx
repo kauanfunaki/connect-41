@@ -20,6 +20,10 @@ import type { PipelineState } from "@/app/(app)/kanban/actions";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
+import { COR_DO_PRAZO_COMBINADO, PrazoCelula } from "@/components/societario/ProcessosFila";
+import { nivelDoProcesso, type Prioridade as PrioridadeDoProcesso } from "@/lib/societario/prioridade";
+import type { Prazo } from "@/lib/societario/processo";
+import type { SituacaoDoPrazoCombinado } from "@/lib/societario/dados-do-processo";
 import type { StageDotType } from "@/components/kanban/StageDot";
 import {
   CAMPOS_EXTRAS,
@@ -125,8 +129,20 @@ type Props = {
    * situação, datas (o prazo combinado do processo), responsáveis e prioridade
    * ficam travados, com o caminho para mudar no processo (`href`, nulo para quem
    * não abre os Processos). Etiquetas, participantes e tempo seguem livres.
+   *
+   * Prazo e prioridade são os do processo, lidos na hora (10/12/2026, BUG-1299):
+   * o `priority` do cartão é a escala do quadro (sem Baixa nem Média), e o
+   * processo "Média" aparecia "Vazio"; o prazo mostrava só o combinado, e o
+   * processo sem combinado aparecia "Vazio" com a fila dizendo "estourado".
    */
-  doProcesso?: { href: string | null; prazo: string | null } | null;
+  doProcesso?: {
+    href: string | null;
+    /** O prazo do tipo, em dias úteis — o mesmo da fila e da tela do processo. */
+    prazoDoTipo: Prazo;
+    /** O prazo combinado com o cliente, com a frase contada no servidor. */
+    combinado: { data: string; texto: string; situacao: SituacaoDoPrazoCombinado } | null;
+    prioridade: PrioridadeDoProcesso;
+  } | null;
 };
 
 export function TaskFieldsPanel({
@@ -213,14 +229,18 @@ export function TaskFieldsPanel({
         </span>
       </FieldRow>
 
-      <FieldRow icon={<Calendar size={14} />} label={doProcesso ? "Prazo combinado" : "Datas"}>
+      <FieldRow icon={<Calendar size={14} />} label={doProcesso ? "Prazo" : "Datas"}>
         {doProcesso ? (
-          // O prazo combinado do processo, lido na hora — não é copiado para o
-          // cartão, para não virar um segundo alerta do mesmo trabalho.
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <span className={`text-fs-3 ${doProcesso.prazo ? "text-fg" : "text-fg-muted"}`}>
-              {doProcesso.prazo ? formatCalendarDate(new Date(doProcesso.prazo.slice(0, 10)), { day: "2-digit", month: "short", year: "numeric" }) : VAZIO}
-            </span>
+          // O prazo do processo, lido na hora — não é copiado para o cartão,
+          // para não virar um segundo alerta do mesmo trabalho. Como na tela do
+          // processo: o do tipo sempre, o combinado quando houver (BUG-1299).
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <PrazoCelula prazo={doProcesso.prazoDoTipo} />
+            {doProcesso.combinado && (
+              <span className={`text-fs-2 ${COR_DO_PRAZO_COMBINADO[doProcesso.combinado.situacao]}`}>
+                combinado: {formatCalendarDate(new Date(doProcesso.combinado.data.slice(0, 10)), { day: "2-digit", month: "short", year: "numeric" })} · {doProcesso.combinado.texto}
+              </span>
+            )}
             <MudarNoProcesso href={doProcesso.href} />
           </span>
         ) : canAct ? (
@@ -298,7 +318,7 @@ export function TaskFieldsPanel({
       <FieldRow icon={<Flag size={14} />} label="Prioridade">
         {doProcesso ? (
           <span className="inline-flex flex-wrap items-center gap-2">
-            <MostraPrioridade prioridade={priority} />
+            <Prioridade nivel={nivelDoProcesso(doProcesso.prioridade)} />
             <MudarNoProcesso href={doProcesso.href} />
           </span>
         ) : canAct ? (

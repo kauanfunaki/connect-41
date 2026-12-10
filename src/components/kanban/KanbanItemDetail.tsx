@@ -54,7 +54,11 @@ import {
   trocarCapaDoItem,
 } from "@/app/(app)/kanban/actions";
 import { EtiquetaDaCor, FaixaDaCapa } from "@/components/kanban/CapaDoCartao";
-import { corDaCapa, ehTrocaDeCapa } from "@/lib/kanban/capa";
+import { capaDoCartao, ehTrocaDeCapa } from "@/lib/kanban/capa";
+import { feriadosDoTenant } from "@/lib/societario/fila";
+import { prazoDoProcesso } from "@/lib/societario/processo";
+import { prazoCombinado } from "@/lib/societario/dados-do-processo";
+import { PRIORIDADE_LABEL } from "@/lib/societario/prioridade";
 import { ListaDeHoras } from "@/components/shared/ListaDeHoras";
 import { campoDaData } from "@/lib/societario/datas";
 import { boardPath, trilhaDaLista } from "@/lib/kanbanPaths";
@@ -131,7 +135,18 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
         // A solicitação do cliente que o cartão acompanha (09/11/2026).
         serviceRequest: { select: { id: true, number: true, status: true, sectorCode: true, assigneeId: true } },
         // O processo societário que o cartão acompanha (27/11/2026, funcionalidade-844).
-        processo: { select: { id: true, number: true, dueAt: true } },
+        // Prazo, prioridade e cor do tipo saem do processo (BUG-1299, 10/12/2026).
+        processo: {
+          select: {
+            id: true,
+            number: true,
+            dueAt: true,
+            priority: true,
+            startedAt: true,
+            concludedAt: true,
+            type: { select: { color: true, expectedDaysMin: true, expectedDaysMax: true, variableFlow: true } },
+          },
+        },
       },
     }),
   ]);
@@ -301,7 +316,9 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
   const editTimeEntryAction = editarLancamentoTempo.bind(null, id, itemId);
   const deleteTimeEntryAction = excluirLancamentoTempo.bind(null, id, itemId);
   const capaAction = trocarCapaDoItem.bind(null, id, itemId);
-  const capa = corDaCapa(item.coverColor);
+  // A escolhida no cartão vence; sem ela, a cor do tipo do processo — a mesma
+  // regra do cartão no quadro (BUG-1299, 10/12/2026: o detalhe lia só a do cartão).
+  const capa = capaDoCartao({ coverColor: item.coverColor, corDoTipo: processo?.type.color })?.cor ?? null;
 
   const taskCandidates: TaskMentionCandidate[] = otherItems.map((o) => ({ id: o.id, name: nameFor(o), href: `${basePath}/itens/${segmentoDaTarefa(o)}` }));
 
@@ -359,6 +376,19 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
         })),
     }));
 
+  // Os campos que o processo manda, lidos dele na hora (BUG-1299, 10/12/2026):
+  // o prazo do tipo em dias úteis (o "estourado" da fila), o combinado quando
+  // houver e a prioridade na escala do processo.
+  const agora = new Date();
+  const camposDoProcesso = processo
+    ? {
+        href: hrefDoProcesso,
+        prazoDoTipo: prazoDoProcesso(processo.type, processo, agora, await feriadosDoTenant(tenantId)),
+        combinado: processo.dueAt ? { data: processo.dueAt.toISOString(), ...prazoCombinado(processo.dueAt, agora) } : null,
+        prioridade: processo.priority,
+      }
+    : null;
+
   const title = item.title ?? entity?.name ?? "(removido)";
   // A faixa de Campos fechada diz o principal na linha (04/12/2026, MEL-1049).
   // O cartão de processo segue o prazo combinado do processo, como a faixa aberta.
@@ -368,7 +398,11 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
     currentStage?.name,
     prazoDosCampos ? `até ${formatCalendarDate(prazoDosCampos)}` : null,
     nomesDosResponsaveis.length > 2 ? `${nomesDosResponsaveis.slice(0, 2).join(", ")} +${nomesDosResponsaveis.length - 2}` : nomesDosResponsaveis.join(", ") || null,
-    item.priority > 0 ? `prioridade ${prioridadeNoCampo(item.priority).toLowerCase()}` : null,
+    processo
+      ? `prioridade ${PRIORIDADE_LABEL[processo.priority].toLowerCase()}`
+      : item.priority > 0
+        ? `prioridade ${prioridadeNoCampo(item.priority).toLowerCase()}`
+        : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -581,7 +615,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
                   assigneeToggleAction={assigneeToggleAction}
                   selectedWatcherIds={item.watchers.map((w) => w.userId)}
                   watcherToggleAction={watcherToggleAction}
-                  doProcesso={processo ? { href: hrefDoProcesso, prazo: processo.dueAt ? processo.dueAt.toISOString() : null } : null}
+                  doProcesso={camposDoProcesso}
                 />
               </DetailSection>
 
