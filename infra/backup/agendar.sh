@@ -8,6 +8,7 @@
 #   agendar.sh backup   uma rodada de backup agora (console do EasyPanel)
 #   agendar.sh teste    um teste de restauração agora
 #   agendar.sh lista    os snapshots do repositório
+#   agendar.sh arquivos só a cópia do bucket dos Arquivos (copiar-arquivos.sh)
 # A hora é a do fuso TZ do serviço (America/Sao_Paulo no EasyPanel; sem a
 # variável, UTC).
 set -Eeuo pipefail
@@ -17,8 +18,9 @@ case "${1:-}" in
   backup) exec /opt/backup/backup.sh ;;
   teste) exec /opt/backup/restaurar-teste.sh ;;
   lista) exec restic snapshots --host connect41 ;;
+  arquivos) exec /opt/backup/copiar-arquivos.sh ;;
   "") ;;
-  *) echo "uso: agendar.sh [backup|teste|lista]"; exit 2 ;;
+  *) echo "uso: agendar.sh [backup|teste|lista|arquivos]"; exit 2 ;;
 esac
 
 [[ "$HORA_DO_BACKUP" =~ ^[0-2][0-9]:[0-5][0-9]$ ]] || { log "HORA_DO_BACKUP inválida: $HORA_DO_BACKUP (use HH:MM)"; exit 2; }

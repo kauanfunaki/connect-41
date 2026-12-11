@@ -12,11 +12,14 @@
 #                      /volumes/companies /volumes/workspaces /volumes/manual-covers"
 #   PING_URL           opcional, mas sem ele ninguém fica sabendo da falha
 #   RETER_DIARIOS=14  RETER_SEMANAIS=8  RETER_MENSAIS=12
+#   ARQUIVOS_ORIGEM_BUCKET e as ARQUIVOS_* — opcionais: a cópia diária do bucket dos
+#                      Arquivos para o bucket de cópia (ver copiar-arquivos.sh)
 #   CONNECT_URL, CONNECT_TOKEN — opcionais: o relatório da rodada para a tela de
 #                      backup do Connect (ver comum.sh)
 #   PEDIDO_DO_CONNECT  posto pelo agendador quando a rodada atende um pedido da tela
 set -Eeuo pipefail
 source /opt/backup/comum.sh
+source /opt/backup/copiar-arquivos.sh
 
 exigir RESTIC_REPOSITORY
 [[ -n "${RESTIC_PASSWORD:-}${RESTIC_PASSWORD_FILE:-}" ]] || { log "defina RESTIC_PASSWORD"; exit 2; }
@@ -155,6 +158,16 @@ else
   log "VOLUMES vazia: os arquivos (storage/, uploads/) NÃO estão sendo copiados"
 fi
 
+# 3b) Bucket dos Arquivos (MIG-1120): cópia para o bucket de cópia, com o que
+#     sai guardado em apagados/<data>. Desligada sem ARQUIVOS_ORIGEM_BUCKET.
+RESULTADO_ARQUIVOS=""
+if copia_dos_arquivos_ligada; then
+  log "cópia dos Arquivos: $ARQUIVOS_ORIGEM_BUCKET → ${ARQUIVOS_COPIA_BUCKET:-?}"
+  RESULTADO_ARQUIVOS="$(copiar_os_arquivos 2>"$TMP/erro-arquivos.txt")" \
+    || falhar "$(head -c 500 "$TMP/erro-arquivos.txt" | tr '\n' ' ')"
+  log "cópia dos Arquivos ok: $RESULTADO_ARQUIVOS"
+fi
+
 # 4) Retenção: 14 diários, 8 semanais, 12 mensais, por tipo. Só roda depois de
 #    um backup que deu certo — se o backup para, nada antigo é apagado.
 restic forget --host connect41 --group-by host --tag mysql \
@@ -174,6 +187,6 @@ fi
 
 TAMANHO="$(restic stats --mode raw-data --quiet 2>/dev/null | awk '/Total Size/ {print $3, $4}')" || true
 log "ok — repositório com ${TAMANHO:-?}"
-pingar ok "backup $RODADA ok; repositório ${TAMANHO:-?}; $(tr -d '\n ' <"$TMP/manifesto.json" 2>/dev/null || true)"
+pingar ok "backup $RODADA ok; repositório ${TAMANHO:-?};${RESULTADO_ARQUIVOS:+ arquivos: $RESULTADO_ARQUIVOS;} $(tr -d '\n ' <"$TMP/manifesto.json" 2>/dev/null || true)"
 trap - ERR
 relatorio_do_backup true

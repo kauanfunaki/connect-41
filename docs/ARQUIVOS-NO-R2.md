@@ -28,7 +28,8 @@ Desde 10/12/2026 os Arquivos do Connect (módulo Drive, `storage/drive`) podem g
 
 ## Antes de ligar
 
-- [ ] **Backup do bucket decidido** (roteiro, item 2.3). O restic do `docs/BACKUP.md` copia volumes, não buckets. Um arquivo apagado no R2 não volta sem essa cópia.
+- [x] **Backup do bucket decidido** (11/12/2026): cópia diária para o `connect41-arquivos-copia`, com o que sai guardado em `apagados/<data>` (`docs/BACKUP.md`, "Cópia do bucket dos Arquivos").
+- [ ] Cópia do bucket ligada no serviço de backup e a primeira rodada (`/opt/backup/agendar.sh arquivos`) ok. Ligue-a junto com as variáveis daqui, no mesmo dia.
 - [ ] Bucket `connect41-arquivos` criado: Standard, privado, sem domínio, sem r2.dev, sem regra de ciclo de vida.
 - [ ] Versão com este código no ar.
 
