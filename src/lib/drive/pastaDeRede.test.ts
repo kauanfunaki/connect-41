@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arquivoIgnoradoNaRede, cnpjDaPastaDaEmpresa, cnpjFormatado, lerCaminhoDaRede, lerCnpj, nomeComparavel, pastaPeloNome } from "./pastaDeRede";
+import { arquivoIgnoradoNaRede, cnpjDaPastaDaEmpresa, cnpjFormatado, lerCaminhoDaRede, lerCnpj, nomeComparavel, pastaPeloNome, raizDaCarga, setoresDaSubpastaDaCarga } from "./pastaDeRede";
 
 // A pasta de rede ligada aos Arquivos (21/10/2026): o caminho que o robô manda,
 // o CNPJ da pasta da empresa e o nome da pasta do modelo.
@@ -63,5 +63,19 @@ describe("arquivos que não entram", () => {
   });
   it.each(["nota.pdf", "contrato.docx", "folha.xlsx"])("%s entra", (nome) => {
     expect(arquivoIgnoradoNaRede(nome)).toBe(false);
+  });
+});
+
+describe("carga v2: subpastas fechadas e raízes extras (MIG-1120)", () => {
+  it("Documentos dos sócios e IRPF, dentro do Societário, nascem do Societário", () => {
+    expect(setoresDaSubpastaDaCarga(["Societário", "Documentos dos sócios"])).toEqual(["societario"]);
+    expect(setoresDaSubpastaDaCarga(["societario", "IRPF"])).toEqual(["societario"]);
+    expect(setoresDaSubpastaDaCarga(["Societário", "Junta"])).toEqual([]);
+    expect(setoresDaSubpastaDaCarga(["Contábil", "IRPF"])).toEqual([]);
+    expect(setoresDaSubpastaDaCarga(["Societário", "Documentos dos sócios", "Fulano"])).toEqual([]);
+  });
+  it("só a raiz BPO é aceita fora do modelo", () => {
+    expect(raizDaCarga("bpo")).toMatchObject({ nome: "BPO", setores: ["bpo"] });
+    expect(raizDaCarga("RH")).toBeNull();
   });
 });

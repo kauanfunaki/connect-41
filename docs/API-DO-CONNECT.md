@@ -187,8 +187,9 @@ sem ele, a chave nem nasce com escopo de escrita, e a chamada responde 403 `modu
   roda depois da resposta (o motor de alertas retoma a que não terminar). O setor que pede segue a
   regra de quem abre do escritório.
 - **Comentar**: `{ "body", "internal"? }`. `internal: true` é a nota da equipe, que quem pediu não vê.
-- **Enviar arquivo**: multipart com `pasta` (o id da pasta) e `arquivo`, um por chamada, até 10 MB,
-  com o tipo conferido pelos bytes, como no envio da tela.
+- **Enviar arquivo**: multipart com `pasta` (o id da pasta) e `arquivo`, um por chamada, até 100 MB
+  (10 MB no escritório que guarda os Arquivos no disco do servidor, sem o bucket R2), com o tipo
+  conferido pelos bytes, como no envio da tela.
 - **Mover tarefa**: `{ "stageId" }`, uma coluna da mesma lista. O cartão de uma solicitação ou de um
   processo societário não se move pela API (409): quem decide a coluna dele é a solicitação ou o
   processo.

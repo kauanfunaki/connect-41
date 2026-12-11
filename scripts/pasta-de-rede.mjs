@@ -16,12 +16,30 @@
 // aceito) fica no estado e no Ops Center e só é tentada de novo quando o
 // arquivo muda. Falha de rede ou do servidor tenta de novo na volta seguinte.
 //
-// Uso: node scripts/pasta-de-rede.mjs --config=.local/pasta-de-rede.json [--once | --watch | --status | --stop]
+// Uso: node scripts/pasta-de-rede.mjs --config=.local/pasta-de-rede.json [--previa | --once | --watch | --status | --stop]
 // Roteiro completo em docs/PASTA-DE-REDE.md.
+//
+// MODO CARGA (MIG-1120, passo E; "modo": "carga" na configuração). Para as
+// pastas de cliente que não seguem o modelo (a Contabilidade):
+// - a empresa vem do vínculo de nome dos Honorários (MIG-622), perguntado ao
+//   Connect, além do CNPJ no começo do nome;
+// - cada arquivo passa pelo de-para e pelo filtro de src/lib/drive/cargaDaRede.mjs
+//   (Societário, Contrato com a 41, Documentos dos sócios, DP, Débitos e
+//   parcelamentos, Contábil, Certidões; do Fiscal só RELATÓRIOS e DARF; nunca
+//   certificado, programa, vídeo, backup);
+// - "prioridades" e "empresas" na configuração escolhem o lote;
+// - --previa só lê a rede: no terminal saem só contagens, e o relatório com os
+//   nomes vai para um arquivo local ao lado do estado, fora do git;
+// - nome com senha: o servidor separa (nota sigilosa); aqui ele nunca vai para
+//   o log nem para o estado.
+// "extras" leva pastas fora da raiz para uma empresa e uma raiz da carga (a DOCS
+// BLD para a matriz do grupo, em "BPO"): [{ "origem": "<caminho>", "pastaDaEmpresa":
+// "<nome da pasta do cliente, como na raiz>", "destino": "BPO" }].
 
 import { createHash } from "node:crypto";
 import { access, mkdir, open, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { decidirArquivoDoCliente, nomeTemSenha, pastaDaRaizSemCliente, resumirPrevia } from "../src/lib/drive/cargaDaRede.mjs";
 
 const args = new Set(process.argv.slice(2).map((a) => a.split("=")[0]));
 const value = (name, fallback = null) => {
@@ -31,8 +49,9 @@ const value = (name, fallback = null) => {
 const configPath = resolve(value("--config", process.env.PASTA_DE_REDE_CONFIG || ".local/pasta-de-rede.json"));
 const statePath = resolve(value("--state", process.env.PASTA_DE_REDE_STATE || configPath.replace(/\.json$/, "") + "-estado.json"));
 const lockPath = `${statePath}.lock`;
+const previaPath = statePath.replace(/-estado\.json$/, "") + "-previa.json";
 const stopPath = `${statePath}.stop`;
-const TAMANHO_MAXIMO = 10 * 1024 * 1024;
+const MB = 1024 * 1024;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...m) => console.log(`[pasta-de-rede] ${new Date().toISOString()}`, ...m);
 
@@ -48,6 +67,15 @@ function arquivoIgnorado(nome) {
   return n.startsWith("~$") || n.startsWith("._") || n.startsWith(".~") || ["thumbs.db", "desktop.ini", ".ds_store"].includes(n) || /\.(tmp|temp|part|crdownload|partial|lnk)$/.test(n);
 }
 
+/**
+ * Recusa pelo tamanho (do robô ou do Connect, 413) com outro limite no robô:
+ * o arquivo é tentado de novo. A recusa de antes de 11/12/2026 não tem
+ * `limite` (era 10 MB fixo) e conta como outro limite.
+ */
+function recusadoComOutroLimite(registro, limite) {
+  return Boolean(registro?.recusado && /acima do limite de \d+ MB/.test(registro.recusado) && registro.limite !== limite);
+}
+
 async function loadConfig() {
   const config = JSON.parse(await readFile(configPath, "utf8"));
   for (const k of ["baseUrl", "slug", "token", "raiz"]) if (!config[k]) throw new Error(`Configuração incompleta: falta "${k}".`);
@@ -59,7 +87,15 @@ async function loadConfig() {
     raiz: resolve(config.raiz),
     empresas: empresas?.length ? new Set(empresas) : null,
     intervaloMs: Math.max(60_000, Number(config.intervaloMs) || 5 * 60_000),
+    modo: config.modo === "carga" ? "carga" : "cnpj",
+    prioridades: Array.isArray(config.prioridades) && config.prioridades.length ? new Set(config.prioridades.map(Number)) : new Set([1, 2, 3]),
+    pastasDeEmpresa: Array.isArray(config.pastasDeEmpresa) && config.pastasDeEmpresa.length ? new Set(config.pastasDeEmpresa.map(String)) : null,
+    extras: Array.isArray(config.extras) ? config.extras.filter((x) => x && x.origem && x.pastaDaEmpresa && x.destino) : [],
     timeoutMs: Number(config.timeoutMs) || 60_000,
+    // O limite por arquivo do Connect (11/12/2026, MIG-1120 passo D): 100 MB com
+    // os Arquivos no bucket R2, 10 MB no disco. O robô não sabe qual vale lá; o
+    // Connect recusa o que passar do dele (413), e a recusa fica no estado.
+    tamanhoMaximo: (Number(config.tamanhoMaximoMb) || 100) * MB,
   };
 }
 
@@ -112,9 +148,10 @@ async function heartbeat(config) {
 }
 
 /** "ok" | "duplicado" | { recusado: string } | { falha: string } */
-async function enviar(config, { cnpj, caminho, absoluto, sha256 }) {
+async function enviar(config, { cnpj, empresaId, caminho, absoluto, sha256 }) {
   const corpo = new FormData();
-  corpo.set("cnpj", cnpj);
+  corpo.set("cnpj", cnpj ?? "");
+  if (empresaId) corpo.set("empresaId", empresaId);
   corpo.set("caminho", caminho);
   corpo.set("sha256", sha256);
   corpo.set("arquivo", new Blob([await readFile(absoluto)]), basename(absoluto));
@@ -123,7 +160,8 @@ async function enviar(config, { cnpj, caminho, absoluto, sha256 }) {
       method: "POST",
       headers: { authorization: `Bearer ${config.token}` },
       body: corpo,
-      signal: AbortSignal.timeout(config.timeoutMs),
+      // O arquivo grande leva mais tempo: pelo menos 1 segundo a cada 128 KB.
+      signal: AbortSignal.timeout(Math.max(config.timeoutMs, Math.ceil(corpo.get("arquivo").size / (128 * 1024)) * 1000)),
     });
     const dados = await r.json().catch(() => ({}));
     if (r.ok) return dados.duplicado ? "duplicado" : "ok";
@@ -164,16 +202,18 @@ async function volta(config) {
       } catch {
         continue;
       }
-      if (info.size > TAMANHO_MAXIMO) {
+      if (info.size > config.tamanhoMaximo) {
         if (state.arquivos[chave]?.marca !== `${info.size}:${info.mtimeMs}`) {
-          state.arquivos[chave] = { marca: `${info.size}:${info.mtimeMs}`, recusado: "Arquivo acima do limite de 10 MB.", em: new Date().toISOString() };
+          state.arquivos[chave] = { marca: `${info.size}:${info.mtimeMs}`, recusado: `Arquivo acima do limite de ${Math.floor(config.tamanhoMaximo / MB)} MB.`, limite: config.tamanhoMaximo, em: new Date().toISOString() };
           contagem.recusados++;
         }
         continue;
       }
       const marca = `${info.size}:${info.mtimeMs}`;
       vistosAgora[chave] = marca;
-      const ja = state.arquivos[chave];
+      // A recusa pelo tamanho vale para o limite daquela vez: com o limite novo
+      // (100 MB com o bucket, 11/12/2026), o arquivo que ficou de fora vai de novo.
+      const ja = recusadoComOutroLimite(state.arquivos[chave], config.tamanhoMaximo) ? undefined : state.arquivos[chave];
       if (ja?.marca === marca && (ja.enviado || ja.recusado)) continue;
       // Parado desde a volta anterior? Senão pode estar sendo copiado.
       if (state.vistos[chave] !== marca) {
@@ -192,7 +232,7 @@ async function volta(config) {
         contagem[r === "ok" ? "enviados" : "duplicados"]++;
         if (r === "ok") log(`enviado: ${chave}`);
       } else if (r.recusado) {
-        state.arquivos[chave] = { marca, sha256, recusado: r.recusado, em };
+        state.arquivos[chave] = { marca, sha256, recusado: r.recusado, limite: config.tamanhoMaximo, em };
         contagem.recusados++;
         log(`recusado: ${chave} — ${r.recusado}`);
       } else {
@@ -206,6 +246,174 @@ async function volta(config) {
   state.ultimaVolta = { em: new Date().toISOString(), ...contagem };
   await saveState(state);
   log(`volta: ${JSON.stringify(contagem)}`);
+  return contagem;
+}
+
+// ─── Modo carga (MIG-1120, passo E) ──────────────────────────────────────────
+
+/** O caminho para o log e o estado: com senha no nome do arquivo, o nome sai. */
+function caminhoParaLog(caminho) {
+  const partes = caminho.split("/");
+  if (nomeTemSenha(partes.at(-1))) partes[partes.length - 1] = "[nome com senha]";
+  return partes.join("/");
+}
+function chaveDoEstado(empresa, caminho) {
+  const c = `${empresa}/${caminho}`;
+  return nomeTemSenha(basename(caminho)) ? `${empresa}/#${createHash("sha256").update(c).digest("hex").slice(0, 32)}` : c;
+}
+
+/** Pergunta ao Connect a empresa de cada pasta (vínculo de nome ou CNPJ). */
+async function empresasDasPastas(config, nomes) {
+  const mapa = new Map();
+  for (let i = 0; i < nomes.length; i += 500) {
+    const r = await fetch(`${config.baseUrl}/api/ops/watchers/${encodeURIComponent(config.slug)}/arquivos/empresas`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${config.token}`, "content-type": "application/json" },
+      body: JSON.stringify({ pastas: nomes.slice(i, i + 500) }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const dados = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`não consegui perguntar as empresas: ${dados.error || `HTTP ${r.status}`}`);
+    for (const e of dados.empresas ?? []) mapa.set(e.pasta, e);
+  }
+  return mapa;
+}
+
+/**
+ * Cada arquivo que a carga olharia: { empresa (pasta), absoluto, partes, info }.
+ * As pastas da raiz e os extras; nada é aberto aqui, só listado.
+ */
+async function* arquivosDaCarga(config) {
+  const raizes = await readdir(config.raiz, { withFileTypes: true });
+  for (const pasta of raizes) {
+    if (!pasta.isDirectory() || pastaDaRaizSemCliente(pasta.name)) continue;
+    if (config.pastasDeEmpresa && !config.pastasDeEmpresa.has(pasta.name)) continue;
+    const base = join(config.raiz, pasta.name);
+    for await (const absoluto of percorrer(base)) {
+      yield { empresa: pasta.name, absoluto, partes: relative(base, absoluto).split(sep), extra: null };
+    }
+  }
+  for (const x of config.extras) {
+    if (config.pastasDeEmpresa && !config.pastasDeEmpresa.has(x.pastaDaEmpresa)) continue;
+    const base = resolve(x.origem);
+    for await (const absoluto of percorrer(base)) {
+      yield { empresa: x.pastaDaEmpresa, absoluto, partes: [x.destino, basename(base), ...relative(base, absoluto).split(sep)], extra: x };
+    }
+  }
+}
+
+/** A decisão de um arquivo: os extras já vêm com o destino; os outros passam pelo de-para. */
+function decidir(item, tamanho, limite) {
+  if (!item.extra) return decidirArquivoDoCliente({ partes: item.partes, tamanho, limite });
+  const d = decidirArquivoDoCliente({ partes: ["SOCIETARIO", ...item.partes.slice(1)], tamanho, limite });
+  return d.entra ? { ...d, pastas: item.partes.slice(0, -1), prioridade: 2 } : d;
+}
+
+async function previa(config) {
+  const limite = config.tamanhoMaximo;
+  const itens = [];
+  const empresasVistas = new Set();
+  const acimaDoLimite = [];
+  for await (const item of arquivosDaCarga(config)) {
+    let info;
+    try {
+      info = await stat(item.absoluto);
+    } catch {
+      continue;
+    }
+    const decisao = decidir(item, info.size, limite);
+    if (decisao.entra && !config.prioridades.has(decisao.prioridade)) continue;
+    empresasVistas.add(item.empresa);
+    if (!decisao.entra && decisao.motivo?.startsWith("acima de")) acimaDoLimite.push({ empresa: item.empresa, caminho: caminhoParaLog(item.partes.join("/")), bytes: info.size });
+    itens.push({ empresa: item.empresa, decisao, tamanho: info.size });
+  }
+  const empresas = await empresasDasPastas(config, [...empresasVistas]);
+  const semEmpresa = [...empresasVistas].filter((n) => !empresas.get(n)?.empresaId);
+  const desligadas = [...empresasVistas].filter((n) => empresas.get(n)?.empresaId && !empresas.get(n).ligada);
+  const resumo = resumirPrevia(itens.map((i) => (empresas.get(i.empresa)?.empresaId ? i : { ...i, decisao: { entra: false, motivo: "pasta sem empresa no Connect (vínculo dos Honorários)" } })));
+  const relatorio = {
+    em: new Date().toISOString(),
+    raiz: config.raiz,
+    prioridades: [...config.prioridades],
+    ...resumo,
+    empresas: resumo.empresas.map((e) => ({ ...e, empresaNoConnect: empresas.get(e.empresa)?.empresa ?? null, ligada: !!empresas.get(e.empresa)?.ligada })),
+    pastasSemEmpresa: semEmpresa,
+    empresasForaDoPiloto: desligadas.map((n) => ({ pasta: n, empresa: empresas.get(n).empresa })),
+    acimaDoLimite,
+  };
+  await mkdir(dirname(previaPath), { recursive: true });
+  await writeFile(previaPath, `${JSON.stringify(relatorio, null, 2)}\n`, { mode: 0o600 });
+  const gb = (b) => (b / 1024 ** 3).toFixed(2).replace(".", ",");
+  console.log(`Prévia: ${resumo.entram} arquivos (${gb(resumo.bytes)} GB) entram, de ${relatorio.empresas.length} empresas; ${resumo.comSenha} com senha no nome (viram nota sigilosa).`);
+  console.log(`Ficam fora: ${resumo.fora.reduce((s, f) => s + f.arquivos, 0)} arquivos. Por motivo:`);
+  for (const f of resumo.fora) console.log(`  ${String(f.arquivos).padStart(8)}  ${gb(f.bytes).padStart(7)} GB  ${f.motivo}`);
+  console.log(`Pastas sem empresa no Connect: ${semEmpresa.length}. Empresas fora do piloto (ligar em Administração › Arquivos): ${desligadas.length}.`);
+  console.log(`Relatório com os nomes (só nesta máquina): ${previaPath}`);
+  return relatorio;
+}
+
+async function voltaDaCarga(config) {
+  await heartbeat(config);
+  const state = await readState();
+  const vistosAgora = {};
+  const contagem = { enviados: 0, duplicados: 0, recusados: 0, falhas: 0, esperando: 0, fora: 0 };
+  const limite = config.tamanhoMaximo;
+  const empresas = new Map();
+  const nomesDaRaiz = (await readdir(config.raiz, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+  const pedidas = [...new Set([...nomesDaRaiz.filter((n) => !pastaDaRaizSemCliente(n) && (!config.pastasDeEmpresa || config.pastasDeEmpresa.has(n))), ...config.extras.map((x) => x.pastaDaEmpresa)])];
+  for (const [k, v] of await empresasDasPastas(config, pedidas)) empresas.set(k, v);
+
+  for await (const item of arquivosDaCarga(config)) {
+    const empresa = empresas.get(item.empresa);
+    if (!empresa?.empresaId || !empresa.ligada) continue;
+    let info;
+    try {
+      info = await stat(item.absoluto);
+    } catch {
+      continue;
+    }
+    const decisao = decidir(item, info.size, limite);
+    if (!decisao.entra) {
+      if (!decisao.ignorar) contagem.fora++;
+      continue;
+    }
+    if (!config.prioridades.has(decisao.prioridade)) continue;
+    const caminho = [...decisao.pastas, decisao.arquivo].join("/");
+    const chave = chaveDoEstado(item.empresa, caminho);
+    const marca = `${info.size}:${info.mtimeMs}`;
+    vistosAgora[chave] = marca;
+    const ja = state.arquivos[chave];
+    if (ja?.marca === marca && (ja.enviado || ja.recusado)) continue;
+    if (state.vistos[chave] !== marca) {
+      contagem.esperando++;
+      continue;
+    }
+    const sha256 = await sha256DoArquivo(item.absoluto);
+    if (ja?.sha256 === sha256 && (ja.enviado || ja.recusado)) {
+      state.arquivos[chave] = { ...ja, marca };
+      continue;
+    }
+    const r = await enviar(config, { empresaId: empresa.empresaId, caminho, absoluto: item.absoluto, sha256 });
+    const em = new Date().toISOString();
+    const paraLog = `${item.empresa}/${caminhoParaLog(caminho)}`;
+    if (r === "ok" || r === "duplicado") {
+      state.arquivos[chave] = { marca, sha256, enviado: em };
+      contagem[r === "ok" ? "enviados" : "duplicados"]++;
+      if (r === "ok") log(`enviado: ${paraLog}`);
+    } else if (r.recusado) {
+      state.arquivos[chave] = { marca, sha256, recusado: r.recusado, em };
+      contagem.recusados++;
+      log(`recusado: ${paraLog} — ${r.recusado}`);
+    } else {
+      contagem.falhas++;
+      log(`falhou, tento na próxima volta: ${paraLog} — ${r.falha}`);
+    }
+    await saveState({ ...state, vistos: { ...state.vistos, ...vistosAgora } });
+  }
+  state.vistos = vistosAgora;
+  state.ultimaVolta = { em: new Date().toISOString(), ...contagem };
+  await saveState(state);
+  log(`volta da carga: ${JSON.stringify(contagem)}`);
   return contagem;
 }
 
@@ -233,7 +441,7 @@ async function watch() {
   log(`lendo ${config.raiz} a cada ${Math.round(config.intervaloMs / 1000)}s`);
   while (true) {
     try {
-      await volta(config);
+      await (config.modo === "carga" ? voltaDaCarga(config) : volta(config));
     } catch (e) {
       log(`volta falhou: ${e.message}`);
     }
@@ -281,8 +489,13 @@ async function status() {
 }
 
 try {
-  if (args.has("--once")) {
-    const c = await volta(await loadConfig());
+  if (args.has("--previa")) {
+    const config = await loadConfig();
+    if (config.modo !== "carga") throw new Error('A prévia é do modo carga: ponha "modo": "carga" na configuração.');
+    await previa(config);
+  } else if (args.has("--once")) {
+    const config = await loadConfig();
+    const c = await (config.modo === "carga" ? voltaDaCarga(config) : volta(config));
     process.exitCode = c.falhas ? 1 : 0;
   } else if (args.has("--watch") || args.has("--start")) await watch();
   else if (args.has("--status")) await status();
@@ -291,7 +504,7 @@ try {
     await writeFile(stopPath, `${new Date().toISOString()}\n`, { mode: 0o600 });
     console.log("Parada pedida; o robô encerra em até 5 segundos.");
   } else if (args.has("--config")) await createConfig();
-  else console.log("Uso: --config[=arquivo] (cria) | --once | --watch | --status | --stop");
+  else console.log("Uso: --config[=arquivo] (cria) | --previa | --once | --watch | --status | --stop");
 } catch (error) {
   console.error(`[pasta-de-rede] ${error.message}`);
   process.exitCode = 1;

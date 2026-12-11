@@ -6,9 +6,8 @@
 export type PastaNaTela = {
   id: string;
   nome: string;
-  /** Rótulo do setor dono, quando a pasta é só de um setor. */
-  setor: string | null;
-  setorCode: string | null;
+  /** Os setores que veem a pasta (11/12/2026, MIG-1120). Vazia = aberta a quem vê a empresa. */
+  setores: SetorNaTela[];
   /** Do modelo ou "Enviados pelo cliente": não renomeia, não move, não exclui. */
   daCasa: boolean;
   enviados: boolean;
@@ -35,12 +34,35 @@ export type ArquivoNaTela = {
   ultimoAcessoDoCliente: string | null;
   /** Vencimento do documento, "AAAA-MM-DD", quando tem. */
   venceEm: string | null;
+  /**
+   * O arquivo tem nota sigilosa (MIG-1120, passo C). Só vem `true` para quem é
+   * da Controladoria; para os outros nem o indicador chega à tela.
+   */
+  temNotaSigilosa?: boolean;
 };
 
 /** Uma pasta para onde dá para mover algo, com o caminho para a pessoa reconhecer. */
 export type DestinoNaTela = { id: string; rotulo: string; caminhoIds: string[] };
 
 export type SetorNaTela = { code: string; label: string };
+
+/** "Fiscal", "Fiscal e Societário", "Controladoria, Fiscal e Societário". */
+export function juntarRotulos(rotulos: readonly string[]): string {
+  if (rotulos.length <= 1) return rotulos[0] ?? "";
+  return `${rotulos.slice(0, -1).join(", ")} e ${rotulos.at(-1)}`;
+}
+
+/** O selo da pasta de setor: "Só Fiscal", "Só Controladoria e Societário". */
+export function seloDosSetores(setores: readonly SetorNaTela[]): string {
+  return `Só ${juntarRotulos(setores.map((s) => s.label))}`;
+}
+
+/** Os setores de uma pasta com o rótulo de cada um, na ordem do rótulo. Código sem setor cadastrado aparece como veio. */
+export function setoresNaTela(codigos: readonly string[], rotulos: ReadonlyMap<string, string>): SetorNaTela[] {
+  return codigos
+    .map((code) => ({ code, label: rotulos.get(code) ?? code }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }));
+}
 
 /**
  * A página de arquivos aberta numa pasta (10/11/2026): o servidor traz só
@@ -81,8 +103,7 @@ export type NavegadorNaTela = {
   pasta: {
     id: string;
     nome: string;
-    setor: string | null;
-    setorCode: string | null;
+    setores: SetorNaTela[];
     daCasa: boolean;
     enviados: boolean;
     compartilhada: boolean;
@@ -105,12 +126,19 @@ export type NavegadorNaTela = {
   paginacao: Paginacao;
   /** Pode enviar, criar pasta, renomear, mover e excluir aqui. */
   podeMexer: boolean;
-  /** Setores a que quem vê pode restringir uma pasta nova. */
+  /** Setores que quem vê pode pôr na lista de uma pasta (ou tirar dela). */
   setores: SetorNaTela[];
   destinos: DestinoNaTela[];
   uso: { arquivos: number; bytes: number };
+  /**
+   * A nota sigilosa dos arquivos (MIG-1120, passo C): `null` (ou ausente) para
+   * quem não é da Controladoria — aí nada da nota aparece.
+   */
+  notaSigilosa?: { podeEditar: boolean } | null;
   /** Hoje em Brasília, "AAAA-MM-DD" — para o selo do vencimento sair igual no servidor e no navegador. */
   hoje: string;
+  /** O limite por arquivo do envio, em bytes: 100 MB com os Arquivos no bucket, 10 MB no disco. */
+  tamanhoMaximo: number;
 };
 
 /** Resultado de uma busca por nome dentro de uma empresa (ou das pastas internas). */

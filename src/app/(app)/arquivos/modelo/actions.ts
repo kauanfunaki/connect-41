@@ -5,8 +5,10 @@
 //
 // O que muda no modelo chega às empresas assim:
 // - pasta nova: aparece na próxima vez que alguém abrir os Arquivos de cada empresa;
-// - nome e setor: mudam na hora em todas as empresas (as pastas da casa não se
-//   renomeiam por empresa, então não há o que preservar);
+// - nome e setores: mudam na hora em todas as empresas (as pastas da casa não se
+//   renomeiam por empresa, então não há o que preservar). Desde 11/12/2026
+//   (MIG-1120) a pasta tem uma lista de setores, e a lista do modelo substitui
+//   a de cada pasta da casa;
 // - "compartilhada": é só o começo de cada pasta nova — compartilhar é decisão
 //   por empresa, e mudar o modelo não mexe no que a equipe decidiu;
 // - desligar: empresa nova não ganha mais; quem já tem continua com a pasta.
@@ -23,7 +25,7 @@ import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { getActiveSectors } from "@/lib/sectors";
 import { logAudit } from "@/lib/audit";
 import { nomeExibicao } from "@/lib/companyName";
-import { chaveDoModelo, validarNomeDaPasta } from "@/lib/drive/regras";
+import { chaveDoModelo, normalizarSetores, validarNomeDaPasta } from "@/lib/drive/regras";
 import { FALTA_ATUALIZAR_O_BANCO_DA_REDE } from "@/lib/drive/pastaDeRede";
 
 export type ResultadoDoModelo = { error: string } | { ok: true };
@@ -34,14 +36,23 @@ async function administrador() {
   return ctx;
 }
 
-type Dados = { nome: string; setor: string | null; compartilhada: boolean };
+type Dados = { nome: string; setores: string[]; compartilhada: boolean };
 
-async function validar(tenantId: string, dados: Dados): Promise<{ ok: true; nome: string; setor: string | null } | { ok: false; erro: string }> {
+/** `atuais`: os setores que a pasta já tem — um que foi desligado depois pode ficar. */
+async function validar(
+  tenantId: string,
+  dados: Dados,
+  atuais: readonly string[] = []
+): Promise<{ ok: true; nome: string; setores: string[] } | { ok: false; erro: string }> {
   const v = validarNomeDaPasta(dados.nome);
   if (!v.ok) return { ok: false, erro: v.erro };
-  const setor = dados.setor || null;
-  if (setor && !(await getActiveSectors(tenantId)).some((s) => s.code === setor)) return { ok: false, erro: "Setor não encontrado." };
-  return { ok: true, nome: v.nome, setor };
+  const setores = normalizarSetores(Array.isArray(dados.setores) ? dados.setores : []);
+  const novos = setores.filter((s) => !atuais.includes(s));
+  if (novos.length > 0) {
+    const ativos = new Set((await getActiveSectors(tenantId)).map((s) => s.code));
+    if (novos.some((s) => !ativos.has(s))) return { ok: false, erro: "Setor não encontrado." };
+  }
+  return { ok: true, nome: v.nome, setores };
 }
 
 function revalidar() {
@@ -58,10 +69,16 @@ export async function criarPastaDoModelo(dados: Dados): Promise<ResultadoDoModel
   const ultima = await prisma.driveTemplateFolder.aggregate({ where: { tenantId: ctx.tenantId }, _max: { position: true } });
   try {
     const criada = await prisma.driveTemplateFolder.create({
-      data: { tenantId: ctx.tenantId, name: v.nome, sectorCode: v.setor, sharedWithPortal: dados.compartilhada, position: (ultima._max.position ?? -1) + 1 },
+      data: {
+        tenantId: ctx.tenantId,
+        name: v.nome,
+        sharedWithPortal: dados.compartilhada,
+        position: (ultima._max.position ?? -1) + 1,
+        sectors: { create: v.setores.map((sectorCode) => ({ sectorCode })) },
+      },
       select: { id: true },
     });
-    await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "drive.template_create", entityType: "DriveTemplateFolder", entityId: criada.id, metadata: { nome: v.nome, setor: v.setor } });
+    await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "drive.template_create", entityType: "DriveTemplateFolder", entityId: criada.id, metadata: { nome: v.nome, setores: v.setores } });
   } catch (err) {
     if (isPrismaUniqueError(err)) return { error: "Já existe uma pasta com esse nome no modelo." };
     throw err;
@@ -74,16 +91,39 @@ export async function editarPastaDoModelo(id: string, dados: Dados): Promise<Res
   const ctx = await administrador();
   if (!ctx) return { error: "Só administrador mexe no modelo de pastas." };
   const prisma = getPrisma();
-  const atual = await prisma.driveTemplateFolder.findFirst({ where: { id, tenantId: ctx.tenantId } });
+  const atual = await prisma.driveTemplateFolder.findFirst({
+    where: { id, tenantId: ctx.tenantId },
+    select: { name: true, sectors: { select: { sectorCode: true } } },
+  });
   if (!atual) return { error: "Pasta do modelo não encontrada." };
-  const v = await validar(ctx.tenantId, dados);
+  const v = await validar(ctx.tenantId, dados, atual.sectors.map((s) => s.sectorCode));
   if (!v.ok) return { error: v.erro };
+  const tenantId = ctx.tenantId;
   try {
-    await prisma.$transaction([
-      prisma.driveTemplateFolder.update({ where: { id }, data: { name: v.nome, sectorCode: v.setor, sharedWithPortal: dados.compartilhada } }),
-      // Nome e setor valem para a pasta de cada empresa, que é a mesma pasta da casa.
-      prisma.driveFolder.updateMany({ where: { tenantId: ctx.tenantId, systemKey: chaveDoModelo(id) }, data: { name: v.nome, sectorCode: v.setor } }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      await tx.driveTemplateFolder.update({
+        where: { id },
+        data: {
+          name: v.nome,
+          sharedWithPortal: dados.compartilhada,
+          sectors: { deleteMany: {}, create: v.setores.map((sectorCode) => ({ sectorCode })) },
+        },
+      });
+      // Nome e setores valem para a pasta de cada empresa, que é a mesma pasta da casa.
+      await tx.driveFolder.updateMany({ where: { tenantId, systemKey: chaveDoModelo(id) }, data: { name: v.nome } });
+      const dasEmpresas = (
+        await tx.driveFolder.findMany({ where: { tenantId, systemKey: chaveDoModelo(id) }, select: { id: true } })
+      ).map((p) => p.id);
+      if (dasEmpresas.length > 0) {
+        await tx.driveFolderSector.deleteMany({ where: { tenantId, folderId: { in: dasEmpresas } } });
+        if (v.setores.length > 0) {
+          await tx.driveFolderSector.createMany({
+            data: dasEmpresas.flatMap((folderId) => v.setores.map((sectorCode) => ({ folderId, tenantId, sectorCode }))),
+            skipDuplicates: true,
+          });
+        }
+      }
+    });
   } catch (err) {
     if (isPrismaUniqueError(err)) return { error: "Já existe uma pasta com esse nome no modelo." };
     throw err;
@@ -94,7 +134,7 @@ export async function editarPastaDoModelo(id: string, dados: Dados): Promise<Res
     action: "drive.template_update",
     entityType: "DriveTemplateFolder",
     entityId: id,
-    metadata: { de: { nome: atual.name, setor: atual.sectorCode }, para: { nome: v.nome, setor: v.setor } },
+    metadata: { de: { nome: atual.name, setores: atual.sectors.map((s) => s.sectorCode) }, para: { nome: v.nome, setores: v.setores } },
   });
   revalidar();
   return { ok: true };

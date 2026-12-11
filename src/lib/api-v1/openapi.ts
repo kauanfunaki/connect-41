@@ -181,7 +181,7 @@ export const OPERACOES: OperacaoDaApi[] = [
   {
     metodo: "post", caminho: "/api/v1/arquivos", operationId: "enviarArquivo", tag: "Arquivos", escopo: "arquivos:escrever", soChave: true, idempotente: true, status: 201, multipart: true, saida: saidaDoArquivo,
     camposDoMultipart: { pasta: "O id da pasta de destino (de /api/v1/arquivos)." },
-    resumo: "Enviar um arquivo", descricao: "Em multipart/form-data: o id da pasta em `pasta` e o arquivo em `arquivo`, um por chamada, até 10 MB. Com Idempotency-Key.",
+    resumo: "Enviar um arquivo", descricao: "Em multipart/form-data: o id da pasta em `pasta` e o arquivo em `arquivo`, um por chamada, até 100 MB (10 MB no escritório que guarda os Arquivos no disco do servidor; a recusa 413 diz o limite). Com Idempotency-Key.",
   },
   {
     metodo: "patch", caminho: "/api/v1/tarefas/{id}/situacao", operationId: "moverTarefa", tag: "Tarefas", escopo: "tarefas:escrever", soChave: true, ifMatch: true, status: 200, corpo: corpoDaSituacaoDaTarefa, saida: saidaDaTarefa,
@@ -275,7 +275,7 @@ function operacaoParaOpenApi(op: OperacaoDaApi) {
               type: "object", required: [...Object.keys(extras), "arquivo"],
               properties: {
                 ...Object.fromEntries(Object.entries(extras).map(([k, d]) => [k, { type: "string", description: d }])),
-                arquivo: { type: "string", contentMediaType: "application/octet-stream", description: "O arquivo, até 10 MB." },
+                arquivo: { type: "string", contentMediaType: "application/octet-stream", description: "O arquivo (o limite está na descrição da operação)." },
               },
             },
           },

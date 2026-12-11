@@ -33,6 +33,12 @@ vi.mock("@/lib/prisma", () => ({
       count: registrar("company.count", () => estado.total),
     },
     driveFolder: { findMany: registrar("driveFolder", () => estado.pastas) },
+    // As listas de setores (MIG-1120): saem das pastas do estado.
+    driveFolderSector: {
+      findMany: registrar("driveFolderSector", () =>
+        (estado.pastas as { id: string; setores: string[] }[]).flatMap((p) => p.setores.map((sectorCode) => ({ folderId: p.id, sectorCode })))
+      ),
+    },
     driveFile: {
       groupBy: registrar("driveFile.groupBy", () => estado.porPasta),
       findMany: registrar("driveFile", () => estado.envios),
@@ -80,7 +86,7 @@ const pasta = (id: string, companyId: string, extra: Record<string, unknown> = {
   name: id,
   parentId: null,
   companyId,
-  sectorCode: null,
+  setores: [],
   systemKey: null,
   sharedWithPortal: false,
   deletedAt: null,
@@ -143,7 +149,7 @@ describe("empresasDaBusca — o grupo Empresas do resultado", () => {
     estado.total = 2;
     estado.pastas = [
       pasta("fiscal-1", "e1"),
-      pasta("dp-1", "e1", { sectorCode: "dp" }),
+      pasta("dp-1", "e1", { setores: ["dp"] }),
       pasta("enviados-2", "e2", { systemKey: "enviados" }),
     ];
     estado.porPasta = [

@@ -6,14 +6,14 @@ import { ArrowDown, ArrowUp, Folder, FolderLock, Pencil, Plus, Users } from "luc
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Switch } from "@/components/ui/Switch";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
-import type { SetorNaTela } from "@/lib/drive/tela";
+import { EscolhaMultipla } from "@/components/shared/EscolhaMultipla";
+import { seloDosSetores, type SetorNaTela } from "@/lib/drive/tela";
 import {
   alternarPastaDoModelo,
   criarPastaDoModelo,
@@ -25,8 +25,8 @@ import {
 type PastaDoModeloNaTela = {
   id: string;
   nome: string;
-  setor: string | null;
-  setorRotulo: string | null;
+  /** Os setores que veem a pasta em cada empresa (11/12/2026, MIG-1120). Vazia = aberta. */
+  setores: SetorNaTela[];
   compartilhada: boolean;
   ativa: boolean;
 };
@@ -105,13 +105,13 @@ export function ModeloDePastas({ pastas, setores }: { pastas: PastaDoModeloNaTel
     <div className="flex flex-col gap-4">
       <ul className="bg-surface border border-border rounded-lg shadow-xs divide-y divide-border">
         {pastas.map((p, i) => {
-          const Icone = p.setor ? FolderLock : Folder;
+          const Icone = p.setores.length > 0 ? FolderLock : Folder;
           return (
             <li key={p.id} className={`flex flex-wrap items-center gap-3 px-3 py-2.5 ${p.ativa ? "" : "opacity-60"}`}>
               <Icone size={18} className="text-fg-muted shrink-0" aria-hidden />
               <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-fs-3 font-medium text-fg">{p.nome}</span>
-                {p.setorRotulo && <Selo tom="atencao">Só {p.setorRotulo}</Selo>}
+                {p.setores.length > 0 && <Selo tom="atencao">{seloDosSetores(p.setores)}</Selo>}
                 {p.compartilhada && (
                   <Selo tom="marca">
                     <Users size={10} aria-hidden /> Nasce no portal
@@ -196,10 +196,13 @@ function FormularioDoModelo({
   erro: string | null;
   pendente: boolean;
   onClose: () => void;
-  onSalvar: (dados: { nome: string; setor: string | null; compartilhada: boolean }) => void;
+  onSalvar: (dados: { nome: string; setores: string[]; compartilhada: boolean }) => void;
 }) {
   const [nome, setNome] = useState(inicial?.nome ?? "");
-  const [setor, setSetor] = useState(inicial?.setor ?? "");
+  const [escolhidos, setEscolhidos] = useState<string[]>(inicial?.setores.map((s) => s.code) ?? []);
+  // Setor já na pasta que foi desligado continua na escolha, para não sumir sem aviso.
+  const ativos = new Set(setores.map((s) => s.code));
+  const opcoes = [...setores, ...(inicial?.setores.filter((s) => !ativos.has(s.code)) ?? [])].map((s) => ({ value: s.code, label: s.label }));
   const [compartilhada, setCompartilhada] = useState(inicial?.compartilhada ?? false);
   return (
     <Modal open onClose={onClose} title={inicial ? "Editar pasta do modelo" : "Nova pasta no modelo"}>
@@ -207,21 +210,18 @@ function FormularioDoModelo({
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          onSalvar({ nome, setor: setor || null, compartilhada });
+          onSalvar({ nome, setores: escolhidos, compartilhada });
         }}
       >
         <CampoForm label="Nome" htmlFor="modelo-nome" required>
           <Input id="modelo-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} autoFocus />
         </CampoForm>
-        <CampoForm label="Quem vê" htmlFor="modelo-setor" dica="Pasta de um setor só aparece para quem é do setor, em todas as empresas.">
-          <Select id="modelo-setor" value={setor} onChange={(e) => setSetor(e.target.value)}>
-            <option value="">Todos que veem a empresa</option>
-            {setores.map((s) => (
-              <option key={s.code} value={s.code}>
-                Só {s.label}
-              </option>
-            ))}
-          </Select>
+        <CampoForm
+          label="Quem vê"
+          htmlFor="modelo-setor"
+          dica="Só quem é de um dos setores escolhidos vê a pasta, em todas as empresas. Em branco, todos que veem a empresa."
+        >
+          <EscolhaMultipla id="modelo-setor" opcoes={opcoes} valores={escolhidos} onChange={setEscolhidos} placeholder="Todos que veem a empresa" />
         </CampoForm>
         <Checkbox
           id="modelo-compartilhada"

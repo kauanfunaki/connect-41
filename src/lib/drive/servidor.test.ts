@@ -18,6 +18,11 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: async () => estado.pasta,
       createMany: async () => ({ count: 0 }),
     },
+    // As listas de setores (MIG-1120): saem das pastas do estado.
+    driveFolderSector: {
+      findMany: async () =>
+        (estado.pastas as { id: string; setores: string[] }[]).flatMap((p) => p.setores.map((sectorCode) => ({ folderId: p.id, sectorCode }))),
+    },
     driveFolderSeen: { upsert: async () => ({}) },
     driveTemplateFolder: { count: async () => 1, findMany: async () => [] },
     company: { findFirst: async () => ({ id: "emp", name: "Empresa", displayName: null }) },
@@ -41,7 +46,7 @@ const pasta = (id: string, parentId: string | null, extra: Record<string, unknow
   name: id,
   parentId,
   companyId: "emp",
-  sectorCode: null,
+  setores: [],
   systemKey: null,
   sharedWithPortal: false,
   deletedAt: null,
@@ -75,7 +80,7 @@ beforeEach(() => {
     pasta("fiscal", null),
     pasta("velha", null, { sharedWithPortal: true, deletedAt: new Date() }),
     pasta("dentro-da-velha", "velha"),
-    pasta("dp", null, { sectorCode: "dp" }),
+    pasta("dp", null, { setores: ["dp"] }),
     pasta("holerites", "dp"),
   ];
   estado.arquivo = null;
@@ -126,6 +131,68 @@ describe("pastaParaAEquipe", () => {
     estado.pasta = pasta("2026", "guias");
     const alvo = await pastaParaAEquipe(ctx("SECTOR_USER", ["bpo"]), "2026");
     expect(alvo?.caminho.map((p) => p.id)).toEqual(["guias", "2026"]);
+  });
+});
+
+// Pasta com mais de um setor (11/12/2026, MIG-1120, passo B), com o perfil de
+// quem tem um ou dois setores — a conta de administrador vê tudo e esconde o erro.
+describe("pasta com lista de setores, para perfil restrito", () => {
+  beforeEach(() => {
+    estado.pastas = [
+      pasta("fiscal", null),
+      pasta("contrato", null, { setores: ["controladoria", "societario"] }),
+      pasta("debitos", null, { setores: ["societario", "fiscal"] }),
+      pasta("parcelamentos", "debitos"),
+      pasta("controladoria", null, { setores: ["controladoria"] }),
+      pasta("internos", "controladoria", { setores: ["societario", "fiscal"] }),
+    ];
+    // A pasta aberta, sem arquivos.
+    banco.total = 0;
+    banco.count.mockReset().mockResolvedValue(0);
+    banco.findMany.mockReset().mockResolvedValue([]);
+    banco.acessos.mockReset().mockResolvedValue([]);
+  });
+
+  const raizes = async (c: AuthContext) => (await navegadorDaEquipe(c, "emp", null))!.subpastas.map((p) => p.id).sort();
+
+  it("no primeiro nível, cada perfil vê só as pastas de um setor seu (ou abertas)", async () => {
+    expect(await raizes(ctx("SECTOR_USER", ["fiscal"]))).toEqual(["debitos", "fiscal"]);
+    expect(await raizes(ctx("SECTOR_USER", ["societario"]))).toEqual(["contrato", "debitos", "fiscal"]);
+    expect(await raizes(ctx("SECTOR_USER", ["controladoria"]))).toEqual(["contrato", "controladoria", "fiscal"]);
+    expect(await raizes(ctx("SECTOR_USER", ["dp", "fiscal"]))).toEqual(["debitos", "fiscal"]);
+    expect(await raizes(ctx("ADMIN"))).toEqual(["contrato", "controladoria", "debitos", "fiscal"]);
+  });
+
+  it("a pasta leva a lista inteira para o selo, na ordem do rótulo", async () => {
+    const nav = await navegadorDaEquipe(ctx("SECTOR_USER", ["fiscal"]), "emp", null);
+    expect(nav!.subpastas.find((p) => p.id === "debitos")!.setores).toEqual([
+      { code: "fiscal", label: "fiscal" },
+      { code: "societario", label: "societario" },
+    ]);
+    expect(nav!.subpastas.find((p) => p.id === "fiscal")!.setores).toEqual([]);
+  });
+
+  it("subpasta herda a lista de cima: o Fiscal abre e mexe em Parcelamentos; o BPO, não", async () => {
+    estado.pasta = pasta("parcelamentos", "debitos");
+    const fiscal = await pastaParaAEquipe(ctx("SECTOR_USER", ["fiscal"]), "parcelamentos");
+    expect(fiscal?.caminho.map((p) => p.id)).toEqual(["debitos", "parcelamentos"]);
+    expect(fiscal?.caminho[0].setores).toEqual(["societario", "fiscal"]);
+    expect(await pastaParaAEquipe(ctx("SECTOR_USER", ["bpo"]), "parcelamentos")).toBeNull();
+    expect((await navegadorDaEquipe(ctx("SECTOR_USER", ["fiscal"]), "emp", "parcelamentos"))!.podeMexer).toBe(true);
+  });
+
+  it("duas listas no caminho: precisa de um setor de cada", async () => {
+    estado.pasta = pasta("internos", "controladoria", { setores: ["societario", "fiscal"] });
+    expect(await pastaParaAEquipe(ctx("SECTOR_USER", ["controladoria"]), "internos")).toBeNull();
+    expect(await pastaParaAEquipe(ctx("SECTOR_USER", ["fiscal"]), "internos")).toBeNull();
+    const dois = await pastaParaAEquipe(ctx("SECTOR_USER", ["controladoria", "fiscal"]), "internos");
+    expect(dois?.pasta.setores).toEqual(["societario", "fiscal"]);
+  });
+
+  it("a Diretoria (READONLY) vê a pasta de lista e não mexe", async () => {
+    const nav = await navegadorDaEquipe(ctx("READONLY"), "emp", "contrato");
+    expect(nav).not.toBeNull();
+    expect(nav!.podeMexer).toBe(false);
   });
 });
 
@@ -225,5 +292,54 @@ describe("arquivos da pasta aberta, por página", () => {
     expect(dados?.paginacao).toEqual({ pagina: 2, total: 250, porPagina: 50 });
     expect(dados?.arquivos).toHaveLength(50);
     expect(dados?.subpastas.map((p) => p.id)).toEqual(["2026"]);
+  });
+
+  // A nota sigilosa (MIG-1120, passo C). Mesmo que o banco devolvesse a coluna,
+  // a listagem não a pede nem a repassa; o indicador só vai para a Controladoria.
+  describe("nota sigilosa", () => {
+    const CIFRADO = "k2:00000000:cifrado-de-teste";
+    const COM_NOTA = "a200";
+
+    beforeEach(() => {
+      banco.findMany.mockReset().mockImplementation(async (args: { skip: number; take: number; where: { sigilosaCifrada?: unknown } }) => {
+        if (args.where.sigilosaCifrada) return [{ id: COM_NOTA }];
+        return Array.from({ length: Math.max(0, Math.min(args.take, banco.total - args.skip)) }, (_, i) => ({
+          ...linha(args.skip + i),
+          sigilosaCifrada: CIFRADO,
+          sigilosaEm: new Date(),
+        }));
+      });
+    });
+
+    it("a listagem não pede a coluna e não devolve a nota, nem para a Controladoria", async () => {
+      for (const quem of [ctx("ADMIN"), ctx("SECTOR_USER", ["controladoria"]), ctx("SECTOR_USER", ["fiscal"])]) {
+        banco.findMany.mockClear();
+        const dados = await navegadorDaEquipe(quem, null, "fiscal", 3);
+        const daPagina = banco.findMany.mock.calls[0][0] as { select: Record<string, unknown> };
+        expect(Object.keys(daPagina.select).filter((k) => k.startsWith("sigilosa"))).toEqual([]);
+        expect(JSON.stringify(dados)).not.toContain(CIFRADO);
+        expect(JSON.stringify(dados)).not.toContain("sigilosaCifrada");
+      }
+    });
+
+    it("Controladoria: o indicador e a ação; a consulta do indicador só traz o id", async () => {
+      const dados = await navegadorDaEquipe(ctx("SECTOR_USER", ["controladoria"]), null, "fiscal", 3);
+      const doIndicador = banco.findMany.mock.calls.find((c) => (c[0] as { where: { sigilosaCifrada?: unknown } }).where.sigilosaCifrada)?.[0];
+      expect(doIndicador).toMatchObject({ where: { tenantId: "t", sigilosaCifrada: { not: null } }, select: { id: true } });
+      expect(Object.keys((doIndicador as { select: object }).select)).toEqual(["id"]);
+      expect(dados?.notaSigilosa).toEqual({ podeEditar: true });
+      expect(dados?.arquivos.find((a) => a.id === COM_NOTA)?.temNotaSigilosa).toBe(true);
+      expect(dados?.arquivos.find((a) => a.id === "a201")?.temNotaSigilosa).toBe(false);
+    });
+
+    it("outros setores (um ou dois) e o administrador fora da Controladoria: nada da nota, nem a consulta", async () => {
+      for (const quem of [ctx("SECTOR_USER", ["fiscal"]), ctx("SECTOR_ADMIN", ["fiscal", "dp"]), ctx("ADMIN"), ctx("SUPER_ADMIN")]) {
+        banco.findMany.mockClear();
+        const dados = await navegadorDaEquipe(quem, null, "fiscal", 3);
+        expect(banco.findMany).toHaveBeenCalledTimes(1);
+        expect(dados?.notaSigilosa).toBeNull();
+        expect(dados?.arquivos.some((a) => a.temNotaSigilosa)).toBe(false);
+      }
+    });
   });
 });

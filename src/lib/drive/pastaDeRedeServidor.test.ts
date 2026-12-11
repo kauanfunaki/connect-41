@@ -8,7 +8,9 @@ import { Prisma } from "@/generated/prisma/client";
 
 const m = vi.hoisted(() => ({
   db: {
-    company: { findFirst: vi.fn() },
+    company: { findFirst: vi.fn(), findMany: vi.fn() },
+    honorarioVinculoPasta: { findMany: vi.fn() },
+    driveFolderSector: { createMany: vi.fn() },
     driveNetworkFile: { findUnique: vi.fn(), createMany: vi.fn(), updateMany: vi.fn(), delete: vi.fn(), deleteMany: vi.fn() },
     driveFolder: { create: vi.fn() },
     // A subpasta nova nasce com a de cima travada: o FOR UPDATE e as filhas lidas pela trava.
@@ -37,12 +39,12 @@ vi.mock("./servidor", () => ({
   guardarArquivo: m.guardarArquivo,
 }));
 
-const { esquecerAsEmpresasDaRede, receberDaPastaDeRede } = await import("./pastaDeRedeServidor");
+const { empresasDaCarga, esquecerAsEmpresasDaRede, receberDaPastaDeRede } = await import("./pastaDeRedeServidor");
 
 const w = { tenantId: "t", slug: "pasta-de-rede", tokenHash: "h", compartilhado: true };
 const conteudo = new TextEncoder().encode("%PDF-1.4 nota");
 const hash = createHash("sha256").update(conteudo).digest("hex");
-const envio = (extra: Partial<{ cnpj: string; caminho: string; sha256: string }> = {}) => ({
+const envio = (extra: Partial<{ cnpj: string; empresaId: string; caminho: string; sha256: string }> = {}) => ({
   cnpj: "12.345.678/0001-90",
   caminho: "Fiscal\\2026\\nota.pdf",
   sha256: hash,
@@ -50,7 +52,7 @@ const envio = (extra: Partial<{ cnpj: string; caminho: string; sha256: string }>
   ...extra,
 });
 const pasta = (id: string, name: string, parentId: string | null, extra: Record<string, unknown> = {}) => ({
-  id, name, parentId, companyId: "emp", sectorCode: null, systemKey: null, sharedWithPortal: false, deletedAt: null, ...extra,
+  id, name, parentId, companyId: "emp", setores: [], systemKey: null, sharedWithPortal: false, deletedAt: null, ...extra,
 });
 
 beforeEach(() => {
@@ -60,8 +62,9 @@ beforeEach(() => {
   m.moduloLigado = true;
   m.pastas = [
     pasta("fiscal", "Fiscal", null, { systemKey: "modelo:1" }),
-    pasta("dp", "Departamento Pessoal", null, { systemKey: "modelo:2", sectorCode: "dp" }),
+    pasta("dp", "Departamento Pessoal", null, { systemKey: "modelo:2", setores: ["dp"] }),
     pasta("enviados", "Enviados pelo cliente", null, { systemKey: "enviados" }),
+    pasta("societario", "Societário", null, { systemKey: "modelo:3" }),
     pasta("solta", "Minha pasta", null),
   ];
   m.db.company.findFirst.mockResolvedValue({ id: "emp", name: "Padaria", displayName: null, pastaDeRedeNoDrive: true });
@@ -142,7 +145,7 @@ describe("recusas", () => {
 
   it("pasta fora do modelo (inclusive a de enviados e a criada à mão): 422 com as do modelo", async () => {
     for (const caminho of ["RH/nota.pdf", "Enviados pelo cliente/nota.pdf", "Minha pasta/nota.pdf"]) {
-      await expect(receberDaPastaDeRede(w, envio({ caminho }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Departamento Pessoal, Fiscal") });
+      await expect(receberDaPastaDeRede(w, envio({ caminho }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Departamento Pessoal, Fiscal, Societário") });
     }
     expect(m.guardarArquivo).not.toHaveBeenCalled();
   });
@@ -169,5 +172,93 @@ describe("recusas", () => {
     m.moduloLigado = false;
     await expect(receberDaPastaDeRede(w, envio())).rejects.toMatchObject({ status: 403 });
     expect(m.db.company.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("carga v2 (MIG-1120, passo E)", () => {
+  const ID = "00000000-0000-0000-0000-0000000000aa";
+
+  it("a empresa vem do id que o vínculo de nome devolveu, não do CNPJ", async () => {
+    await receberDaPastaDeRede(w, envio({ cnpj: "", empresaId: ID }));
+    expect(m.db.company.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "t", id: ID } }));
+    expect(m.guardarArquivo).toHaveBeenCalled();
+  });
+
+  it("id de empresa malformado não vira consulta: cai no CNPJ, e sem CNPJ é recusado", async () => {
+    await expect(receberDaPastaDeRede(w, envio({ cnpj: "", empresaId: "x' OR 1=1" }))).rejects.toMatchObject({ status: 400 });
+    expect(m.db.company.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("nome com senha: o arquivo entra com o nome limpo e o original vira nota; o nome com senha não aparece em mais lugar nenhum", async () => {
+    const original = "extrato senha 4321.pdf";
+    await receberDaPastaDeRede(w, envio({ caminho: `Fiscal/2026/${original}` }));
+    const gravado = m.guardarArquivo.mock.calls[0][0];
+    expect(gravado.notaSigilosa).toBe(original);
+    expect(gravado.arquivo.name).not.toContain("4321");
+    expect(gravado.arquivo.name).toMatch(/\.pdf$/);
+    const reserva = m.db.driveNetworkFile.createMany.mock.calls[0][0].data[0];
+    expect(reserva.relativePath).not.toContain("4321");
+    expect(JSON.stringify(m.receberEvento.mock.calls)).not.toContain("4321");
+  });
+
+  it("nome sem senha não leva nota", async () => {
+    await receberDaPastaDeRede(w, envio());
+    expect(m.guardarArquivo.mock.calls[0][0].notaSigilosa).toBeNull();
+  });
+
+  it("Societário › Documentos dos sócios nasce fechada ao Societário; a subpasta de dentro herda", async () => {
+    await receberDaPastaDeRede(w, envio({ caminho: "Societário/Documentos dos sócios/Fulano/rg.pdf" }));
+    expect(m.db.driveFolderSector.createMany).toHaveBeenCalledTimes(1);
+    expect(m.db.driveFolderSector.createMany).toHaveBeenCalledWith({ data: [{ folderId: "nova-Documentos dos sócios", tenantId: "t", sectorCode: "societario" }] });
+    expect(m.guardarArquivo).toHaveBeenCalledWith(expect.objectContaining({ folderId: "nova-Fulano" }));
+  });
+
+  it("subpasta comum não leva setor", async () => {
+    await receberDaPastaDeRede(w, envio({ caminho: "Societário/Junta/contrato.pdf" }));
+    expect(m.db.driveFolderSector.createMany).not.toHaveBeenCalled();
+  });
+
+  it("a raiz BPO (DOCS BLD) é criada fora do modelo, fechada ao BPO", async () => {
+    await receberDaPastaDeRede(w, envio({ caminho: "BPO/01 FECHAMENTOS/fechamento.pdf" }));
+    expect(m.db.driveFolder.create).toHaveBeenCalledWith({ data: { tenantId: "t", companyId: "emp", parentId: null, name: "BPO" }, select: { id: true, name: true } });
+    expect(m.db.driveFolderSector.createMany).toHaveBeenCalledWith({ data: [{ folderId: "nova-BPO", tenantId: "t", sectorCode: "bpo" }] });
+    expect(m.guardarArquivo).toHaveBeenCalledWith(expect.objectContaining({ folderId: "nova-01 FECHAMENTOS" }));
+  });
+
+  it("a raiz BPO que já existe é usada, sem criar outra", async () => {
+    m.db.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "bpo-ja", name: "BPO" }]);
+    await receberDaPastaDeRede(w, envio({ caminho: "BPO/fechamento.pdf" }));
+    expect(m.db.driveFolder.create).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ name: "BPO" }) }));
+    expect(m.guardarArquivo).toHaveBeenCalledWith(expect.objectContaining({ folderId: "bpo-ja" }));
+  });
+});
+
+describe("empresasDaCarga", () => {
+  const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+
+  it("casa pelo vínculo de nome (só auto e confirmado) e pelo CNPJ do nome", async () => {
+    m.db.honorarioVinculoPasta.findMany.mockResolvedValue([{ nomePastaHash: hash("PADARIA EXEMPLO"), companyId: "e1" }]);
+    m.db.company.findMany
+      .mockResolvedValueOnce([{ id: "e2", cnpj: "12.345.678/0001-90" }])
+      .mockResolvedValueOnce([
+        { id: "e1", name: "Padaria", displayName: null, pastaDeRedeNoDrive: true },
+        { id: "e2", name: "Oficina", displayName: null, pastaDeRedeNoDrive: false },
+      ]);
+    const r = await empresasDaCarga(w, ["PADARIA EXEMPLO", "12345678000190 - OFICINA", "SEM VINCULO"]);
+    expect(m.db.honorarioVinculoPasta.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ tenantId: "t", tipo: { in: ["auto", "confirmado"] }, companyId: { not: null } }) })
+    );
+    expect(r.empresas).toEqual([
+      { pasta: "PADARIA EXEMPLO", empresaId: "e1", empresa: "Padaria", ligada: true, como: "vinculo" },
+      { pasta: "12345678000190 - OFICINA", empresaId: "e2", empresa: "Oficina", ligada: false, como: "cnpj" },
+      { pasta: "SEM VINCULO", empresaId: null, empresa: null, ligada: false, como: null },
+    ]);
+  });
+
+  it("recusa lista vazia, grande demais e Arquivos desligados", async () => {
+    await expect(empresasDaCarga(w, [])).rejects.toMatchObject({ status: 400 });
+    await expect(empresasDaCarga(w, Array(1001).fill("x"))).rejects.toMatchObject({ status: 400 });
+    m.moduloLigado = false;
+    await expect(empresasDaCarga(w, ["x"])).rejects.toMatchObject({ status: 403 });
   });
 });

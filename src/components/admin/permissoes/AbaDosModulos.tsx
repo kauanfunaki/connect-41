@@ -67,7 +67,7 @@ export async function AbaDosModulos({ tenantId }: { tenantId: string }) {
       ? prisma.bpoCredentialRestriction.groupBy({ by: ["credentialId"], where: { tenantId } }).then((g) => g.length)
       : null,
     prisma.space.groupBy({ by: ["defaultPermission"], where: { tenantId, defaultPermission: { not: "TOTAL" } }, _count: { _all: true } }),
-    ligados.has("arquivos") ? prisma.driveFolder.count({ where: { tenantId, sectorCode: { not: null }, deletedAt: null } }) : null,
+    ligados.has("arquivos") ? prisma.driveFolder.count({ where: { tenantId, sectors: { some: {} }, deletedAt: null } }) : null,
   ]);
   const totalDeEspacos = espacos.reduce((n, g) => n + g._count._all, 0);
   const ROTULO_DA_PERMISSAO: Record<string, string> = { EDITAR: "Editar", COMENTAR: "Comentário", EXIBIR: "Apenas exibição" };

@@ -68,10 +68,18 @@ export function arquivosDoFormulario(formData: FormData, campo: string): File[] 
   return formData.getAll(campo).filter((v): v is File => v instanceof File && v.size > 0);
 }
 
+/**
+ * O que se grava: o `File` do formulário, ou os bytes já lidos com o nome
+ * (11/12/2026, MIG-1120 passo D). Com arquivo de até 100 MB nos Arquivos, quem
+ * já tem os bytes (a pasta de rede confere o SHA-256 antes) não refaz um `File`
+ * só para ele ser lido de novo: seriam mais duas cópias na memória.
+ */
+export type ArquivoParaGravar = File | { name: string; bytes: Uint8Array };
+
 export type Armazenamento = {
   gravarAnexos: (
     tenantId: string,
-    arquivos: File[]
+    arquivos: ArquivoParaGravar[]
   ) => Promise<{ ok: true; anexos: AnexoGravado[] } | { ok: false; erro: string }>;
   apagarAnexosGravados: (anexos: AnexoGravado[]) => Promise<void>;
   /**
@@ -137,7 +145,7 @@ export function criarArmazenamento(pasta: string, opcoes: OpcoesDoArmazenamento 
 
       const conferidos: { bytes: Uint8Array; nome: string; mime: string; ext: string }[] = [];
       for (const arquivo of arquivos) {
-        const bytes = new Uint8Array(await arquivo.arrayBuffer());
+        const bytes = "arrayBuffer" in arquivo ? new Uint8Array(await arquivo.arrayBuffer()) : arquivo.bytes;
         const v = validar(arquivo.name, bytes);
         if (!v.ok) return { ok: false, erro: v.erro };
         conferidos.push({ bytes, nome: v.nome, mime: v.tipo.mime, ext: v.tipo.ext });

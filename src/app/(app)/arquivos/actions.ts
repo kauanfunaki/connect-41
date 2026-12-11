@@ -14,15 +14,18 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, type AuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
 import { logAudit } from "@/lib/audit";
+import { getActiveSectors } from "@/lib/sectors";
 import {
   CHAVE_ENVIADOS,
   MODULO_ARQUIVOS,
   caminhoDaPasta,
   caminhoNaLixeira,
   ehPastaDaCasa,
+  erroNaTrocaDeSetores,
   lerVencimento,
   mapaDePastas,
   moverCriaCiclo,
+  normalizarSetores,
   podeMexerNoCaminho,
   podeMexerNoDrive,
   podeRestringirAoSetor,
@@ -30,10 +33,20 @@ import {
   validarNomeDaPasta,
   validarNomeDoArquivo,
 } from "@/lib/drive/regras";
-import { arquivoParaAEquipe, destinosDaEmpresa, empresaDoDrive, guardarCopias, pastaParaAEquipe, pastasDoEscopo } from "@/lib/drive/servidor";
+import {
+  arquivoParaAEquipe,
+  destinosDaEmpresa,
+  empresaDoDrive,
+  gravarSetoresDaPasta,
+  guardarCopias,
+  pastaParaAEquipe,
+  pastasDoEscopo,
+} from "@/lib/drive/servidor";
 import { lerDoConnect, ORIGENS_DO_CONNECT, type OrigemDoConnect } from "@/lib/drive/doConnect";
 import type { DestinoNaTela } from "@/lib/drive/tela";
 import { avisarClienteDaPasta } from "@/lib/drive/avisos";
+import { podeVerNotaSigilosa } from "@/lib/drive/notaSigilosa";
+import { abrirNotaSigilosa, gravarNotaSigilosa } from "@/lib/drive/notaSigilosaServidor";
 
 export type ResultadoDaAcao = { error: string } | { ok: true; aviso?: string | null };
 
@@ -62,13 +75,21 @@ async function nomeOcupado(tenantId: string, companyId: string | null, parentId:
   return achada !== null;
 }
 
+/** Setor que entra na lista tem de existir e estar ativo no escritório. */
+async function setorDesconhecido(tenantId: string, setores: readonly string[]): Promise<boolean> {
+  if (setores.length === 0) return false;
+  const ativos = new Set((await getActiveSectors(tenantId)).map((s) => s.code));
+  return setores.some((s) => !ativos.has(s));
+}
+
 // ─── Pastas ──────────────────────────────────────────────────────────────────
 
 export async function criarPasta(input: {
   companyId: string | null;
   parentId: string | null;
   nome: string;
-  setor: string | null;
+  /** Os setores que veem a pasta (11/12/2026, MIG-1120). Vazia = aberta. */
+  setores: string[];
 }): Promise<ResultadoDaAcao> {
   const ctx = await contexto();
   if ("error" in ctx) return ctx;
@@ -87,13 +108,19 @@ export async function criarPasta(input: {
     if (companyId && !(await empresaDoDrive(ctx.tenantId, companyId))) return { error: "Empresa não encontrada." };
   }
 
-  const setor = input.setor || null;
-  if (setor && !podeRestringirAoSetor(ctx, setor)) return { error: "Você só pode restringir a pasta a um setor em que trabalha." };
+  const setores = normalizarSetores(Array.isArray(input.setores) ? input.setores : []);
+  if (setores.some((s) => !podeRestringirAoSetor(ctx, s))) return { error: "Você só pode pôr na lista um setor em que trabalha." };
+  if (await setorDesconhecido(ctx.tenantId, setores)) return { error: "Setor não encontrado." };
   if (await nomeOcupado(ctx.tenantId, companyId, input.parentId, v.nome)) return { error: "Já existe uma pasta com esse nome aqui." };
 
-  const pasta = await getPrisma().driveFolder.create({
-    data: { tenantId: ctx.tenantId, companyId, parentId: input.parentId, name: v.nome, sectorCode: setor, createdById: ctx.userId },
-    select: { id: true },
+  const tenantId = ctx.tenantId;
+  const pasta = await getPrisma().$transaction(async (tx) => {
+    const criada = await tx.driveFolder.create({
+      data: { tenantId, companyId, parentId: input.parentId, name: v.nome, createdById: ctx.userId },
+      select: { id: true },
+    });
+    await gravarSetoresDaPasta(tx, tenantId, criada.id, setores);
+    return criada;
   });
   await logAudit({
     tenantId: ctx.tenantId,
@@ -101,7 +128,7 @@ export async function criarPasta(input: {
     action: "drive.folder_create",
     entityType: "DriveFolder",
     entityId: pasta.id,
-    metadata: { nome: v.nome, companyId, parentId: input.parentId, setor },
+    metadata: { nome: v.nome, companyId, parentId: input.parentId, setores },
   });
   revalidar(companyId);
   return { ok: true };
@@ -141,24 +168,31 @@ export async function renomearPasta(id: string, nome: string): Promise<Resultado
   return { ok: true };
 }
 
-/** Restringe a pasta a um setor, ou abre para todos (`setor` nulo). Pasta da casa segue o modelo. */
-export async function alterarSetorDaPasta(id: string, setor: string | null): Promise<ResultadoDaAcao> {
+/**
+ * Troca a lista de setores que veem a pasta (11/12/2026, MIG-1120); lista
+ * vazia abre a pasta para quem vê a empresa. Pasta da casa segue o modelo. A
+ * régua (pôr e tirar setor pede agir nele; ninguém se tranca para fora) está
+ * em `erroNaTrocaDeSetores` (src/lib/drive/regras.ts).
+ */
+export async function alterarSetoresDaPasta(id: string, setores: string[]): Promise<ResultadoDaAcao> {
   const ctx = await contexto();
   if ("error" in ctx) return ctx;
   const alvo = await pastaParaMexer(ctx, id, { foraDaCasa: true });
   if ("error" in alvo) return alvo;
-  const novo = setor || null;
-  if (novo && !podeRestringirAoSetor(ctx, novo)) return { error: "Você só pode restringir a pasta a um setor em que trabalha." };
-  // Abrir uma pasta de setor é decisão de quem pode agir no setor de hoje — a
-  // checagem do caminho acima já garante isso.
-  await getPrisma().driveFolder.update({ where: { id }, data: { sectorCode: novo } });
+  const novos = normalizarSetores(Array.isArray(setores) ? setores : []);
+  const erro = erroNaTrocaDeSetores(ctx, alvo.caminho, novos);
+  if (erro) return { error: erro };
+  const antes = new Set(alvo.pasta.setores);
+  if (await setorDesconhecido(ctx.tenantId, novos.filter((s) => !antes.has(s)))) return { error: "Setor não encontrado." };
+  const tenantId = ctx.tenantId;
+  await getPrisma().$transaction((tx) => gravarSetoresDaPasta(tx, tenantId, id, novos));
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
     action: "drive.folder_sector",
     entityType: "DriveFolder",
     entityId: id,
-    metadata: { de: alvo.pasta.sectorCode, para: novo },
+    metadata: { de: { setores: [...alvo.pasta.setores] }, para: { setores: novos } },
   });
   revalidar(alvo.pasta.companyId);
   return { ok: true };
@@ -286,7 +320,7 @@ export async function renomearArquivo(id: string, nome: string): Promise<Resulta
   if ("error" in alvo) return alvo;
   const v = validarNomeDoArquivo(nome, alvo.arquivo.name);
   if (!v.ok) return { error: v.erro };
-  await getPrisma().driveFile.update({ where: { id }, data: { name: v.nome } });
+  await getPrisma().driveFile.update({ where: { id }, data: { name: v.nome }, select: { id: true } });
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -307,7 +341,7 @@ export async function definirVencimento(id: string, data: string | null): Promis
   if ("error" in alvo) return alvo;
   const venceEm = lerVencimento(data);
   if (venceEm === undefined) return { error: "Data de vencimento inválida." };
-  await getPrisma().driveFile.update({ where: { id }, data: { expiresAt: venceEm ? new Date(`${venceEm}T00:00:00Z`) : null } });
+  await getPrisma().driveFile.update({ where: { id }, data: { expiresAt: venceEm ? new Date(`${venceEm}T00:00:00Z`) : null }, select: { id: true } });
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -329,7 +363,7 @@ export async function moverArquivo(id: string, destinoId: string): Promise<Resul
   const caminho = alvo.mapa.has(destinoId) ? caminhoDaPasta(destinoId, alvo.mapa) : null;
   if (!caminho || caminhoNaLixeira(caminho) || !podeVerCaminho(ctx, caminho)) return { error: "Pasta de destino não encontrada." };
   if (!podeMexerNoCaminho(ctx, caminho)) return { error: "Você não pode mexer na pasta de destino." };
-  await getPrisma().driveFile.update({ where: { id }, data: { folderId: destinoId } });
+  await getPrisma().driveFile.update({ where: { id }, data: { folderId: destinoId }, select: { id: true } });
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -347,7 +381,7 @@ export async function excluirArquivo(id: string): Promise<ResultadoDaAcao> {
   if ("error" in ctx) return ctx;
   const alvo = await arquivoParaMexer(ctx, id);
   if ("error" in alvo) return alvo;
-  await getPrisma().driveFile.update({ where: { id }, data: { deletedAt: new Date(), deletedById: ctx.userId } });
+  await getPrisma().driveFile.update({ where: { id }, data: { deletedAt: new Date(), deletedById: ctx.userId }, select: { id: true } });
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -356,6 +390,37 @@ export async function excluirArquivo(id: string): Promise<ResultadoDaAcao> {
     entityId: id,
     metadata: { nome: alvo.arquivo.name, pastaId: alvo.arquivo.folderId },
   });
+  revalidar(alvo.pasta.companyId);
+  return { ok: true };
+}
+
+// ─── Nota sigilosa (MIG-1120, passo C) ───────────────────────────────────────
+
+/**
+ * Abre a nota sigilosa do arquivo — só para a Controladoria, e só no clique
+ * ("Ver nota sigilosa"), que é o que a Auditoria registra. O arquivo precisa
+ * estar ao alcance de quem pede, como para abrir o próprio arquivo.
+ */
+export async function verNotaSigilosa(id: string): Promise<{ error: string } | { ok: true; texto: string | null; gravadaEm: string | null }> {
+  const ctx = await contexto();
+  if ("error" in ctx) return ctx;
+  if (!podeVerNotaSigilosa(ctx)) return { error: "Arquivo não encontrado." };
+  const alvo = await arquivoParaAEquipe(ctx, id);
+  if (!alvo) return { error: "Arquivo não encontrado." };
+  const r = await abrirNotaSigilosa(ctx, alvo.arquivo);
+  if (!r.ok) return { error: r.erro };
+  return { ok: true, texto: r.nota?.texto ?? null, gravadaEm: r.nota?.gravadaEm ?? null };
+}
+
+/** Grava, troca ou apaga (texto vazio) a nota sigilosa do arquivo. Só a Controladoria. */
+export async function salvarNotaSigilosa(id: string, texto: string): Promise<ResultadoDaAcao> {
+  const ctx = await contexto();
+  if ("error" in ctx) return ctx;
+  if (!podeVerNotaSigilosa(ctx)) return { error: "Arquivo não encontrado." };
+  const alvo = await arquivoParaAEquipe(ctx, id);
+  if (!alvo) return { error: "Arquivo não encontrado." };
+  const r = await gravarNotaSigilosa(ctx, alvo.arquivo, texto);
+  if (!r.ok) return { error: r.erro };
   revalidar(alvo.pasta.companyId);
   return { ok: true };
 }
@@ -392,7 +457,7 @@ export async function restaurar(tipo: "pasta" | "arquivo", id: string): Promise<
     }
     await prisma.driveFolder.update({ where: { id }, data: { deletedAt: null, deletedById: null } });
   } else {
-    await prisma.driveFile.update({ where: { id }, data: { deletedAt: null, deletedById: null } });
+    await prisma.driveFile.update({ where: { id }, data: { deletedAt: null, deletedById: null }, select: { id: true } });
   }
   await logAudit({
     tenantId: ctx.tenantId,

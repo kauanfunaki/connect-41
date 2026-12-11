@@ -628,8 +628,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como enviar arquivos e organizar",
         passos: [
-          "Abra a pasta e clique em “Enviar arquivos”. Arraste os arquivos ou clique para escolher, e depois em “Enviar”. Cada arquivo pode ter até 10 MB.",
-          "Para criar uma pasta, clique em “Nova pasta”. Em “Quem vê”, escolha “Só” um setor quando a pasta for só dele — vale para tudo que estiver dentro.",
+          "Abra a pasta e clique em “Enviar arquivos”. Arraste os arquivos ou clique para escolher, e depois em “Enviar”. O tamanho máximo de cada arquivo aparece na área de envio: 100 MB, ou 10 MB no escritório que guarda os arquivos no próprio servidor.",
+          "Entram PDF, imagem, XML, Word, Excel (também com macro, .xlsm), PowerPoint, RTF, ZIP, texto (TXT, CSV, OFX, SPED, retorno do banco) e os arquivos dos programas da Receita (.REC, .DEC, .DBK). Só PDF e imagem abrem na tela; os outros são baixados, e nada roda dentro do Connect.",
+          "Para criar uma pasta, clique em “Nova pasta”. Em “Quem vê”, escolha um ou mais setores quando a pasta for só deles: quem é de um dos setores escolhidos vê a pasta e tudo que estiver dentro. Em branco, todos que veem a empresa.",
+          "Para trocar quem vê uma pasta, use “Quem vê” no “…” dela. Você põe ou tira da lista só os setores em que trabalha.",
           "No “…” de cada pasta ou arquivo, use “Renomear”, “Mover” ou “Mandar para a lixeira”. As pastas do modelo não mudam de nome nem de lugar.",
           "O que vai para a lixeira fica 30 dias em “Lixeira”, no início dos Arquivos, e dá para restaurar: volta ao lugar de onde saiu. Depois disso some de vez.",
         ],
@@ -671,7 +673,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         passos: [
           "No “…” do arquivo, clique em “Vencimento”, escolha a data e salve.",
           "A linha do arquivo mostra quando vence; a 30 dias, o selo fica amarelo, e vencido, vermelho.",
-          "Quem cuida da empresa é avisado 30 e 7 dias antes, no dia e quando vence. Em pasta de um setor, o aviso vai para o setor.",
+          "Quem cuida da empresa é avisado 30 e 7 dias antes, no dia e quando vence. Em pasta de setor, o aviso vai para quem vê a pasta.",
         ],
       },
     ],

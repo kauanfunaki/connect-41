@@ -9,14 +9,18 @@
 
 import { randomUUID } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth/context";
-import { criarArmazenamento } from "@/lib/financeiro/pendencias/armazenamento";
+import { criarArmazenamento, type ArquivoParaGravar } from "@/lib/financeiro/pendencias/armazenamento";
 import { getAllSectors } from "@/lib/sectors";
 import { nomeExibicao } from "@/lib/companyName";
 import { saoPauloParts } from "@/lib/agenda";
 import { isModuleEnabled } from "@/lib/modules";
-import { validarArquivoDoDrive } from "./tipoDoArquivo";
+import { rotuloDoLimite, validarArquivoDoDrive } from "./tipoDoArquivo";
+import { tamanhoMaximoNoDrive } from "./limiteServidor";
 import { dadosDoArquivo, registrarEvento } from "@/lib/webhooks/eventos";
+import { podeEditarNotaSigilosa, podeVerNotaSigilosa } from "./notaSigilosa";
+import { arquivosComNotaSigilosa, dadosDaNotaSigilosa } from "./notaSigilosaServidor";
 import {
   CHAVE_ENVIADOS,
   DIAS_NA_LIXEIRA,
@@ -50,25 +54,87 @@ import {
   type Paginacao,
   type PastaNaTela,
   type ResultadoDaBusca,
+  setoresNaTela,
 } from "./tela";
 
-/** Um arquivo por envio: o Drive manda arquivo a arquivo, com progresso de cada um. */
-export const armazenamentoDoDrive = criarArmazenamento("drive", { validar: validarArquivoDoDrive, maximoPorEnvio: 1 });
+/**
+ * Um arquivo por envio: o Drive manda arquivo a arquivo, com progresso de cada
+ * um. O limite é lido a cada arquivo: 100 MB no bucket, 10 MB no disco.
+ */
+export const armazenamentoDoDrive = criarArmazenamento("drive", {
+  validar: (nome, bytes) => validarArquivoDoDrive(nome, bytes, tamanhoMaximoNoDrive()),
+  maximoPorEnvio: 1,
+});
 
+/** As colunas da pasta que as regras leem. Os setores vêm à parte, por `lerPastas`. */
 export const SELECT_PASTA = {
   id: true,
   name: true,
   parentId: true,
   companyId: true,
-  sectorCode: true,
   systemKey: true,
   sharedWithPortal: true,
   deletedAt: true,
 } as const;
 
+type LinhaDaPasta = Omit<PastaDoDrive, "setores">;
+
+/** Junta a cada pasta a lista de setores dela (DriveFolderSector). */
+export function comSetores(linhas: readonly LinhaDaPasta[], setores: readonly { folderId: string; sectorCode: string }[]): PastaDoDrive[] {
+  const porPasta = new Map<string, string[]>();
+  for (const s of setores) {
+    const lista = porPasta.get(s.folderId);
+    if (lista) lista.push(s.sectorCode);
+    else porPasta.set(s.folderId, [s.sectorCode]);
+  }
+  return linhas.map((p) => ({ ...p, setores: porPasta.get(p.id) ?? [] }));
+}
+
+/**
+ * As pastas que batem com `where`, cada uma com a lista de setores
+ * (11/12/2026, MIG-1120, passo B). Duas consultas, sem lista de ids quando
+ * não há `take`: os setores vêm pelo mesmo filtro das pastas, a partir do
+ * índice (tenantId, sectorCode) — só as pastas com lista têm linha, e são
+ * poucas perto da árvore do escritório inteiro que a busca lê.
+ */
+export async function lerPastas(
+  where: Prisma.DriveFolderWhereInput & { tenantId: string },
+  extra: { orderBy?: Prisma.DriveFolderOrderByWithRelationInput; take?: number } = {}
+): Promise<PastaDoDrive[]> {
+  const prisma = getPrisma();
+  const lerSetores = (filtro: Prisma.DriveFolderSectorWhereInput) =>
+    prisma.driveFolderSector.findMany({ where: { tenantId: where.tenantId, ...filtro }, select: { folderId: true, sectorCode: true } });
+  if (extra.take !== undefined) {
+    const linhas = await prisma.driveFolder.findMany({ where, select: SELECT_PASTA, ...extra });
+    if (linhas.length === 0) return [];
+    return comSetores(linhas, await lerSetores({ folderId: { in: linhas.map((l) => l.id) } }));
+  }
+  // O escritório inteiro (a busca) não precisa juntar com as pastas: o
+  // tenantId do índice já basta.
+  const soOEscritorio = Object.keys(where).every((k) => k === "tenantId");
+  const [linhas, setores] = await Promise.all([
+    prisma.driveFolder.findMany({ where, select: SELECT_PASTA, ...extra }),
+    lerSetores(soOEscritorio ? {} : { folder: where }),
+  ]);
+  return comSetores(linhas, setores);
+}
+
 /** Todas as pastas do escopo, lixeira inclusive (o caminho precisa delas para saber o que está dentro de pasta excluída). */
 export async function pastasDoEscopo(tenantId: string, companyId: string | null): Promise<PastaDoDrive[]> {
-  return getPrisma().driveFolder.findMany({ where: { tenantId, companyId }, select: SELECT_PASTA });
+  return lerPastas({ tenantId, companyId });
+}
+
+/** Grava a lista de setores de uma pasta no lugar da que estava. */
+export async function gravarSetoresDaPasta(
+  tx: Pick<Prisma.TransactionClient, "driveFolderSector">,
+  tenantId: string,
+  folderId: string,
+  setores: readonly string[]
+) {
+  await tx.driveFolderSector.deleteMany({ where: { folderId } });
+  if (setores.length > 0) {
+    await tx.driveFolderSector.createMany({ data: setores.map((sectorCode) => ({ folderId, tenantId, sectorCode })), skipDuplicates: true });
+  }
 }
 
 // ─── Modelo e pastas da casa ─────────────────────────────────────────────────
@@ -78,16 +144,39 @@ export async function pastasDoEscopo(tenantId: string, companyId: string | null)
  * `@@unique([tenantId, name])` com `skipDuplicates` segura duas pessoas abrindo
  * os Arquivos ao mesmo tempo.
  */
-export async function modeloDoEscritorio(tenantId: string) {
+export async function modeloDoEscritorio(tenantId: string): Promise<PastaDoModeloDoEscritorio[]> {
   const prisma = getPrisma();
   if ((await prisma.driveTemplateFolder.count({ where: { tenantId } })) === 0) {
     await prisma.driveTemplateFolder.createMany({
-      data: MODELO_PADRAO.map((m, i) => ({ tenantId, ...m, position: i })),
+      data: MODELO_PADRAO.map((m, i) => ({ tenantId, name: m.name, sharedWithPortal: m.sharedWithPortal, position: i })),
       skipDuplicates: true,
     });
+    // Os setores do padrão, pelo nome (o unique do modelo). Quem perdeu a
+    // corrida acima chega aqui também; o skipDuplicates segura a repetição.
+    const criadas = await prisma.driveTemplateFolder.findMany({ where: { tenantId }, select: { id: true, name: true } });
+    const idPorNome = new Map(criadas.map((c) => [c.name, c.id]));
+    const setores = MODELO_PADRAO.flatMap((m) => {
+      const id = idPorNome.get(m.name);
+      return id ? m.setores.map((sectorCode) => ({ templateFolderId: id, sectorCode })) : [];
+    });
+    if (setores.length > 0) await prisma.driveTemplateFolderSector.createMany({ data: setores, skipDuplicates: true });
   }
-  return prisma.driveTemplateFolder.findMany({ where: { tenantId }, orderBy: [{ position: "asc" }, { name: "asc" }] });
+  const modelo = await prisma.driveTemplateFolder.findMany({
+    where: { tenantId },
+    orderBy: [{ position: "asc" }, { name: "asc" }],
+    select: { id: true, name: true, sharedWithPortal: true, position: true, active: true, sectors: { select: { sectorCode: true } } },
+  });
+  return modelo.map(({ sectors, ...m }) => ({ ...m, setores: sectors.map((s) => s.sectorCode) }));
 }
+
+export type PastaDoModeloDoEscritorio = {
+  id: string;
+  name: string;
+  sharedWithPortal: boolean;
+  position: number;
+  active: boolean;
+  setores: string[];
+};
 
 /** A posição de cada pasta do modelo, pela chave que a pasta da empresa carrega. */
 function posicaoDoModelo(modelo: { id: string; position: number }[]): Map<string, number> {
@@ -111,22 +200,37 @@ export async function garantirPastasDaEmpresa(tenantId: string, companyId: strin
       })
     ).map((p) => p.systemKey)
   );
+  const doModelo = modelo.filter((m) => m.active && !existentes.has(chaveDoModelo(m.id)));
   const faltando = [
-    ...modelo
-      .filter((m) => m.active && !existentes.has(chaveDoModelo(m.id)))
-      .map((m) => ({
-        tenantId,
-        companyId,
-        name: m.name,
-        sectorCode: m.sectorCode,
-        sharedWithPortal: m.sharedWithPortal,
-        systemKey: chaveDoModelo(m.id),
-      })),
+    ...doModelo.map((m) => ({
+      tenantId,
+      companyId,
+      name: m.name,
+      sharedWithPortal: m.sharedWithPortal,
+      systemKey: chaveDoModelo(m.id),
+    })),
     ...(existentes.has(CHAVE_ENVIADOS)
       ? []
       : [{ tenantId, companyId, name: NOME_DE_ENVIADOS, sharedWithPortal: true, systemKey: CHAVE_ENVIADOS }]),
   ];
-  if (faltando.length > 0) await prisma.driveFolder.createMany({ data: faltando, skipDuplicates: true });
+  if (faltando.length > 0) {
+    await prisma.driveFolder.createMany({ data: faltando, skipDuplicates: true });
+    // Os setores de cada pasta do modelo, pela chave (quem perdeu a corrida
+    // acha a pasta que o outro criou, e o skipDuplicates segura a repetição).
+    const comLista = doModelo.filter((m) => m.setores.length > 0);
+    if (comLista.length > 0) {
+      const criadas = await prisma.driveFolder.findMany({
+        where: { tenantId, companyId, systemKey: { in: comLista.map((m) => chaveDoModelo(m.id)) } },
+        select: { id: true, systemKey: true },
+      });
+      const idPorChave = new Map(criadas.map((c) => [c.systemKey, c.id]));
+      const setores = comLista.flatMap((m) => {
+        const folderId = idPorChave.get(chaveDoModelo(m.id));
+        return folderId ? m.setores.map((sectorCode) => ({ folderId, tenantId, sectorCode })) : [];
+      });
+      if (setores.length > 0) await prisma.driveFolderSector.createMany({ data: setores, skipDuplicates: true });
+    }
+  }
   return modelo;
 }
 
@@ -326,8 +430,7 @@ export async function navegadorDaEquipe(
   const subpastas: PastaNaTela[] = filhas.map((p) => ({
     id: p.id,
     nome: p.name,
-    setor: p.sectorCode ? rotulos.get(p.sectorCode) ?? p.sectorCode : null,
-    setorCode: p.sectorCode,
+    setores: setoresNaTela(p.setores, rotulos),
     daCasa: ehPastaDaCasa(p),
     enviados: p.systemKey === CHAVE_ENVIADOS,
     compartilhada: p.sharedWithPortal,
@@ -347,11 +450,14 @@ export async function navegadorDaEquipe(
   // pelo registro de acessos do portal (`DriveFileAccess`), que já alimenta o
   // "Cliente abriu 2×" de cada arquivo. Só quando o cliente vê a pasta.
   const clienteVe = !!companyId && !!atual && (atual.sharedWithPortal || deCima !== null);
-  const [abertosPeloCliente, acessos] = await Promise.all([
+  const idsDaPagina = (daPagina.arquivos as ArquivoDoBanco[]).map((a) => a.id);
+  const [abertosPeloCliente, acessos, comNota] = await Promise.all([
     clienteVe && naPasta && daPagina.paginacao.total > 0
       ? prisma.driveFile.count({ where: { ...naPasta, accesses: { some: {} } } })
       : Promise.resolve(clienteVe ? 0 : null),
-    acessosDosArquivos((daPagina.arquivos as ArquivoDoBanco[]).map((a) => a.id)),
+    acessosDosArquivos(idsDaPagina),
+    // O indicador da nota sigilosa (MIG-1120, passo C): vazio, sem consulta, para quem não é da Controladoria.
+    arquivosComNotaSigilosa(ctx, idsDaPagina),
   ]);
 
   return {
@@ -359,8 +465,7 @@ export async function navegadorDaEquipe(
     pasta: atual && {
       id: atual.id,
       nome: atual.name,
-      setor: atual.sectorCode ? rotulos.get(atual.sectorCode) ?? atual.sectorCode : null,
-      setorCode: atual.sectorCode,
+      setores: setoresNaTela(atual.setores, rotulos),
       daCasa: ehPastaDaCasa(atual),
       enviados: atual.systemKey === CHAVE_ENVIADOS,
       compartilhada: atual.sharedWithPortal,
@@ -370,13 +475,15 @@ export async function navegadorDaEquipe(
     },
     caminho: caminho.map((p) => ({ id: p.id, nome: p.name })),
     subpastas,
-    arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => arquivoNaTela(a, acessos)),
+    arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => ({ ...arquivoNaTela(a, acessos), temNotaSigilosa: comNota.has(a.id) })),
     paginacao: daPagina.paginacao,
     podeMexer: atual ? podeMexerNoCaminho(ctx, caminho) : podeMexerNoDrive(ctx),
     setores,
     destinos,
     uso: { arquivos: uso._count._all, bytes: uso._sum.sizeBytes ?? 0 },
+    notaSigilosa: podeVerNotaSigilosa(ctx) ? { podeEditar: podeEditarNotaSigilosa(ctx) } : null,
     hoje: saoPauloParts(new Date()).dateKey,
+    tamanhoMaximo: tamanhoMaximoNoDrive(),
   };
 }
 
@@ -424,7 +531,7 @@ export async function guardarCopias(
     const r = await guardarArquivo({
       tenantId: ctx.tenantId,
       folderId: alvo.pasta.id,
-      arquivo: new File([new Uint8Array(a.conteudo)], a.nome),
+      arquivo: { name: a.nome, bytes: a.conteudo },
       uploadedByUserId: ctx.userId,
     });
     if (r.ok) guardados++;
@@ -461,13 +568,14 @@ export async function buscarNoDrive(ctx: AuthContext, companyId: string | null, 
  * existe, é de outro escritório, está na lixeira ou é de setor fora do alcance.
  */
 export async function pastaParaAEquipe(ctx: AuthContext, pastaId: string) {
-  const pasta = await getPrisma().driveFolder.findFirst({ where: { id: pastaId, tenantId: ctx.tenantId }, select: SELECT_PASTA });
-  if (!pasta) return null;
-  const pastas = await pastasDoEscopo(ctx.tenantId, pasta.companyId);
+  const achada = await getPrisma().driveFolder.findFirst({ where: { id: pastaId, tenantId: ctx.tenantId }, select: { id: true, companyId: true } });
+  if (!achada) return null;
+  const pastas = await pastasDoEscopo(ctx.tenantId, achada.companyId);
   const mapa = mapaDePastas(pastas);
-  const caminho = caminhoDaPasta(pasta.id, mapa);
+  const caminho = caminhoDaPasta(achada.id, mapa);
   if (!caminho || !equipeAlcancaCaminho(ctx, caminho)) return null;
-  return { pasta, caminho, pastas, mapa };
+  // A pasta com a lista de setores: a mesma do fim do caminho.
+  return { pasta: caminho.at(-1)!, caminho, pastas, mapa };
 }
 
 /** Um arquivo para a equipe abrir ou mexer. Mesmos `null` de `pastaParaAEquipe`, mais arquivo na lixeira. */
@@ -489,10 +597,17 @@ export type ResultadoDoEnvio = { ok: true; arquivoId: string; nome: string } | {
 export async function guardarArquivo(input: {
   tenantId: string;
   folderId: string;
-  arquivo: File;
+  arquivo: ArquivoParaGravar;
   uploadedByUserId?: string | null;
   uploadedByPortalUserId?: string | null;
+  /** O nome original com senha, que vira nota sigilosa da Controladoria (MIG-1120, passo E). */
+  notaSigilosa?: string | null;
 }): Promise<ResultadoDoEnvio> {
+  // O tamanho do `File` é conhecido antes de ler: acima do limite, nem lê.
+  const limite = tamanhoMaximoNoDrive();
+  if ("size" in input.arquivo && input.arquivo.size > limite) {
+    return { ok: false, erro: `${input.arquivo.name}: acima do limite de ${rotuloDoLimite(limite)}.` };
+  }
   const gravado = await armazenamentoDoDrive.gravarAnexos(input.tenantId, [input.arquivo]);
   if (!gravado.ok) return { ok: false, erro: gravado.erro };
   const [g] = gravado.anexos;
@@ -512,6 +627,7 @@ export async function guardarArquivo(input: {
         sizeBytes: g.sizeBytes,
         uploadedByUserId: input.uploadedByUserId ?? null,
         uploadedByPortalUserId: input.uploadedByPortalUserId ?? null,
+        ...(input.notaSigilosa ? dadosDaNotaSigilosa(input.notaSigilosa) : {}),
       },
     });
     // O webhook do escritório (08/12/2026, FUN-1218): logo depois do INSERT, sem
@@ -538,6 +654,8 @@ export type NavegadorDoCliente = {
   arquivos: { id: string; nome: string; tamanho: number; previa: boolean; enviadoEm: string; seu: boolean }[];
   paginacao: Paginacao;
   enviadosId: string | null;
+  /** O limite por arquivo do envio, em bytes (`tamanhoMaximoNoDrive`). */
+  tamanhoMaximo: number;
 };
 
 /**
@@ -627,6 +745,7 @@ export async function navegadorDoCliente(
       seu: a.uploadedByPortalUserId === portalUserId,
     })),
     enviadosId: pastas.find((p) => p.systemKey === CHAVE_ENVIADOS && p.deletedAt === null)?.id ?? null,
+    tamanhoMaximo: tamanhoMaximoNoDrive(),
   };
 }
 
@@ -674,7 +793,7 @@ export async function lixeiraDaEquipe(ctx: AuthContext): Promise<ItemDaLixeira[]
   const prisma = getPrisma();
   const tenantId = ctx.tenantId;
   const [pastasExcluidas, arquivosExcluidos] = await Promise.all([
-    prisma.driveFolder.findMany({ where: { tenantId, deletedAt: { not: null } }, select: SELECT_PASTA, orderBy: { deletedAt: "desc" }, take: 300 }),
+    lerPastas({ tenantId, deletedAt: { not: null } }, { orderBy: { deletedAt: "desc" }, take: 300 }),
     prisma.driveFile.findMany({
       where: { tenantId, deletedAt: { not: null } },
       select: { id: true, name: true, deletedAt: true, folderId: true, folder: { select: { companyId: true } } },
@@ -689,10 +808,7 @@ export async function lixeiraDaEquipe(ctx: AuthContext): Promise<ItemDaLixeira[]
   ]);
   const ids = [...escopos].filter((x): x is string => x !== null);
   const [pastasDosEscopos, empresas] = await Promise.all([
-    prisma.driveFolder.findMany({
-      where: { tenantId, OR: [{ companyId: { in: ids } }, ...(escopos.has(null) ? [{ companyId: null }] : [])] },
-      select: SELECT_PASTA,
-    }),
+    lerPastas({ tenantId, OR: [{ companyId: { in: ids } }, ...(escopos.has(null) ? [{ companyId: null }] : [])] }),
     prisma.company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true } }),
   ]);
   const mapa = mapaDePastas(pastasDosEscopos);
@@ -748,7 +864,7 @@ export type EnvioRecenteDoCliente = {
 
 /**
  * O que os clientes mandaram pelo portal nos últimos 30 dias, mais novo
- * primeiro, só do que quem pede vê (setor dono no caminho, fora da lixeira).
+ * primeiro, só do que quem pede vê (setores do caminho, fora da lixeira).
  */
 export async function chegouDoCliente(ctx: AuthContext, limite = 12): Promise<EnvioRecenteDoCliente[]> {
   const prisma = getPrisma();
@@ -770,7 +886,7 @@ export async function chegouDoCliente(ctx: AuthContext, limite = 12): Promise<En
   const ids = [...new Set(recentes.map((r) => r.folder.companyId).filter((c): c is string => !!c))];
   if (ids.length === 0) return [];
   const [pastas, empresas] = await Promise.all([
-    prisma.driveFolder.findMany({ where: { tenantId: ctx.tenantId, companyId: { in: ids } }, select: SELECT_PASTA }),
+    lerPastas({ tenantId: ctx.tenantId, companyId: { in: ids } }),
     prisma.company.findMany({ where: { tenantId: ctx.tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true } }),
   ]);
   const mapa = mapaDePastas(pastas);
