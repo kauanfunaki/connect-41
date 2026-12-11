@@ -183,6 +183,8 @@
   "src/app/(app)/arquivos/actions.ts#renomearArquivo": "generico",
   "src/app/(app)/arquivos/actions.ts#renomearPasta": "generico",
   "src/app/(app)/arquivos/actions.ts#restaurar": "generico",
+  "src/app/(app)/arquivos/actions.ts#salvarNotaSigilosa": "generico",
+  "src/app/(app)/arquivos/actions.ts#verNotaSigilosa": "generico",
   "src/app/(app)/arquivos/empresa/[id]/page.tsx#default": "generico",
   "src/app/(app)/arquivos/modelo/actions.ts#alternarPastaDoModelo": "generico",
   "src/app/(app)/arquivos/modelo/actions.ts#criarPastaDoModelo": "generico",

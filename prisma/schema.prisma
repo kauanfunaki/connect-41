@@ -13189,6 +13189,14 @@ model DriveFile {
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
   deletedById String?
+  /// A nota sigilosa (11/12/2026, MIG-1120 passo C): o nome original do
+  /// arquivo da pasta de rede que trazia uma senha, cifrado com a
+  /// SECRETS_ENCRYPTION_KEY (src/lib/crypto.ts). Só a Controladoria vê e
+  /// edita; nunca entra em `select` comum — o único lugar que a lê ou grava é
+  /// src/lib/drive/notaSigilosaServidor.ts (o teste-guarda confere).
+  sigilosaCifrada String?   @db.Text
+  /// Quando a nota foi gravada pela última vez.
+  sigilosaEm      DateTime?
 
   tenant           Tenant            @relation(fields: [tenantId], references: [id])
   folder           DriveFolder       @relation(fields: [folderId], references: [id], onDelete: Cascade)

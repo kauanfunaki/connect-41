@@ -17,6 +17,8 @@ import { saoPauloParts } from "@/lib/agenda";
 import { isModuleEnabled } from "@/lib/modules";
 import { validarArquivoDoDrive } from "./tipoDoArquivo";
 import { dadosDoArquivo, registrarEvento } from "@/lib/webhooks/eventos";
+import { podeEditarNotaSigilosa, podeVerNotaSigilosa } from "./notaSigilosa";
+import { arquivosComNotaSigilosa } from "./notaSigilosaServidor";
 import {
   CHAVE_ENVIADOS,
   DIAS_NA_LIXEIRA,
@@ -347,11 +349,14 @@ export async function navegadorDaEquipe(
   // pelo registro de acessos do portal (`DriveFileAccess`), que já alimenta o
   // "Cliente abriu 2×" de cada arquivo. Só quando o cliente vê a pasta.
   const clienteVe = !!companyId && !!atual && (atual.sharedWithPortal || deCima !== null);
-  const [abertosPeloCliente, acessos] = await Promise.all([
+  const idsDaPagina = (daPagina.arquivos as ArquivoDoBanco[]).map((a) => a.id);
+  const [abertosPeloCliente, acessos, comNota] = await Promise.all([
     clienteVe && naPasta && daPagina.paginacao.total > 0
       ? prisma.driveFile.count({ where: { ...naPasta, accesses: { some: {} } } })
       : Promise.resolve(clienteVe ? 0 : null),
-    acessosDosArquivos((daPagina.arquivos as ArquivoDoBanco[]).map((a) => a.id)),
+    acessosDosArquivos(idsDaPagina),
+    // O indicador da nota sigilosa (MIG-1120, passo C): vazio, sem consulta, para quem não é da Controladoria.
+    arquivosComNotaSigilosa(ctx, idsDaPagina),
   ]);
 
   return {
@@ -370,12 +375,13 @@ export async function navegadorDaEquipe(
     },
     caminho: caminho.map((p) => ({ id: p.id, nome: p.name })),
     subpastas,
-    arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => arquivoNaTela(a, acessos)),
+    arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => ({ ...arquivoNaTela(a, acessos), temNotaSigilosa: comNota.has(a.id) })),
     paginacao: daPagina.paginacao,
     podeMexer: atual ? podeMexerNoCaminho(ctx, caminho) : podeMexerNoDrive(ctx),
     setores,
     destinos,
     uso: { arquivos: uso._count._all, bytes: uso._sum.sizeBytes ?? 0 },
+    notaSigilosa: podeVerNotaSigilosa(ctx) ? { podeEditar: podeEditarNotaSigilosa(ctx) } : null,
     hoje: saoPauloParts(new Date()).dateKey,
   };
 }

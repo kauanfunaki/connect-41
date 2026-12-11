@@ -34,6 +34,8 @@ import { arquivoParaAEquipe, destinosDaEmpresa, empresaDoDrive, guardarCopias, p
 import { lerDoConnect, ORIGENS_DO_CONNECT, type OrigemDoConnect } from "@/lib/drive/doConnect";
 import type { DestinoNaTela } from "@/lib/drive/tela";
 import { avisarClienteDaPasta } from "@/lib/drive/avisos";
+import { podeVerNotaSigilosa } from "@/lib/drive/notaSigilosa";
+import { abrirNotaSigilosa, gravarNotaSigilosa } from "@/lib/drive/notaSigilosaServidor";
 
 export type ResultadoDaAcao = { error: string } | { ok: true; aviso?: string | null };
 
@@ -286,7 +288,7 @@ export async function renomearArquivo(id: string, nome: string): Promise<Resulta
   if ("error" in alvo) return alvo;
   const v = validarNomeDoArquivo(nome, alvo.arquivo.name);
   if (!v.ok) return { error: v.erro };
-  await getPrisma().driveFile.update({ where: { id }, data: { name: v.nome } });
+  await getPrisma().driveFile.update({ where: { id }, data: { name: v.nome }, select: { id: true } });
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -307,7 +309,7 @@ export async function definirVencimento(id: string, data: string | null): Promis
   if ("error" in alvo) return alvo;
   const venceEm = lerVencimento(data);
   if (venceEm === undefined) return { error: "Data de vencimento inválida." };
-  await getPrisma().driveFile.update({ where: { id }, data: { expiresAt: venceEm ? new Date(`${venceEm}T00:00:00Z`) : null } });
+  await getPrisma().driveFile.update({ where: { id }, data: { expiresAt: venceEm ? new Date(`${venceEm}T00:00:00Z`) : null }, select: { id: true } });
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -329,7 +331,7 @@ export async function moverArquivo(id: string, destinoId: string): Promise<Resul
   const caminho = alvo.mapa.has(destinoId) ? caminhoDaPasta(destinoId, alvo.mapa) : null;
   if (!caminho || caminhoNaLixeira(caminho) || !podeVerCaminho(ctx, caminho)) return { error: "Pasta de destino não encontrada." };
   if (!podeMexerNoCaminho(ctx, caminho)) return { error: "Você não pode mexer na pasta de destino." };
-  await getPrisma().driveFile.update({ where: { id }, data: { folderId: destinoId } });
+  await getPrisma().driveFile.update({ where: { id }, data: { folderId: destinoId }, select: { id: true } });
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -347,7 +349,7 @@ export async function excluirArquivo(id: string): Promise<ResultadoDaAcao> {
   if ("error" in ctx) return ctx;
   const alvo = await arquivoParaMexer(ctx, id);
   if ("error" in alvo) return alvo;
-  await getPrisma().driveFile.update({ where: { id }, data: { deletedAt: new Date(), deletedById: ctx.userId } });
+  await getPrisma().driveFile.update({ where: { id }, data: { deletedAt: new Date(), deletedById: ctx.userId }, select: { id: true } });
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -356,6 +358,37 @@ export async function excluirArquivo(id: string): Promise<ResultadoDaAcao> {
     entityId: id,
     metadata: { nome: alvo.arquivo.name, pastaId: alvo.arquivo.folderId },
   });
+  revalidar(alvo.pasta.companyId);
+  return { ok: true };
+}
+
+// ─── Nota sigilosa (MIG-1120, passo C) ───────────────────────────────────────
+
+/**
+ * Abre a nota sigilosa do arquivo — só para a Controladoria, e só no clique
+ * ("Ver nota sigilosa"), que é o que a Auditoria registra. O arquivo precisa
+ * estar ao alcance de quem pede, como para abrir o próprio arquivo.
+ */
+export async function verNotaSigilosa(id: string): Promise<{ error: string } | { ok: true; texto: string | null; gravadaEm: string | null }> {
+  const ctx = await contexto();
+  if ("error" in ctx) return ctx;
+  if (!podeVerNotaSigilosa(ctx)) return { error: "Arquivo não encontrado." };
+  const alvo = await arquivoParaAEquipe(ctx, id);
+  if (!alvo) return { error: "Arquivo não encontrado." };
+  const r = await abrirNotaSigilosa(ctx, alvo.arquivo);
+  if (!r.ok) return { error: r.erro };
+  return { ok: true, texto: r.nota?.texto ?? null, gravadaEm: r.nota?.gravadaEm ?? null };
+}
+
+/** Grava, troca ou apaga (texto vazio) a nota sigilosa do arquivo. Só a Controladoria. */
+export async function salvarNotaSigilosa(id: string, texto: string): Promise<ResultadoDaAcao> {
+  const ctx = await contexto();
+  if ("error" in ctx) return ctx;
+  if (!podeVerNotaSigilosa(ctx)) return { error: "Arquivo não encontrado." };
+  const alvo = await arquivoParaAEquipe(ctx, id);
+  if (!alvo) return { error: "Arquivo não encontrado." };
+  const r = await gravarNotaSigilosa(ctx, alvo.arquivo, texto);
+  if (!r.ok) return { error: r.erro };
   revalidar(alvo.pasta.companyId);
   return { ok: true };
 }
@@ -392,7 +425,7 @@ export async function restaurar(tipo: "pasta" | "arquivo", id: string): Promise<
     }
     await prisma.driveFolder.update({ where: { id }, data: { deletedAt: null, deletedById: null } });
   } else {
-    await prisma.driveFile.update({ where: { id }, data: { deletedAt: null, deletedById: null } });
+    await prisma.driveFile.update({ where: { id }, data: { deletedAt: null, deletedById: null }, select: { id: true } });
   }
   await logAudit({
     tenantId: ctx.tenantId,

@@ -784,6 +784,11 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "drive.file_delete": x("mandou para a lixeira o arquivo"),
   "drive.file_restore": e("tirou da lixeira o arquivo"),
   "drive.file_copy_from_module": c("guardou nos Arquivos uma cópia de documento, na pasta"),
+  // A nota sigilosa (11/12/2026, MIG-1120 passo C): só a Controladoria. Nos
+  // detalhes vai o nome do arquivo, nunca o conteúdo da nota.
+  "drive.nota_sigilosa_aberta": o("abriu a nota sigilosa do arquivo"),
+  "drive.nota_sigilosa_gravada": e("gravou a nota sigilosa do arquivo"),
+  "drive.nota_sigilosa_apagada": e("apagou a nota sigilosa do arquivo"),
 
   // ── Portal e solicitações ──────────────────────────────────────────────────
   "solicitacao.assumir": e("assumiu a solicitação"),

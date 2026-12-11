@@ -35,6 +35,11 @@ export type ArquivoNaTela = {
   ultimoAcessoDoCliente: string | null;
   /** Vencimento do documento, "AAAA-MM-DD", quando tem. */
   venceEm: string | null;
+  /**
+   * O arquivo tem nota sigilosa (MIG-1120, passo C). Só vem `true` para quem é
+   * da Controladoria; para os outros nem o indicador chega à tela.
+   */
+  temNotaSigilosa?: boolean;
 };
 
 /** Uma pasta para onde dá para mover algo, com o caminho para a pessoa reconhecer. */
@@ -109,6 +114,11 @@ export type NavegadorNaTela = {
   setores: SetorNaTela[];
   destinos: DestinoNaTela[];
   uso: { arquivos: number; bytes: number };
+  /**
+   * A nota sigilosa dos arquivos (MIG-1120, passo C): `null` (ou ausente) para
+   * quem não é da Controladoria — aí nada da nota aparece.
+   */
+  notaSigilosa?: { podeEditar: boolean } | null;
   /** Hoje em Brasília, "AAAA-MM-DD" — para o selo do vencimento sair igual no servidor e no navegador. */
   hoje: string;
 };
