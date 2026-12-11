@@ -137,6 +137,8 @@ export type NavegadorNaTela = {
   notaSigilosa?: { podeEditar: boolean } | null;
   /** Hoje em Brasília, "AAAA-MM-DD" — para o selo do vencimento sair igual no servidor e no navegador. */
   hoje: string;
+  /** O limite por arquivo do envio, em bytes: 100 MB com os Arquivos no bucket, 10 MB no disco. */
+  tamanhoMaximo: number;
 };
 
 /** Resultado de uma busca por nome dentro de uma empresa (ou das pastas internas). */

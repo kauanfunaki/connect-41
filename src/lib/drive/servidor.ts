@@ -11,12 +11,13 @@ import { randomUUID } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth/context";
-import { criarArmazenamento } from "@/lib/financeiro/pendencias/armazenamento";
+import { criarArmazenamento, type ArquivoParaGravar } from "@/lib/financeiro/pendencias/armazenamento";
 import { getAllSectors } from "@/lib/sectors";
 import { nomeExibicao } from "@/lib/companyName";
 import { saoPauloParts } from "@/lib/agenda";
 import { isModuleEnabled } from "@/lib/modules";
-import { validarArquivoDoDrive } from "./tipoDoArquivo";
+import { rotuloDoLimite, validarArquivoDoDrive } from "./tipoDoArquivo";
+import { tamanhoMaximoNoDrive } from "./limiteServidor";
 import { dadosDoArquivo, registrarEvento } from "@/lib/webhooks/eventos";
 import { podeEditarNotaSigilosa, podeVerNotaSigilosa } from "./notaSigilosa";
 import { arquivosComNotaSigilosa } from "./notaSigilosaServidor";
@@ -56,8 +57,14 @@ import {
   setoresNaTela,
 } from "./tela";
 
-/** Um arquivo por envio: o Drive manda arquivo a arquivo, com progresso de cada um. */
-export const armazenamentoDoDrive = criarArmazenamento("drive", { validar: validarArquivoDoDrive, maximoPorEnvio: 1 });
+/**
+ * Um arquivo por envio: o Drive manda arquivo a arquivo, com progresso de cada
+ * um. O limite é lido a cada arquivo: 100 MB no bucket, 10 MB no disco.
+ */
+export const armazenamentoDoDrive = criarArmazenamento("drive", {
+  validar: (nome, bytes) => validarArquivoDoDrive(nome, bytes, tamanhoMaximoNoDrive()),
+  maximoPorEnvio: 1,
+});
 
 /** As colunas da pasta que as regras leem. Os setores vêm à parte, por `lerPastas`. */
 export const SELECT_PASTA = {
@@ -476,6 +483,7 @@ export async function navegadorDaEquipe(
     uso: { arquivos: uso._count._all, bytes: uso._sum.sizeBytes ?? 0 },
     notaSigilosa: podeVerNotaSigilosa(ctx) ? { podeEditar: podeEditarNotaSigilosa(ctx) } : null,
     hoje: saoPauloParts(new Date()).dateKey,
+    tamanhoMaximo: tamanhoMaximoNoDrive(),
   };
 }
 
@@ -523,7 +531,7 @@ export async function guardarCopias(
     const r = await guardarArquivo({
       tenantId: ctx.tenantId,
       folderId: alvo.pasta.id,
-      arquivo: new File([new Uint8Array(a.conteudo)], a.nome),
+      arquivo: { name: a.nome, bytes: a.conteudo },
       uploadedByUserId: ctx.userId,
     });
     if (r.ok) guardados++;
@@ -589,10 +597,15 @@ export type ResultadoDoEnvio = { ok: true; arquivoId: string; nome: string } | {
 export async function guardarArquivo(input: {
   tenantId: string;
   folderId: string;
-  arquivo: File;
+  arquivo: ArquivoParaGravar;
   uploadedByUserId?: string | null;
   uploadedByPortalUserId?: string | null;
 }): Promise<ResultadoDoEnvio> {
+  // O tamanho do `File` é conhecido antes de ler: acima do limite, nem lê.
+  const limite = tamanhoMaximoNoDrive();
+  if ("size" in input.arquivo && input.arquivo.size > limite) {
+    return { ok: false, erro: `${input.arquivo.name}: acima do limite de ${rotuloDoLimite(limite)}.` };
+  }
   const gravado = await armazenamentoDoDrive.gravarAnexos(input.tenantId, [input.arquivo]);
   if (!gravado.ok) return { ok: false, erro: gravado.erro };
   const [g] = gravado.anexos;
@@ -638,6 +651,8 @@ export type NavegadorDoCliente = {
   arquivos: { id: string; nome: string; tamanho: number; previa: boolean; enviadoEm: string; seu: boolean }[];
   paginacao: Paginacao;
   enviadosId: string | null;
+  /** O limite por arquivo do envio, em bytes (`tamanhoMaximoNoDrive`). */
+  tamanhoMaximo: number;
 };
 
 /**
@@ -727,6 +742,7 @@ export async function navegadorDoCliente(
       seu: a.uploadedByPortalUserId === portalUserId,
     })),
     enviadosId: pastas.find((p) => p.systemKey === CHAVE_ENVIADOS && p.deletedAt === null)?.id ?? null,
+    tamanhoMaximo: tamanhoMaximoNoDrive(),
   };
 }
 

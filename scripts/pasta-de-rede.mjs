@@ -32,7 +32,7 @@ const configPath = resolve(value("--config", process.env.PASTA_DE_REDE_CONFIG ||
 const statePath = resolve(value("--state", process.env.PASTA_DE_REDE_STATE || configPath.replace(/\.json$/, "") + "-estado.json"));
 const lockPath = `${statePath}.lock`;
 const stopPath = `${statePath}.stop`;
-const TAMANHO_MAXIMO = 10 * 1024 * 1024;
+const MB = 1024 * 1024;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...m) => console.log(`[pasta-de-rede] ${new Date().toISOString()}`, ...m);
 
@@ -48,6 +48,15 @@ function arquivoIgnorado(nome) {
   return n.startsWith("~$") || n.startsWith("._") || n.startsWith(".~") || ["thumbs.db", "desktop.ini", ".ds_store"].includes(n) || /\.(tmp|temp|part|crdownload|partial|lnk)$/.test(n);
 }
 
+/**
+ * Recusa pelo tamanho (do robô ou do Connect, 413) com outro limite no robô:
+ * o arquivo é tentado de novo. A recusa de antes de 11/12/2026 não tem
+ * `limite` (era 10 MB fixo) e conta como outro limite.
+ */
+function recusadoComOutroLimite(registro, limite) {
+  return Boolean(registro?.recusado && /acima do limite de \d+ MB/.test(registro.recusado) && registro.limite !== limite);
+}
+
 async function loadConfig() {
   const config = JSON.parse(await readFile(configPath, "utf8"));
   for (const k of ["baseUrl", "slug", "token", "raiz"]) if (!config[k]) throw new Error(`Configuração incompleta: falta "${k}".`);
@@ -60,6 +69,10 @@ async function loadConfig() {
     empresas: empresas?.length ? new Set(empresas) : null,
     intervaloMs: Math.max(60_000, Number(config.intervaloMs) || 5 * 60_000),
     timeoutMs: Number(config.timeoutMs) || 60_000,
+    // O limite por arquivo do Connect (11/12/2026, MIG-1120 passo D): 100 MB com
+    // os Arquivos no bucket R2, 10 MB no disco. O robô não sabe qual vale lá; o
+    // Connect recusa o que passar do dele (413), e a recusa fica no estado.
+    tamanhoMaximo: (Number(config.tamanhoMaximoMb) || 100) * MB,
   };
 }
 
@@ -123,7 +136,8 @@ async function enviar(config, { cnpj, caminho, absoluto, sha256 }) {
       method: "POST",
       headers: { authorization: `Bearer ${config.token}` },
       body: corpo,
-      signal: AbortSignal.timeout(config.timeoutMs),
+      // O arquivo grande leva mais tempo: pelo menos 1 segundo a cada 128 KB.
+      signal: AbortSignal.timeout(Math.max(config.timeoutMs, Math.ceil(corpo.get("arquivo").size / (128 * 1024)) * 1000)),
     });
     const dados = await r.json().catch(() => ({}));
     if (r.ok) return dados.duplicado ? "duplicado" : "ok";
@@ -164,16 +178,18 @@ async function volta(config) {
       } catch {
         continue;
       }
-      if (info.size > TAMANHO_MAXIMO) {
+      if (info.size > config.tamanhoMaximo) {
         if (state.arquivos[chave]?.marca !== `${info.size}:${info.mtimeMs}`) {
-          state.arquivos[chave] = { marca: `${info.size}:${info.mtimeMs}`, recusado: "Arquivo acima do limite de 10 MB.", em: new Date().toISOString() };
+          state.arquivos[chave] = { marca: `${info.size}:${info.mtimeMs}`, recusado: `Arquivo acima do limite de ${Math.floor(config.tamanhoMaximo / MB)} MB.`, limite: config.tamanhoMaximo, em: new Date().toISOString() };
           contagem.recusados++;
         }
         continue;
       }
       const marca = `${info.size}:${info.mtimeMs}`;
       vistosAgora[chave] = marca;
-      const ja = state.arquivos[chave];
+      // A recusa pelo tamanho vale para o limite daquela vez: com o limite novo
+      // (100 MB com o bucket, 11/12/2026), o arquivo que ficou de fora vai de novo.
+      const ja = recusadoComOutroLimite(state.arquivos[chave], config.tamanhoMaximo) ? undefined : state.arquivos[chave];
       if (ja?.marca === marca && (ja.enviado || ja.recusado)) continue;
       // Parado desde a volta anterior? Senão pode estar sendo copiado.
       if (state.vistos[chave] !== marca) {
@@ -192,7 +208,7 @@ async function volta(config) {
         contagem[r === "ok" ? "enviados" : "duplicados"]++;
         if (r === "ok") log(`enviado: ${chave}`);
       } else if (r.recusado) {
-        state.arquivos[chave] = { marca, sha256, recusado: r.recusado, em };
+        state.arquivos[chave] = { marca, sha256, recusado: r.recusado, limite: config.tamanhoMaximo, em };
         contagem.recusados++;
         log(`recusado: ${chave} — ${r.recusado}`);
       } else {

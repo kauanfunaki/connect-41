@@ -10,9 +10,6 @@ import { ErroApi } from "../erros";
 /** Por quanto tempo a Idempotency-Key vale: a repetição depois disso é um pedido novo. */
 export const HORAS_DA_IDEMPOTENCIA = 24;
 
-/** O teto do arquivo enviado pela API, como o do proxy e da tela. */
-export const TAMANHO_MAXIMO_DO_ARQUIVO = 10 * 1024 * 1024;
-
 const VALOR_DA_CHAVE = /^[\x21-\x7e]{1,255}$/;
 
 /**

@@ -3,6 +3,8 @@ import { clienteAtivoDoPortal } from "@/app/(portal)/usuario";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
 import { MODULO_ARQUIVOS } from "@/lib/drive/regras";
 import { guardarArquivo, pastaDeEnviados } from "@/lib/drive/servidor";
+import { FOLGA_DO_ENVELOPE, tamanhoMaximoNoDrive } from "@/lib/drive/limiteServidor";
+import { rotuloDoLimite } from "@/lib/drive/tipoDoArquivo";
 
 // O cliente manda um arquivo pelo portal (09/10/2026). Vai sempre para a pasta
 // "Enviados pelo cliente" da empresa — o cliente não escolhe pasta nem mexe no
@@ -15,8 +17,12 @@ export async function POST(req: NextRequest) {
   if (!cliente.modulos.has(MODULO_ARQUIVOS)) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
   if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/arquivos", { conta: cliente.usuario.id })) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
 
+  const limite = tamanhoMaximoNoDrive();
+  if (Number(req.headers.get("content-length") ?? 0) > limite + FOLGA_DO_ENVELOPE) {
+    return NextResponse.json({ error: `O arquivo passa de ${rotuloDoLimite(limite)}.` }, { status: 413 });
+  }
   const form = await req.formData().catch(() => null);
-  if (!form) return NextResponse.json({ error: "O envio chegou incompleto. O arquivo passa de 10 MB?" }, { status: 400 });
+  if (!form) return NextResponse.json({ error: `O envio chegou incompleto. O arquivo passa de ${rotuloDoLimite(limite)}?` }, { status: 400 });
   const companyId = String(form.get("companyId") ?? "");
   const arquivo = form.get("arquivo");
   if (!cliente.companyIds.includes(companyId)) return NextResponse.json({ error: "Empresa não encontrada." }, { status: 404 });

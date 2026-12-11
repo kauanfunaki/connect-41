@@ -415,6 +415,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
             <EnvioDeArquivos
               url="/api/arquivos/enviar"
               campos={{ pastaId: pasta.id }}
+              tamanhoMaximo={dados.tamanhoMaximo}
               rotuloDoCancelar="Cancelar"
               onEnviando={setSubindo}
               onCancelar={() => setEnviando(false)}
