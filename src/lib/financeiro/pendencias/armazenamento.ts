@@ -9,11 +9,57 @@
 // outro lugar, com as mesmas regras de entrada: as duas conferem o tipo pelos
 // bytes, gravam com nome sorteado e nunca aceitam caminho de quem pediu. Uma
 // segunda cópia deste arquivo é como uma das duas perde uma checagem.
+//
+// Onde os bytes ficam (10/12/2026, MIG-1120, docs/ARQUIVOS-NO-R2.md): no disco,
+// sob `storage/<pasta>`, ou — só para as pastas de `PASTAS_NO_S3` e só com as
+// quatro variáveis ARQUIVOS_S3_* definidas — no bucket R2 da Cloudflare, sob
+// "<pasta>/<tenantId>/<uuid>.<ext>". Quem decide de onde ler é o próprio
+// `fileUrl` gravado: com o prefixo "s3:" está no bucket; sem, no disco. Assim
+// os dois convivem durante a migração (scripts/arquivos-para-o-r2.mjs), e tirar
+// as variáveis volta as gravações novas para o disco sem perder a leitura do
+// que já está no disco.
 
 import { randomUUID } from "crypto";
 import { mkdir, readFile, unlink, writeFile } from "fs/promises";
 import path from "path";
+import { configDoS3DosArquivos, criarClienteS3, type ClienteS3 } from "@/lib/arquivos/s3.mjs";
 import { MAXIMO_DE_ANEXOS, validarAnexo } from "./anexo";
+
+/** As pastas cujas gravações novas vão para o bucket quando ele está configurado. As outras seguem no disco. */
+export const PASTAS_NO_S3: ReadonlySet<string> = new Set(["drive"]);
+
+/** O `fileUrl` de um arquivo que está no bucket: "s3:<tenantId>/<uuid>.<ext>". */
+export const PREFIXO_S3 = "s3:";
+
+/** "<tenantId>/<uuid>.<ext>": o único formato que vai para o bucket ou sai dele. */
+const CHAVE_DO_OBJETO = /^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/;
+
+export function estaNoS3(fileUrl: string): boolean {
+  return fileUrl.startsWith(PREFIXO_S3);
+}
+
+/** A chave do objeto no bucket para um `fileUrl` "s3:…" da pasta, ou erro se o valor não tiver o formato. */
+export function chaveNoBucket(pasta: string, fileUrl: string): string {
+  const chave = estaNoS3(fileUrl) ? fileUrl.slice(PREFIXO_S3.length) : fileUrl;
+  if (!CHAVE_DO_OBJETO.test(chave)) throw new Error("Chave de arquivo inválida.");
+  return `${pasta}/${chave}`;
+}
+
+let clienteEmCache: { assinatura: string; cliente: ClienteS3 } | null = null;
+
+/**
+ * O cliente do bucket, ou null quando falta variável. Lido a cada uso (e não
+ * na carga do módulo): o build não recebe as variáveis, e o teste troca o env.
+ */
+function clienteDoBucket(): ClienteS3 | null {
+  const config = configDoS3DosArquivos(process.env);
+  if (!config) return null;
+  const assinatura = [config.endpoint, config.bucket, config.accessKeyId, config.secretAccessKey].join("\n");
+  if (clienteEmCache?.assinatura !== assinatura) clienteEmCache = { assinatura, cliente: criarClienteS3(config) };
+  return clienteEmCache.cliente;
+}
+
+const SEM_BUCKET = "arquivo no bucket, mas faltam as variáveis ARQUIVOS_S3_* (docs/ARQUIVOS-NO-R2.md)";
 
 export type AnexoGravado = { fileName: string; fileUrl: string; mimeType: string; sizeBytes: number };
 
@@ -29,7 +75,7 @@ export type Armazenamento = {
   ) => Promise<{ ok: true; anexos: AnexoGravado[] } | { ok: false; erro: string }>;
   apagarAnexosGravados: (anexos: AnexoGravado[]) => Promise<void>;
   /**
-   * Apaga do disco de vez, pelo `fileUrl` gravado. Best-effort: arquivo que já
+   * Apaga de vez (do disco ou do bucket), pelo `fileUrl` gravado. Best-effort: arquivo que já
    * não existe não é erro; qualquer outra falha vai para o log do servidor e
    * entra na conta devolvida (quantos ficaram no disco).
    */
@@ -50,11 +96,12 @@ export type OpcoesDoArmazenamento = {
   maximoPorEnvio?: number;
 };
 
-/** O armazenamento de uma pasta sob `storage/`. */
+/** O armazenamento de uma pasta sob `storage/` (ou no bucket, ver `PASTAS_NO_S3`). */
 export function criarArmazenamento(pasta: string, opcoes: OpcoesDoArmazenamento = {}): Armazenamento {
   const raiz = path.join(process.cwd(), "storage", pasta);
   const validar = opcoes.validar ?? validarAnexo;
   const maximo = opcoes.maximoPorEnvio ?? MAXIMO_DE_ANEXOS;
+  const podeIrAoBucket = PASTAS_NO_S3.has(pasta);
 
   /**
    * Caminho em disco. `fileUrl` é sempre "<tenantId>/<uuid>.<ext>", gravado por
@@ -65,6 +112,17 @@ export function criarArmazenamento(pasta: string, opcoes: OpcoesDoArmazenamento 
     const alvo = path.resolve(raiz, fileUrl);
     if (!alvo.startsWith(path.resolve(raiz) + path.sep)) throw new Error("Caminho de anexo inválido.");
     return alvo;
+  }
+
+  /** Apaga um "s3:…" do bucket; sem as variáveis, é erro (o arquivo ficaria lá sem ninguém ver). */
+  async function apagarUm(fileUrl: string): Promise<void> {
+    const bucket = clienteDoBucket();
+    if (!bucket) throw new Error(SEM_BUCKET);
+    await bucket.apagar(chaveNoBucket(pasta, fileUrl));
+  }
+
+  async function apagarDoBucket(bucket: ClienteS3, fileUrls: string[]): Promise<void> {
+    await Promise.all(fileUrls.map((u) => bucket.apagar(chaveNoBucket(pasta, u)).catch(() => undefined)));
   }
 
   return {
@@ -85,9 +143,26 @@ export function criarArmazenamento(pasta: string, opcoes: OpcoesDoArmazenamento 
         conferidos.push({ bytes, nome: v.nome, mime: v.tipo.mime, ext: v.tipo.ext });
       }
 
+      const bucket = podeIrAoBucket ? clienteDoBucket() : null;
+      const anexos: AnexoGravado[] = [];
+      if (bucket) {
+        try {
+          for (const c of conferidos) {
+            const guardado = `${randomUUID()}.${c.ext}`;
+            const fileUrl = `${PREFIXO_S3}${tenantId}/${guardado}`;
+            await bucket.gravar(chaveNoBucket(pasta, fileUrl), c.bytes, c.mime);
+            anexos.push({ fileName: c.nome, fileUrl, mimeType: c.mime, sizeBytes: c.bytes.length });
+          }
+        } catch (err) {
+          // Um lote que falhou no meio não deixa os primeiros órfãos no bucket.
+          await apagarDoBucket(bucket, anexos.map((a) => a.fileUrl));
+          throw err;
+        }
+        return { ok: true, anexos };
+      }
+
       const dir = path.join(raiz, tenantId);
       if (conferidos.length > 0) await mkdir(dir, { recursive: true });
-      const anexos: AnexoGravado[] = [];
       for (const c of conferidos) {
         const guardado = `${randomUUID()}.${c.ext}`;
         await writeFile(path.join(dir, guardado), c.bytes);
@@ -98,18 +173,21 @@ export function criarArmazenamento(pasta: string, opcoes: OpcoesDoArmazenamento 
 
     /** Desfaz a gravação quando a transação do banco não vingou. Best-effort. */
     async apagarAnexosGravados(anexos) {
-      await Promise.all(anexos.map((a) => unlink(caminhoDoAnexo(a.fileUrl)).catch(() => undefined)));
+      await Promise.all(
+        anexos.map((a) => (estaNoS3(a.fileUrl) ? apagarUm(a.fileUrl) : unlink(caminhoDoAnexo(a.fileUrl))).catch(() => undefined))
+      );
     },
 
     async apagarArquivos(fileUrls) {
       const falhas = await Promise.all(
         fileUrls.map(async (u): Promise<number> => {
           try {
-            await unlink(caminhoDoAnexo(u));
+            if (estaNoS3(u)) await apagarUm(u);
+            else await unlink(caminhoDoAnexo(u));
             return 0;
           } catch (err) {
             if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return 0;
-            console.error(`[apagarArquivos] storage/${pasta}/${u}`, err);
+            console.error(`[apagarArquivos] ${estaNoS3(u) ? "bucket" : "storage"}/${pasta}/${u}`, err);
             return 1;
           }
         })
@@ -118,6 +196,19 @@ export function criarArmazenamento(pasta: string, opcoes: OpcoesDoArmazenamento 
     },
 
     async lerAnexo(fileUrl) {
+      if (estaNoS3(fileUrl)) {
+        const bucket = clienteDoBucket();
+        if (!bucket) {
+          console.error(`[lerAnexo] storage/${pasta}: ${SEM_BUCKET}`);
+          return null;
+        }
+        try {
+          return await bucket.ler(chaveNoBucket(pasta, fileUrl));
+        } catch (err) {
+          console.error(`[lerAnexo] bucket/${pasta}/${fileUrl}`, err);
+          return null;
+        }
+      }
       try {
         return await readFile(caminhoDoAnexo(fileUrl));
       } catch {

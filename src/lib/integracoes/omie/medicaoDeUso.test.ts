@@ -2,7 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { ErroDoOmie } from "./cliente";
 import {
+  bancoPorConta,
   CAMPOS_DA_OS,
+  COLUNAS_DO_CSV,
+  CONTA_NAO_ACHADA,
+  csvDaCarteira,
+  distribuicaoEmTexto,
+  FREQUENCIA_DO_CONTRATO,
+  maisComum,
+  medirBaixas,
+  medirContasAReceber,
+  medirContasCorrentes,
+  medirContratos,
+  medirTitulos,
+  paginaDaListagem,
+  somarDistribuicoes,
   codigosParaConsultar,
   contarPorEtapa,
   ehListaVazia,
@@ -237,5 +251,244 @@ describe("relatório", () => {
     expect(linha("NF-e: pedidos de venda")).toEqual({ item: "NF-e: pedidos de venda", usam: 1, medidas: 2 });
     expect(linha("Produção: ordens de produção")).toEqual({ item: "Produção: ordens de produção", usam: 0, medidas: 1 });
     expect(resumoEmTexto(resumo).join("\n")).toContain("(1 não medida(s))");
+  });
+});
+
+// ─── 08/12/2026 (MEL-1150): contratos, títulos, baixas, bancos e boletos ────
+// Fixtures montadas pela documentação de cada método (sem rede, sem dado real).
+
+describe("páginas e distribuições", () => {
+  it("paginaDaListagem lê itens, páginas e total pelos nomes de cada método", () => {
+    expect(paginaDaListagem({ nTotPaginas: "3", nTotRegistros: 250, movimentos: [{}, {}] }, "movimentos", ["nTotPaginas"], ["nTotRegistros"])).toEqual({
+      itens: [{}, {}],
+      totalDePaginas: 3,
+      total: 250,
+    });
+    expect(paginaDaListagem(null, "movimentos", ["nTotPaginas"], ["nTotRegistros"])).toEqual({ itens: [], totalDePaginas: 1, total: null });
+  });
+
+  it("maisComum, somarDistribuicoes e distribuicaoEmTexto", () => {
+    expect(maisComum({ "10": 2, "5": 2, "20": 1 })).toBe("10");
+    expect(maisComum({})).toBeNull();
+    expect(somarDistribuicoes([{ a: 1 }, { a: 2, b: 1 }])).toEqual({ a: 3, b: 1 });
+    expect(distribuicaoEmTexto({ "01": 1, "03": 4 }, (k) => FREQUENCIA_DO_CONTRATO[k])).toBe("03 (trimestral): 4 · 01 (mensal): 1");
+    expect(distribuicaoEmTexto({})).toBe("—");
+  });
+});
+
+/** Um contrato no formato do ListarContratos. */
+function contrato(cCodSit: string, extra: { cTipoFat?: string; nDiaFat?: number; dVigFinal?: string; boleto?: boolean; projeto?: number } = {}) {
+  return {
+    cabecalho: { nCodCtr: 1, cNumCtr: "CT-1", cCodSit, cTipoFat: extra.cTipoFat ?? "01", nDiaFat: extra.nDiaFat ?? 10, dVigInicial: "01/01/2026", dVigFinal: extra.dVigFinal ?? "" },
+    infAdic: { nCodProj: extra.projeto ?? 0 },
+    emailCliente: { cEnviarBoleto: extra.boleto ? "S" : "N" },
+  };
+}
+
+describe("medirContratos", () => {
+  it("conta situação e, dos ativos, frequência, dia, boleto, projeto e vigência vencida", () => {
+    const m = medirContratos(
+      [
+        contrato("10", { boleto: true, projeto: 7 }),
+        contrato("10", { dVigFinal: "30/06/2026" }),
+        contrato("10", { cTipoFat: "03", nDiaFat: 5, dVigFinal: "31/12/2027" }),
+        contrato("99"),
+        contrato("90"),
+        {},
+      ],
+      40,
+      "2026-12-08"
+    );
+    expect(m.total).toBe(40);
+    expect(m.lidos).toBe(6);
+    expect(m.porSituacao).toEqual({ "10": 3, "99": 1, "90": 1, "(vazio)": 1 });
+    expect(m.ativos).toBe(3);
+    expect(m.ativosComVigenciaVencida).toBe(1);
+    expect(m.frequenciaDosAtivos).toEqual({ "01": 2, "03": 1 });
+    expect(m.diaDeFaturamentoDosAtivos).toEqual({ "10": 2, "5": 1 });
+    expect(m.ativosQueEnviamBoleto).toBe(1);
+    expect(m.ativosComProjeto).toBe(1);
+  });
+
+  it("sem total na resposta, o total é o lido", () => {
+    expect(medirContratos([], null, "2026-12-08")).toMatchObject({ total: 0, ativos: 0 });
+  });
+});
+
+/** Um movimento (título) no formato do ListarMovimentos. */
+function movimento(detalhes: Record<string, unknown>, resumo: Record<string, unknown> = {}) {
+  return { detalhes: { nCodTitulo: 1, cNatureza: "R", ...detalhes }, resumo: { cLiquidado: "N", ...resumo } };
+}
+
+describe("medirTitulos", () => {
+  it("conta contrato, projeto, boleto, liquidados, tipo de documento e origem", () => {
+    const m = medirTitulos(
+      [
+        movimento({ nCodCtr: 55, cNumBoleto: "00012", cTipo: "BOL", cOrigem: "CTRR" }),
+        movimento({ cNumCtr: "CT-9", cTipo: "PIX", cOrigem: "MANR" }),
+        movimento({ cNatureza: "P", cCodProjeto: "123", cOrigem: "MANP" }, { cLiquidado: "S" }),
+        movimento({ cNatureza: "P", nCodCtr: 0, cNumCtr: "", cCodProjeto: "0" }),
+        { detalhes: { nCodTitulo: 0, cNatureza: "R" } },
+        {},
+      ],
+      812
+    );
+    expect(m).toEqual({
+      total: 812,
+      lidos: 4,
+      aReceber: 2,
+      aPagar: 2,
+      comContrato: 2,
+      aReceberComContrato: 2,
+      comProjeto: 1,
+      aReceberComBoleto: 1,
+      liquidados: 1,
+      tiposDeDocumentoAReceber: { BOL: 1, PIX: 1 },
+      origens: { CTRR: 1, MANR: 1, MANP: 1, "(vazio)": 1 },
+    });
+  });
+});
+
+describe("medirBaixas", () => {
+  it("conta natureza, conciliadas e origem", () => {
+    const m = medirBaixas(
+      [
+        { detalhes: { cNatureza: "R", dDtConcilia: "05/12/2026", cOrigem: "BXRC" } },
+        { detalhes: { cNatureza: "P", dDtConcilia: "", cOrigem: "BXPG" } },
+        { detalhes: { cNatureza: "P", cOrigem: "BXPG" } },
+      ],
+      3
+    );
+    expect(m).toEqual({ total: 3, lidas: 3, deRecebimento: 1, dePagamento: 2, conciliadas: 1, origens: { BXRC: 1, BXPG: 2 } });
+  });
+});
+
+/** Uma conta no formato do ListarContasCorrentes — sem agência nem número. */
+const contaCorrente = (nCodCC: number, tipo: string, banco: string, extra: Record<string, unknown> = {}) => ({
+  nCodCC,
+  tipo_conta_corrente: tipo,
+  codigo_banco: banco,
+  inativo: "N",
+  cobr_sn: "N",
+  bol_sn: "N",
+  pix_sn: "N",
+  cnab_esp: "",
+  ...extra,
+});
+
+const CONTAS = [
+  contaCorrente(1, "CX", "999"),
+  contaCorrente(2, "CC", "341", { cobr_sn: "S", bol_sn: "S", cnab_esp: "DM" }),
+  contaCorrente(3, "CC", "237", { pix_sn: "S" }),
+  contaCorrente(4, "CC", "1", { bol_sn: "S" }),
+  contaCorrente(5, "CC", "33", { inativo: "S", cobr_sn: "S" }),
+  contaCorrente(6, "CR", "341"),
+];
+
+describe("medirContasCorrentes e bancoPorConta", () => {
+  it("bancos das ativas em banco, cobrança, boleto, PIX e CNAB", () => {
+    const m = medirContasCorrentes(CONTAS);
+    expect(m.total).toBe(6);
+    expect(m.ativas).toBe(5);
+    expect(m.porTipo).toEqual({ CX: 1, CC: 3, CR: 1 });
+    // Caixinha e cartão de crédito não entram em bancos; a inativa também não.
+    expect(m.bancos).toEqual({ "341": 1, "237": 1, "001": 1 });
+    expect(m.comCobranca).toBe(1);
+    expect(m.comBoleto).toBe(2);
+    expect(m.comPix).toBe(1);
+    expect(m.comEspecieCnab).toBe(1);
+    expect(m.bancosComCobranca).toEqual({ "341": 1, "001": 1 });
+  });
+
+  it("bancoPorConta leva todas, até a inativa", () => {
+    const mapa = bancoPorConta(CONTAS);
+    expect(mapa.get("5")).toBe("033");
+    expect(mapa.get("4")).toBe("001");
+    expect(mapa.size).toBe(6);
+  });
+});
+
+describe("medirContasAReceber", () => {
+  it("boleto gerado, banco do boleto e tipo de documento; cancelada fica de fora", () => {
+    const m = medirContasAReceber(
+      [
+        { status_titulo: "A VENCER", id_conta_corrente: 2, codigo_tipo_documento: "BOL", boleto: { cGerado: "S", cNumBoleto: "1" } },
+        { status_titulo: "RECEBIDO", id_conta_corrente: 2, codigo_tipo_documento: "BOL", boleto: { cGerado: "N", cNumBoleto: "77" } },
+        { status_titulo: "ATRASADO", id_conta_corrente: 4, codigo_tipo_documento: "BOL", boleto: { cGerado: "S" } },
+        { status_titulo: "EM ABERTO", id_conta_corrente: 999, boleto: { cGerado: "S" } },
+        { status_titulo: "A VENCER", id_conta_corrente: 3, codigo_tipo_documento: "PIX", boleto: { cGerado: "N" } },
+        { status_titulo: "CANCELADO", id_conta_corrente: 2, boleto: { cGerado: "S" } },
+      ],
+      120,
+      bancoPorConta(CONTAS)
+    );
+    expect(m.total).toBe(120);
+    expect(m.lidas).toBe(6);
+    expect(m.canceladas).toBe(1);
+    expect(m.comBoletoGerado).toBe(4);
+    expect(m.bancosDosBoletos).toEqual({ "341": 2, "001": 1, [CONTA_NAO_ACHADA]: 1 });
+    expect(m.tiposDeDocumento).toEqual({ BOL: 3, PIX: 1, "(vazio)": 1 });
+  });
+});
+
+describe("relatório com contratos, títulos, baixas, bancos e boletos", () => {
+  function contaCheia(id: string, letra: string) {
+    const r = resultadoVazio(id, letra, true);
+    r.ordensDeProducao = 3;
+    r.estruturas = 12;
+    r.contratos = medirContratos([contrato("10", { boleto: true }), contrato("10", { cTipoFat: "03", nDiaFat: 5 }), contrato("99")], 3, "2026-12-08");
+    r.titulos = medirTitulos([movimento({ nCodCtr: 1, cNumBoleto: "9", cTipo: "BOL" }), movimento({ cNatureza: "P", cCodProjeto: "4" })], 2);
+    r.baixas = medirBaixas([{ detalhes: { cNatureza: "R", dDtConcilia: "01/12/2026", cOrigem: "BXRC" } }], 1);
+    r.contasCorrentes = medirContasCorrentes(CONTAS);
+    r.contasAReceber = medirContasAReceber([{ id_conta_corrente: 2, codigo_tipo_documento: "BOL", boleto: { cGerado: "S" } }], 1, bancoPorConta(CONTAS));
+    return r;
+  }
+
+  it("a tabela da empresa traz as seções novas", () => {
+    const tabela = tabelaDaEmpresa(contaCheia("emp-a", "A")).join("\n");
+    expect(tabela).toMatch(/Estruturas de produto \(total\)\s+12/);
+    expect(tabela).toContain("B5 · Contratos de serviço");
+    expect(tabela).toContain("10 (ativo): 2 · 99 (cancelado): 1");
+    expect(tabela).toContain("01 (mensal): 1 · 03 (trimestral): 1");
+    expect(tabela).toMatch(/de contrato \(nCodCtr\/cNumCtr\)\s+1 {2}\(50%\)/);
+    expect(tabela).toMatch(/com projeto \(cCodProjeto\)\s+1 {2}\(50%\)/);
+    expect(tabela).toMatch(/conciliadas no Omie \(dDtConcilia\)\s+1 {2}\(100%\)/);
+    expect(tabela).toContain("001 (Banco do Brasil): 1 · 237 (Bradesco): 1 · 341 (Itaú): 1");
+    expect(tabela).toMatch(/com boleto gerado \(boleto\.cGerado\)\s+1 de 1/);
+  });
+
+  it("conta não medida mostra o motivo, e o resumo soma a carteira", () => {
+    const b = resultadoVazio("emp-b", "B", true);
+    b.erros.ListarContratos = "Tag inválida";
+    b.contasCorrentes = medirContasCorrentes([contaCorrente(9, "CC", "341")]);
+    expect(tabelaDaEmpresa(b).join("\n")).toContain("não medido (Tag inválida)");
+
+    const resumo = resumoDaCarteira([contaCheia("emp-a", "A"), b]);
+    const linha = (item: string) => resumo.linhas.find((l) => l.item === item);
+    expect(linha("Contratos: algum contrato ativo")).toMatchObject({ usam: 1, medidas: 1 });
+    expect(linha("Títulos: algum título com projeto (90 dias)")).toMatchObject({ usam: 1, medidas: 1 });
+    expect(linha("Bancos: conta que emite boleto (bol_sn)")).toMatchObject({ usam: 1, medidas: 2 });
+    expect(linha("Produção: estruturas de produto")).toMatchObject({ usam: 1, medidas: 1 });
+    expect(resumo.agregados.contasDoOmiePorBanco).toEqual({ "341": 2, "237": 1, "001": 1 });
+    expect(resumo.agregados.contasDoOmieComCobrancaPorBanco).toEqual({ "341": 1, "001": 1 });
+    expect(resumo.agregados.titulosComProjeto).toBe(1);
+    expect(resumo.agregados.titulosLidos).toBe(2);
+    const texto = resumoEmTexto(resumo).join("\n");
+    expect(texto).toMatch(/Títulos com projeto\s+1 de 2 {2}\(50%\)/);
+    expect(texto).toContain("Contas do Omie por banco");
+  });
+
+  it("CSV: uma linha por conta, sem nome, com BOM e separador ;", () => {
+    const csv = csvDaCarteira([contaCheia("emp-a", "A")]);
+    expect(csv.startsWith("﻿")).toBe(true);
+    const [cabecalho, linha] = csv.slice(1).trim().split("\r\n");
+    const colunas = cabecalho.split(";");
+    expect(colunas).toEqual(COLUNAS_DO_CSV.map((c) => c.coluna));
+    const valores = Object.fromEntries(colunas.map((c, i) => [c, linha.split(";")[i]]));
+    expect(valores.empresa_id).toBe("emp-a");
+    expect(valores.contratos_ativos).toBe("2");
+    expect(valores.bancos).toBe("001=1 | 237=1 | 341=1");
+    expect(valores.contas_a_receber_com_boleto).toBe("1");
+    expect(valores.nao_medido).toBe("");
   });
 });
