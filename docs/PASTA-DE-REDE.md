@@ -92,6 +92,62 @@ O estado fica em `.local/pasta-de-rede-estado.json`, ao lado da configuração. 
   - o heartbeat mostra se o robô está vivo.
 - **Arquivos da empresa**: o que veio da rede aparece na pasta do modelo, sem "enviado por".
 
+## 7. Carga das pastas de cliente (MIG-1120, modo carga)
+
+As pastas da Contabilidade não seguem o modelo dos Arquivos e não têm o CNPJ no nome. O modo carga resolve as duas coisas sem renomear nada na rede, que continua só lida.
+
+**O que precisa estar no ar antes:**
+- os passos B, C e D do MIG-1120: pasta com mais de um setor, nota sigilosa, tipos novos e limite de 100 MB;
+- as pastas "Contrato com a 41" (Controladoria e Societário) e "Débitos e parcelamentos" (Societário e Fiscal) no modelo do escritório, em /arquivos/modelo;
+- os Arquivos no R2, para o limite de 100 MB valer (docs/ARQUIVOS-NO-R2.md).
+
+**Configuração** (na máquina do escritório, fora do git):
+
+```json
+{
+  "baseUrl": "https://app.useconnect.com.br",
+  "slug": "pasta-de-rede",
+  "token": "ops_…",
+  "raiz": "\\\\servidor\\Contabilidade",
+  "modo": "carga",
+  "prioridades": [1],
+  "pastasDeEmpresa": ["NOME DA PASTA 1", "NOME DA PASTA 2"],
+  "tamanhoMaximoMb": 100,
+  "extras": [
+    { "origem": "\\\\servidor\\Publico\\DOCS BLD\\01 FECHAMENTOS", "pastaDaEmpresa": "<pasta da matriz do grupo>", "destino": "BPO" },
+    { "origem": "\\\\servidor\\Publico\\DOCS BLD\\02 BPO", "pastaDaEmpresa": "<pasta da matriz do grupo>", "destino": "BPO" }
+  ]
+}
+```
+
+- **A empresa de cada pasta** vem do vínculo de nome dos Honorários (MIG-622), que vale quando é "auto" ou "confirmado". Pasta com o CNPJ no começo do nome também casa. Pasta sem vínculo fica de fora e aparece na prévia.
+- **O de-para** fica em `src/lib/drive/cargaDaRede.mjs`:
+  - Societário e Cadastros → Societário;
+  - docs dos sócios → Societário › Documentos dos sócios (só o Societário);
+  - IRPF/DIRF → Societário › IRPF (só o Societário);
+  - contrato e distrato → Contrato com a 41;
+  - RH e folha → Departamento Pessoal;
+  - parcelamento e levantamento de débitos → Débitos e parcelamentos;
+  - Contábil, ECD e ECF → Contábil;
+  - Certidões → Certidões;
+  - do Fiscal, só RELATÓRIOS e DARF.
+  - Nunca entram: certificado, programa, vídeo, backup, PST/RAR/7Z, página da web e as pastas de ex-clientes, baixadas e inativas.
+- **Nome com senha:** o servidor separa a senha. O arquivo entra com o nome limpo, e o nome original vira nota sigilosa da Controladoria. No log e no estado do robô, esse nome sai como "[nome com senha]".
+- **`extras`** leva uma pasta de fora da raiz para uma empresa, numa raiz da carga. Hoje só existe a "BPO", que nasce fechada ao BPO: é o caminho da DOCS BLD para a matriz do grupo.
+- **`prioridades` e `pastasDeEmpresa`** escolhem o lote:
+  - prioridade 1: Societário, contrato, docs dos sócios e certidões;
+  - prioridade 2: Contábil, DP, débitos e Fiscal;
+  - prioridade 3: IRPF.
+
+**Roteiro:**
+1. `node scripts/pasta-de-rede.mjs --config=<arquivo> --previa`. Só lê. No terminal saem só contagens: o que entra, o que fica de fora por motivo, as pastas sem empresa e as empresas fora do piloto. O relatório com os nomes vai para `<arquivo>-previa.json`, só nesta máquina.
+2. Aval do Kauan na prévia.
+3. Ligar as empresas do lote no piloto (Administração › Arquivos).
+4. `--once` duas vezes: a primeira volta só marca os arquivos (o robô espera o arquivo parar de mudar), e a segunda envia. Ou `--watch`.
+5. Conferir o lote na tela e no Ops Center, e passar ao lote seguinte trocando `pastasDeEmpresa` ou `prioridades`.
+
+**Fica para depois:** as pastas do escritório (sem empresa). O `drive_network_files` exige empresa, e o plano já as deixa para a última leva.
+
 ## Como funciona por dentro
 
 - O robô está em `scripts/pasta-de-rede.mjs`.

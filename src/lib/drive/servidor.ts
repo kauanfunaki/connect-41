@@ -20,7 +20,7 @@ import { rotuloDoLimite, validarArquivoDoDrive } from "./tipoDoArquivo";
 import { tamanhoMaximoNoDrive } from "./limiteServidor";
 import { dadosDoArquivo, registrarEvento } from "@/lib/webhooks/eventos";
 import { podeEditarNotaSigilosa, podeVerNotaSigilosa } from "./notaSigilosa";
-import { arquivosComNotaSigilosa } from "./notaSigilosaServidor";
+import { arquivosComNotaSigilosa, dadosDaNotaSigilosa } from "./notaSigilosaServidor";
 import {
   CHAVE_ENVIADOS,
   DIAS_NA_LIXEIRA,
@@ -600,6 +600,8 @@ export async function guardarArquivo(input: {
   arquivo: ArquivoParaGravar;
   uploadedByUserId?: string | null;
   uploadedByPortalUserId?: string | null;
+  /** O nome original com senha, que vira nota sigilosa da Controladoria (MIG-1120, passo E). */
+  notaSigilosa?: string | null;
 }): Promise<ResultadoDoEnvio> {
   // O tamanho do `File` é conhecido antes de ler: acima do limite, nem lê.
   const limite = tamanhoMaximoNoDrive();
@@ -625,6 +627,7 @@ export async function guardarArquivo(input: {
         sizeBytes: g.sizeBytes,
         uploadedByUserId: input.uploadedByUserId ?? null,
         uploadedByPortalUserId: input.uploadedByPortalUserId ?? null,
+        ...(input.notaSigilosa ? dadosDaNotaSigilosa(input.notaSigilosa) : {}),
       },
     });
     // O webhook do escritório (08/12/2026, FUN-1218): logo depois do INSERT, sem
