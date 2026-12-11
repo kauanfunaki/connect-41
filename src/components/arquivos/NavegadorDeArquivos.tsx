@@ -14,6 +14,7 @@ import {
   FolderLock,
   FolderOpen,
   FolderPlus,
+  KeyRound,
   Lock,
   MoveRight,
   Pencil,
@@ -68,6 +69,7 @@ import { useBaixarPastaEmZip } from "./BaixarPastaEmZip";
 import { BuscaDaPasta } from "./BuscaDaPasta";
 import { DialogoDeCompartilhar, DialogoDeMover, DialogoDeNome, DialogoDeSetor, DialogoDeVencimento } from "./DialogosDoDrive";
 import { SeloDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
+import { DialogoDaNotaSigilosa } from "./NotaSigilosa";
 
 type Props = {
   dados: NavegadorNaTela;
@@ -92,7 +94,8 @@ type Dialogo =
   | { tipo: "compartilhar"; pasta: PastaDoQuemVe; hrefDaPastaDeCima: string | null }
   | { tipo: "renomearArquivo"; arquivo: ArquivoNaTela }
   | { tipo: "vencimento"; arquivo: ArquivoNaTela }
-  | { tipo: "moverArquivo"; arquivo: ArquivoNaTela & { pastaId: string } };
+  | { tipo: "moverArquivo"; arquivo: ArquivoNaTela & { pastaId: string } }
+  | { tipo: "notaSigilosa"; arquivo: ArquivoNaTela; modo: "ver" | "editar" };
 
 const QUANDO: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
 
@@ -128,6 +131,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
   const [subindo, setSubindo] = useState(false);
 
   const { pasta, podeMexer } = dados;
+  const notaSigilosa = dados.notaSigilosa ?? null;
   const naEmpresa = dados.empresa !== null;
   const zip = useBaixarPastaEmZip(pasta ? `/api/arquivos/pasta/${pasta.id}/zip` : "");
 
@@ -363,6 +367,8 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                     hoje={dados.hoje}
                     podeMexer={podeMexer}
                     mostrarCliente={naEmpresa && aPastaNoPortal}
+                    notaSigilosa={notaSigilosa}
+                    onNotaSigilosa={(modo) => abrir({ tipo: "notaSigilosa", arquivo: a, modo })}
                     onRenomear={() => abrir({ tipo: "renomearArquivo", arquivo: a })}
                     onVencimento={() => abrir({ tipo: "vencimento", arquivo: a })}
                     onMover={() => pasta && abrir({ tipo: "moverArquivo", arquivo: { ...a, pastaId: pasta.id } })}
@@ -518,6 +524,14 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
           salvar={(compartilhar, avisar) => compartilharPasta(dialogo.pasta.id, compartilhar, avisar)}
         />
       )}
+      {dialogo?.tipo === "notaSigilosa" && notaSigilosa && (
+        <DialogoDaNotaSigilosa
+          arquivo={dialogo.arquivo}
+          modo={dialogo.modo}
+          podeEditar={notaSigilosa.podeEditar}
+          onClose={() => setDialogo(null)}
+        />
+      )}
       {confirmacao}
     </div>
   );
@@ -617,6 +631,8 @@ function LinhaDoArquivo({
   hoje,
   podeMexer,
   mostrarCliente,
+  notaSigilosa,
+  onNotaSigilosa,
   onRenomear,
   onVencimento,
   onMover,
@@ -627,6 +643,9 @@ function LinhaDoArquivo({
   podeMexer: boolean;
   /** A pasta está no portal: vale mostrar se o cliente abriu. */
   mostrarCliente: boolean;
+  /** Só para a Controladoria (MIG-1120, passo C); `null` para os outros setores, e nada da nota aparece. */
+  notaSigilosa: { podeEditar: boolean } | null;
+  onNotaSigilosa: (modo: "ver" | "editar") => void;
   onRenomear: () => void;
   onVencimento: () => void;
   onMover: () => void;
@@ -661,6 +680,12 @@ function LinhaDoArquivo({
           <CalendarClock size={10} aria-hidden /> {vencimento === "vencido" ? `Venceu ${dataDoVencimento}` : `Vence ${dataDoVencimento}`}
         </Selo>
       )}
+      {/* A nota sigilosa (MIG-1120, passo C): o indicador discreto, só para a Controladoria. */}
+      {notaSigilosa && arquivo.temNotaSigilosa && (
+        <Selo tom="neutro" icone={<KeyRound />} className="shrink-0" dica="O nome original deste arquivo está guardado como nota sigilosa. Só a Controladoria vê.">
+          Tem nota sigilosa
+        </Selo>
+      )}
       {/* Se o cliente abriu, em selo (06/12/2026, MEL-1139): âmbar quando ainda
           não abriu, verde quando abriu, com a última vez na dica. */}
       {mostrarCliente && (
@@ -693,6 +718,16 @@ function LinhaDoArquivo({
         <ItemDoMenu icone={<Download size={14} />} href={enderecoDoArquivo(arquivo, true)}>
           Baixar
         </ItemDoMenu>
+        {notaSigilosa && arquivo.temNotaSigilosa && (
+          <ItemDoMenu icone={<KeyRound size={14} />} onClick={() => onNotaSigilosa("ver")}>
+            Ver nota sigilosa
+          </ItemDoMenu>
+        )}
+        {notaSigilosa?.podeEditar && (
+          <ItemDoMenu icone={<Pencil size={14} />} onClick={() => onNotaSigilosa("editar")}>
+            {arquivo.temNotaSigilosa ? "Editar nota sigilosa" : "Adicionar nota sigilosa"}
+          </ItemDoMenu>
+        )}
         {podeMexer && (
           <>
             <ItemDoMenu icone={<Pencil size={14} />} onClick={onRenomear}>

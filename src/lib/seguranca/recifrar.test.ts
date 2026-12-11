@@ -52,6 +52,7 @@ describe("destinoDoValor", () => {
       "bpoCredential.url",
       "githubOAuthAttempt.verifierEnc",
       "webhookEndpoint.secretEnc",
+      "driveFile.sigilosaCifrada",
     ]);
   });
 });

@@ -293,4 +293,53 @@ describe("arquivos da pasta aberta, por página", () => {
     expect(dados?.arquivos).toHaveLength(50);
     expect(dados?.subpastas.map((p) => p.id)).toEqual(["2026"]);
   });
+
+  // A nota sigilosa (MIG-1120, passo C). Mesmo que o banco devolvesse a coluna,
+  // a listagem não a pede nem a repassa; o indicador só vai para a Controladoria.
+  describe("nota sigilosa", () => {
+    const CIFRADO = "k2:00000000:cifrado-de-teste";
+    const COM_NOTA = "a200";
+
+    beforeEach(() => {
+      banco.findMany.mockReset().mockImplementation(async (args: { skip: number; take: number; where: { sigilosaCifrada?: unknown } }) => {
+        if (args.where.sigilosaCifrada) return [{ id: COM_NOTA }];
+        return Array.from({ length: Math.max(0, Math.min(args.take, banco.total - args.skip)) }, (_, i) => ({
+          ...linha(args.skip + i),
+          sigilosaCifrada: CIFRADO,
+          sigilosaEm: new Date(),
+        }));
+      });
+    });
+
+    it("a listagem não pede a coluna e não devolve a nota, nem para a Controladoria", async () => {
+      for (const quem of [ctx("ADMIN"), ctx("SECTOR_USER", ["controladoria"]), ctx("SECTOR_USER", ["fiscal"])]) {
+        banco.findMany.mockClear();
+        const dados = await navegadorDaEquipe(quem, null, "fiscal", 3);
+        const daPagina = banco.findMany.mock.calls[0][0] as { select: Record<string, unknown> };
+        expect(Object.keys(daPagina.select).filter((k) => k.startsWith("sigilosa"))).toEqual([]);
+        expect(JSON.stringify(dados)).not.toContain(CIFRADO);
+        expect(JSON.stringify(dados)).not.toContain("sigilosaCifrada");
+      }
+    });
+
+    it("Controladoria: o indicador e a ação; a consulta do indicador só traz o id", async () => {
+      const dados = await navegadorDaEquipe(ctx("SECTOR_USER", ["controladoria"]), null, "fiscal", 3);
+      const doIndicador = banco.findMany.mock.calls.find((c) => (c[0] as { where: { sigilosaCifrada?: unknown } }).where.sigilosaCifrada)?.[0];
+      expect(doIndicador).toMatchObject({ where: { tenantId: "t", sigilosaCifrada: { not: null } }, select: { id: true } });
+      expect(Object.keys((doIndicador as { select: object }).select)).toEqual(["id"]);
+      expect(dados?.notaSigilosa).toEqual({ podeEditar: true });
+      expect(dados?.arquivos.find((a) => a.id === COM_NOTA)?.temNotaSigilosa).toBe(true);
+      expect(dados?.arquivos.find((a) => a.id === "a201")?.temNotaSigilosa).toBe(false);
+    });
+
+    it("outros setores (um ou dois) e o administrador fora da Controladoria: nada da nota, nem a consulta", async () => {
+      for (const quem of [ctx("SECTOR_USER", ["fiscal"]), ctx("SECTOR_ADMIN", ["fiscal", "dp"]), ctx("ADMIN"), ctx("SUPER_ADMIN")]) {
+        banco.findMany.mockClear();
+        const dados = await navegadorDaEquipe(quem, null, "fiscal", 3);
+        expect(banco.findMany).toHaveBeenCalledTimes(1);
+        expect(dados?.notaSigilosa).toBeNull();
+        expect(dados?.arquivos.some((a) => a.temNotaSigilosa)).toBe(false);
+      }
+    });
+  });
 });

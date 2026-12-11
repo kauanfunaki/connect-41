@@ -17,7 +17,14 @@ import { cifradoComAChaveAtual, decryptSecret, encryptSecret, pareceCifrado } fr
 
 type Linha = Record<string, string | null>;
 type Delegado = {
-  findMany(args: { select: Record<string, true>; orderBy: Record<string, "asc">; take: number; skip?: number; cursor?: Record<string, string> }): Promise<Linha[]>;
+  findMany(args: {
+    where?: Record<string, { not: null }>;
+    select: Record<string, true>;
+    orderBy: Record<string, "asc">;
+    take: number;
+    skip?: number;
+    cursor?: Record<string, string>;
+  }): Promise<Linha[]>;
   updateMany(args: { where: Record<string, string>; data: Record<string, string> }): Promise<{ count: number }>;
 };
 
@@ -29,6 +36,8 @@ export interface ColunaCifrada {
   coluna: string;
   /** A coluna pode ter texto em claro antigo, que passa a cifrado (o usuário e o endereço do cofre). */
   textoAntigo?: boolean;
+  /** Lê só as linhas com a coluna preenchida: tabela grande em que quase toda linha está vazia. */
+  soPreenchidas?: boolean;
 }
 
 /** Toda coluna gravada com `encryptSecret`. Coluna nova cifrada entra aqui. */
@@ -42,6 +51,9 @@ export const COLUNAS_CIFRADAS: readonly ColunaCifrada[] = [
   { modelo: "githubOAuthAttempt", chave: "stateHash", coluna: "verifierEnc" },
   // O segredo dos webhooks da API (08/12/2026, FUN-1218): o Connect precisa dele para assinar.
   { modelo: "webhookEndpoint", chave: "id", coluna: "secretEnc" },
+  // A nota sigilosa dos Arquivos (11/12/2026, MIG-1120 passo C). São ~160 mil
+  // arquivos e poucos com nota: só as linhas preenchidas são lidas.
+  { modelo: "driveFile", chave: "id", coluna: "sigilosaCifrada", soPreenchidas: true },
 ];
 
 export type DestinoDoValor = "vazio" | "na-chave-atual" | "a-recifrar" | "a-cifrar" | "ilegivel";
@@ -70,6 +82,7 @@ export async function recifrarSegredos(opcoes: { aplicar: boolean }): Promise<Co
     let cursor: string | undefined;
     for (;;) {
       const linhas = await prisma[c.modelo].findMany({
+        ...(c.soPreenchidas ? { where: { [c.coluna]: { not: null } } } : {}),
         select: { [c.chave]: true, [c.coluna]: true },
         orderBy: { [c.chave]: "asc" },
         take: PAGINA,
