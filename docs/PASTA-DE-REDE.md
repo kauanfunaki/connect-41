@@ -21,7 +21,7 @@ O robô **só lê** a rede. Ele não apaga, não move e não renomeia nada lá.
   - arquivo solto na pasta da empresa;
   - arquivo em pasta fora do modelo;
   - tipo que os Arquivos não aceitam;
-  - arquivo acima de 10 MB.
+  - arquivo acima do limite: 100 MB com os Arquivos no bucket R2 (docs/ARQUIVOS-NO-R2.md), 10 MB com os Arquivos no disco do servidor.
 
   O robô avisa cada um desses no Ops Center, e o arquivo só é tentado de novo quando muda.
 - **Temporários e arquivos do sistema** são ignorados: `~$…`, `Thumbs.db`, `desktop.ini`, `.tmp` e outros parecidos.
@@ -68,6 +68,7 @@ Esse comando cria o arquivo de configuração. Preencha os campos nele, e só ne
 | `raiz` | a pasta com as pastas das empresas, por exemplo `\\servidor\clientes` |
 | `empresas` | opcional: os CNPJs do piloto. Assim o robô nem lê as outras pastas |
 | `intervaloMs` | de quanto em quanto tempo ele roda. O padrão é 5 minutos, e o mínimo é 1 minuto |
+| `tamanhoMaximoMb` | opcional: o maior arquivo que o robô manda. O padrão é 100. Com os Arquivos no disco do servidor, use 10: acima disso o Connect recusa. A recusa pelo tamanho é tentada de novo quando este número muda |
 
 Para testar uma volta:
 

@@ -19,7 +19,8 @@ import { getPrisma } from "@/lib/prisma";
 import { isModuleEnabled } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { ErroOps, receberEvento, type CredencialAutenticadaOps } from "@/lib/ops/servidor";
-import { TAMANHO_MAXIMO_NO_DRIVE } from "./tipoDoArquivo";
+import { rotuloDoLimite } from "./tipoDoArquivo";
+import { tamanhoMaximoNoDrive } from "./limiteServidor";
 import { MODULO_ARQUIVOS, PREFIXO_DO_MODELO, type PastaDoDrive } from "./regras";
 import { garantirPastasDaEmpresa, guardarArquivo, pastasDoEscopo } from "./servidor";
 import { arquivoIgnoradoNaRede, cnpjFormatado, lerCaminhoDaRede, lerCnpj, pastaPeloNome } from "./pastaDeRede";
@@ -29,8 +30,8 @@ const sha256 = (dados: string | Uint8Array) => createHash("sha256").update(dados
 /** Um envio parado há mais que isto (o robô caiu no meio) pode ser refeito. */
 const ENVIO_ABANDONADO_MS = 10 * 60_000;
 
-/** O arquivo de 10 MB e o resto do formulário (CNPJ, caminho, hash). */
-const CORPO_MAXIMO = TAMANHO_MAXIMO_NO_DRIVE + 64 * 1024;
+/** O resto do formulário (CNPJ, caminho, hash), além do arquivo. */
+const FOLGA_DO_FORMULARIO = 64 * 1024;
 
 export type RespostaDaRede = { ok: true; arquivoId: string | null; duplicado: boolean };
 
@@ -92,7 +93,9 @@ type Envio = { cnpj: string; caminho: string; sha256: string; arquivo: File };
 export async function lerEnvioDaRede(request: Request): Promise<Envio> {
   const tamanho = Number(request.headers.get("content-length"));
   if (!tamanho) throw new ErroOps("Informe o tamanho do envio (Content-Length).", 411);
-  if (tamanho > CORPO_MAXIMO) throw new ErroOps("Arquivo acima do limite de 10 MB.", 413);
+  // 100 MB com os Arquivos no bucket, 10 MB no disco (`tamanhoMaximoNoDrive`).
+  const limite = tamanhoMaximoNoDrive();
+  if (tamanho > limite + FOLGA_DO_FORMULARIO) throw new ErroOps(`Arquivo acima do limite de ${rotuloDoLimite(limite)}.`, 413);
   let form: FormData;
   try {
     form = await request.formData();
@@ -187,7 +190,9 @@ export async function receberDaPastaDeRede(w: CredencialAutenticadaOps, envio: E
 
   try {
     const pastaId = await subpastas(w.tenantId, empresa.id, raiz.id, lido.pastas.slice(1), pastas);
-    const r = await guardarArquivo({ tenantId: w.tenantId, folderId: pastaId, arquivo: new File([bytes], lido.arquivo) });
+    // Os bytes já lidos (e conferidos pelo SHA-256) vão direto: um `File` novo
+    // seria mais uma cópia de até 100 MB, e lê-lo, outra.
+    const r = await guardarArquivo({ tenantId: w.tenantId, folderId: pastaId, arquivo: { name: lido.arquivo, bytes } });
     if (!r.ok) {
       await prisma.driveNetworkFile.delete({ where: { id: reservado.id } }).catch(() => {});
       return recusar(lido.caminho, r.erro);

@@ -12,6 +12,13 @@ Desde 10/12/2026 os Arquivos do Connect (módulo Drive, `storage/drive`) podem g
 - Disco e bucket convivem: a leitura segue o ponteiro, e a gravação nova vai para o bucket quando as variáveis existem.
 - Não há migration de banco: o formato da coluna é o mesmo (texto até 255).
 
+## Limite por arquivo (passo D, 11/12/2026)
+
+- Com as quatro variáveis, o limite por arquivo dos Arquivos é **100 MB**; sem elas, continua **10 MB**. Quem decide é `tamanhoMaximoNoDrive()` (`src/lib/drive/limiteServidor.ts`), usado no envio pela tela, no portal, na API (`/api/v1/arquivos`), na pasta de rede e no "Guardar também em Arquivos". A tela recebe o limite do servidor junto dos dados da pasta.
+- O proxy guarda até **101 MB** de corpo (`proxyClientMaxBodySize` em `next.config.ts`). O valor vale para o app inteiro: o Next não tem esse teto por rota.
+- O robô da pasta de rede manda até 100 MB por padrão (`tamanhoMaximoMb` na configuração, docs/PASTA-DE-REDE.md).
+- Tipos aceitos desde o passo D, só para baixar: RTF, XLSM (Excel com macro), SPED (`.sped`, texto que começa no registro `|0000|`) e os arquivos dos programas da Receita (`.REC`, `.DEC`, `.DBK`, pela extensão, recusando o que começa como executável, script ou página). Regras em `src/lib/drive/tipoDoArquivo.ts`.
+
 ## Variáveis (EasyPanel do serviço do Connect)
 
 | Variável | Valor |

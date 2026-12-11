@@ -628,7 +628,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como enviar arquivos e organizar",
         passos: [
-          "Abra a pasta e clique em “Enviar arquivos”. Arraste os arquivos ou clique para escolher, e depois em “Enviar”. Cada arquivo pode ter até 10 MB.",
+          "Abra a pasta e clique em “Enviar arquivos”. Arraste os arquivos ou clique para escolher, e depois em “Enviar”. O tamanho máximo de cada arquivo aparece na área de envio: 100 MB, ou 10 MB no escritório que guarda os arquivos no próprio servidor.",
+          "Entram PDF, imagem, XML, Word, Excel (também com macro, .xlsm), PowerPoint, RTF, ZIP, texto (TXT, CSV, OFX, SPED, retorno do banco) e os arquivos dos programas da Receita (.REC, .DEC, .DBK). Só PDF e imagem abrem na tela; os outros são baixados, e nada roda dentro do Connect.",
           "Para criar uma pasta, clique em “Nova pasta”. Em “Quem vê”, escolha “Só” um setor quando a pasta for só dele — vale para tudo que estiver dentro.",
           "No “…” de cada pasta ou arquivo, use “Renomear”, “Mover” ou “Mandar para a lixeira”. As pastas do modelo não mudam de nome nem de lugar.",
           "O que vai para a lixeira fica 30 dias em “Lixeira”, no início dos Arquivos, e dá para restaurar: volta ao lugar de onde saiu. Depois disso some de vez.",

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FileDropzone, type ArquivoNaFila } from "@/components/ui/FileDropzone";
 import { Button } from "@/components/ui/Button";
 import { uploadComProgresso } from "@/lib/uploadComProgresso";
-import { ACCEPT_DO_DRIVE } from "@/lib/drive/tipoDoArquivo";
+import { ACCEPT_DO_DRIVE, TAMANHO_MAXIMO_NO_DISCO } from "@/lib/drive/tipoDoArquivo";
 
 type Props = {
   /** Rota que recebe um arquivo por vez. */
@@ -20,6 +20,11 @@ type Props = {
   onEnviando?: (enviando: boolean) => void;
   /** Frase de apoio acima da área ("Vai para Enviados pelo cliente."). */
   dica?: string;
+  /**
+   * O limite por arquivo, em bytes. Padrão: 10 MB. Os Arquivos passam o do
+   * servidor (`tamanhoMaximoNoDrive`), que é 100 MB com o bucket.
+   */
+  tamanhoMaximo?: number;
 };
 
 /**
@@ -28,7 +33,7 @@ type Props = {
  * dizer qual arquivo está onde. Com falha, a fila fica mostrando qual deu erro,
  * e enviar de novo pula os que já entraram.
  */
-export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoCancelar = "Fechar", onEnviando, dica }: Props) {
+export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoCancelar = "Fechar", onEnviando, dica, tamanhoMaximo = TAMANHO_MAXIMO_NO_DISCO }: Props) {
   const [fila, setFila] = useState<ArquivoNaFila[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -74,7 +79,7 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoC
       {dica && <p className="text-fs-3 text-fg-secondary">{dica}</p>}
       <FileDropzone
         accept={ACCEPT_DO_DRIVE}
-        maxSizeMb={10}
+        maxSizeMb={Math.floor(tamanhoMaximo / (1024 * 1024))}
         multiple
         arquivos={fila}
         desabilitado={enviando}
