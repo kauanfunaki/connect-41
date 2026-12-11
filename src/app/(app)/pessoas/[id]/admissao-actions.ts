@@ -93,6 +93,6 @@ export async function concluirAdmissao(personId: string): Promise<{ error: strin
   });
 
   revalidatePath(`/pessoas/${personId}`);
-  revalidatePath("/dp2/colaboradores");
+  revalidatePath("/dp/colaboradores");
   return null;
 }

@@ -6,7 +6,7 @@ const ctx = (escopo: Record<string, string>) => ({ tenantId: "t1", userId: "u", 
 describe("ferramentas da IA do DP", () => {
   it("cada tela tem a sua porta", () => {
     expect(() => exigirModuloDoDp(ctx({ modulos: "dp2_colaboradores" }), "dp2_colaboradores")).not.toThrow();
-    expect(() => exigirModuloDoDp(ctx({ modulos: "dp2_colaboradores" }), "dp2_esocial")).toThrow("/dp2/esocial");
+    expect(() => exigirModuloDoDp(ctx({ modulos: "dp2_colaboradores" }), "dp2_esocial")).toThrow("/dp/esocial");
     expect(() => exigirModuloDoDp(ctx({}), "dp2_colaboradores")).toThrow();
   });
 

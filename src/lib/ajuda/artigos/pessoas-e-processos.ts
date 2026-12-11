@@ -177,7 +177,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
   {
     chave: "dp2_painel",
     titulo: "DP",
-    caminhos: ["/dp2"],
+    caminhos: ["/dp"],
     resumo:
       "O DP calcula a folha: a lista dos colaboradores de cada empresa (a do escritório incluída) com o contrato de cada um, os eventos do mês, o cálculo, a conferência e o fechamento, o 13º, as férias, a rescisão e os eventos do eSocial. As telas de empresa trabalham uma empresa por vez, a escolhida na faixa “Trabalhando em”.",
     secoes: [

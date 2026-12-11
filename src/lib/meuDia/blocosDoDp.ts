@@ -62,7 +62,7 @@ async function carteiraDoDp(ctx: AuthContext, modulo: string): Promise<string[]>
 // ─── DP ────────────────────────────────────────────────────────────────────
 
 async function admissoesEmAndamento(ctx: AuthContext): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/dp2/colaboradores", rotulo: "Abrir Colaboradores" };
+  const verTodas = { href: "/dp/colaboradores", rotulo: "Abrir Colaboradores" };
   const empresas = await carteiraDoDp(ctx, "dp2_colaboradores");
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
   const prisma = getPrisma();
@@ -106,7 +106,7 @@ async function admissoesEmAndamento(ctx: AuthContext): Promise<DadosDoBlocoDeAca
 }
 
 async function feriasComecando(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/dp2/ferias", rotulo: "Abrir Férias" };
+  const verTodas = { href: "/dp/ferias", rotulo: "Abrir Férias" };
   const empresas = await carteiraDoDp(ctx, "dp2_ferias");
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
   // "Começando" é a regra dos Prazos da Agenda: as férias gravadas pelo dia
@@ -136,7 +136,7 @@ async function feriasComecando(ctx: AuthContext, hojeKey: string): Promise<Dados
 }
 
 async function asoVencendo(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/dp2", rotulo: "Abrir o Painel do DP" };
+  const verTodas = { href: "/dp", rotulo: "Abrir o Painel do DP" };
   const empresas = await carteiraDoDp(ctx, "dp2_painel");
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
   // O ASO periódico dos avisos do DP (o último S-2220 da pessoa, NR-7): o
@@ -160,14 +160,14 @@ async function asoVencendo(ctx: AuthContext, hojeKey: string): Promise<DadosDoBl
       detalhe: nomes.get(a.companyId) ?? "",
       valor: ddmm(a.data),
       selo: a.vencido ? { texto: "Vencido", tom: "perigo" as const } : { texto: "Vence", tom: "atencao" as const },
-      href: `/dp2/esocial?empresa=${a.companyId}`,
+      href: `/dp/esocial?empresa=${a.companyId}`,
       acao: "Abrir",
     })),
   };
 }
 
 async function rescisoesAPagar(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/dp2/rescisoes", rotulo: "Abrir Rescisões" };
+  const verTodas = { href: "/dp/rescisoes", rotulo: "Abrir Rescisões" };
   const empresas = await carteiraDoDp(ctx, "dp2_rescisoes");
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
   // As rescisões gravadas sem a data do pagamento, o prazo que vence antes
@@ -226,7 +226,7 @@ export function linhasDaFolha(
       titulo: c.empresa,
       detalhe: c.situacao === "CALCULADA" ? "Calculada" : "Aberta",
       selo: { texto: "A fechar", tom: "atencao" as const },
-      href: `/dp2/competencia/${c.id}`,
+      href: `/dp/competencia/${c.id}`,
       acao: "Abrir",
     })),
     ...naoAbertas.map((e) => ({
@@ -234,7 +234,7 @@ export function linhasDaFolha(
       titulo: e.empresa,
       detalhe: `Folha de ${mes.slice(5, 7)}/${mes.slice(0, 4)} ainda não aberta`,
       selo: { texto: "Não aberta", tom: "neutro" as const },
-      href: `/dp2/competencia?empresa=${e.companyId}`,
+      href: `/dp/competencia?empresa=${e.companyId}`,
       acao: "Abrir folha",
     })),
   ];
@@ -244,7 +244,7 @@ export function linhasDaFolha(
 async function folhaDoMes(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
   const mes = hojeKey.slice(0, 7);
   // A tela do módulo do bloco (dp2_competencia): o Painel do DP pede outro módulo.
-  const verTodas = { href: "/dp2/competencia", rotulo: "Abrir Competências" };
+  const verTodas = { href: "/dp/competencia", rotulo: "Abrir Competências" };
   // A carteira da folha é a união dos setores do módulo da competência com o
   // "dp": a pessoa responsável pelo DP é quem fecha a folha. O serviço "dp2"
   // da empresa passou ao "dp" na etapa 5 do DP único (07/12/2026, MIG-1173,

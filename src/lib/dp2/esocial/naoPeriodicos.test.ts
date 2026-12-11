@@ -92,7 +92,7 @@ describe("S-2200 admissão", () => {
     );
     const textos = ev.pendencias.map((p) => p.texto).join(" | ");
     for (const t of ["CBO", "jornada", "sindicato", "nascimento", "sexo", "endereço", "IBGE", "dependente Ana sem data", "precisa de CPF"]) expect(textos).toContain(t);
-    expect(ev.pendencias.find((p) => p.texto.includes("CBO"))?.link).toBe("/dp2/colaboradores?pessoa=p1");
+    expect(ev.pendencias.find((p) => p.texto.includes("CBO"))?.link).toBe("/dp/colaboradores?pessoa=p1");
   });
 });
 

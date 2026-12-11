@@ -74,7 +74,7 @@ describe("S-2300 início sem vínculo", () => {
     const ev = eventoS2300(empregador, pessoa(), id());
     const textos = ev.pendencias.map((p) => p.texto).join(" | ");
     for (const t of ["natureza e o nível", "previsão de término", "instituição de ensino"]) expect(textos).toContain(t);
-    expect(ev.pendencias[0].link).toBe("/dp2/colaboradores?pessoa=p9");
+    expect(ev.pendencias[0].link).toBe("/dp/colaboradores?pessoa=p9");
   });
 
   it("sócio com cargo e pró-labore; RPA sem valor fixo sai como variável", () => {

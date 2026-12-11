@@ -34,7 +34,7 @@ describe("OmieNaFaixa", () => {
 
   it("fora das telas das contas, nada", () => {
     expect(html(lida(), "/documentos-fiscais")).toBe("");
-    expect(html(lida(), "/dp2/competencia")).toBe("");
+    expect(html(lida(), "/dp/competencia")).toBe("");
   });
 
   it("lendo: sem o botão", () => {

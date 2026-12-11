@@ -46,8 +46,8 @@ describe("quadrosAtivo", () => {
 // MIG-1173): as telas do DP acendem só pelo próprio endereço.
 describe("as telas do DP acendem pelo próprio endereço", () => {
   it("acende na tela e embaixo dela, não na vizinha", () => {
-    expect(caminhoDoMenuAtivo("/dp2/ferias", "/dp2/ferias")).toBe(true);
-    expect(caminhoDoMenuAtivo("/dp2/ferias/abc", "/dp2/ferias")).toBe(true);
-    expect(caminhoDoMenuAtivo("/dp2/rescisoes", "/dp2/ferias")).toBe(false);
+    expect(caminhoDoMenuAtivo("/dp/ferias", "/dp/ferias")).toBe(true);
+    expect(caminhoDoMenuAtivo("/dp/ferias/abc", "/dp/ferias")).toBe(true);
+    expect(caminhoDoMenuAtivo("/dp/rescisoes", "/dp/ferias")).toBe(false);
   });
 });

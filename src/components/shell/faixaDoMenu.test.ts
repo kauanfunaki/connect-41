@@ -51,7 +51,7 @@ function casco(recolhido: boolean, extra: Partial<Props> = {}): string {
     // Duas telas reais do DP em temas diferentes (Pessoas e Jornada): pela regra
     // de 05/11/2026, grupo de uma tela só vira tela solta.
     activeSectorModules: [
-      { code: "dp2_colaboradores", label: "Colaboradores", href: "/dp2/colaboradores" },
+      { code: "dp2_colaboradores", label: "Colaboradores", href: "/dp/colaboradores" },
       { code: "dp_horas_extras", label: "Horas extras", href: "/horas-extras" },
     ],
     telasNavegaveis: [],

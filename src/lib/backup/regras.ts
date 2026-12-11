@@ -460,19 +460,19 @@ const DOCKER_COM_AS_CHAVES = `docker run --rm -e RESTIC_REPOSITORY -e RESTIC_PAS
 export function comandosDaCopia(c: { banco: string | null; pastas: string | null }): { rotulo: string; codigo: string }[] {
   const lista: { rotulo: string; codigo: string }[] = [
     {
-      rotulo: "1. As chaves só nesta janela do PowerShell (os valores vêm do gerenciador de senhas)",
+      rotulo: "Ponha as chaves só nesta janela do PowerShell (os valores vêm do gerenciador de senhas)",
       codigo: '$env:RESTIC_REPOSITORY = "…"; $env:RESTIC_PASSWORD = "…"; $env:AWS_ACCESS_KEY_ID = "…"; $env:AWS_SECRET_ACCESS_KEY = "…"',
     },
   ];
   if (c.banco && codigoDeCopiaValido(c.banco)) {
     lista.push({
-      rotulo: "2. Baixar o dump do banco desta cópia",
+      rotulo: "Baixe o dump do banco desta cópia",
       codigo: `${DOCKER_COM_AS_CHAVES} -c "restic dump ${c.banco} connect41.sql > /out/connect41_${c.banco}.sql"`,
     });
   }
   if (c.pastas && codigoDeCopiaValido(c.pastas)) {
     lista.push({
-      rotulo: `${lista.length + 1}. Baixar as pastas de arquivos desta rodada`,
+      rotulo: "Baixe as pastas de arquivos desta rodada",
       codigo: `${DOCKER_COM_AS_CHAVES} -c "restic restore ${c.pastas} --target /out/arquivos_${c.pastas}"`,
     });
   }
@@ -488,10 +488,18 @@ export function roteiroDoIncidente(banco: string | null): string[] {
   const copia = banco && codigoDeCopiaValido(banco) ? `a cópia ${banco}` : "a cópia escolhida na aba Cópias";
   return [
     "Pare o serviço do Connect no EasyPanel, para ninguém gravar no banco que vai ser trocado.",
-    `Baixe ${copia} com os comandos acima. O arquivo traz o CREATE DATABASE connect41: restaure num MySQL à parte, nunca por cima do banco da produção sem antes copiá-lo.`,
-    "Restaure num banco novo (connect41_restaurado) e confira as contagens com o manifesto desta cópia.",
+    `Baixe ${copia} com os comandos de “Baixar pelo notebook”.`,
+    "Restaure num MySQL à parte, num banco novo (connect41_restaurado), e confira as contagens com o manifesto desta cópia.",
     "Só então troque a DATABASE_URL do Connect e suba o serviço.",
     "Pastas de arquivos: restaure com o serviço do Connect parado e devolva cada pasta ao volume dela.",
-    "Tenha em mãos a SECRETS_ENCRYPTION_KEY e a OAUTH_TOKENS_ENCRYPTION_KEY da produção: sem elas, as integrações e os tokens cifrados no banco não abrem.",
   ];
 }
+
+/**
+ * O que não pode passar despercebido no incidente (10/12/2026, BUG-1321): vai
+ * no aviso acima do roteiro, não perdido no meio dos passos.
+ */
+export const AVISOS_DO_INCIDENTE = [
+  "O dump traz o CREATE DATABASE connect41: nunca restaure por cima do banco da produção sem antes copiá-lo.",
+  "Tenha em mãos a SECRETS_ENCRYPTION_KEY e a OAUTH_TOKENS_ENCRYPTION_KEY da produção: sem elas, as integrações e os tokens cifrados no banco não abrem.",
+] as const;

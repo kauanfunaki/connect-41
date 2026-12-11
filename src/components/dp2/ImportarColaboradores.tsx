@@ -3,7 +3,7 @@
 
 import { Secao } from "@/components/dp2/Secao";
 import { ImportarPorPlanilha } from "@/components/dp2/ImportarPorPlanilha";
-import { importarCadastrosAction } from "@/app/(app)/dp2/acoes/importacaoPorPlanilha";
+import { importarCadastrosAction } from "@/app/(app)/dp/acoes/importacaoPorPlanilha";
 
 export function ImportarColaboradores({ companyId }: { companyId: string }) {
   return (

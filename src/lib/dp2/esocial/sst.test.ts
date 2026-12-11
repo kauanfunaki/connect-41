@@ -55,7 +55,7 @@ describe("S-2220 ASO", () => {
     const ev = eventoS2220(empregador, joana, { tipoExame: "1", data: null, resultado: "1", procedimentos: [], medicoNome: null, medicoCrm: null, medicoUf: null }, lerResponsaveis({}), id());
     const textos = ev.pendencias.map((p) => p.texto).join(" | ");
     for (const t of ["data do ASO", "procedimento", "médico que assinou", "PCMSO"]) expect(textos).toContain(t);
-    expect(ev.pendencias.find((p) => p.texto.includes("PCMSO"))?.link).toBe("/dp2/configuracao");
+    expect(ev.pendencias.find((p) => p.texto.includes("PCMSO"))?.link).toBe("/dp/configuracao");
   });
 });
 

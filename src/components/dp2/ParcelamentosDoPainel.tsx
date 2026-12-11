@@ -17,7 +17,7 @@ import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { useToastSeHouver } from "@/components/ui/Toast";
 import type { AcaoDoDp2, EstadoDoDp2 } from "@/components/dp2/Formulario";
 import { TIPOS_DE_PARCELAMENTO } from "@/lib/dp2/parcelamentos";
-import { criarParcelamentoAction, excluirParcelamentoAction, pagarParcelaAction } from "@/app/(app)/dp2/actions";
+import { criarParcelamentoAction, excluirParcelamentoAction, pagarParcelaAction } from "@/app/(app)/dp/actions";
 
 /**
  * Os parcelamentos de encargos no Painel do DP (09/12/2026, MEL-1280, escolha

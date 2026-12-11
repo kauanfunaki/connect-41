@@ -63,17 +63,17 @@ describe("telas do Connect para a etapa", () => {
   });
 
   it("acha pelo endereço e não aceita o que não é do catálogo", () => {
-    expect(telaDoConnect("/dp2/ferias")?.rotulo).toBeTruthy();
+    expect(telaDoConnect("/dp/ferias")?.rotulo).toBeTruthy();
     expect(ehTelaDoConnect("/fluxos")).toBe(true);
-    expect(ehTelaDoConnect("/dp2/ferias/123")).toBe(false);
+    expect(ehTelaDoConnect("/dp/ferias/123")).toBe(false);
     expect(ehTelaDoConnect("https://exemplo.com")).toBe(false);
   });
 
   it("as telas que saíram com o DP único continuam valendo, pela tela que ficou no lugar (BUG-1273)", async () => {
     const { lerFluxo } = await import("./etapas");
-    expect(telaDoConnect("/admissoes")?.href).toBe("/dp2/colaboradores");
-    expect(telaDoConnect("/afastamentos")?.href).toBe("/dp2/esocial");
-    expect(telaDoConnect("/colaboradores-clientes")?.href).toBe("/dp2/colaboradores");
+    expect(telaDoConnect("/admissoes")?.href).toBe("/dp/colaboradores");
+    expect(telaDoConnect("/afastamentos")?.href).toBe("/dp/esocial");
+    expect(telaDoConnect("/colaboradores-clientes")?.href).toBe("/dp/colaboradores");
     for (const velha of ["/admissoes", "/afastamentos", "/colaboradores-clientes"]) expect(ehTelaDoConnect(velha), velha).toBe(true);
     // O fluxo salvo com a tela velha salva de novo, já com a nova.
     const lido = lerFluxo(
@@ -86,7 +86,27 @@ describe("telas do Connect para a etapa", () => {
       { telaValida: ehTelaDoConnect }
     );
     expect(lido.ok).toBe(true);
-    if (lido.ok) expect(lido.etapas.map((e) => e.tela)).toEqual([undefined, "/dp2/colaboradores", "/dp2/esocial", undefined]);
+    if (lido.ok) expect(lido.etapas.map((e) => e.tela)).toEqual([undefined, "/dp/colaboradores", "/dp/esocial", undefined]);
+  });
+
+  it("o fluxo salvo com as telas do DP em /dp2/… lê o endereço /dp/… (MEL-1320)", async () => {
+    const { lerFluxo } = await import("./etapas");
+    expect(telaDoConnect("/dp2")?.href).toBe("/dp");
+    expect(telaDoConnect("/dp2/ferias")?.href).toBe("/dp/ferias");
+    expect(ehTelaDoConnect("/dp2/colaboradores")).toBe(true);
+    // Só o começo exato: /dp2x não é tela do DP.
+    expect(ehTelaDoConnect("/dp2x/ferias")).toBe(false);
+    expect(telasParaEscolher(new Set(), ["/dp2/ferias"]).map((t) => t.href)).toContain("/dp/ferias");
+    const lido = lerFluxo(
+      [
+        { id: "e1", tipo: "inicio", titulo: "Início", proxima: "e2" },
+        { id: "e2", tipo: "etapa", titulo: "Férias", tela: "/dp2/ferias", proxima: "e3" },
+        { id: "e3", tipo: "fim", titulo: "Fim" },
+      ],
+      { telaValida: ehTelaDoConnect }
+    );
+    expect(lido.ok).toBe(true);
+    if (lido.ok) expect(lido.etapas.map((e) => e.tela)).toEqual([undefined, "/dp/ferias", undefined]);
   });
 
   it("a etapa salva com o setor DP 2 passa ao DP (BUG-1273)", async () => {
@@ -96,10 +116,10 @@ describe("telas do Connect para a etapa", () => {
   });
 
   it("o editor oferece as gerais, as dos módulos ligados e a que já está em uso", () => {
-    const so = telasParaEscolher(new Set(["bpo_contas_pagar"]), ["/dp2/ferias"]).map((t) => t.href);
+    const so = telasParaEscolher(new Set(["bpo_contas_pagar"]), ["/dp/ferias"]).map((t) => t.href);
     expect(so).toContain("/pagar");
     expect(so).toContain("/empresas");
-    expect(so).toContain("/dp2/ferias");
+    expect(so).toContain("/dp/ferias");
     expect(so).not.toContain("/receber");
   });
 });

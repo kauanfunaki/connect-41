@@ -19,13 +19,13 @@ describe("linhasDaFolha (FUN-948, 2C-2)", () => {
     );
     expect(total).toBe(3);
     expect(linhas.map((l) => l.titulo)).toEqual(["Zeta", "Alfa", "Gama"]);
-    expect(linhas[0]).toMatchObject({ detalhe: "Aberta", selo: { texto: "A fechar", tom: "atencao" }, href: "/dp2/competencia/c3" });
+    expect(linhas[0]).toMatchObject({ detalhe: "Aberta", selo: { texto: "A fechar", tom: "atencao" }, href: "/dp/competencia/c3" });
     expect(linhas[1]).toMatchObject({ detalhe: "Calculada" });
     expect(linhas[2]).toMatchObject({
       id: "sem-folha-e4",
       detalhe: "Folha de 12/2026 ainda não aberta",
       selo: { texto: "Não aberta", tom: "neutro" },
-      href: "/dp2/competencia?empresa=e4",
+      href: "/dp/competencia?empresa=e4",
     });
   });
 

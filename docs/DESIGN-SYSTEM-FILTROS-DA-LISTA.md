@@ -155,13 +155,13 @@ prévia.
 pílulas foram só para essas duas áreas, onde havia mês solto ou datas fora do
 padrão. Telas que mudaram:
 
-- **Painel do DP** (`/dp2`): o mês solto, sem rótulo (`MesDoPainel`, removido),
+- **Painel do DP** (`/dp`): o mês solto, sem rótulo (`MesDoPainel`, removido),
   virou a pílula de Competência, um mês só, no começo da faixa, ao lado da
   empresa. Mesmo `?mes=`.
-- **Cálculos do DP** (`/dp2/calculos`): o mesmo mês, numa linha própria, foi
+- **Cálculos do DP** (`/dp/calculos`): o mesmo mês, numa linha própria, foi
   para o cabeçalho como pílula de Competência. Mesmo `?mes=`; a aba (`?tema=`)
   fica.
-- **Indicadores e relatórios do DP** (`/dp2/indicadores`, o relatório
+- **Indicadores e relatórios do DP** (`/dp/indicadores`, o relatório
   montado): "Admitidos de" e "Admitidos até" viraram um `CampoPeriodo`
   ("Admitidos entre") — é formulário ("Montar o relatório"), não pílula.
   Mesmos `adDe`/`adAte`. A competência do cálculo continua a lista das

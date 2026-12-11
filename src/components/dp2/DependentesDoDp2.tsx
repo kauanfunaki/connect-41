@@ -18,8 +18,8 @@ import { RadioGroup } from "@/components/ui/RadioGroup";
 import { formatCalendarDate, formatCpf } from "@/lib/format";
 import { PARENTESCOS } from "@/lib/dp2/dependentes";
 import { vencimentoDoDependente, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
-import { cadastrarDependenteAction, excluirDependenteAction } from "@/app/(app)/dp2/acoes/dependentes";
-import { contarDependentesEmDiaAction, renovarDependentesAction } from "@/app/(app)/dp2/actions";
+import { cadastrarDependenteAction, excluirDependenteAction } from "@/app/(app)/dp/acoes/dependentes";
+import { contarDependentesEmDiaAction, renovarDependentesAction } from "@/app/(app)/dp/actions";
 
 export type DependenteDaLista = {
   id: string;

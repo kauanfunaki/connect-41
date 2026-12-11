@@ -171,8 +171,8 @@ export async function resumoDoDpNaFicha(
     });
 
     // F3: a admissão no eSocial pela fila real.
-    const fila = (tipo: string) => `/dp2/esocial?${new URLSearchParams({ ...(companyId ? { empresa: companyId } : {}), tipo, pessoa: pessoa.id })}`;
-    const gerar = `/dp2/esocial?${new URLSearchParams({ ...(companyId ? { empresa: companyId } : {}), gerar: "S-2200", pessoa: pessoa.id })}`;
+    const fila = (tipo: string) => `/dp/esocial?${new URLSearchParams({ ...(companyId ? { empresa: companyId } : {}), tipo, pessoa: pessoa.id })}`;
+    const gerar = `/dp/esocial?${new URLSearchParams({ ...(companyId ? { empresa: companyId } : {}), gerar: "S-2200", pessoa: pessoa.id })}`;
     const pendencias = admissao ? (((admissao.pendencias as unknown as { bloqueia?: boolean }[] | null) ?? []).filter((x) => x.bloqueia).length) : 0;
     const rotulo = `Admissão no eSocial (${admissao?.tipo ?? "S-2200"})`;
     if (!vinculo) linhas.push({ chave: "s2200", rotulo, resumo: "Disponível quando o DP criar o contrato" });

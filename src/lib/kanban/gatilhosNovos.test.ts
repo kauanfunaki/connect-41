@@ -95,7 +95,7 @@ describe("gatilhos do DP", () => {
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
     expect(prisma.dp2Rescisao.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "t1" });
     expect(criadas).toEqual([expect.objectContaining({ title: "Rescisão — Ana Souza · Padaria Exemplo", origemTipo: "Dp2Rescisao", dueDate: dia })]);
-    expect(criadas[0].description).toContain('href="/dp2/rescisoes?empresa=c1&amp;pessoa=p1"');
+    expect(criadas[0].description).toContain('href="/dp/rescisoes?empresa=c1&amp;pessoa=p1"');
     expect(criadas[0].description).toContain("15/12/2026");
   });
 

@@ -173,7 +173,7 @@ export function diasAusentesNaJanela(periodos: readonly { personId: string; inic
 
 // ─── Endereços ──────────────────────────────────────────────────────────────
 
-/** As telas do DP de cada passo do ciclo (os endereços `/dp2/…` ficam, decisão 5). */
+/** As telas do DP de cada passo do ciclo (em `/dp/…` desde 10/12/2026, MEL-1320; antes `/dp2/…`). */
 export type TelaDoCiclo = "contrato" | "ferias" | "rescisao" | "afastamento" | "aso";
 
 /**
@@ -196,7 +196,7 @@ export function enderecoNoDp(tela: TelaDoCiclo, p: { personId: string; companyId
   const evento = EVENTO_DA_TELA[tela];
   if (evento) q.set(tela === "aso" ? "gerar" : "tipo", evento);
   q.set("pessoa", p.personId);
-  const base = { contrato: "/dp2/colaboradores", ferias: "/dp2/ferias", rescisao: "/dp2/rescisoes", afastamento: "/dp2/esocial", aso: "/dp2/esocial" }[tela];
+  const base = { contrato: "/dp/colaboradores", ferias: "/dp/ferias", rescisao: "/dp/rescisoes", afastamento: "/dp/esocial", aso: "/dp/esocial" }[tela];
   const query = q.toString();
   return query ? `${base}?${query}` : base;
 }

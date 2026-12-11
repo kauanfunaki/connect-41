@@ -488,7 +488,7 @@ async function dispararAfastamentos(g: GatilhoAtivo): Promise<number> {
         id: a.id,
         titulo: tituloDaTarefaDaPessoa("Afastamento", nome, a.person ? empresaDa(a.person) : null),
         descricao: descricaoDaOrigem(`afastamento de ${nome} lançado${inicio ? `, a partir de ${inicio.split("-").reverse().join("/")}` : ""}`, {
-          href: `/dp2/esocial?empresa=${a.companyId}`,
+          href: `/dp/esocial?empresa=${a.companyId}`,
           rotulo: "Abrir o eSocial do DP",
         }),
       };

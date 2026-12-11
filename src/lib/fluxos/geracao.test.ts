@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { etapasDaGeracao, schemaDaGeracao, SISTEMA_DA_GERACAO } from "./geracao";
 import { lerFluxo } from "./etapas";
 
-const opcoes = { setores: new Set(["dp", "fiscal"]), telas: new Set(["/dp2/colaboradores"]), setorDoFluxo: "dp" };
+const opcoes = { setores: new Set(["dp", "fiscal"]), telas: new Set(["/dp/colaboradores"]), setorDoFluxo: "dp" };
 const vazio = { executor: "", setor: "", tela: "", proxima: "", sim: "", nao: "" };
 
 describe("gerar fluxo com a Ceci", () => {
   it("o formato fecha setores e telas na lista do escritório", () => {
-    const s = schemaDaGeracao(["dp"], ["/dp2/colaboradores"]) as { properties: { etapas: { items: { properties: Record<string, { enum?: string[] }> } } } };
+    const s = schemaDaGeracao(["dp"], ["/dp/colaboradores"]) as { properties: { etapas: { items: { properties: Record<string, { enum?: string[] }> } } } };
     expect(s.properties.etapas.items.properties.setor.enum).toEqual(["", "dp"]);
-    expect(s.properties.etapas.items.properties.tela.enum).toEqual(["", "/dp2/colaboradores"]);
+    expect(s.properties.etapas.items.properties.tela.enum).toEqual(["", "/dp/colaboradores"]);
   });
 
   it("uma resposta boa vira lista válida, com ids novos e destinos remapeados", () => {
@@ -17,7 +17,7 @@ describe("gerar fluxo com a Ceci", () => {
       {
         etapas: [
           { ...vazio, ref: "a", tipo: "inicio", titulo: "Início" },
-          { ...vazio, ref: "b", tipo: "etapa", titulo: "Receber os documentos", executor: "pessoa", setor: "dp", tela: "/dp2/colaboradores" },
+          { ...vazio, ref: "b", tipo: "etapa", titulo: "Receber os documentos", executor: "pessoa", setor: "dp", tela: "/dp/colaboradores" },
           { ...vazio, ref: "c", tipo: "decisao", titulo: "Documentos completos?", executor: "pessoa", setor: "dp", sim: "d", nao: "b" },
           { ...vazio, ref: "d", tipo: "etapa", titulo: "Enviar ao eSocial", executor: "robo" },
           { ...vazio, ref: "z", tipo: "fim", titulo: "Fim" },
@@ -29,7 +29,7 @@ describe("gerar fluxo com a Ceci", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.etapas.map((e) => e.id)).toEqual(["e1", "e2", "e3", "e4", "e5"]);
-    expect(r.etapas[1]).toMatchObject({ executor: { tipo: "pessoa", setor: "dp" }, tela: "/dp2/colaboradores" });
+    expect(r.etapas[1]).toMatchObject({ executor: { tipo: "pessoa", setor: "dp" }, tela: "/dp/colaboradores" });
     expect(r.etapas[2]).toMatchObject({ sim: "e4", nao: "e2" });
     expect(r.etapas[3].executor).toEqual({ tipo: "robo" });
     expect(r.avisos).toEqual(["Confira o prazo do eSocial."]);

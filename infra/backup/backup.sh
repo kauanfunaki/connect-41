@@ -84,8 +84,22 @@ OPCOES="$(arquivo_do_mysql)"
 #    Vai junto do dump e é o que o teste de restauração confere.
 #    Consulta que falha aqui não derruba o backup: o campo sai vazio ou -1.
 consultar() { mysql --defaults-extra-file="$OPCOES" -N -e "$1" 2>/dev/null || true; }
-VERSAO="$(consultar 'SELECT VERSION()')"
-[[ -n "$VERSAO" ]] || falhar "não conectou no MySQL ($MYSQL_HOST:$MYSQL_PORT)"
+# A primeira consulta guarda o erro do mysql: sem ele, o "não conectou" não
+# dizia se foi a rede, a senha, a permissão ou a chave pública. A mensagem do
+# cliente não traz a senha (vem do arquivo de opções); mesmo assim, qualquer
+# trecho igual a ela sai trocado por "***" antes de ir ao log.
+ERRO_DO_MYSQL="$TMP/erro_do_mysql.txt"
+VERSAO="$(mysql --defaults-extra-file="$OPCOES" -N -e 'SELECT VERSION()' 2>"$ERRO_DO_MYSQL" || true)"
+if [[ -z "$VERSAO" ]]; then
+  ERRO="$(head -c 500 "$ERRO_DO_MYSQL" | tr '\n' ' ')"
+  SENHA_LIDA="${MYSQL_PASSWORD:-}"
+  [[ -z "$SENHA_LIDA" && -n "${MYSQL_PASSWORD_FILE:-}" ]] && SENHA_LIDA="$(cat "$MYSQL_PASSWORD_FILE" 2>/dev/null || true)"
+  [[ -n "$SENHA_LIDA" ]] && ERRO="${ERRO//"$SENHA_LIDA"/***}"
+  unset SENHA_LIDA
+  # O falhar() já escreve a frase no log e a leva ao relatório e ao PING_URL.
+  falhar "não conectou no MySQL ($MYSQL_HOST:$MYSQL_PORT): ${ERRO:-sem mensagem do cliente}"
+fi
+rm -f "$ERRO_DO_MYSQL"
 {
   echo "{"
   echo "  \"rodada\": \"$RODADA\","

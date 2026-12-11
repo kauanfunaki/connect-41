@@ -50,7 +50,7 @@ export default async function PessoasPage({
           where: { tenantId: ctx.tenantId, type: PersonType.COLABORADOR, isInternal: true, OR: [{ currentCompanyId: null }, { currentCompanyId: { notIn: doEscritorio } }] },
         })
       : 0;
-  if (doEscritorio.length > 0 && foraDaEmpresa === 0) redirect(`/dp2/colaboradores?empresa=${doEscritorio[0]}`);
+  if (doEscritorio.length > 0 && foraDaEmpresa === 0) redirect(`/dp/colaboradores?empresa=${doEscritorio[0]}`);
   const pageNum = Math.max(1, parseInt(page ?? "1"));
   // Sem `?situacao=`, a listagem traz só quem está ativo — ver src/lib/personActiveFilter.ts.
   const situacaoFiltro = resolvePersonActiveFilter(situacao);

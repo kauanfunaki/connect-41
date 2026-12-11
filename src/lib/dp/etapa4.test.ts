@@ -26,7 +26,7 @@ function arquivos(dir: string): string[] {
 
 describe("DP único, etapa 4: a empresa do escritório na folha", () => {
   it("o DP não deixa mais a equipe interna de fora (nenhum `isInternal: false` nas consultas do DP)", () => {
-    const doDp = [...arquivos(path.join(RAIZ, "src", "lib", "dp2")), ...arquivos(path.join(RAIZ, "src", "app", "(app)", "dp2"))].filter(
+    const doDp = [...arquivos(path.join(RAIZ, "src", "lib", "dp2")), ...arquivos(path.join(RAIZ, "src", "app", "(app)", "dp"))].filter(
       (f) => /\.(ts|tsx)$/.test(f) && !/\.test\./.test(f)
     );
     const comFiltro = doDp.filter((f) => /isInternal:\s*false/.test(readFileSync(f, "utf8"))).map((f) => path.relative(RAIZ, f));
@@ -52,14 +52,14 @@ describe("DP único, etapa 4: a empresa do escritório na folha", () => {
 
   it("na empresa do escritório, o salário da equipe é campo sensível (lista, contrato e a gravação)", () => {
     // Desde 09/12/2026 (MEL-1280) a tela é uma pasta: a página e o contrato em arquivos próprios.
-    const pasta = path.join(RAIZ, "src", "app", "(app)", "dp2", "colaboradores");
+    const pasta = path.join(RAIZ, "src", "app", "(app)", "dp", "colaboradores");
     const tela = readFileSync(path.join(pasta, "page.tsx"), "utf8");
     expect(readFileSync(path.join(pasta, "ContratoDoColaborador.tsx"), "utf8")).toMatch(/acao=\{tela\.podeAgir && !escondeSalario \? salvarVinculoAction : undefined\}/);
     // Desde 08/12/2026 a regra mora em src/lib/dp2/salarioRestrito.ts (a equipe
     // do escritório e quem entra só pelo "Também em…"); os perfis estão no teste de lá.
     expect(tela).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, "dp2_colaboradores", tela\.setores, tela\.empresa\.id\)/);
     expect(tela).toMatch(/const escondeSalario = restrito !== null/);
-    const acoes = readFileSync(path.join(RAIZ, "src", "app", "(app)", "dp2", "actions.ts"), "utf8");
+    const acoes = readFileSync(path.join(RAIZ, "src", "app", "(app)", "dp", "actions.ts"), "utf8");
     expect(acoes).toMatch(/salarioRestritoNoModulo\(a\.ctx, "dp2_colaboradores", pessoa\.currentCompanyId\)/);
     const regra = readFileSync(path.join(RAIZ, "src", "lib", "dp2", "salarioRestritoServidor.ts"), "utf8");
     expect(regra).toMatch(/empresasDoEscritorio\(ctx\.tenantId\)\)\.includes\(companyId\)/);

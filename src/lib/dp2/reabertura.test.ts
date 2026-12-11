@@ -22,7 +22,7 @@ describe("textoDaReabertura", () => {
 
 describe("reabrirCompetenciaAction", () => {
   it("lança as horas extras e as faltas depois de reabrir", () => {
-    const acoes = readFileSync(path.join(process.cwd(), "src", "app", "(app)", "dp2", "actions.ts"), "utf8");
+    const acoes = readFileSync(path.join(process.cwd(), "src", "app", "(app)", "dp", "actions.ts"), "utf8");
     const corpo = acoes.slice(acoes.indexOf("export async function reabrirCompetenciaAction("));
     const fim = corpo.indexOf("\nexport async function", 10);
     const reabrir = corpo.slice(0, fim);
@@ -33,7 +33,7 @@ describe("reabrirCompetenciaAction", () => {
   });
 
   it("a mensagem da falta lançada com a competência fechada continua dizendo para reabrir", () => {
-    const ausencias = readFileSync(path.join(process.cwd(), "src", "app", "(app)", "dp2", "acoes", "ausencias.ts"), "utf8");
+    const ausencias = readFileSync(path.join(process.cwd(), "src", "app", "(app)", "dp", "acoes", "ausencias.ts"), "utf8");
     expect(ausencias).toMatch(/está fechada: reabra para a falta descontar/);
   });
 });

@@ -6,7 +6,7 @@
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
 import { ImportarPorPlanilha } from "@/components/dp2/ImportarPorPlanilha";
-import { importarLancamentosAction } from "@/app/(app)/dp2/acoes/importacaoPorPlanilha";
+import { importarLancamentosAction } from "@/app/(app)/dp/acoes/importacaoPorPlanilha";
 
 export function ImportarLancamentos({ competenciaId }: { competenciaId: string }) {
   return (

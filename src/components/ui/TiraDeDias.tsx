@@ -21,6 +21,38 @@ const DESENHO: Record<EstadoDoDiaNaTira, string> = {
   pendente: "border border-dashed border-border-strong",
 };
 
+/**
+ * A linha inteira da tira, como a tela mostra (10/12/2026, BUG-1321): o
+ * título ("Últimos 14 dias"), a tira e o resumo, **centralizados** na largura
+ * da página, entre a faixa de totais e as abas. Encostada à esquerda, a tira
+ * parecia um pedaço solto da faixa de cima. No celular, se não couber, o
+ * resumo desce para a linha de baixo, ainda no centro.
+ */
+export function FaixaDaTira({
+  titulo,
+  resumo,
+  dias,
+  rotulo,
+  className = "",
+}: {
+  /** "Últimos 14 dias". */
+  titulo: React.ReactNode;
+  /** O problema por escrito: "14 de 14 certas", "28/11 falhou". */
+  resumo: React.ReactNode;
+  dias: readonly DiaNaTira[];
+  /** O nome da lista para o leitor de tela. */
+  rotulo: string;
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-ui ${className}`.trim()}>
+      <span className="text-fg-muted">{titulo}</span>
+      <TiraDeDias rotulo={rotulo} dias={dias} className="justify-center" />
+      <span className="text-helper text-fg-secondary">{resumo}</span>
+    </div>
+  );
+}
+
 export function TiraDeDias({ dias, rotulo, className = "" }: { dias: readonly DiaNaTira[]; rotulo: string; className?: string }) {
   return (
     <ol aria-label={rotulo} className={`flex flex-wrap items-center gap-1 ${className}`.trim()}>

@@ -22,7 +22,7 @@ import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
 import { TD, TD_NUM, TH, TH_NUM, TR, SubtituloComDica } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { importarConsignadosAction } from "@/app/(app)/dp2/acoes/consignado";
+import { importarConsignadosAction } from "@/app/(app)/dp/acoes/consignado";
 import type { AcaoDaLinha } from "@/lib/dp2/creditoDoTrabalhador";
 
 const SITUACAO: Record<AcaoDaLinha, { rotulo: string; tom: TomDoSelo }> = {

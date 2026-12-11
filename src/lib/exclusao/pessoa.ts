@@ -201,7 +201,7 @@ const SELECAO = {
 /** Para onde a tela volta depois — a lista de onde a pessoa veio. */
 export function listaDaPessoa(p: Pick<PessoaDaPrevia, "type" | "isInternal">): string {
   if (p.type === "CANDIDATO") return "/candidatos";
-  return p.isInternal ? "/pessoas" : "/dp2/colaboradores";
+  return p.isInternal ? "/pessoas" : "/dp/colaboradores";
 }
 
 async function previaDe(db: Tx, tenantId: string, p: PessoaDaPrevia): Promise<Previa> {

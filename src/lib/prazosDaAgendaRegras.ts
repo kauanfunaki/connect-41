@@ -81,7 +81,7 @@ export const TELA_DO_TIPO: Record<TipoDePrazo, string> = {
   exigencia: "/exigencias",
   taxa: "/processos",
   licenca: "/licencas",
-  ferias: "/dp2/ferias",
+  ferias: "/dp/ferias",
   vaga: "/vagas",
   certificado: "/certificados?aba=renovar",
   obrigacao: "/kanban",

@@ -22,8 +22,8 @@ import { Select } from "@/components/ui/Select";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { getPrisma } from "@/lib/prisma";
 import { formulaDaBase, termosGravados, TOTAIS } from "@/lib/dp2/basesDeCalculo";
-import { excluirBaseDeCalculoAction, ligarRubricaABaseAction, salvarBaseDeCalculoAction } from "@/app/(app)/dp2/acoes/basesDeCalculo";
-import { FormulaDaBase } from "@/app/(app)/dp2/rubricas/FormulaDaBase";
+import { excluirBaseDeCalculoAction, ligarRubricaABaseAction, salvarBaseDeCalculoAction } from "@/app/(app)/dp/acoes/basesDeCalculo";
+import { FormulaDaBase } from "@/app/(app)/dp/rubricas/FormulaDaBase";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const APOIO = `A soma de rubricas do holerite (com + ou −; ${Object.entries(TOTAIS)
@@ -40,7 +40,7 @@ export async function BasesDeCalculo({
 }: {
   tenantId: string;
   podeGerir: boolean;
-  /** O endereço da aba (`/dp2/rubricas?aba=bases`): fechar a janela volta para ele. */
+  /** O endereço da aba (`/dp/rubricas?aba=bases`): fechar a janela volta para ele. */
   endereco: string;
   /** O id da base aberta para alterar (`?base=`). */
   aberta?: string;

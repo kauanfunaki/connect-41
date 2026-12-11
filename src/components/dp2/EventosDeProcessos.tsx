@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { GradeEditavel } from "@/components/ui/GradeEditavel";
-import { CampoDoColaborador, type PessoaDoEvento } from "@/app/(app)/dp2/esocial/CampoDoColaborador";
+import { CampoDoColaborador, type PessoaDoEvento } from "@/app/(app)/dp/esocial/CampoDoColaborador";
 import { CR_DO_IRRF, ORIGENS_DO_PROCESSO, REPERCUSSOES, TIPOS_DE_PROCESSO, UFS } from "@/lib/dp2/esocial/processosECessao";
 
 const GRADE = "grid gap-4 sm:grid-cols-2";

@@ -57,6 +57,6 @@ describe("telaComOOmieNaFaixa", () => {
     expect(telaComOOmieNaFaixa("/conciliacao/regras")).toBe(true);
     expect(telaComOOmieNaFaixa("/pagarx")).toBe(false);
     expect(telaComOOmieNaFaixa("/documentos-fiscais")).toBe(false);
-    expect(telaComOOmieNaFaixa("/dp2/competencia")).toBe(false);
+    expect(telaComOOmieNaFaixa("/dp/competencia")).toBe(false);
   });
 });

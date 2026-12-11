@@ -75,12 +75,12 @@ describe("DP único, etapa 5: a saída do DP atual", () => {
   it("os endereços antigos levam ao par no DP", () => {
     const config = ler("next.config.ts");
     for (const [de, para] of [
-      ["/admissoes", "/dp2/colaboradores"],
-      ["/ferias", "/dp2/ferias"],
-      ["/desligamentos", "/dp2/rescisoes"],
+      ["/admissoes", "/dp/colaboradores"],
+      ["/ferias", "/dp/ferias"],
+      ["/desligamentos", "/dp/rescisoes"],
       // O afastamento abre o eSocial filtrado no S-2230 (08/12/2026, BUG-1273).
-      ["/afastamentos", "/dp2/esocial?tipo=S-2230"],
-      ["/colaboradores", "/dp2/colaboradores"],
+      ["/afastamentos", "/dp/esocial?tipo=S-2230"],
+      ["/colaboradores", "/dp/colaboradores"],
     ]) {
       expect(config).toContain(`{ source: "${de}", destination: "${para}", permanent: false }`);
     }
@@ -90,12 +90,12 @@ describe("DP único, etapa 5: a saída do DP atual", () => {
     const { default: nextConfig } = await import("../../../next.config");
     const regras = ((await nextConfig.redirects?.()) ?? []).filter((r) => r.source === "/admissoes");
     const daAba = (aba: string) => regras.find((r) => r.has?.some((h) => h.type === "query" && h.key === "aba" && h.value === aba))?.destination;
-    expect(daAba("ferias")).toBe("/dp2/ferias");
-    expect(daAba("desligamentos")).toBe("/dp2/rescisoes");
-    expect(daAba("afastamentos")).toBe("/dp2/esocial?tipo=S-2230");
+    expect(daAba("ferias")).toBe("/dp/ferias");
+    expect(daAba("desligamentos")).toBe("/dp/rescisoes");
+    expect(daAba("afastamentos")).toBe("/dp/esocial?tipo=S-2230");
     // A geral, sem `has`, vem depois das da aba: a primeira que casa vale.
     const geral = regras.findIndex((r) => !r.has);
-    expect(regras[geral].destination).toBe("/dp2/colaboradores");
+    expect(regras[geral].destination).toBe("/dp/colaboradores");
     expect(regras.slice(0, geral).length).toBe(3);
   });
 

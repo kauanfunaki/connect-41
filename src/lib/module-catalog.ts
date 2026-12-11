@@ -642,9 +642,11 @@ export const MODULE_CATALOG: ModuleDef[] = [
   //
   // No setor DP desde 07/12/2026 (MIG-1173, etapa 1 do DP único, decisão 5 do
   // Kauan): o DP atual sai e o DP 2 passa a ser o DP. As telas mudaram de setor
-  // e perderam o "2" no nome; o código do módulo (`dp2_*`) e o endereço
-  // (`/dp2/…`) ficaram, para não perder os módulos ligados, as telas fixadas,
-  // a ordem salva do menu, os links do sino e os artigos da ajuda. Quem era só
+  // e perderam o "2" no nome; o código do módulo (`dp2_*`) ficou, para não
+  // perder os módulos ligados, as telas fixadas e a ordem salva do menu. O
+  // endereço perdeu o "2" em 10/12/2026 (MEL-1320): `/dp2/…` redireciona para
+  // `/dp/…` (next.config.ts), e o fluxo salvo com `/dp2/…` lê o novo
+  // (src/lib/fluxos/telasAposentadas.ts). Quem era só
   // do DP 2 ganhou o DP na migration 20261207180000_dp_unico_etapa_1, e o
   // `setorIncorporado.ts` cobre quem ainda chegar só com o DP 2. O plano das
   // cinco etapas está em docs/DP-UNICO.md.
@@ -1415,19 +1417,19 @@ export const MODULE_ROUTES: Record<string, string> = {
   dp_escalas:            "/escalas",
   dp_treinamentos:       "/treinamentos",
   dp_avaliacoes:         "/avaliacoes",
-  dp2_painel:            "/dp2",
-  dp2_competencia:       "/dp2/competencia",
-  dp2_colaboradores:     "/dp2/colaboradores",
-  dp2_ferias:            "/dp2/ferias",
-  dp2_decimo:            "/dp2/decimo-terceiro",
-  dp2_rescisoes:         "/dp2/rescisoes",
-  dp2_esocial:           "/dp2/esocial",
-  dp2_configuracao:      "/dp2/configuracao",
-  dp2_tabelas:           "/dp2/tabelas",
-  dp2_rubricas:          "/dp2/rubricas",
-  dp2_convencoes:        "/dp2/convencoes",
-  dp2_calculos:          "/dp2/calculos",
-  dp2_indicadores:       "/dp2/indicadores",
+  dp2_painel:            "/dp",
+  dp2_competencia:       "/dp/competencia",
+  dp2_colaboradores:     "/dp/colaboradores",
+  dp2_ferias:            "/dp/ferias",
+  dp2_decimo:            "/dp/decimo-terceiro",
+  dp2_rescisoes:         "/dp/rescisoes",
+  dp2_esocial:           "/dp/esocial",
+  dp2_configuracao:      "/dp/configuracao",
+  dp2_tabelas:           "/dp/tabelas",
+  dp2_rubricas:          "/dp/rubricas",
+  dp2_convencoes:        "/dp/convencoes",
+  dp2_calculos:          "/dp/calculos",
+  dp2_indicadores:       "/dp/indicadores",
   gestao_cargos_salarios:  "/cargos-salarios",
   gestao_indicadores_rh:   "/indicadores-rh",
   gestao_valora:           "/valora",

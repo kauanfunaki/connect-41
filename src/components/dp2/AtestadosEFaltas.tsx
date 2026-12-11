@@ -18,7 +18,7 @@ import { JanelaDeAtestadoOuFalta } from "@/components/dp2/JanelaDeAtestadoOuFalt
 import { MenuDeAcoesDaLinha, type ItemDaLinha } from "@/components/dp2/MenuDeAcoesDaLinha";
 import { getPrisma } from "@/lib/prisma";
 import { periodoPadraoDaLista, periodoPorExtensoDaAusencia, rotuloDaAusencia, TETO_DO_ARQUIVO_DO_ATESTADO_MB } from "@/lib/dp2/ausencias";
-import { excluirAusenciaAction, registrarAusenciaAction } from "@/app/(app)/dp2/acoes/ausencias";
+import { excluirAusenciaAction, registrarAusenciaAction } from "@/app/(app)/dp/acoes/ausencias";
 
 const ehData = (v: string | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const iso = (d: Date) => d.toISOString().slice(0, 10);

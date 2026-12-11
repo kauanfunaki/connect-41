@@ -89,6 +89,38 @@ describe("a varredura do design system", () => {
     expect(varrerTexto("components/x/B.tsx", `{/* o <h1> da tela é o do PageHeader */}<h2 />`)).toEqual([]);
   });
 
+  it("acha o cartão à mão e deixa passar o bloco de apoio, a caixa de raio md e o Card (MEL-1322)", () => {
+    const texto = [
+      `<div className="rounded-lg border border-border bg-surface p-4 shadow-xs" />`,
+      `<section aria-label="x" className={\`bg-surface border border-border rounded-xl \${a}\`} />`,
+      `<div className="rounded-lg border border-border bg-surface-2 p-3" />`,
+      `<div className="rounded-md border border-border bg-surface px-2" />`,
+      `<div className="rounded-lg border-b bg-surface" />`,
+      `<Card as="section" className="space-y-4 p-5" />`,
+    ].join("\n");
+    expect(varrerTexto("components/x/A.tsx", texto).map((a) => [a.regra, a.linha])).toEqual([
+      ["cartao-a-mao", 1],
+      ["cartao-a-mao", 2],
+    ]);
+    expect(varrerTexto("components/ui/Card.tsx", `<div className="bg-surface border border-border rounded-lg" />`)).toEqual([]);
+  });
+
+  it("acha a linha na largura toda só na tabela do casco (MEL-1322)", () => {
+    const linhas = `<td colSpan={2} /><td colSpan={3} /><td colSpan="5" /><td colSpan={colunas.length} />`;
+    expect(regras("components/x/A.tsx", `<CascoDaTabela><TabelaPadrao><table>${linhas}</table></TabelaPadrao></CascoDaTabela>`)).toEqual([
+      "linha-na-largura-toda colSpan={3}",
+      'linha-na-largura-toda colSpan="5"',
+      "linha-na-largura-toda colSpan={colunas.length}",
+    ]);
+    expect(varrerTexto("components/x/B.tsx", `<div className="c41-tabela"><table>${linhas}</table></div>`)).toEqual([]);
+  });
+
+  it("acha a coluna sem cabeçalho e deixa passar o CabecalhoDeAcoes (MEL-1322)", () => {
+    const texto = `<tr><th>Nome</th><th></th><th /><th className="w-10">\n</th><th><span className="sr-only">Ações</span></th><CabecalhoDeAcoes /><td /></tr>`;
+    expect(varrerTexto("components/x/A.tsx", texto).map((a) => a.regra)).toEqual(["coluna-sem-cabecalho", "coluna-sem-cabecalho", "coluna-sem-cabecalho"]);
+    expect(varrerTexto("components/shared/ListaResponsiva.tsx", `<th className="w-px" />`)).toEqual([]);
+  });
+
   it("ignora o comentário e mantém o número da linha", () => {
     const achados = varrerTexto("components/x/A.tsx", `// text-[13px]\n/* #fff\n */\nconst a = "text-[12px]"; // https://x.y/#fff`);
     expect(achados.map((a) => [a.linha, a.trecho])).toEqual([[4, "text-[12px]"]]);
@@ -114,6 +146,21 @@ describe("guarda do design system: nada novo fora da lista congelada", () => {
     const leia = (JSON.parse(readFileSync(ARQUIVO_CONGELADOS, "utf8")) as { _leia: string })._leia;
     gravarCongelados(baixados, leia);
     Object.assign(congelados, baixados);
+  }
+
+  // Regra nova entra com o legado do dia (10/12/2026, MEL-1322), como o
+  // `h1-a-mao` entrou em 04/12: o levantamento é gravado de uma vez, e só para a
+  // regra que ainda não tem chave no JSON — uma regra que já está lá nunca sobe
+  // por aqui. Uso: CONGELAR_REGRA_NOVA=cartao-a-mao,coluna-sem-cabecalho npx vitest run src/components/designSystem
+  const novas = (process.env.CONGELAR_REGRA_NOVA ?? "").split(",").map((r) => r.trim()).filter(Boolean);
+  if (novas.length > 0) {
+    const json = JSON.parse(readFileSync(ARQUIVO_CONGELADOS, "utf8")) as Record<string, unknown> & { _leia: string };
+    for (const regra of novas) {
+      if (!REGRAS_EM_ORDEM.includes(regra as Regra)) throw new Error(`CONGELAR_REGRA_NOVA: "${regra}" não é regra da varredura.`);
+      if (regra in json) throw new Error(`CONGELAR_REGRA_NOVA: "${regra}" já tem legado no congelados.json, e ele só diminui.`);
+      congelados[regra as Regra] = { ...(atual[regra as Regra] ?? {}) };
+    }
+    gravarCongelados(congelados, json._leia);
   }
 
   for (const regra of REGRAS_EM_ORDEM) {
