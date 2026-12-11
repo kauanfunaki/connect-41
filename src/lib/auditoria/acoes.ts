@@ -770,7 +770,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // ── Arquivos ───────────────────────────────────────────────────────────────
   "drive.folder_create": c("criou a pasta"),
   "drive.folder_rename": e("renomeou a pasta"),
-  "drive.folder_sector": e("trocou o setor da pasta"),
+  "drive.folder_sector": e("trocou os setores da pasta"),
   "drive.folder_move": e("moveu a pasta"),
   "drive.folder_share": e("compartilhou com o cliente a pasta"),
   "drive.folder_unshare": e("deixou de compartilhar com o cliente a pasta"),

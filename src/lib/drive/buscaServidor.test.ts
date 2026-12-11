@@ -27,6 +27,15 @@ function registrar<T>(tabela: string, resposta: (args: Chamada["args"]) => T) {
 vi.mock("@/lib/prisma", () => ({
   getPrisma: () => ({
     driveFolder: { findMany: registrar("driveFolder", () => estado.pastas) },
+    // As listas de setores (MIG-1120): saem das pastas do estado.
+    driveFolderSector: {
+      findMany: registrar("driveFolderSector", (args) => {
+        const ids = (args.where?.folderId as { in?: string[] } | undefined)?.in;
+        return (estado.pastas as { id: string; setores: string[] }[])
+          .filter((p) => !ids || ids.includes(p.id))
+          .flatMap((p) => p.setores.map((sectorCode) => ({ folderId: p.id, sectorCode })));
+      }),
+    },
     driveFile: { findMany: registrar("driveFile", () => estado.arquivos) },
     driveTemplateFolder: { findMany: registrar("driveTemplateFolder", () => estado.modelo) },
     $queryRaw: async (sql: TemplateStringsArray, ...valores: unknown[]) => {
@@ -49,7 +58,7 @@ const pasta = (id: string, parentId: string | null, extra: Record<string, unknow
   name: id === "fiscal" ? "Fiscal" : id,
   parentId,
   companyId: "emp",
-  sectorCode: null,
+  setores: [],
   systemKey: null,
   sharedWithPortal: false,
   deletedAt: null,
@@ -83,7 +92,7 @@ beforeEach(() => {
   estado.pastas = [
     pasta("fiscal", null, { systemKey: "modelo:m-fiscal" }),
     pasta("2026", "fiscal"),
-    pasta("dp", null, { sectorCode: "dp", systemKey: "modelo:m-dp" }),
+    pasta("dp", null, { setores: ["dp"], systemKey: "modelo:m-dp" }),
     pasta("casa", null, { companyId: null }),
   ];
   estado.arquivos = [];
@@ -99,7 +108,7 @@ describe("buscarEmTodasAsEmpresas", () => {
     estado.empresasDaPalavra = [{ id: "emp" }];
     estado.arquivos = [arquivo("a", "2026")];
     await buscarEmTodasAsEmpresas(ctx("SECTOR_USER", ["fiscal"]), { palavras: ["contrato", "12.345.678/0001-90"], tipo: { vinculo: "guia" }, limite: 50 });
-    expect(chamadas.map((c) => c.tabela).sort()).toEqual(["company", "company", "company", "driveFile", "driveFolder"]);
+    expect(chamadas.map((c) => c.tabela).sort()).toEqual(["company", "company", "company", "driveFile", "driveFolder", "driveFolderSector"]);
     for (const c of chamadas) expect(c.args.where?.tenantId).toBe("t");
   });
 
@@ -184,8 +193,8 @@ describe("arquivosParaABuscaDoTopo", () => {
 describe("opcoesDoTipoDoEscritorio", () => {
   it("lê o modelo do escritório e esconde a pasta de outro setor", async () => {
     estado.modelo = [
-      { id: "m-fiscal", name: "Fiscal", sectorCode: null },
-      { id: "m-dp", name: "Departamento Pessoal", sectorCode: "dp" },
+      { id: "m-fiscal", name: "Fiscal", sectors: [] },
+      { id: "m-dp", name: "Departamento Pessoal", sectors: [{ sectorCode: "dp" }] },
     ];
     const opcoes = await opcoesDoTipoDoEscritorio(ctx("SECTOR_USER", ["fiscal"]));
     expect(opcoes.map((o) => o.label)).toEqual(["Fiscal", "Enviados pelo cliente", "Guia emitida no Connect", "Certidão emitida no Connect"]);

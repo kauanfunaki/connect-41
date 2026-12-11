@@ -256,7 +256,7 @@ async function subpasta(tenantId: string, companyId: string, paiId: string, nome
     const ja = pastaPeloNome(nome, filhas);
     const pasta = ja ?? (await tx.driveFolder.create({ data: { tenantId, companyId, parentId: paiId, name: nome }, select: { id: true, name: true } }));
     if (!pastas.some((p) => p.id === pasta.id)) {
-      pastas.push({ id: pasta.id, name: pasta.name, parentId: paiId, companyId, sectorCode: null, systemKey: null, sharedWithPortal: false, deletedAt: null });
+      pastas.push({ id: pasta.id, name: pasta.name, parentId: paiId, companyId, setores: [], systemKey: null, sharedWithPortal: false, deletedAt: null });
     }
     return { id: pasta.id };
   });

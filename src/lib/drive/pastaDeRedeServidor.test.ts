@@ -50,7 +50,7 @@ const envio = (extra: Partial<{ cnpj: string; caminho: string; sha256: string }>
   ...extra,
 });
 const pasta = (id: string, name: string, parentId: string | null, extra: Record<string, unknown> = {}) => ({
-  id, name, parentId, companyId: "emp", sectorCode: null, systemKey: null, sharedWithPortal: false, deletedAt: null, ...extra,
+  id, name, parentId, companyId: "emp", setores: [], systemKey: null, sharedWithPortal: false, deletedAt: null, ...extra,
 });
 
 beforeEach(() => {
@@ -60,7 +60,7 @@ beforeEach(() => {
   m.moduloLigado = true;
   m.pastas = [
     pasta("fiscal", "Fiscal", null, { systemKey: "modelo:1" }),
-    pasta("dp", "Departamento Pessoal", null, { systemKey: "modelo:2", sectorCode: "dp" }),
+    pasta("dp", "Departamento Pessoal", null, { systemKey: "modelo:2", setores: ["dp"] }),
     pasta("enviados", "Enviados pelo cliente", null, { systemKey: "enviados" }),
     pasta("solta", "Minha pasta", null),
   ];

@@ -37,6 +37,11 @@ vi.mock("@/lib/prisma", () => ({
         );
       },
     },
+    // As listas de setores (MIG-1120): saem das pastas do banco simulado, do escritório pedido.
+    driveFolderSector: {
+      findMany: async ({ where }: { where: Onde }) =>
+        banco.pastas.filter((p) => p.tenantId === where.tenantId).flatMap((p) => p.setores.map((sectorCode) => ({ folderId: p.id, sectorCode }))),
+    },
     driveFile: {
       findMany: async ({ where }: { where: Onde }) =>
         banco.arquivos.filter((a) => a.tenantId === where.tenantId && a.deletedAt === null && where.folderId!.in.includes(a.folderId)),
@@ -69,7 +74,7 @@ const pasta = (id: string, parentId: string | null, extra: Partial<PastaNoBanco>
   name: id,
   parentId,
   companyId: "emp",
-  sectorCode: null,
+  setores: [],
   systemKey: null,
   sharedWithPortal: false,
   deletedAt: null,
@@ -114,11 +119,11 @@ beforeEach(() => {
     // Empresa do cliente
     pasta("fiscal", null, { name: "Fiscal" }),
     pasta("fiscal-2026", "fiscal", { name: "2026" }),
-    pasta("dp", null, { name: "Departamento Pessoal", sectorCode: "dp" }),
+    pasta("dp", null, { name: "Departamento Pessoal", setores: ["dp"] }),
     pasta("holerites", "dp", { name: "Holerites" }),
     pasta("guias", null, { name: "Guias", sharedWithPortal: true }),
     pasta("guias-2026", "guias", { name: "2026" }),
-    pasta("folha", "guias", { name: "Folha", sectorCode: "dp" }),
+    pasta("folha", "guias", { name: "Folha", setores: ["dp"] }),
     pasta("velha", "guias", { name: "Velha", deletedAt: new Date() }),
     pasta("dentro-da-velha", "velha", { name: "Dentro" }),
     pasta("contabil", null, { name: "Contábil" }),

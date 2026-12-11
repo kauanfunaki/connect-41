@@ -170,7 +170,7 @@
   "src/app/(app)/aprovacoes/actions.ts#reprovarPelaEquipe": "generico",
   "src/app/(app)/aprovacoes/actions.ts#salvarAlcada": "generico",
   "src/app/(app)/area/[area]/page.tsx#default": "generico",
-  "src/app/(app)/arquivos/actions.ts#alterarSetorDaPasta": "generico",
+  "src/app/(app)/arquivos/actions.ts#alterarSetoresDaPasta": "generico",
   "src/app/(app)/arquivos/actions.ts#compartilharPasta": "generico",
   "src/app/(app)/arquivos/actions.ts#criarPasta": "generico",
   "src/app/(app)/arquivos/actions.ts#definirVencimento": "generico",
