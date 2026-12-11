@@ -16,15 +16,18 @@ import { ORDEM_DA_PAGINA, lerConsulta, lerPaginacao, montarPagina, ondeDaPagina 
 
 const campos = {
   id: true, name: true, mimeType: true, sizeBytes: true, expiresAt: true, uploadedByPortalUserId: true, createdAt: true, updatedAt: true, deletedAt: true,
-  folder: { select: { id: true, name: true, companyId: true, sectorCode: true, sharedWithPortal: true, deletedAt: true } },
+  folder: { select: { id: true, name: true, companyId: true, sharedWithPortal: true, deletedAt: true, sectors: { select: { sectorCode: true } } } },
 } as const satisfies Prisma.DriveFileSelect;
 type Linha = Prisma.DriveFileGetPayload<{ select: typeof campos }>;
 
 export function arquivoNaApi(a: Linha): z.infer<typeof saidaDoArquivo> {
   const apagado = a.deletedAt ?? a.folder.deletedAt;
+  // A pasta tem uma lista de setores desde 11/12/2026 (MIG-1120): `sectors`.
+  // O `sector` de antes fica, com o primeiro da lista, para quem já lê a API.
+  const setores = a.folder.sectors.map((s) => s.sectorCode).sort();
   return {
     id: a.id, name: a.name, mimeType: a.mimeType, sizeBytes: a.sizeBytes, companyId: a.folder.companyId,
-    folder: { id: a.folder.id, name: a.folder.name, sector: a.folder.sectorCode, sharedWithPortal: a.folder.sharedWithPortal },
+    folder: { id: a.folder.id, name: a.folder.name, sector: setores[0] ?? null, sectors: setores, sharedWithPortal: a.folder.sharedWithPortal },
     sentByClient: Boolean(a.uploadedByPortalUserId), expiresAt: a.expiresAt ? a.expiresAt.toISOString().slice(0, 10) : null,
     createdAt: a.createdAt.toISOString(), updatedAt: a.updatedAt.toISOString(), deletedAt: apagado?.toISOString() ?? null,
   };

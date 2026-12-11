@@ -4,7 +4,11 @@ import {
   caminhoDoCliente,
   clienteVeCaminho,
   CHAVE_ENVIADOS,
+  erroNaTrocaDeSetores,
   faixaDoVencimento,
+  listasDoCaminho,
+  MODELO_PADRAO,
+  normalizarSetores,
   lerVencimento,
   textoDoVencimento,
   mapaDePastas,
@@ -26,7 +30,7 @@ const pasta = (id: string, parentId: string | null, extra: Partial<PastaDoDrive>
   name: id,
   parentId,
   companyId: "emp",
-  sectorCode: null,
+  setores: [],
   systemKey: null,
   sharedWithPortal: false,
   deletedAt: null,
@@ -44,7 +48,7 @@ const PASTAS = [
   pasta("fiscal", null),
   pasta("2026", "fiscal"),
   pasta("notas", "2026", { sharedWithPortal: true }),
-  pasta("dp", null, { sectorCode: "dp" }),
+  pasta("dp", null, { setores: ["dp"] }),
   pasta("holerites", "dp"),
   pasta("contabil", null),
   pasta("balancos", "contabil", { sharedWithPortal: true }),
@@ -96,6 +100,126 @@ describe("quem vê e quem mexe", () => {
     expect(podeRestringirAoSetor(quem("SECTOR_USER", ["dp"]), "fiscal")).toBe(false);
     expect(podeRestringirAoSetor(quem("ADMIN"), "fiscal")).toBe(true);
     expect(podeRestringirAoSetor(quem("READONLY"), "fiscal")).toBe(false);
+  });
+});
+
+// Pasta com mais de um setor (11/12/2026, MIG-1120, passo B):
+// Contrato com a 41 (controladoria, societario)
+// Débitos (societario, fiscal) › Parcelamentos
+// Societário (aberta) › Sócios (societario) › IRPF (societario)
+// Controladoria (controladoria) › Débitos internos (societario, fiscal)
+const LISTAS = mapaDePastas([
+  pasta("contrato", null, { setores: ["controladoria", "societario"] }),
+  pasta("debitos", null, { setores: ["societario", "fiscal"] }),
+  pasta("parcelamentos", "debitos"),
+  pasta("societario", null),
+  pasta("socios", "societario", { setores: ["societario"] }),
+  pasta("irpf", "socios", { setores: ["societario"] }),
+  pasta("controladoria", null, { setores: ["controladoria"] }),
+  pasta("debitos-internos", "controladoria", { setores: ["societario", "fiscal"] }),
+]);
+const naLista = (id: string) => caminhoDaPasta(id, LISTAS)!;
+
+describe("pasta com uma lista de setores", () => {
+  it("lista com dois setores: basta alcançar um deles", () => {
+    expect(podeVerCaminho(quem("SECTOR_USER", ["controladoria"]), naLista("contrato"))).toBe(true);
+    expect(podeVerCaminho(quem("SECTOR_USER", ["societario"]), naLista("contrato"))).toBe(true);
+    expect(podeVerCaminho(quem("SECTOR_USER", ["fiscal"]), naLista("contrato"))).toBe(false);
+    expect(podeMexerNoCaminho(quem("SECTOR_ADMIN", ["societario"]), naLista("contrato"))).toBe(true);
+    expect(podeMexerNoCaminho(quem("SECTOR_ADMIN", ["dp"]), naLista("contrato"))).toBe(false);
+  });
+
+  it("quem tem dois setores e só um deles na lista vê e mexe", () => {
+    const fiscalEDp = quem("SECTOR_USER", ["fiscal", "dp"]);
+    expect(podeVerCaminho(fiscalEDp, naLista("debitos"))).toBe(true);
+    expect(podeMexerNoCaminho(fiscalEDp, naLista("parcelamentos"))).toBe(true);
+    expect(podeVerCaminho(fiscalEDp, naLista("contrato"))).toBe(false);
+  });
+
+  it("a lista vale para o que está dentro da pasta", () => {
+    expect(podeVerCaminho(quem("SECTOR_USER", ["fiscal"]), naLista("parcelamentos"))).toBe(true);
+    expect(podeVerCaminho(quem("SECTOR_USER", ["bpo"]), naLista("parcelamentos"))).toBe(false);
+  });
+
+  it("lista com um setor dentro de pasta aberta: só o setor (docs dos sócios e IRPF)", () => {
+    expect(podeVerCaminho(quem("SECTOR_USER", ["societario"]), naLista("irpf"))).toBe(true);
+    expect(podeVerCaminho(quem("SECTOR_USER", ["fiscal"]), naLista("irpf"))).toBe(false);
+    expect(podeVerCaminho(quem("SECTOR_USER", ["fiscal"]), naLista("societario"))).toBe(true);
+  });
+
+  it("duas pastas com lista no caminho: cada uma exige a sua", () => {
+    // Controladoria › Débitos internos: precisa de controladoria E de societário ou fiscal.
+    expect(podeVerCaminho(quem("SECTOR_USER", ["controladoria"]), naLista("debitos-internos"))).toBe(false);
+    expect(podeVerCaminho(quem("SECTOR_USER", ["societario"]), naLista("debitos-internos"))).toBe(false);
+    expect(podeVerCaminho(quem("SECTOR_USER", ["controladoria", "fiscal"]), naLista("debitos-internos"))).toBe(true);
+    expect(podeMexerNoCaminho(quem("SECTOR_USER", ["controladoria", "societario"]), naLista("debitos-internos"))).toBe(true);
+    expect(podeVerCaminho(quem("SECTOR_USER", ["controladoria"]), naLista("controladoria"))).toBe(true);
+  });
+
+  it("administrador vê e mexe em tudo; a Diretoria (READONLY) vê tudo e não mexe", () => {
+    for (const id of ["contrato", "parcelamentos", "irpf", "debitos-internos"]) {
+      expect(podeVerCaminho(quem("ADMIN"), naLista(id))).toBe(true);
+      expect(podeMexerNoCaminho(quem("ADMIN"), naLista(id))).toBe(true);
+      expect(podeVerCaminho(quem("READONLY"), naLista(id))).toBe(true);
+      expect(podeMexerNoCaminho(quem("READONLY"), naLista(id))).toBe(false);
+    }
+  });
+
+  it("as listas do caminho, de cima para baixo", () => {
+    expect(listasDoCaminho(naLista("debitos-internos"))).toEqual([["controladoria"], ["societario", "fiscal"]]);
+    expect(listasDoCaminho(naLista("parcelamentos"))).toEqual([["societario", "fiscal"]]);
+    expect(listasDoCaminho(caminho("notas"))).toEqual([]);
+  });
+
+  it("normaliza a lista: sem vazio e sem repetição", () => {
+    expect(normalizarSetores([" fiscal", "fiscal", "", null, "dp"])).toEqual(["fiscal", "dp"]);
+    expect(normalizarSetores(undefined)).toEqual([]);
+  });
+});
+
+describe("trocar a lista de setores", () => {
+  const caminhoDe = (setores: string[]) => [pasta("x", null, { setores })];
+
+  it("pôr ou tirar um setor pede agir nele", () => {
+    const societario = quem("SECTOR_USER", ["societario"]);
+    expect(erroNaTrocaDeSetores(societario, caminhoDe([]), ["societario"])).toBeNull();
+    expect(erroNaTrocaDeSetores(societario, caminhoDe([]), ["societario", "fiscal"])).toMatch(/setor em que trabalha/);
+    expect(erroNaTrocaDeSetores(societario, caminhoDe(["controladoria", "societario"]), ["societario"])).toMatch(/setor em que trabalha/);
+  });
+
+  it("o setor que fica não pede nada", () => {
+    const societarioEFiscal = quem("SECTOR_USER", ["societario", "fiscal"]);
+    expect(erroNaTrocaDeSetores(societarioEFiscal, caminhoDe(["controladoria", "societario"]), ["controladoria", "societario", "fiscal"])).toBeNull();
+  });
+
+  it("abrir a pasta (lista vazia) pede agir em todos os setores que saem", () => {
+    expect(erroNaTrocaDeSetores(quem("SECTOR_USER", ["dp"]), caminhoDe(["dp"]), [])).toBeNull();
+    expect(erroNaTrocaDeSetores(quem("SECTOR_USER", ["societario"]), caminhoDe(["controladoria", "societario"]), [])).toMatch(/setor em que trabalha/);
+  });
+
+  it("ninguém se tranca para fora sem querer", () => {
+    const fiscalESocietario = quem("SECTOR_USER", ["fiscal", "societario"]);
+    // Tirar o Fiscal deixa a pasta com o Societário, de que ele também é: pode.
+    expect(erroNaTrocaDeSetores(fiscalESocietario, caminhoDe(["societario", "fiscal"]), ["societario"])).toBeNull();
+    // Quem é só do Fiscal tira o Fiscal e ficaria de fora: não pode.
+    expect(erroNaTrocaDeSetores(quem("SECTOR_USER", ["fiscal"]), caminhoDe(["societario", "fiscal"]), ["societario"])).toMatch(/sem acesso/);
+  });
+
+  it("o administrador troca qualquer lista; a Diretoria e a assinatura vencida não trocam", () => {
+    expect(erroNaTrocaDeSetores(quem("ADMIN"), caminhoDe(["dp"]), ["controladoria", "societario"])).toBeNull();
+    expect(erroNaTrocaDeSetores(quem("READONLY"), caminhoDe([]), ["fiscal"])).not.toBeNull();
+    expect(erroNaTrocaDeSetores(quem("ADMIN", [], true), caminhoDe([]), ["fiscal"])).not.toBeNull();
+  });
+});
+
+describe("modelo padrão", () => {
+  it("traz Contrato com a 41 e Débitos e parcelamentos com dois setores, e o DP só do DP", () => {
+    const porNome = new Map(MODELO_PADRAO.map((m) => [m.name, m.setores]));
+    expect(porNome.get("Contrato com a 41")).toEqual(["controladoria", "societario"]);
+    expect(porNome.get("Débitos e parcelamentos")).toEqual(["societario", "fiscal"]);
+    expect(porNome.get("Departamento Pessoal")).toEqual(["dp"]);
+    expect(MODELO_PADRAO.flatMap((m) => m.setores)).not.toContain("dp2");
+    expect(new Set(MODELO_PADRAO.map((m) => m.name)).size).toBe(MODELO_PADRAO.length);
   });
 });
 

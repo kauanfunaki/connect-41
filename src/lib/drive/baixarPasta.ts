@@ -18,7 +18,7 @@ import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
 import { caminhoDaPasta, caminhoDoCliente, clienteVeCaminho, equipeAlcancaCaminho, mapaDePastas, type PastaDoDrive } from "./regras";
-import { SELECT_PASTA, armazenamentoDoDrive, empresaDoDrive, pastaParaAEquipe, pastasDoEscopo } from "./servidor";
+import { armazenamentoDoDrive, empresaDoDrive, pastaParaAEquipe, pastasDoEscopo } from "./servidor";
 import {
   contentDispositionDeAnexo,
   montarConteudoDoZip,
@@ -88,15 +88,15 @@ export async function zipDaPastaParaAEquipe(ctx: AuthContext, pastaId: string): 
  * a rota responde 404, igual a um id que não existe.
  */
 export async function zipDaPastaParaOCliente(tenantId: string, companyIds: string[], pastaId: string): Promise<ZipDaPasta | null> {
-  const pasta = await getPrisma().driveFolder.findFirst({
+  const achada = await getPrisma().driveFolder.findFirst({
     where: { id: pastaId, tenantId, companyId: { in: companyIds } },
-    select: SELECT_PASTA,
+    select: { id: true, companyId: true },
   });
-  if (!pasta?.companyId) return null;
-  const [pastas, empresa] = await Promise.all([pastasDoEscopo(tenantId, pasta.companyId), empresaDoDrive(tenantId, pasta.companyId)]);
-  const caminho = caminhoDaPasta(pasta.id, mapaDePastas(pastas));
+  if (!achada?.companyId) return null;
+  const [pastas, empresa] = await Promise.all([pastasDoEscopo(tenantId, achada.companyId), empresaDoDrive(tenantId, achada.companyId)]);
+  const caminho = caminhoDaPasta(achada.id, mapaDePastas(pastas));
   if (!caminho || !clienteVeCaminho(caminho)) return null;
-  return montar(tenantId, pasta, pastas, clienteVeCaminho, [empresa?.nome, ...caminhoDoCliente(caminho).map((p) => p.name)]);
+  return montar(tenantId, caminho.at(-1)!, pastas, clienteVeCaminho, [empresa?.nome, ...caminhoDoCliente(caminho).map((p) => p.name)]);
 }
 
 /**

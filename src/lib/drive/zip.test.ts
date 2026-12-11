@@ -24,7 +24,7 @@ const pasta = (id: string, parentId: string | null, extra: Partial<PastaDoDrive>
   name: id,
   parentId,
   companyId: "emp",
-  sectorCode: null,
+  setores: [],
   systemKey: null,
   sharedWithPortal: false,
   deletedAt: null,

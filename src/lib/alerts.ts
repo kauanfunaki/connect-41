@@ -35,11 +35,11 @@ import {
   caminhoDaPasta,
   caminhoNaLixeira,
   faixaDoVencimento,
+  listasDoCaminho,
   mapaDePastas,
-  setoresDoCaminho,
   textoDoVencimento,
 } from "@/lib/drive/regras";
-import { SELECT_PASTA } from "@/lib/drive/servidor";
+import { lerPastas } from "@/lib/drive/servidor";
 import { representantesDasChaves, setorDasAutorizacoes } from "@/lib/autorizacoes/servidor";
 import { processarConferencias } from "@/lib/autorizacoes/serpro";
 import { acompanharNoSerpro } from "@/lib/serpro/acompanhamento";
@@ -666,8 +666,10 @@ async function checkSerproVencendo(tenantId: string, today: Date): Promise<numbe
 // Arquivos). Faixas de 30 e 7 dias, no dia, e vencido; um aviso por faixa,
 // uma vez só na vida do arquivo, como nos certificados.
 //
-// Quem é avisado respeita a pasta: pasta de setor avisa o setor (quem não vê a
-// pasta não fica sabendo do arquivo); fora disso, quem cuida da empresa (os
+// Quem é avisado respeita a pasta: pasta de setor avisa quem a vê (quem não vê a
+// pasta não fica sabendo do arquivo) — desde 11/12/2026 (MIG-1120) a pasta tem
+// uma lista de setores, e vai para quem é de um setor de cada lista do
+// caminho, a mesma régua de `podeVerCaminho`; fora disso, quem cuida da empresa (os
 // responsáveis de cada setor e o da empresa), depois quem enviou, e por fim o
 // setor que opera o módulo. O aviso abre a pasta do arquivo.
 // Exportada para o teste ponta a ponta rodar só esta checagem no banco local.
@@ -688,10 +690,7 @@ export async function checkArquivosVencendo(tenantId: string, today: Date): Prom
   const escopos = new Set(arquivos.map((a) => a.folder.companyId));
   const ids = [...escopos].filter((x): x is string => x !== null);
   const [pastas, empresas, responsaveis] = await Promise.all([
-    prisma.driveFolder.findMany({
-      where: { tenantId, OR: [{ companyId: { in: ids } }, ...(escopos.has(null) ? [{ companyId: null }] : [])] },
-      select: SELECT_PASTA,
-    }),
+    lerPastas({ tenantId, OR: [{ companyId: { in: ids } }, ...(escopos.has(null) ? [{ companyId: null }] : [])] }),
     prisma.company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true, responsibleUserId: true } }),
     // Todos os responsáveis de cada setor contratado (09/12/2026, MEL-1283).
     responsaveisDasEmpresas(tenantId, ids),
@@ -716,9 +715,13 @@ export async function checkArquivosVencendo(tenantId: string, today: Date): Prom
       message: textoDoVencimento({ arquivo: a.name, onde: empresa ? nomeExibicao(empresa) : "pastas do escritório", venceEm, hoje }),
       entityId: a.folderId,
     };
-    const setores = setoresDoCaminho(caminho);
-    if (setores.length > 0) {
-      for (const s of setores) await notifySector(s, aviso);
+    const listas = listasDoCaminho(caminho);
+    if (listas.length > 0) {
+      const quemVe = await prisma.user.findMany({
+        where: { tenantId, active: true, AND: listas.map((l) => ({ sectors: { some: { sectorCode: { in: l } } } })) },
+        select: { id: true },
+      });
+      for (const u of quemVe) await notifyUser(u.id, aviso);
     } else {
       const pessoas = new Set<string>(
         destinatariosDaEmpresa((a.folder.companyId && responsaveis.get(a.folder.companyId)) || [], empresa?.responsibleUserId)

@@ -7,6 +7,7 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { ModeloDePastas, NovaPastaNoModelo } from "@/components/arquivos/ModeloDePastas";
 import { PastaDeRedeAdmin } from "@/components/arquivos/PastaDeRedeAdmin";
 import { Aviso } from "@/components/ui/Aviso";
+import { setoresNaTela } from "@/lib/drive/tela";
 import { modeloDoEscritorio } from "@/lib/drive/servidor";
 import { empresasDaPastaDeRede } from "@/lib/drive/pastaDeRedeServidor";
 import { FALTA_ATUALIZAR_O_BANCO_DA_REDE } from "@/lib/drive/pastaDeRede";
@@ -45,8 +46,7 @@ export default async function ModeloDePastasPage() {
         pastas={modelo.map((m) => ({
           id: m.id,
           nome: m.name,
-          setor: m.sectorCode,
-          setorRotulo: m.sectorCode ? rotulo.get(m.sectorCode) ?? m.sectorCode : null,
+          setores: setoresNaTela(m.setores, rotulo),
           compartilhada: m.sharedWithPortal,
           ativa: m.active,
         }))}

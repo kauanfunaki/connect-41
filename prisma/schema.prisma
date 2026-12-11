@@ -13118,8 +13118,11 @@ model DriveFolder {
   /// NULL = primeiro nível (da empresa, ou das pastas internas).
   parentId    String?
   name        String  @db.VarChar(120)
-  /// Setor dono: só o setor (e quem vê tudo) enxerga e mexe — e vale para
-  /// tudo que está dentro. NULL = quem vê a empresa vê a pasta.
+  /// OBSOLETO desde 11/12/2026 (MIG-1120, passo B): os setores da pasta estão
+  /// em `sectors` (DriveFolderSector). A coluna fica só para o código antigo não
+  /// cair entre a migration e o deploy; nada lê nem grava. Sai numa migration
+  /// depois do deploy, que antes repassa para a lista o que o código antigo
+  /// tiver gravado nesse meio-tempo.
   sectorCode  String? @db.VarChar(40)
   /// Pasta da casa, criada pelo Connect: "enviados" (o que o cliente manda pelo
   /// portal) ou "modelo:<id do DriveTemplateFolder>". Não muda de nome, de
@@ -13140,6 +13143,8 @@ model DriveFolder {
   children DriveFolder[] @relation("DriveFolderArvore")
   files    DriveFile[]
   vista    DriveFolderSeen?
+  /// Os setores que veem a pasta. Sem nenhum, quem vê a empresa vê a pasta.
+  sectors  DriveFolderSector[]
 
   // Uma pasta da casa por empresa. Pasta comum tem systemKey NULL, e NULL não
   // colide com NULL no MySQL.
@@ -13149,6 +13154,25 @@ model DriveFolder {
   // A limpeza da lixeira (src/lib/drive/lixeira.ts) varre todos os escritórios.
   @@index([deletedAt])
   @@map("drive_folders")
+}
+
+/// Os setores de uma pasta do Drive (11/12/2026, MIG-1120, passo B): a pasta
+/// pode ser de mais de um setor — "Contrato com a 41" é da Controladoria e do
+/// Societário. Basta alcançar um deles para ver a pasta; vale para tudo que
+/// está dentro (regra em src/lib/drive/regras.ts). Pasta sem linha aqui é
+/// aberta a quem vê a empresa.
+model DriveFolderSector {
+  folderId   String
+  /// O mesmo da pasta: as consultas do escritório inteiro (busca, lixeira)
+  /// leem os setores por ele, sem lista de ids.
+  tenantId   String
+  sectorCode String @db.VarChar(40)
+
+  folder DriveFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  @@id([folderId, sectorCode])
+  @@index([tenantId, sectorCode])
+  @@map("drive_folder_sectors")
 }
 
 /// Até quando a equipe viu o que o cliente mandou numa pasta — na prática, a
@@ -13276,6 +13300,9 @@ model DriveTemplateFolder {
   id               String   @id @default(uuid())
   tenantId         String
   name             String   @db.VarChar(120)
+  /// OBSOLETO desde 11/12/2026 (MIG-1120, passo B): os setores estão em
+  /// `sectors` (DriveTemplateFolderSector). Fica pela mesma razão do
+  /// `DriveFolder.sectorCode`.
   sectorCode       String?  @db.VarChar(40)
   sharedWithPortal Boolean  @default(false)
   position         Int      @default(0)
@@ -13284,13 +13311,27 @@ model DriveTemplateFolder {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  tenant  Tenant                      @relation(fields: [tenantId], references: [id])
+  /// Os setores que veem a pasta em cada empresa. Sem nenhum, aberta.
+  sectors DriveTemplateFolderSector[]
 
   // Nome não repete no modelo — e é o que segura o modelo padrão de ser criado
   // duas vezes quando duas pessoas abrem os Arquivos ao mesmo tempo.
   @@unique([tenantId, name])
   @@index([tenantId, position])
   @@map("drive_template_folders")
+}
+
+/// Os setores de uma pasta do modelo (11/12/2026, MIG-1120, passo B). Copiados
+/// para a pasta da casa de cada empresa ao criar e ao editar o modelo.
+model DriveTemplateFolderSector {
+  templateFolderId String
+  sectorCode       String @db.VarChar(40)
+
+  templateFolder DriveTemplateFolder @relation(fields: [templateFolderId], references: [id], onDelete: Cascade)
+
+  @@id([templateFolderId, sectorCode])
+  @@map("drive_template_folder_sectors")
 }
 
 /// Simulação fiscal exclusiva do banco local; nunca usada como acervo fiscal real.

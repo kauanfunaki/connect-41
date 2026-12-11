@@ -37,9 +37,20 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatCalendarDate, formatInstantDateTime } from "@/lib/format";
 import { situacaoDoVencimento } from "@/lib/drive/regras";
-import { enderecoDaPasta, rotuloDeItens, totalDePaginas, trilhaDaPasta, type ArquivoNaTela, type NavegadorNaTela, type PastaNaTela, type ResultadoDaBusca } from "@/lib/drive/tela";
 import {
-  alterarSetorDaPasta,
+  enderecoDaPasta,
+  rotuloDeItens,
+  seloDosSetores,
+  totalDePaginas,
+  trilhaDaPasta,
+  type ArquivoNaTela,
+  type NavegadorNaTela,
+  type PastaNaTela,
+  type ResultadoDaBusca,
+  type SetorNaTela,
+} from "@/lib/drive/tela";
+import {
+  alterarSetoresDaPasta,
   compartilharPasta,
   criarPasta,
   definirVencimento,
@@ -76,7 +87,7 @@ type Props = {
 type Dialogo =
   | { tipo: "novaPasta" }
   | { tipo: "renomearPasta"; pasta: PastaNaTela }
-  | { tipo: "setorPasta"; pasta: { id: string; setorCode: string | null } }
+  | { tipo: "setorPasta"; pasta: { id: string; setores: SetorNaTela[] } }
   | { tipo: "moverPasta"; pasta: { id: string; parentId: string | null } }
   | { tipo: "compartilhar"; pasta: PastaDoQuemVe; hrefDaPastaDeCima: string | null }
   | { tipo: "renomearArquivo"; arquivo: ArquivoNaTela }
@@ -208,7 +219,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
               </span>
             )}
             {/* Quem vê é rótulo (06/12/2026, MEL-1139): a troca é na tela de cima. */}
-            {comPastaAberta && naEmpresa && !(pasta.setor && !aPastaNoPortal && !pasta.enviados) && (
+            {comPastaAberta && naEmpresa && !(pasta.setores.length > 0 && !aPastaNoPortal && !pasta.enviados) && (
               <SeloDeQuemVe
                 longo
                 pasta={pasta}
@@ -216,9 +227,9 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                 ondeTrocar={pasta.enviados ? undefined : ONDE_TROCAR}
               />
             )}
-            {comPastaAberta && !pasta.enviados && pasta.setor && (
+            {comPastaAberta && !pasta.enviados && pasta.setores.length > 0 && (
               <Selo tom="atencao" icone={<Lock />}>
-                Só {pasta.setor}
+                {seloDosSetores(pasta.setores)}
               </Selo>
             )}
           </div>
@@ -252,14 +263,14 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                   )}
                   {podeMexer && !pasta.daCasa && (
                     <>
-                      <ItemDoMenu icone={<Pencil size={14} />} onClick={() => abrir({ tipo: "renomearPasta", pasta: { id: pasta.id, nome: pasta.nome, setor: pasta.setor, setorCode: pasta.setorCode, daCasa: false, enviados: false, compartilhada: pasta.compartilhada, itens: 0 } })}>
+                      <ItemDoMenu icone={<Pencil size={14} />} onClick={() => abrir({ tipo: "renomearPasta", pasta: { id: pasta.id, nome: pasta.nome, setores: pasta.setores, daCasa: false, enviados: false, compartilhada: pasta.compartilhada, itens: 0 } })}>
                         Renomear
                       </ItemDoMenu>
                       <ItemDoMenu icone={<MoveRight size={14} />} onClick={() => abrir({ tipo: "moverPasta", pasta: { id: pasta.id, parentId: paiDaAtual } })}>
                         Mover
                       </ItemDoMenu>
                       {dados.setores.length > 0 && (
-                        <ItemDoMenu icone={<FolderLock size={14} />} onClick={() => abrir({ tipo: "setorPasta", pasta: { id: pasta.id, setorCode: pasta.setorCode } })}>
+                        <ItemDoMenu icone={<FolderLock size={14} />} onClick={() => abrir({ tipo: "setorPasta", pasta: { id: pasta.id, setores: pasta.setores } })}>
                           Quem vê
                         </ItemDoMenu>
                       )}
@@ -315,7 +326,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                     temSetores={dados.setores.length > 0}
                     onRenomear={() => abrir({ tipo: "renomearPasta", pasta: p })}
                     onMover={() => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: pasta?.id ?? null } })}
-                    onSetor={() => abrir({ tipo: "setorPasta", pasta: { id: p.id, setorCode: p.setorCode } })}
+                    onSetor={() => abrir({ tipo: "setorPasta", pasta: { id: p.id, setores: p.setores } })}
                     onCompartilhar={() => {
                       // A pasta aberta leva a subpasta ao portal quando ela mesma está lá,
                       // ou quando a de cima dela está.
@@ -422,8 +433,8 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
           setores={dados.setores}
           erro={erro}
           pendente={pendente}
-          onSalvar={(nome, setor) =>
-            executar(() => criarPasta({ companyId: dados.empresa?.id ?? null, parentId: pasta?.id ?? null, nome, setor }), "Pasta criada.")
+          onSalvar={(nome, setores) =>
+            executar(() => criarPasta({ companyId: dados.empresa?.id ?? null, parentId: pasta?.id ?? null, nome, setores }), "Pasta criada.")
           }
         />
       )}
@@ -467,10 +478,10 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
           open
           onClose={() => setDialogo(null)}
           setores={dados.setores}
-          atual={dialogo.pasta.setorCode}
+          atual={dialogo.pasta.setores}
           erro={erro}
           pendente={pendente}
-          onSalvar={(setor) => executar(() => alterarSetorDaPasta(dialogo.pasta.id, setor), "Pronto.")}
+          onSalvar={(setores) => executar(() => alterarSetoresDaPasta(dialogo.pasta.id, setores), "Pronto.")}
         />
       )}
       {dialogo?.tipo === "moverPasta" && (
@@ -538,10 +549,11 @@ function LinhaDaPasta({
   onCompartilhar: () => void;
   onExcluir: () => void;
 }) {
-  const Icone = pasta.enviados ? FolderInput : pasta.setor ? FolderLock : Folder;
+  const comSetores = pasta.setores.length > 0;
+  const Icone = pasta.enviados ? FolderInput : comSetores ? FolderLock : Folder;
   const quemVe = { compartilhada: pasta.compartilhada, compartilhadaPor: pasta.compartilhada ? null : portalPor, enviados: pasta.enviados };
   // Pasta de setor que o cliente não vê: o "Só Fiscal" já diz que é da equipe.
-  const mostrarQuemVe = naEmpresa && !(pasta.setor && !quemVe.compartilhada && !quemVe.compartilhadaPor && !pasta.enviados);
+  const mostrarQuemVe = naEmpresa && !(comSetores && !quemVe.compartilhada && !quemVe.compartilhadaPor && !pasta.enviados);
   return (
     <li className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-hover transition-colors">
       <Icone size={18} className={pasta.enviados ? "text-brand shrink-0" : "text-fg-muted shrink-0"} aria-hidden />
@@ -550,9 +562,9 @@ function LinhaDaPasta({
           {pasta.nome}
         </Link>
         {mostrarQuemVe && <SeloDeQuemVe pasta={quemVe} />}
-        {pasta.setor && (
+        {comSetores && (
           <Selo tom="atencao" icone={<Lock />}>
-            Só {pasta.setor}
+            {seloDosSetores(pasta.setores)}
           </Selo>
         )}
       </div>
