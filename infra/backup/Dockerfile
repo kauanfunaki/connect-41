@@ -6,6 +6,8 @@
 #     (cifrado, com deduplicação e retenção diária/semanal/mensal);
 #   - todo mês: restaura o último dump num MySQL temporário dentro deste
 #     container e confere as contagens (teste de restauração);
+#   - todo dia, se ligada: cópia do bucket dos Arquivos (R2) para o bucket de
+#     cópia, com o rclone, guardando o que sai em apagados/<data>;
 #   - avisa por um "ping" (Healthchecks/Uptime Kuma) quando dá certo, quando
 #     falha e, pelo silêncio, quando o serviço parou.
 #
@@ -14,15 +16,19 @@
 # mysqld usado no teste de restauração. Confira com SELECT VERSION() e ajuste.
 ARG MYSQL_VERSION=9.7
 ARG RESTIC_VERSION=0.18.0
+ARG RCLONE_VERSION=1.71
 
 FROM restic/restic:${RESTIC_VERSION} AS restic
+FROM rclone/rclone:${RCLONE_VERSION} AS rclone
 
 FROM mysql:${MYSQL_VERSION}
 # restic é um binário estático em Go: basta copiar.
 COPY --from=restic /usr/bin/restic /usr/local/bin/restic
+# rclone também é binário estático em Go (cópia do bucket dos Arquivos).
+COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 # curl é para o ping de aviso; a imagem slim às vezes já traz o curl-minimal.
 RUN command -v curl >/dev/null || (microdnf install -y curl-minimal && microdnf clean all)
-COPY backup.sh restaurar-teste.sh agendar.sh comum.sh /opt/backup/
+COPY backup.sh restaurar-teste.sh agendar.sh comum.sh copiar-arquivos.sh /opt/backup/
 RUN chmod 0755 /opt/backup/*.sh
 
 # Nada de segredo na imagem: tudo vem do ambiente do serviço no EasyPanel.

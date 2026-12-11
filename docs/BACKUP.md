@@ -70,6 +70,7 @@ Até a rotina abaixo estar no ar, repita o manual toda semana e antes de cada
 | Banco | `mysqldump --single-transaction --quick --routines --triggers --events`, em fluxo para o restic | todo dia, 03:15 | 14 diários, 8 semanais, 12 mensais |
 | Arquivos (volumes) | restic dos volumes montados só para leitura (guarda só o que mudou) | junto com o banco | idem |
 | Destino | repositório restic no **R2**, bucket próprio de backup | a cada rodada | — |
+| Bucket dos Arquivos (R2) | `rclone sync` do `connect41-arquivos` para o `connect41-arquivos-copia`; o que sai ou muda vai para `apagados/<data>` | junto com o banco, se ligada | `apagados/` por 365 dias |
 | Criptografia | AES-256 do restic, senha do repositório | sempre | senha também fora da VPS |
 | Integridade | `restic check` com 5% dos dados | domingos | — |
 | **Teste de restauração** | restaura o último dump num MySQL temporário dentro do serviço e confere as contagens com o manifesto da rodada | dia 1 de cada mês | — |
@@ -260,6 +261,52 @@ curl -X POST http://localhost:3000/api/plataforma/backup/relatorio -H "Authoriza
    `restic restore latest --tag volumes --include <caminho> --target <pasta>`.
 5. Anotar a data e o tempo total no Controle interno, e marcar "Feito hoje" no
    passo da aba **Passos à mão** da tela de backup.
+
+## Cópia do bucket dos Arquivos (MIG-1120)
+
+Desde o passo A do MIG-1120, os Arquivos podem ficar no bucket R2 `connect41-arquivos` (`docs/ARQUIVOS-NO-R2.md`), e o restic copia volumes, não buckets. Por isso, a rodada também copia o bucket dos Arquivos para um segundo bucket, com o rclone (`infra/backup/copiar-arquivos.sh`; decisão do Kauan em 11/12/2026):
+
+- `connect41-arquivos-copia/atual/`: o espelho do bucket dos Arquivos;
+- `connect41-arquivos-copia/apagados/<AAAA-MM-DD>/`: o que saiu do bucket ou foi trocado naquele dia. Nada some na hora. As pastas com mais de `RETER_APAGADOS_DIAS` (padrão 365) saem.
+- **Duas chaves próprias, nenhuma é a da app:** uma só de leitura no `connect41-arquivos` e uma de leitura e escrita só no `connect41-arquivos-copia`. Quem tiver a chave da app apaga os Arquivos, mas não alcança a cópia.
+- **Travas:**
+  - se a lista do bucket falhar, ou vier vazia com o espelho cheio, a rodada falha sem mexer em nada;
+  - acima de `ARQUIVOS_MAX_APAGAR` (padrão 5000) saídas numa rodada, o rclone para.
+  Toda falha da cópia derruba a rodada: vem o aviso do Healthchecks e o do sino.
+- O banco (os ponteiros `s3:` do `DriveFile`) continua no restic. Para restaurar, use o dump do mesmo dia e o `atual/` da cópia, mais o `apagados/` dos dias seguintes, se o arquivo saiu depois.
+
+### Ligar
+
+1. Na Cloudflare:
+   - bucket `connect41-arquivos-copia`: Standard, privado, sem domínio, sem r2.dev e sem regra de ciclo de vida;
+   - token `connect41-arquivos-copia-leitura`: **Object Read only**, só no `connect41-arquivos`;
+   - token `connect41-arquivos-copia-escrita`: **Object Read & Write**, só no `connect41-arquivos-copia`.
+   Os dois com o filtro de IP da máquina da app.
+2. No serviço de backup do EasyPanel, as variáveis abaixo e o redeploy:
+   ```
+   ARQUIVOS_S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+   ARQUIVOS_ORIGEM_BUCKET=connect41-arquivos
+   ARQUIVOS_ORIGEM_ACCESS_KEY_ID=<token de leitura>
+   ARQUIVOS_ORIGEM_SECRET_ACCESS_KEY=<token de leitura>
+   ARQUIVOS_COPIA_BUCKET=connect41-arquivos-copia
+   ARQUIVOS_COPIA_ACCESS_KEY_ID=<token de escrita>
+   ARQUIVOS_COPIA_SECRET_ACCESS_KEY=<token de escrita>
+   ```
+3. No console do serviço: `/opt/backup/agendar.sh arquivos`. Isso roda só a cópia e termina com "cópia dos Arquivos ok: espelho: N arquivos…". Depois, a cópia roda junto com o backup das 03:15, e o resumo vai no ping do Healthchecks.
+
+Sem `ARQUIVOS_ORIGEM_BUCKET`, a cópia fica desligada e o backup segue como antes.
+
+### Restaurar um arquivo
+
+Do notebook, com o rclone e uma chave que leia o `connect41-arquivos-copia`. As chaves vão por variável do terminal, nunca na linha do comando:
+
+```
+$env:RCLONE_S3_ACCESS_KEY_ID = Read-Host "Access Key ID"
+$s = Read-Host "Secret" -AsSecureString; $env:RCLONE_S3_SECRET_ACCESS_KEY = [Net.NetworkCredential]::new('', $s).Password
+rclone copy ":s3:connect41-arquivos-copia/atual/drive/<tenant>/<arquivo>" . --s3-provider Cloudflare --s3-endpoint https://<account-id>.r2.cloudflarestorage.com --s3-no-check-bucket
+```
+
+O caminho é o `storageKey` do `DriveFile` sem o `s3:`, com `drive/` na frente. Para devolver ao bucket dos Arquivos, suba o arquivo de volta para o mesmo caminho com a chave da app.
 
 ## Restaurar de verdade (incidente)
 
