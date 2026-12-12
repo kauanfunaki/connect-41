@@ -3,7 +3,7 @@
 // ─── Por que em partes ──────────────────────────────────────────────────────
 //
 // O SPED de um mês grande passa de centenas de MB, e o proxy do Next guarda o
-// corpo inteiro de toda requisição em memória e o corta em 26 MB **sem avisar**
+// corpo inteiro de toda requisição em memória e o corta em 101 MB **sem avisar**
 // (`proxyClientMaxBodySize`, `next.config.ts`). Por isso o agente manda partes
 // de até 8 MiB — o mesmo tamanho do envio de documentos ao motor
 // (`src/lib/sped/envioEmPartes.ts`) —, cada uma com o próprio SHA-256.

@@ -23,6 +23,7 @@ import { AcoesDoBackup } from "@/components/admin/backup/AcoesDoBackup";
 import { CancelarPedidoDeBackup, PassoFeitoHoje } from "@/components/admin/backup/BotoesDoBackup";
 import { RegistrarBackupManual } from "@/components/admin/backup/RegistrarBackupManual";
 import { ChaveDoServico } from "@/components/admin/backup/ChaveDoServico";
+import { CopiaDoBucket } from "@/components/admin/backup/CopiaDoBucket";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatarNumero, formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import { lerPainelDoBackup, type PedidoDaTela } from "@/lib/backup/painelServidor";
@@ -254,10 +255,11 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                           <td />
                         </tr>
                       ) : (
-                        <tr key={l.chave} className={`border-b border-border-soft ${selecionada?.chave === l.chave ? "bg-surface-hover" : ""}`.trim()}>
+                        <tr key={l.chave} className={`border-b border-border-soft ${selecionada?.chave === l.chave ? "bg-surface-hover" : l.falhou ? "bg-danger/5" : ""}`.trim()}>
                           <td className={COLUNA_PELO_CONTEUDO}>{formatInstantDateTime(l.quando)}</td>
                           <td className={COLUNA_PELO_CONTEUDO}>
-                            <SituacaoNaCelula ok />
+                            {/* A rodada guardou as cópias e falhou depois (a cópia do bucket, por exemplo): o motivo aparece aqui. */}
+                            <SituacaoNaCelula ok={!l.falhou} motivo={l.falhou?.motivo ?? "O serviço não disse o motivo. Veja o log do serviço no EasyPanel."} />
                           </td>
                           <td className={COLUNA_PELO_CONTEUDO}>
                             <span className="inline-flex gap-1">
@@ -461,11 +463,20 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                   largo: true,
                   valor: <PastasDaCopia caminhos={ultimoBackup?.detalhes.volumes ?? []} semRelatorio={!ultimoBackup} />,
                 },
+                {
+                  rotulo: "Cópia do bucket dos Arquivos",
+                  largo: true,
+                  valor: ultimoBackup ? (
+                    <CopiaDoBucket arquivos={ultimoBackup.detalhes.arquivos} motivoDaRodada={ultimoBackup.motivo} />
+                  ) : (
+                    <span className="text-ui text-fg-muted">O serviço ainda não relatou.</span>
+                  ),
+                },
               ]}
             />
             <Aviso tom="info" icone={<Lock size={14} />}>
               {configuracao ? "Valores do último relatório do serviço." : "Ainda sem relatório: estes são os valores de fábrica."} Mudar qualquer valor: nas variáveis do serviço de backup no EasyPanel
-              (HORA_DO_BACKUP, DIA_DO_TESTE_DE_RESTAURACAO, RETER_DIARIOS, RETER_SEMANAIS, RETER_MENSAIS, VOLUMES). Senhas e chaves nunca aparecem aqui.
+              (HORA_DO_BACKUP, DIA_DO_TESTE_DE_RESTAURACAO, RETER_DIARIOS, RETER_SEMANAIS, RETER_MENSAIS, VOLUMES, ARQUIVOS_ORIGEM_BUCKET e as demais ARQUIVOS_*). Senhas e chaves nunca aparecem aqui.
             </Aviso>
           </SecaoDaTela>
 
@@ -648,6 +659,10 @@ function DetalheDaCopia({ linha }: { linha: Extract<LinhaDaCopia, { tipo: "copia
                 ) : (
                   <span className="text-fg-muted">Esta rodada não copiou as pastas.</span>
                 ),
+              },
+              {
+                rotulo: "Bucket dos Arquivos",
+                valor: <CopiaDoBucket arquivos={linha.arquivos} motivoDaRodada={linha.falhou?.motivo ?? null} />,
               },
             ]}
           />

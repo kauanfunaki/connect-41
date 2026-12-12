@@ -10,7 +10,7 @@
 // `/api/fiscal/sped/uploads/{id}/partes/{n}`, que confere o portão de §13
 // (agir no módulo, raiz no alcance, token de escrita) e o dono da sessão
 // (`X-Upload-Token`, assinado pelo Connect) e repassa o corpo ao motor como
-// stream. 8 MiB por parte cabe no teto do proxy (26 MB, `next.config.ts`).
+// stream. 8 MiB por parte cabe no teto do proxy (101 MB, `next.config.ts`).
 //
 // ─── A ordem ────────────────────────────────────────────────────────────────
 //
