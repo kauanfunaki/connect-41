@@ -2,8 +2,9 @@
 
 O Connect guarda no banco segredos que precisa ler de volta: a configuração das
 integrações (`TenantIntegration.configEnc`, com o certificado e a senha do Serpro),
-a senha SMTP, a chave de IA e o cofre de senhas do Apoio (senha, usuário e
-endereço). Tudo em AES-256-GCM, com a chave `SECRETS_ENCRYPTION_KEY`
+a senha SMTP, a chave de IA, o cofre de senhas do Apoio (senha, usuário e
+endereço) e a nota sigilosa dos Arquivos (`DriveFile.sigilosaCifrada`, MIG-1120:
+o nome original do arquivo que trazia senha, só a Controladoria vê). Tudo em AES-256-GCM, com a chave `SECRETS_ENCRYPTION_KEY`
 (`src/lib/crypto.ts`). Os tokens do Google e da Microsoft usam chave própria,
 `OAUTH_TOKENS_ENCRYPTION_KEY` (MEL-1107), e não entram aqui.
 

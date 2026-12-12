@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
-import type { DestinoNaTela, SetorNaTela } from "@/lib/drive/tela";
+import { EscolhaMultipla } from "@/components/shared/EscolhaMultipla";
+import { juntarRotulos, type DestinoNaTela, type SetorNaTela } from "@/lib/drive/tela";
 import type { ResultadoDaAcao } from "@/app/(app)/arquivos/actions";
 import { FormularioDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
 
@@ -26,7 +27,10 @@ function Rodape({ onClose, pendente, rotulo, desabilitado }: { onClose: () => vo
   );
 }
 
-/** Criar pasta ou renomear (pasta ou arquivo). O setor só aparece ao criar, quando há setor a escolher. */
+/** Quem vê a pasta, na criação e na troca: vazio = todos que veem a empresa. */
+const DICA_DOS_SETORES = "Só quem é de um dos setores escolhidos vê a pasta, e tudo que estiver dentro dela. Em branco, todos que veem a empresa.";
+
+/** Criar pasta ou renomear (pasta ou arquivo). Os setores só aparecem ao criar, quando há setor a escolher. */
 export function DialogoDeNome({
   open,
   onClose,
@@ -44,36 +48,31 @@ export function DialogoDeNome({
   setores?: SetorNaTela[];
   erro: string | null;
   pendente: boolean;
-  onSalvar: (nome: string, setor: string | null) => void;
+  onSalvar: (nome: string, setores: string[]) => void;
 }) {
   const [nome, setNome] = useState(inicial);
-  const [setor, setSetor] = useState("");
+  const [escolhidos, setEscolhidos] = useState<string[]>([]);
   return (
     <Modal open={open} onClose={onClose} title={titulo}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          onSalvar(nome, setor || null);
+          onSalvar(nome, escolhidos);
         }}
       >
         <CampoForm label="Nome" htmlFor="drive-nome" required>
           <Input id="drive-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={160} autoFocus />
         </CampoForm>
         {setores && setores.length > 0 && (
-          <CampoForm
-            label="Quem vê"
-            htmlFor="drive-setor"
-            dica="Pasta de um setor só aparece para quem é do setor — vale para tudo que estiver dentro dela."
-          >
-            <Select id="drive-setor" value={setor} onChange={(e) => setSetor(e.target.value)}>
-              <option value="">Todos que veem a empresa</option>
-              {setores.map((s) => (
-                <option key={s.code} value={s.code}>
-                  Só {s.label}
-                </option>
-              ))}
-            </Select>
+          <CampoForm label="Quem vê" htmlFor="drive-setor" dica={DICA_DOS_SETORES}>
+            <EscolhaMultipla
+              id="drive-setor"
+              opcoes={setores.map((s) => ({ value: s.code, label: s.label }))}
+              valores={escolhidos}
+              onChange={setEscolhidos}
+              placeholder="Todos que veem a empresa"
+            />
           </CampoForm>
         )}
         {erro && <p className="text-fs-3 text-danger" role="alert">{erro}</p>}
@@ -118,7 +117,12 @@ export function DialogoDeVencimento({
   );
 }
 
-/** Restringir a pasta a um setor, ou abrir para todos. */
+/**
+ * Os setores que veem a pasta (11/12/2026, MIG-1120): um ou mais, ou nenhum
+ * para abrir a todos que veem a empresa. Só entram na escolha os setores em
+ * que quem troca trabalha; os outros que já estão na lista ficam, e a janela
+ * diz quais são.
+ */
 export function DialogoDeSetor({
   open,
   onClose,
@@ -127,27 +131,33 @@ export function DialogoDeSetor({
   erro,
   pendente,
   onSalvar,
-}: Fechar & { setores: SetorNaTela[]; atual: string | null; erro: string | null; pendente: boolean; onSalvar: (setor: string | null) => void }) {
-  const [setor, setSetor] = useState(atual ?? "");
+}: Fechar & { setores: SetorNaTela[]; atual: SetorNaTela[]; erro: string | null; pendente: boolean; onSalvar: (setores: string[]) => void }) {
+  const naEscolha = new Set(setores.map((s) => s.code));
+  const ficam = atual.filter((s) => !naEscolha.has(s.code));
+  const [escolhidos, setEscolhidos] = useState<string[]>(atual.filter((s) => naEscolha.has(s.code)).map((s) => s.code));
   return (
     <Modal open={open} onClose={onClose} title="Quem vê esta pasta">
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          onSalvar(setor || null);
+          onSalvar([...ficam.map((s) => s.code), ...escolhidos]);
         }}
       >
-        <CampoForm label="Quem vê" htmlFor="drive-setor-pasta" dica="Vale para tudo que está dentro da pasta.">
-          <Select id="drive-setor-pasta" value={setor} onChange={(e) => setSetor(e.target.value)}>
-            <option value="">Todos que veem a empresa</option>
-            {setores.map((s) => (
-              <option key={s.code} value={s.code}>
-                Só {s.label}
-              </option>
-            ))}
-          </Select>
+        <CampoForm label="Setores" htmlFor="drive-setor-pasta" dica={DICA_DOS_SETORES}>
+          <EscolhaMultipla
+            id="drive-setor-pasta"
+            opcoes={setores.map((s) => ({ value: s.code, label: s.label }))}
+            valores={escolhidos}
+            onChange={setEscolhidos}
+            placeholder={ficam.length > 0 ? "Nenhum outro setor" : "Todos que veem a empresa"}
+          />
         </CampoForm>
+        {ficam.length > 0 && (
+          <p className="text-helper text-fg-secondary">
+            {juntarRotulos(ficam.map((s) => s.label))} {ficam.length === 1 ? "continua" : "continuam"} na lista: só quem é do setor tira.
+          </p>
+        )}
         {erro && <p className="text-fs-3 text-danger" role="alert">{erro}</p>}
         <Rodape onClose={onClose} pendente={pendente} rotulo="Salvar" />
       </form>

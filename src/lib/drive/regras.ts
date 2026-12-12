@@ -8,8 +8,16 @@
 // baixa e envia (para "Enviados pelo cliente"). Pasta de setor só o setor vê.
 //
 // Tudo aqui trabalha sobre o CAMINHO da pasta (da raiz até ela), porque as duas
-// propriedades que importam herdam para baixo: o setor dono de uma pasta vale
+// propriedades que importam herdam para baixo: os setores de uma pasta valem
 // para tudo que está dentro dela, e o compartilhamento também.
+//
+// Desde 11/12/2026 (MIG-1120, passo B) a pasta tem uma LISTA de setores, e não
+// um setor dono só: "Contrato com a 41" é da Controladoria e do Societário.
+// Numa pasta com lista, basta alcançar UM dos setores dela. Ao longo do
+// caminho, cada pasta com lista exige o seu: "Societário" (societário) com
+// "IRPF" (societário) dentro só o Societário vê; "Contrato com a 41"
+// (controladoria, societário) a Controladoria e o Societário veem. Lista vazia
+// = aberta a quem vê a empresa.
 
 import { canAct, canActOnSector, canViewSector } from "@/lib/auth/papeis";
 import type { AuthContext } from "@/lib/auth/context";
@@ -36,7 +44,8 @@ export type PastaDoDrive = {
   name: string;
   parentId: string | null;
   companyId: string | null;
-  sectorCode: string | null;
+  /** Os setores que veem a pasta (DriveFolderSector). Vazia = aberta a quem vê a empresa. */
+  setores: readonly string[];
   systemKey: string | null;
   sharedWithPortal: boolean;
   deletedAt: Date | null;
@@ -70,9 +79,14 @@ export function mapaDePastas(pastas: readonly PastaDoDrive[]): Map<string, Pasta
   return new Map(pastas.map((p) => [p.id, p]));
 }
 
-/** Os setores donos ao longo do caminho, sem repetição. Quase sempre zero ou um. */
-export function setoresDoCaminho(caminho: readonly PastaDoDrive[]): string[] {
-  return [...new Set(caminho.map((p) => p.sectorCode).filter((s): s is string => !!s))];
+/** As listas de setores ao longo do caminho, de cima para baixo, só as das pastas que têm lista. */
+export function listasDoCaminho(caminho: readonly PastaDoDrive[]): string[][] {
+  return caminho.filter((p) => p.setores.length > 0).map((p) => [...new Set(p.setores)]);
+}
+
+/** Alcança a pasta pelos setores: em cada lista do caminho, pelo menos um setor passa em `alcanca`. */
+function alcancaAsListas(caminho: readonly PastaDoDrive[], alcanca: (setor: string) => boolean): boolean {
+  return listasDoCaminho(caminho).every((lista) => lista.some(alcanca));
 }
 
 /** Excluída, ou dentro de uma pasta excluída. */
@@ -82,15 +96,15 @@ export function caminhoNaLixeira(caminho: readonly PastaDoDrive[]): boolean {
 
 // ─── Equipe ──────────────────────────────────────────────────────────────────
 
-/** Vê a pasta: todo setor dono no caminho precisa estar ao alcance de quem pede. */
+/** Vê a pasta: em cada pasta do caminho que tem lista, pelo menos um setor dela está ao alcance de quem pede. */
 export function podeVerCaminho(quem: QuemPede, caminho: readonly PastaDoDrive[]): boolean {
-  return setoresDoCaminho(caminho).every((s) => canViewSector(quem, s));
+  return alcancaAsListas(caminho, (s) => canViewSector(quem, s));
 }
 
 /**
  * A régua da equipe para abrir uma pasta e baixar o que está nela: o caminho
- * existe (sem pai faltando nem ciclo), nada nele está na lixeira e todo setor
- * dono está ao alcance de quem pede. É a conta de `pastaParaAEquipe`
+ * existe (sem pai faltando nem ciclo), nada nele está na lixeira e cada lista
+ * de setores do caminho tem um setor ao alcance de quem pede. É a conta de `pastaParaAEquipe`
  * (./servidor.ts), por onde passa o download de um arquivo avulso, e a do zip
  * da pasta (./baixarPasta.ts) — as duas chamam esta função.
  */
@@ -105,7 +119,7 @@ export function equipeAlcancaCaminho(quem: QuemPede, caminho: readonly PastaDoDr
  */
 export function podeMexerNoCaminho(quem: QuemPede, caminho: readonly PastaDoDrive[]): boolean {
   if (quem.subscriptionReadOnly || !canAct(quem.role)) return false;
-  return setoresDoCaminho(caminho).every((s) => canActOnSector(quem, s));
+  return alcancaAsListas(caminho, (s) => canActOnSector(quem, s));
 }
 
 /** Escrita fora de qualquer pasta (criar pasta no primeiro nível). */
@@ -113,9 +127,41 @@ export function podeMexerNoDrive(quem: QuemPede): boolean {
   return !quem.subscriptionReadOnly && canAct(quem.role);
 }
 
-/** Pode tornar uma pasta "só do setor X": precisa poder agir no setor X. */
+/** Pode pôr o setor X na lista de uma pasta (ou tirar dela): precisa poder agir no setor X. */
 export function podeRestringirAoSetor(quem: QuemPede, setor: string): boolean {
   return podeMexerNoDrive(quem) && canActOnSector(quem, setor);
+}
+
+/** A lista como vai para o banco: sem vazio, sem repetição, na ordem em que veio. */
+export function normalizarSetores(setores: readonly (string | null | undefined)[] | null | undefined): string[] {
+  return [...new Set((setores ?? []).map((s) => (s ?? "").trim()).filter((s) => s.length > 0))];
+}
+
+/**
+ * Troca a lista de setores de uma pasta (decisão de 11/12/2026, MIG-1120):
+ * - pôr um setor na lista ou tirar dele exige agir nesse setor — quem é do
+ *   Fiscal não abre nem fecha a pasta para o Societário;
+ * - os setores que ficam como estavam não pedem nada: quem é do Societário e
+ *   do Fiscal põe o Fiscal em "Contrato com a 41" sem precisar ser da
+ *   Controladoria, que fica na lista;
+ * - depois da troca, quem trocou continua mexendo na pasta: ninguém se tranca
+ *   para fora sem querer. Quem quer entregar a pasta a outro setor pede a quem
+ *   é dos dois, ou ao administrador.
+ * Devolve a frase do erro, ou `null` quando pode. Quem chama já conferiu
+ * que a pessoa mexe na pasta de hoje (`podeMexerNoCaminho`).
+ */
+export function erroNaTrocaDeSetores(quem: QuemPede, caminho: readonly PastaDoDrive[], novos: readonly string[]): string | null {
+  const pasta = caminho.at(-1);
+  if (!pasta) return "Pasta não encontrada.";
+  const antes = new Set(pasta.setores);
+  const depois = new Set(novos);
+  const mudam = [...[...depois].filter((s) => !antes.has(s)), ...[...antes].filter((s) => !depois.has(s))];
+  if (mudam.some((s) => !podeRestringirAoSetor(quem, s))) {
+    return "Você só pode pôr ou tirar da lista um setor em que trabalha.";
+  }
+  const novoCaminho = [...caminho.slice(0, -1), { ...pasta, setores: [...depois] }];
+  if (!podeMexerNoCaminho(quem, novoCaminho)) return "Assim você ficaria sem acesso à pasta. Deixe na lista um setor em que você trabalha.";
+  return null;
 }
 
 /** Pasta da casa (modelo ou "Enviados pelo cliente"): não muda de nome, de lugar, nem vai para a lixeira. */
@@ -200,20 +246,29 @@ export function moverCriaCiclo(pastaId: string, novoPaiId: string | null, mapa: 
 
 // ─── Modelo de pastas ────────────────────────────────────────────────────────
 
-export type PastaDoModelo = { name: string; sectorCode: string | null; sharedWithPortal: boolean };
+export type PastaDoModelo = { name: string; setores: readonly string[]; sharedWithPortal: boolean };
 
 /**
  * O modelo com que o escritório começa, até alguém mudar em /arquivos/modelo.
- * Só o DP nasce fechado ao setor (holerite, ASO, rescisão); Guias e Certidões
+ * O DP nasce fechado ao setor (holerite, ASO, rescisão); Guias e Certidões
  * nascem compartilhadas porque são do cliente por natureza.
+ *
+ * 11/12/2026 (MIG-1120, decisões do Kauan de 06/12 e 11/12): "Contrato com a
+ * 41" é da Controladoria e do Societário, e "Débitos e parcelamentos"
+ * (parcelamentos e levantamento de débitos) do Societário e do Fiscal. As
+ * subpastas de IRPF e dos sócios, fechadas ao Societário, quem cria é a carga
+ * da pasta de rede. Escritório que já tem modelo salvo não muda sozinho: as
+ * pastas novas entram pela tela /arquivos/modelo.
  */
 export const MODELO_PADRAO: readonly PastaDoModelo[] = [
-  { name: "Fiscal", sectorCode: null, sharedWithPortal: false },
-  { name: "Departamento Pessoal", sectorCode: "dp", sharedWithPortal: false },
-  { name: "Societário", sectorCode: null, sharedWithPortal: false },
-  { name: "Contábil", sectorCode: null, sharedWithPortal: false },
-  { name: "Guias", sectorCode: null, sharedWithPortal: true },
-  { name: "Certidões", sectorCode: null, sharedWithPortal: true },
+  { name: "Fiscal", setores: [], sharedWithPortal: false },
+  { name: "Departamento Pessoal", setores: ["dp"], sharedWithPortal: false },
+  { name: "Societário", setores: [], sharedWithPortal: false },
+  { name: "Contábil", setores: [], sharedWithPortal: false },
+  { name: "Contrato com a 41", setores: ["controladoria", "societario"], sharedWithPortal: false },
+  { name: "Débitos e parcelamentos", setores: ["societario", "fiscal"], sharedWithPortal: false },
+  { name: "Guias", setores: [], sharedWithPortal: true },
+  { name: "Certidões", setores: [], sharedWithPortal: true },
 ];
 
 // ─── Vencimento ──────────────────────────────────────────────────────────────

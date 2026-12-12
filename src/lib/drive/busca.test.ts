@@ -28,7 +28,7 @@ const pasta = (id: string, parentId: string | null, extra: Partial<PastaDoDrive>
   name: id,
   parentId,
   companyId: "emp",
-  sectorCode: null,
+  setores: [],
   systemKey: null,
   sharedWithPortal: false,
   deletedAt: null,
@@ -42,7 +42,7 @@ const quem = (role: QuemPede["role"], sectors: string[] = []): QuemPede => ({ ro
 const ARVORE: PastaDoDrive[] = [
   pasta("fiscal", null, { systemKey: "modelo:m-fiscal" }),
   pasta("fiscal-2026", "fiscal"),
-  pasta("dp", null, { systemKey: "modelo:m-dp", sectorCode: "dp" }),
+  pasta("dp", null, { systemKey: "modelo:m-dp", setores: ["dp"] }),
   pasta("holerites", "dp"),
   pasta("guias", null, { systemKey: "modelo:m-guias", sharedWithPortal: true }),
   pasta("enviados", null, { systemKey: "enviados", sharedWithPortal: true }),
@@ -313,9 +313,9 @@ describe("empresasDoTermo — o grupo Empresas do resultado", () => {
 
 describe("opcoesDoTipo", () => {
   const modelo = [
-    { id: "m-fiscal", name: "Fiscal", sectorCode: null },
-    { id: "m-dp", name: "Departamento Pessoal", sectorCode: "dp" },
-    { id: "m-guias", name: "Guias", sectorCode: null },
+    { id: "m-fiscal", name: "Fiscal", setores: [] },
+    { id: "m-dp", name: "Departamento Pessoal", setores: ["dp"] },
+    { id: "m-guias", name: "Guias", setores: [] },
   ];
 
   it("a pasta do modelo de outro setor não aparece; envios e vínculos sempre", () => {

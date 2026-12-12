@@ -12,7 +12,7 @@ import type { AuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { caminhoDaPasta, equipeAlcancaCaminho, MODULO_ARQUIVOS, PROFUNDIDADE_MAXIMA, type PastaDoDrive } from "./regras";
-import { SELECT_PASTA, temPrevia } from "./servidor";
+import { SELECT_PASTA, comSetores, lerPastas, temPrevia } from "./servidor";
 import { clausulaDaBusca, empresasDaPalavra, lerFiltroDaBusca, nomeTemAPalavra, opcoesDoTipo, type FiltroDaBusca, type OpcaoDoTipo } from "./busca";
 import { ROTULO_DAS_INTERNAS, enderecoDoAchado, type ArquivoAchado } from "./tela";
 
@@ -31,8 +31,9 @@ export async function buscarEmTodasAsEmpresas(
   const tenantId = ctx.tenantId;
   const [pastas, empresasPorPalavra] = await Promise.all([
     // A árvore inteira, lixeira inclusive: o caminho precisa dela para saber o
-    // que está dentro de pasta excluída ou de pasta de setor.
-    prisma.driveFolder.findMany({ where: { tenantId }, select: SELECT_PASTA }),
+    // que está dentro de pasta excluída ou de pasta de setor. Os setores vêm
+    // numa consulta à parte, pelo tenantId (lerPastas).
+    lerPastas({ tenantId }),
     Promise.all(
       filtro.palavras.map(async (palavra) =>
         (await prisma.company.findMany({ where: empresasDaPalavra(tenantId, palavra), select: { id: true } })).map((e) => e.id)
@@ -101,9 +102,9 @@ export async function opcoesDoTipoDoEscritorio(ctx: AuthContext): Promise<OpcaoD
   const modelo = await getPrisma().driveTemplateFolder.findMany({
     where: { tenantId: ctx.tenantId },
     orderBy: [{ position: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, sectorCode: true },
+    select: { id: true, name: true, sectors: { select: { sectorCode: true } } },
   });
-  return opcoesDoTipo(ctx, modelo);
+  return opcoesDoTipo(ctx, modelo.map((m) => ({ id: m.id, name: m.name, setores: m.sectors.map((s) => s.sectorCode) })));
 }
 
 // ─── Busca do topo (Ctrl+K) ──────────────────────────────────────────────────
@@ -172,7 +173,11 @@ async function pastasComAsDeCima(tenantId: string, ids: string[]): Promise<Map<s
   const mapa = new Map<string, PastaDoDrive>();
   let faltam = [...new Set(ids)];
   for (let nivel = 0; faltam.length > 0 && nivel <= PROFUNDIDADE_MAXIMA; nivel++) {
-    const lidas = await getPrisma().driveFolder.findMany({ where: { tenantId, id: { in: faltam } }, select: SELECT_PASTA });
+    const [linhas, setores] = await Promise.all([
+      getPrisma().driveFolder.findMany({ where: { tenantId, id: { in: faltam } }, select: SELECT_PASTA }),
+      getPrisma().driveFolderSector.findMany({ where: { tenantId, folderId: { in: faltam } }, select: { folderId: true, sectorCode: true } }),
+    ]);
+    const lidas = comSetores(linhas, setores);
     for (const p of lidas) mapa.set(p.id, p);
     faltam = [...new Set(lidas.map((p) => p.parentId).filter((id): id is string => !!id && !mapa.has(id)))];
   }

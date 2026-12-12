@@ -81,7 +81,19 @@ const nextConfig: NextConfig = {
     // num corpo só, porque o motor faz a idempotência do lote inteiro. Abaixo
     // disso o proxy cortaria o lote em silêncio e o multipart chegaria
     // quebrado. As outras rotas continuam conferindo os próprios tetos.
-    proxyClientMaxBodySize: "26mb",
+    //
+    // 101 MB desde 11/12/2026 (MIG-1120, passo D): com os Arquivos no bucket
+    // R2, o limite por arquivo é 100 MB (`tamanhoMaximoNoDrive`), nas rotas
+    // /api/arquivos/enviar, /portal/arquivos/enviar, /api/v1/arquivos e
+    // /api/ops/watchers/<slug>/arquivos (pasta de rede). O valor é um só para o
+    // app inteiro — o Next não tem este teto por rota, e tirar essas rotas do
+    // matcher do proxy as deixaria sem a limpeza dos cabeçalhos de identidade.
+    // Custo: o proxy guarda na memória o corpo de cada pedido até este tamanho,
+    // em qualquer rota; quem não espera corpo grande confere o Content-Length
+    // antes de ler. As Server Actions seguem em 10 MB (`serverActions`, acima):
+    // o envio aos Arquivos é por rota, e o "Guardar também em Arquivos" das
+    // actions copia anexos dos módulos, que já têm 10 MB.
+    proxyClientMaxBodySize: "101mb",
   },
   // Endereços sem o setor (decisão do Kauan, 04/11/2026): o endereço é do
   // módulo, que pode mudar de setor num escritório; as sub-telas ficam embaixo

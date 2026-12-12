@@ -384,9 +384,11 @@ export type OpcaoDoTipo = { value: string; label: string };
  * quem pede vê (a do DP some para quem não é do DP, que nunca acharia nada
  * nela), "Enviados pelo cliente" e os dois vínculos.
  */
-export function opcoesDoTipo(quem: QuemPede, modelo: readonly { id: string; name: string; sectorCode: string | null }[]): OpcaoDoTipo[] {
+export function opcoesDoTipo(quem: QuemPede, modelo: readonly { id: string; name: string; setores: readonly string[] }[]): OpcaoDoTipo[] {
   return [
-    ...modelo.filter((m) => !m.sectorCode || canViewSector(quem, m.sectorCode)).map((m) => ({ value: chaveDoModelo(m.id), label: m.name })),
+    ...modelo
+      .filter((m) => m.setores.length === 0 || m.setores.some((s) => canViewSector(quem, s)))
+      .map((m) => ({ value: chaveDoModelo(m.id), label: m.name })),
     { value: CHAVE_ENVIADOS, label: NOME_DE_ENVIADOS },
     { value: "guia", label: ROTULO_DO_VINCULO.guia },
     { value: "certidao", label: ROTULO_DO_VINCULO.certidao },

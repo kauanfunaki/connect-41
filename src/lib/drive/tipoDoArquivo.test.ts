@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { TAMANHO_MAXIMO_NO_DRIVE, tipoNoDrive, validarArquivoDoDrive } from "./tipoDoArquivo";
+import {
+  ACCEPT_DO_DRIVE,
+  TAMANHO_MAXIMO_NO_BUCKET,
+  TAMANHO_MAXIMO_NO_DISCO,
+  tipoNoDrive,
+  validarArquivoDoDrive,
+} from "./tipoDoArquivo";
 
 const texto = (s: string) => new TextEncoder().encode(s);
 const bytes = (...b: number[]) => new Uint8Array(b);
@@ -47,6 +53,97 @@ describe("tipoNoDrive", () => {
   });
 });
 
+// Tipos novos de 11/12/2026 (MIG-1120, passo D): só para baixar, sem prévia.
+const EXE = bytes(0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00);
+const ELF = bytes(0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01, 0x01, 0x00);
+
+describe("tipoNoDrive: RTF", () => {
+  it("reconhece pelo começo {\\rtf, qualquer que seja o nome", () => {
+    const rtf = texto("{\\rtf1\\ansi\\deff0 {\\fonttbl {\\f0 Arial;}} Contrato}");
+    expect(tipoNoDrive("contrato.rtf", rtf)).toEqual({ mime: "application/rtf", ext: "rtf", previa: false });
+    expect(tipoNoDrive("contrato.doc", rtf)).toMatchObject({ ext: "rtf" });
+    expect(validarArquivoDoDrive("Contrato.RTF", rtf)).toMatchObject({ ok: true, nome: "Contrato.rtf" });
+  });
+
+  it("recusa executável e HTML com nome de .rtf", () => {
+    expect(tipoNoDrive("contrato.rtf", EXE)).toBeNull();
+    expect(tipoNoDrive("contrato.rtf", texto("<html><script>alert(1)</script></html>"))).toBeNull();
+  });
+});
+
+describe("tipoNoDrive: XLSM", () => {
+  it("é ZIP por dentro e mantém a extensão, sem prévia", () => {
+    expect(tipoNoDrive("Folha com macro.xlsm", ZIP)).toEqual({
+      mime: "application/vnd.ms-excel.sheet.macroEnabled.12",
+      ext: "xlsm",
+      previa: false,
+    });
+  });
+
+  it("recusa executável e HTML com nome de .xlsm", () => {
+    expect(tipoNoDrive("planilha.xlsm", EXE)).toBeNull();
+    expect(tipoNoDrive("planilha.xlsm", texto("<!DOCTYPE html><html></html>"))).toBeNull();
+  });
+});
+
+describe("tipoNoDrive: arquivos da Receita (REC, DEC, DBK)", () => {
+  it("entram pela extensão, texto ou binário, sem prévia", () => {
+    expect(tipoNoDrive("12345678901-IRPF-A-2026-2025-ORIGI.REC", texto("IRPF    2026202512345678901"))).toEqual({
+      mime: "application/octet-stream",
+      ext: "rec",
+      previa: false,
+    });
+    expect(tipoNoDrive("declaracao.DEC", bytes(0x01, 0x00, 0x9a, 0xff, 0x10, 0x20))).toMatchObject({ ext: "dec", previa: false });
+    // A cópia de segurança pode ser um ZIP por dentro e volta como .dbk, não .zip.
+    expect(tipoNoDrive("copia.dbk", ZIP)).toMatchObject({ ext: "dbk" });
+    expect(validarArquivoDoDrive("C:\\Receita\\recibo.REC", texto("IRPF"))).toMatchObject({ ok: true, nome: "recibo.rec" });
+  });
+
+  it("recusa executável renomeado, script e página", () => {
+    for (const ext of ["rec", "dec", "dbk"]) {
+      expect(tipoNoDrive(`x.${ext}`, EXE)).toBeNull();
+      expect(tipoNoDrive(`x.${ext}`, ELF)).toBeNull();
+      expect(tipoNoDrive(`x.${ext}`, bytes(0xcf, 0xfa, 0xed, 0xfe, 0x07, 0x00))).toBeNull();
+      expect(tipoNoDrive(`x.${ext}`, texto("#!/bin/sh\nrm -rf /"))).toBeNull();
+      expect(tipoNoDrive(`x.${ext}`, texto("\uFEFF  <html><body>oi</body></html>"))).toBeNull();
+    }
+    // HTML em UTF-16 (com BOM e um byte nulo entre as letras).
+    expect(tipoNoDrive("x.rec", bytes(0xff, 0xfe, 0x3c, 0x00, 0x68, 0x00, 0x74, 0x00))).toBeNull();
+  });
+
+  it("PDF com nome de .rec continua PDF: o tipo é o dos bytes", () => {
+    expect(tipoNoDrive("recibo.rec", texto("%PDF-1.7"))).toMatchObject({ ext: "pdf" });
+  });
+});
+
+describe("tipoNoDrive: SPED", () => {
+  const sped = "|0000|017|0|01012025|31012025|EMPRESA TESTE|00000000000000||SP||||A|1|\n|0001|0|\n";
+
+  it("texto que começa no registro 0000, com a extensão .sped", () => {
+    expect(tipoNoDrive("EFD.sped", texto(sped))).toEqual({ mime: "text/plain", ext: "sped", previa: false });
+    expect(tipoNoDrive("EFD.SPED", texto(`\uFEFF${sped}`))).toMatchObject({ ext: "sped" });
+    // Latin-1: "AÇÃO" com um byte por letra acentuada.
+    const latin1 = Uint8Array.from([...texto("|0000|017|"), 0x41, 0xc7, 0xc3, 0x4f, ...texto("|\n")]);
+    expect(tipoNoDrive("EFD.sped", latin1)).toMatchObject({ ext: "sped" });
+  });
+
+  it("o SPED salvo como .txt segue .txt; .sped que não é SPED vira .txt", () => {
+    expect(tipoNoDrive("EFD.txt", texto(sped))).toMatchObject({ ext: "txt" });
+    expect(tipoNoDrive("notas.sped", texto("só um texto"))).toMatchObject({ ext: "txt" });
+  });
+
+  it("recusa executável e HTML com nome de .sped", () => {
+    expect(tipoNoDrive("EFD.sped", EXE)).toBeNull();
+    expect(tipoNoDrive("EFD.sped", texto("<html><script>alert(1)</script>"))).toBeNull();
+  });
+});
+
+describe("ACCEPT_DO_DRIVE", () => {
+  it("lista os tipos novos para o seletor de arquivos", () => {
+    for (const ext of [".rtf", ".xlsm", ".rec", ".dec", ".dbk", ".sped"]) expect(ACCEPT_DO_DRIVE.split(",")).toContain(ext);
+  });
+});
+
 describe("validarArquivoDoDrive", () => {
   it("dá nome com a extensão do tipo conferido", () => {
     const r = validarArquivoDoDrive("C:\\Users\\ana\\Contrato social.DOCX", ZIP);
@@ -55,10 +152,20 @@ describe("validarArquivoDoDrive", () => {
 
   it("recusa vazio, acima do limite e formato não aceito", () => {
     expect(validarArquivoDoDrive("a.pdf", new Uint8Array(0)).ok).toBe(false);
-    const grande = new Uint8Array(TAMANHO_MAXIMO_NO_DRIVE + 1);
+    const grande = new Uint8Array(TAMANHO_MAXIMO_NO_DISCO + 1);
     grande.set(texto("%PDF-"));
-    expect(validarArquivoDoDrive("a.pdf", grande).ok).toBe(false);
+    expect(validarArquivoDoDrive("a.pdf", grande)).toEqual({ ok: false, erro: "a.pdf: acima do limite de 10 MB." });
     expect(validarArquivoDoDrive("a.exe", bytes(0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00)).ok).toBe(false);
+  });
+
+  it("o limite é o que vier: 100 MB com o bucket", () => {
+    const grande = new Uint8Array(TAMANHO_MAXIMO_NO_DISCO + 1);
+    grande.set(texto("%PDF-"));
+    expect(validarArquivoDoDrive("a.pdf", grande, TAMANHO_MAXIMO_NO_BUCKET)).toMatchObject({ ok: true });
+    expect(validarArquivoDoDrive("a.pdf", grande.subarray(0, 2 * 1024 * 1024), 1024 * 1024)).toEqual({
+      ok: false,
+      erro: "a.pdf: acima do limite de 1 MB.",
+    });
   });
 
   it("binário sem byte nulo no começo também não passa por texto", () => {

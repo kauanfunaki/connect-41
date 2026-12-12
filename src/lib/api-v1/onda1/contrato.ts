@@ -68,7 +68,15 @@ export const consultaDeArquivos = {
 export const saidaDoArquivo = z.object({
   id: z.string(), name: z.string(), mimeType: z.string(), sizeBytes: z.number(),
   companyId: z.string().nullable().describe("Nulo: pasta interna do escritório."),
-  folder: z.object({ id: z.string(), name: z.string(), sector: z.string().nullable(), sharedWithPortal: z.boolean() }),
+  folder: z.object({
+    id: z.string(),
+    name: z.string(),
+    /** Obsoleto: o primeiro de `sectors`. Fica para quem já lê a API. */
+    sector: z.string().nullable(),
+    /** Os setores que veem a pasta; vazia = quem vê a empresa vê a pasta. */
+    sectors: z.array(z.string()),
+    sharedWithPortal: z.boolean(),
+  }),
   sentByClient: z.boolean().describe("O cliente mandou pelo portal."),
   expiresAt: z.string().nullable().describe("O vencimento do documento (AAAA-MM-DD), quando há."),
   createdAt: z.string(), updatedAt: z.string(),

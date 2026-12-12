@@ -6,11 +6,14 @@ import { ErroApi } from "../erros";
 import { naoEncontrado, type SaidaDaRota } from "../comChave";
 import { acessoDaEscrita, gravarUmaVez } from "../escrita";
 import { arquivoPorId } from "../onda1/arquivos";
-import { TAMANHO_MAXIMO_DO_ARQUIVO, impressaoDoPedido, lerChaveDeIdempotencia, sha256 } from "./regras";
+import { impressaoDoPedido, lerChaveDeIdempotencia, sha256 } from "./regras";
+import { tamanhoMaximoNoDrive } from "@/lib/drive/limiteServidor";
+import { rotuloDoLimite } from "@/lib/drive/tipoDoArquivo";
 
 // `POST /api/v1/arquivos` (08/12/2026, fase 2 da API, FUN-1217): guarda um
 // arquivo numa pasta dos Arquivos pela chave do escritório, como o envio da
-// equipe (`/api/arquivos/enviar`): multipart, um arquivo por chamada, até 10 MB,
+// equipe (`/api/arquivos/enviar`): multipart, um arquivo por chamada, com o
+// limite dos Arquivos (100 MB no bucket, 10 MB no disco: `tamanhoMaximoNoDrive`),
 // o tipo conferido pelos bytes na gravação. A pasta é do escritório da chave
 // (a de outro é 404), e o setor da pasta segue a regra do usuário técnico
 // "Integração" (a coordenação dos setores ativos).
@@ -19,9 +22,11 @@ const MULTIPART = "Envie em multipart/form-data, com o id da pasta no campo `pas
 
 export async function enviarArquivoPelaApi(ator: AtorDaChave, request: Request): Promise<SaidaDaRota> {
   const chave = lerChaveDeIdempotencia(request.headers);
-  // O corpo inteiro com folga para os campos do multipart; o proxy também corta em 10 MB.
+  // O corpo inteiro com folga para os campos do multipart; o proxy guarda até 101 MB.
+  const limite = tamanhoMaximoNoDrive();
+  const passou = `O arquivo passa de ${rotuloDoLimite(limite)}.`;
   const tamanho = Number(request.headers.get("content-length") ?? 0);
-  if (tamanho > TAMANHO_MAXIMO_DO_ARQUIVO + 64 * 1024) throw new ErroApi("payload_too_large", "O arquivo passa de 10 MB.");
+  if (tamanho > limite + 64 * 1024) throw new ErroApi("payload_too_large", passou);
   if (!/multipart\/form-data/i.test(request.headers.get("content-type") ?? "")) throw new ErroApi("validation_error", MULTIPART);
   const form = await request.formData().catch(() => null);
   if (!form) throw new ErroApi("validation_error", `O envio chegou incompleto. ${MULTIPART}`);
@@ -31,7 +36,7 @@ export async function enviarArquivoPelaApi(ator: AtorDaChave, request: Request):
   const arquivo = form.get("arquivo");
   if (!pasta || pasta.length > 64) throw new ErroApi("validation_error", "pasta: informe o id da pasta (de /api/v1/arquivos).", [{ path: ["pasta"], message: "Obrigatório." }]);
   if (!(arquivo instanceof File) || arquivo.size === 0) throw new ErroApi("validation_error", "arquivo: envie o arquivo, com conteúdo.", [{ path: ["arquivo"], message: "Obrigatório." }]);
-  if (arquivo.size > TAMANHO_MAXIMO_DO_ARQUIVO) throw new ErroApi("payload_too_large", "O arquivo passa de 10 MB.");
+  if (arquivo.size > limite) throw new ErroApi("payload_too_large", passou);
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   const rota = "/api/v1/arquivos";
 
@@ -42,7 +47,7 @@ export async function enviarArquivoPelaApi(ator: AtorDaChave, request: Request):
     if (!podeMexerNoCaminho(ctx, alvo.caminho)) throw new ErroApi("forbidden", "A integração não envia arquivos para esta pasta: ela é de um setor desativado.");
     const r = await guardarArquivo({
       tenantId: ator.tenantId, folderId: alvo.pasta.id, uploadedByUserId: ctx.userId,
-      arquivo: new File([bytes], arquivo.name, { type: arquivo.type || "application/octet-stream" }),
+      arquivo: { name: arquivo.name, bytes },
     });
     if (!r.ok) throw new ErroApi("validation_error", r.erro);
     await logAudit({

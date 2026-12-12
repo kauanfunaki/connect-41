@@ -225,7 +225,7 @@ const CATALOGO: readonly PassoDoCatalogo[] = [
       "Abra Arquivos. Se você tem mais de uma empresa, escolha a empresa no topo.",
       "Toque numa pasta para ver o que tem dentro. PDF e imagem abrem no navegador; os outros arquivos são baixados.",
       "Para mandar arquivos ao escritório, toque em Enviar arquivos, arraste os arquivos ou toque para escolher, e depois em Enviar. Eles vão para a pasta Enviados pelo cliente, e a equipe é avisada.",
-      "Cada arquivo pode ter até 10 MB. Vale PDF, imagem, XML, Word, Excel, ZIP e texto (TXT, CSV, OFX).",
+      "O tamanho máximo de cada arquivo aparece na área de envio. Vale PDF, imagem, XML, Word, Excel, RTF, ZIP, texto (TXT, CSV, OFX, SPED) e os arquivos dos programas da Receita (.REC, .DEC, .DBK).",
     ],
   },
   {

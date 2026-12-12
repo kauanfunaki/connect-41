@@ -103,7 +103,7 @@ export default async function PortalArquivosPage({ searchParams }: { searchParam
                 {/* `key` pela empresa: a troca de empresa não remonta a página
                     (navega sem recarregar), e o envio não pode ficar com a fila
                     de arquivos escolhidos para a anterior. */}
-                <EnviarArquivosDoCliente key={dados.empresa.id} companyId={dados.empresa.id} empresaNome={dados.empresa.nome} />
+                <EnviarArquivosDoCliente key={dados.empresa.id} companyId={dados.empresa.id} empresaNome={dados.empresa.nome} tamanhoMaximo={dados.tamanhoMaximo} />
               </div>
 
               {dados.pasta?.enviados && (

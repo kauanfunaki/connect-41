@@ -11,7 +11,7 @@ import { Prisma } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth/context";
 import { nomeExibicao } from "@/lib/companyName";
 import { caminhoDaPasta, caminhoNaLixeira, CHAVE_ENVIADOS, mapaDePastas, podeVerCaminho } from "./regras";
-import { SELECT_PASTA } from "./servidor";
+import { lerPastas } from "./servidor";
 import { totaisDoConnect } from "./doConnect";
 import { MAXIMO_DE_EMPRESAS, empresasDoTermo } from "./busca";
 import { novosPorPasta, ordenarEmpresas, paginar, type EmpresaNaLista } from "./listaDeEmpresas";
@@ -133,7 +133,7 @@ async function contarNasPastas(
   // As pastas das empresas, para contar só o que quem pede vê (pasta de setor,
   // lixeira) — a mesma régua do navegador.
   const [pastas, porPasta, envios, vistas] = await Promise.all([
-    prisma.driveFolder.findMany({ where: { tenantId, companyId: { in: ids } }, select: SELECT_PASTA }),
+    lerPastas({ tenantId, companyId: { in: ids } }),
     arquivosPorPasta(tenantId, ids),
     prisma.driveFile.findMany({
       where: { tenantId, deletedAt: null, uploadedByPortalUserId: { not: null }, folder: { companyId: { in: ids } } },

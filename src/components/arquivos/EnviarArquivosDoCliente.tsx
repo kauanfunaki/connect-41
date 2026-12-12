@@ -13,7 +13,16 @@ import { EnvioDeArquivos } from "./EnvioDeArquivos";
  * "Enviados pelo cliente" da empresa escolhida; quando a fila termina, a equipe
  * é avisada uma vez só, com a contagem conferida no servidor.
  */
-export function EnviarArquivosDoCliente({ companyId, empresaNome }: { companyId: string; empresaNome: string }) {
+export function EnviarArquivosDoCliente({
+  companyId,
+  empresaNome,
+  tamanhoMaximo,
+}: {
+  companyId: string;
+  empresaNome: string;
+  /** O limite por arquivo, em bytes, que o servidor aplica (`tamanhoMaximoNoDrive`). */
+  tamanhoMaximo: number;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [aberto, setAberto] = useState(false);
@@ -31,6 +40,7 @@ export function EnviarArquivosDoCliente({ companyId, empresaNome }: { companyId:
       <EnvioDeArquivos
         url="/portal/arquivos/enviar"
         campos={{ companyId }}
+        tamanhoMaximo={tamanhoMaximo}
         dica={`Os arquivos vão para a pasta Enviados pelo cliente de ${empresaNome}, e a equipe é avisada.`}
         onCancelar={() => setAberto(false)}
         onTerminou={async (ids) => {

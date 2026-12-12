@@ -88,6 +88,36 @@ export function nomeComparavel(nome: string): string {
   return nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+/**
+ * As subpastas que a carga da rede (MIG-1120) cria fechadas a um setor, pelo
+ * caminho a partir da pasta do modelo (decisão 4 do Kauan, 06/12/2026: docs dos
+ * sócios e IRPF só para o Societário). As outras subpastas nascem sem lista e
+ * herdam quem vê da pasta de cima.
+ */
+const SUBPASTAS_FECHADAS_DA_CARGA: ReadonlyArray<{ caminho: readonly string[]; setores: readonly string[] }> = [
+  { caminho: ["Societário", "Documentos dos sócios"], setores: ["societario"] },
+  { caminho: ["Societário", "IRPF"], setores: ["societario"] },
+];
+
+/** Os setores com que a subpasta nasce, pelo caminho até ela (pasta do modelo inclusa), ou `[]`. */
+export function setoresDaSubpastaDaCarga(caminho: readonly string[]): string[] {
+  const alvo = caminho.map(nomeComparavel).join("/");
+  const achada = SUBPASTAS_FECHADAS_DA_CARGA.find((s) => s.caminho.map(nomeComparavel).join("/") === alvo);
+  return achada ? [...achada.setores] : [];
+}
+
+/**
+ * Pastas de primeiro nível que a carga pode criar fora do modelo, já fechadas
+ * (decisão de 11/12/2026: os Fechamentos e o BPO da DOCS BLD vão para a empresa
+ * matriz do grupo, numa pasta "BPO" fechada ao BPO).
+ */
+export const RAIZES_DA_CARGA: ReadonlyArray<{ nome: string; setores: readonly string[] }> = [{ nome: "BPO", setores: ["bpo"] }];
+
+export function raizDaCarga(nome: string): { nome: string; setores: readonly string[] } | null {
+  const alvo = nomeComparavel(nome);
+  return RAIZES_DA_CARGA.find((r) => nomeComparavel(r.nome) === alvo) ?? null;
+}
+
 /** A pasta, entre as dadas, com o mesmo nome comparável. */
 export function pastaPeloNome<T extends { name: string }>(nome: string, pastas: readonly T[]): T | null {
   const alvo = nomeComparavel(nome);
