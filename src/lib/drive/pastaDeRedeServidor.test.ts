@@ -18,6 +18,7 @@ const m = vi.hoisted(() => ({
     $transaction: vi.fn(),
   },
   moduloLigado: true,
+  setoresAtivos: [] as string[],
   pastas: [] as unknown[],
   guardarArquivo: vi.fn(),
   receberEvento: vi.fn(),
@@ -25,6 +26,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => m.db }));
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => m.moduloLigado }));
+vi.mock("@/lib/sectors", () => ({ getActiveSectors: async () => m.setoresAtivos.map((code) => ({ code })) }));
 vi.mock("@/lib/ops/servidor", async () => {
   class ErroOps extends Error {
     constructor(message: string, public status = 400) {
@@ -39,12 +41,12 @@ vi.mock("./servidor", () => ({
   guardarArquivo: m.guardarArquivo,
 }));
 
-const { empresasDaCarga, esquecerAsEmpresasDaRede, receberDaPastaDeRede } = await import("./pastaDeRedeServidor");
+const { empresasDaCarga, esquecerAsEmpresasDaRede, limiteDaRede, receberDaPastaDeRede } = await import("./pastaDeRedeServidor");
 
 const w = { tenantId: "t", slug: "pasta-de-rede", tokenHash: "h", compartilhado: true };
 const conteudo = new TextEncoder().encode("%PDF-1.4 nota");
 const hash = createHash("sha256").update(conteudo).digest("hex");
-const envio = (extra: Partial<{ cnpj: string; empresaId: string; caminho: string; sha256: string }> = {}) => ({
+const envio = (extra: Partial<{ cnpj: string; empresaId: string; escopo: string; setores: string; caminho: string; sha256: string }> = {}) => ({
   cnpj: "12.345.678/0001-90",
   caminho: "Fiscal\\2026\\nota.pdf",
   sha256: hash,
@@ -60,6 +62,7 @@ beforeEach(() => {
   esquecerAsEmpresasDaRede();
   vi.spyOn(console, "warn").mockImplementation(() => {});
   m.moduloLigado = true;
+  m.setoresAtivos = ["controladoria", "contabil", "comercial", "societario"];
   m.pastas = [
     pasta("fiscal", "Fiscal", null, { systemKey: "modelo:1" }),
     pasta("dp", "Departamento Pessoal", null, { systemKey: "modelo:2", setores: ["dp"] }),
@@ -260,5 +263,114 @@ describe("empresasDaCarga", () => {
     await expect(empresasDaCarga(w, Array(1001).fill("x"))).rejects.toMatchObject({ status: 400 });
     m.moduloLigado = false;
     await expect(empresasDaCarga(w, ["x"])).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe("pastas do escritório (MIG-1120, passo E)", () => {
+  const doEscritorio = (extra: Partial<{ setores: string; caminho: string; sha256: string; escopo: string }> = {}) =>
+    envio({ cnpj: "", escopo: "escritorio", caminho: "000_PLANILHAS DE CONTROLES/2026/controle.pdf", ...extra });
+  const interna = (id: string, name: string, parentId: string | null, extra: Record<string, unknown> = {}) => pasta(id, name, parentId, { companyId: null, ...extra });
+
+  beforeEach(() => {
+    m.pastas = [interna("manuais", "Manuais", null)];
+  });
+
+  it("cria a raiz sem empresa, com a Controladoria e os setores mandados; a subpasta herda", async () => {
+    expect(await receberDaPastaDeRede(w, doEscritorio({ setores: "contabil" }))).toEqual({ ok: true, arquivoId: "arq-1", duplicado: false });
+    expect(m.db.company.findFirst).not.toHaveBeenCalled();
+    expect(m.db.driveFolder.create).toHaveBeenNthCalledWith(1, { data: { tenantId: "t", companyId: null, parentId: null, name: "000_PLANILHAS DE CONTROLES" }, select: { id: true, name: true } });
+    expect(m.db.driveFolder.create).toHaveBeenNthCalledWith(2, { data: { tenantId: "t", companyId: null, parentId: "nova-000_PLANILHAS DE CONTROLES", name: "2026" }, select: { id: true, name: true } });
+    expect(m.db.driveFolderSector.createMany).toHaveBeenCalledTimes(1);
+    expect(m.db.driveFolderSector.createMany).toHaveBeenCalledWith({
+      data: [
+        { folderId: "nova-000_PLANILHAS DE CONTROLES", tenantId: "t", sectorCode: "controladoria" },
+        { folderId: "nova-000_PLANILHAS DE CONTROLES", tenantId: "t", sectorCode: "contabil" },
+      ],
+    });
+    // A raiz nova trava o escritório (não há empresa para travar).
+    expect(String(m.db.$queryRaw.mock.calls[0][0].join("?"))).toContain("FROM tenants");
+    expect(m.guardarArquivo).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "t", folderId: "nova-2026" }));
+    const reserva = m.db.driveNetworkFile.createMany.mock.calls[0][0].data[0];
+    expect(reserva).toMatchObject({ tenantId: "t", companyId: null, escopoId: "escritorio", relativePath: "000_PLANILHAS DE CONTROLES/2026/controle.pdf" });
+    expect(m.db.driveNetworkFile.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenantId_escopoId_pathHash_sha256: expect.objectContaining({ tenantId: "t", escopoId: "escritorio" }) } })
+    );
+    expect(m.receberEvento).toHaveBeenCalledWith(w, expect.objectContaining({ status: "SUCCESS", client: "Pastas do escritório" }));
+  });
+
+  it("sem setores, a raiz criada é só da Controladoria", async () => {
+    await receberDaPastaDeRede(w, doEscritorio({ caminho: "TREINAMENTO/aula.pdf" }));
+    expect(m.db.driveFolderSector.createMany).toHaveBeenCalledWith({ data: [{ folderId: "nova-TREINAMENTO", tenantId: "t", sectorCode: "controladoria" }] });
+    expect(m.guardarArquivo).toHaveBeenCalledWith(expect.objectContaining({ folderId: "nova-TREINAMENTO" }));
+  });
+
+  it("a raiz que já existe é achada pelo nome comparável e fica com os setores que tem", async () => {
+    m.pastas.push(interna("lic", "Licitações", null, { setores: ["comercial"] }));
+    await receberDaPastaDeRede(w, doEscritorio({ caminho: "LICITAÇÕES/edital.pdf", setores: "contabil" }));
+    expect(m.db.driveFolder.create).not.toHaveBeenCalled();
+    expect(m.db.driveFolderSector.createMany).not.toHaveBeenCalled();
+    expect(m.guardarArquivo).toHaveBeenCalledWith(expect.objectContaining({ folderId: "lic" }));
+  });
+
+  it("a raiz na lixeira não conta: cria outra", async () => {
+    m.pastas.push(interna("velha", "Treinamento", null, { deletedAt: new Date() }));
+    await receberDaPastaDeRede(w, doEscritorio({ caminho: "TREINAMENTO/aula.pdf" }));
+    expect(m.guardarArquivo).toHaveBeenCalledWith(expect.objectContaining({ folderId: "nova-TREINAMENTO" }));
+  });
+
+  it("setor que não existe ou está desligado: 422 no Ops Center, sem criar pasta nem arquivo", async () => {
+    await expect(receberDaPastaDeRede(w, doEscritorio({ setores: "contabil,rh" }))).rejects.toMatchObject({ status: 422, message: expect.stringContaining("rh") });
+    expect(m.receberEvento).toHaveBeenCalledWith(w, expect.objectContaining({ status: "WARNING", client: "Pastas do escritório" }));
+    expect(m.db.driveFolder.create).not.toHaveBeenCalled();
+    expect(m.db.driveNetworkFile.createMany).not.toHaveBeenCalled();
+    expect(m.guardarArquivo).not.toHaveBeenCalled();
+  });
+
+  it("Controladoria desligada no escritório: recusa, porque a pasta seria dela", async () => {
+    m.setoresAtivos = ["contabil"];
+    await expect(receberDaPastaDeRede(w, doEscritorio())).rejects.toMatchObject({ status: 422, message: expect.stringContaining("controladoria") });
+  });
+
+  it("o mesmo arquivo de novo não cria outro", async () => {
+    m.db.driveNetworkFile.findUnique.mockResolvedValue({ driveFileId: "arq-0" });
+    expect(await receberDaPastaDeRede(w, doEscritorio())).toEqual({ ok: true, arquivoId: "arq-0", duplicado: true });
+    expect(m.guardarArquivo).not.toHaveBeenCalled();
+    expect(m.db.driveFolder.create).not.toHaveBeenCalled();
+  });
+
+  it("nome com senha: entra com o nome limpo e o original vira nota; o nome não aparece em mais lugar nenhum", async () => {
+    const original = "acessos senha 9876.pdf";
+    await receberDaPastaDeRede(w, doEscritorio({ caminho: `RH/${original}` }));
+    const gravado = m.guardarArquivo.mock.calls[0][0];
+    expect(gravado.notaSigilosa).toBe(original);
+    expect(gravado.arquivo.name).not.toContain("9876");
+    expect(m.db.driveNetworkFile.createMany.mock.calls[0][0].data[0].relativePath).not.toContain("9876");
+    expect(JSON.stringify(m.receberEvento.mock.calls)).not.toContain("9876");
+  });
+
+  it("a recusa de setor também não leva o nome com senha", async () => {
+    await expect(receberDaPastaDeRede(w, doEscritorio({ caminho: "RH/acessos senha 9876.pdf", setores: "rh" }))).rejects.toMatchObject({ status: 422 });
+    expect(JSON.stringify(m.receberEvento.mock.calls)).not.toContain("9876");
+  });
+
+  it("Arquivos desligados: 403; escopo desconhecido: 400", async () => {
+    await expect(receberDaPastaDeRede(w, doEscritorio({ escopo: "outro" }))).rejects.toMatchObject({ status: 400 });
+    m.moduloLigado = false;
+    await expect(receberDaPastaDeRede(w, doEscritorio())).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("o segundo arquivo não relê os setores nem as pastas", async () => {
+    await receberDaPastaDeRede(w, doEscritorio());
+    await receberDaPastaDeRede(w, doEscritorio({ caminho: "000_PLANILHAS DE CONTROLES/2026/outro.pdf" }));
+    expect(m.db.driveFolder.create).toHaveBeenCalledTimes(2);
+    expect(m.guardarArquivo).toHaveBeenLastCalledWith(expect.objectContaining({ folderId: "nova-2026" }));
+  });
+});
+
+describe("limiteDaRede", () => {
+  it("devolve o limite por arquivo que vale no servidor", () => {
+    const r = limiteDaRede();
+    expect(r.limiteBytes).toBeGreaterThan(0);
+    expect(r.limite).toMatch(/^\d+ MB$/);
   });
 });

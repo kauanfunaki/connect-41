@@ -4,6 +4,9 @@ import {
   PASTA,
   arquivoDeSistema,
   decidirArquivoDoCliente,
+  decidirArquivoDoEscritorio,
+  limiteDaRecusa,
+  tentarDeNovoPeloLimite,
   destinoDaPrimeiraPasta,
   nomeComparavel,
   nomeTemSenha,
@@ -150,5 +153,85 @@ describe("resumirPrevia", () => {
     expect(r.empresas[0]).toEqual({ empresa: "e1", arquivos: 2, bytes: 30, pastas: { [PASTA.societario]: 1, [PASTA.dp]: 1 } });
     expect(r.fora).toEqual([{ motivo: expect.stringContaining("Fiscal"), arquivos: 1, bytes: 7 }]);
     expect(JSON.stringify(r)).not.toMatch(/a\.pdf|senha c|x\.xml/);
+  });
+});
+
+describe("decidirArquivoDoEscritorio (pastas do escritório, MIG-1120, passo E)", () => {
+  const MB = 1024 * 1024;
+
+  it("espelha o caminho abaixo da origem dentro da pasta de destino", () => {
+    expect(decidirArquivoDoEscritorio({ destino: "Planilhas de controles", partes: ["2026", "Março", "controle.xlsx"], tamanho: 10 })).toEqual({
+      entra: true,
+      pastas: ["Planilhas de controles", "2026", "Março"],
+      arquivo: "controle.xlsx",
+      temSenha: false,
+    });
+  });
+
+  it("arquivo solto na origem vai direto para a pasta de destino", () => {
+    expect(decidirArquivoDoEscritorio({ destino: "Treinamento", partes: ["apostila.pdf"], tamanho: 10 })).toMatchObject({ entra: true, pastas: ["Treinamento"] });
+  });
+
+  it("sem de-para: nome de pasta que no cliente teria destino é mantido como está", () => {
+    expect(decidirArquivoDoEscritorio({ destino: "RH", partes: ["FOLHA", "modelo.docx"], tamanho: 10 })).toMatchObject({ entra: true, pastas: ["RH", "FOLHA"] });
+  });
+
+  it("o mesmo filtro de tipo e tamanho dos clientes", () => {
+    const d = (arquivo: string, tamanho = 10, limite?: number) => decidirArquivoDoEscritorio({ destino: "Treinamento", partes: ["aulas", arquivo], tamanho, limite });
+    expect(d("aula.mp4")).toEqual({ entra: false, motivo: "vídeo ou áudio" });
+    expect(d("certificado.pfx")).toEqual({ entra: false, motivo: "certificado digital" });
+    expect(d("instalador.exe")).toEqual({ entra: false, motivo: "programa ou script" });
+    expect(d("base.bak")).toEqual({ entra: false, motivo: "backup ou base de sistema" });
+    expect(d("~$aula.docx")).toMatchObject({ entra: false, ignorar: true });
+    expect(d("vazio.pdf", 0)).toEqual({ entra: false, motivo: "arquivo vazio" });
+    expect(d("grande.pdf", 11 * MB, 10 * MB)).toEqual({ entra: false, motivo: "acima de 10 MB" });
+    expect(d("grande.pdf", LIMITE_DA_CARGA + 1)).toEqual({ entra: false, motivo: "acima de 100 MB" });
+  });
+
+  it("marca o nome com senha e recusa destino vazio", () => {
+    expect(decidirArquivoDoEscritorio({ destino: "RH", partes: ["acessos senha.txt"], tamanho: 1 })).toMatchObject({ entra: true, temSenha: true });
+    expect(decidirArquivoDoEscritorio({ destino: " ", partes: ["a.pdf"], tamanho: 1 })).toMatchObject({ entra: false });
+  });
+});
+
+describe("recusa por tamanho: tentar de novo quando o limite muda", () => {
+  const MB = 1024 * 1024;
+  const doConnect = { recusado: "Arquivo acima do limite de 10 MB.", sha256: "a".repeat(64), limite: 100 * MB };
+
+  it("lê o limite da frase da recusa", () => {
+    expect(limiteDaRecusa("Arquivo acima do limite de 10 MB.")).toBe(10 * MB);
+    expect(limiteDaRecusa("nota.pdf: acima do limite de 100 MB.")).toBe(100 * MB);
+    expect(limiteDaRecusa("tipo não aceito")).toBeNull();
+  });
+
+  it("recusa do Connect com 10 MB e o servidor agora em 100 MB: tenta de novo", () => {
+    expect(tentarDeNovoPeloLimite(doConnect, { limiteDoRobo: 100 * MB, limiteDoServidor: 100 * MB })).toBe(true);
+  });
+
+  it("o servidor ainda em 10 MB: não tenta, nem com o robô em 100 MB", () => {
+    expect(tentarDeNovoPeloLimite(doConnect, { limiteDoRobo: 100 * MB, limiteDoServidor: 10 * MB })).toBe(false);
+  });
+
+  it("recusado de novo com o limite novo: a frase traz o limite novo, e para de tentar", () => {
+    const deNovo = { ...doConnect, recusado: "Arquivo acima do limite de 100 MB." };
+    expect(tentarDeNovoPeloLimite(deNovo, { limiteDoRobo: 100 * MB, limiteDoServidor: 100 * MB })).toBe(false);
+  });
+
+  it("Connect antigo, sem o limite no GET: vale o limite do robô, como antes", () => {
+    expect(tentarDeNovoPeloLimite(doConnect, { limiteDoRobo: 100 * MB, limiteDoServidor: null })).toBe(false);
+    expect(tentarDeNovoPeloLimite(doConnect, { limiteDoRobo: 50 * MB, limiteDoServidor: null })).toBe(true);
+    expect(tentarDeNovoPeloLimite({ ...doConnect, limite: undefined }, { limiteDoRobo: 100 * MB })).toBe(true);
+  });
+
+  it("recusa do próprio robô (sem SHA-256): só quando o limite do robô muda", () => {
+    const doRobo = { recusado: "Arquivo acima do limite de 100 MB.", limite: 100 * MB };
+    expect(tentarDeNovoPeloLimite(doRobo, { limiteDoRobo: 100 * MB, limiteDoServidor: 10 * MB })).toBe(false);
+    expect(tentarDeNovoPeloLimite(doRobo, { limiteDoRobo: 200 * MB, limiteDoServidor: 100 * MB })).toBe(true);
+  });
+
+  it("outra recusa, ou nenhuma: não tenta", () => {
+    expect(tentarDeNovoPeloLimite({ recusado: "tipo não aceito", sha256: "a" }, { limiteDoRobo: 1, limiteDoServidor: 2 })).toBe(false);
+    expect(tentarDeNovoPeloLimite(undefined, { limiteDoRobo: 1, limiteDoServidor: 2 })).toBe(false);
+    expect(tentarDeNovoPeloLimite({ enviado: "x" } as never, { limiteDoRobo: 1, limiteDoServidor: 2 })).toBe(false);
   });
 });

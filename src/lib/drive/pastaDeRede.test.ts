@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { arquivoIgnoradoNaRede, cnpjDaPastaDaEmpresa, cnpjFormatado, lerCaminhoDaRede, lerCnpj, nomeComparavel, pastaPeloNome, raizDaCarga, setoresDaSubpastaDaCarga } from "./pastaDeRede";
+import { arquivoIgnoradoNaRede, cnpjDaPastaDaEmpresa, cnpjFormatado, lerCaminhoDaRede, lerCnpj, nomeComparavel, pastaPeloNome, raizDaCarga, setoresDaPastaDoEscritorio, setoresDaSubpastaDaCarga } from "./pastaDeRede";
+import { podeVerCaminho, type PastaDoDrive, type QuemPede } from "./regras";
 
 // A pasta de rede ligada aos Arquivos (21/10/2026): o caminho que o robô manda,
 // o CNPJ da pasta da empresa e o nome da pasta do modelo.
@@ -77,5 +78,39 @@ describe("carga v2: subpastas fechadas e raízes extras (MIG-1120)", () => {
   it("só a raiz BPO é aceita fora do modelo", () => {
     expect(raizDaCarga("bpo")).toMatchObject({ nome: "BPO", setores: ["bpo"] });
     expect(raizDaCarga("RH")).toBeNull();
+  });
+});
+
+describe("pastas do escritório: setores da pasta criada (MIG-1120, passo E)", () => {
+  const ativos = new Set(["controladoria", "contabil", "comercial"]);
+
+  it("sem lista, só a Controladoria", () => {
+    expect(setoresDaPastaDoEscritorio("", ativos)).toEqual({ ok: true, setores: ["controladoria"] });
+    expect(setoresDaPastaDoEscritorio(null, ativos)).toEqual({ ok: true, setores: ["controladoria"] });
+  });
+
+  it("a Controladoria e os setores mandados, sem repetir", () => {
+    expect(setoresDaPastaDoEscritorio("contabil, comercial;controladoria contabil", ativos)).toEqual({ ok: true, setores: ["controladoria", "contabil", "comercial"] });
+  });
+
+  it("setor que não existe ou está desligado volta como inválido", () => {
+    expect(setoresDaPastaDoEscritorio("contabil,rh", ativos)).toEqual({ ok: false, invalidos: ["rh"] });
+    expect(setoresDaPastaDoEscritorio("", new Set(["contabil"]))).toEqual({ ok: false, invalidos: ["controladoria"] });
+  });
+});
+
+describe("pastas do escritório: quem vê a pasta que a carga cria", () => {
+  // AuthContext simulado de quem tem 1 ou 2 setores: a conta admin vê tudo e esconderia o erro.
+  const quem = (sectors: string[]): QuemPede => ({ role: "SECTOR_USER", sectors, subscriptionReadOnly: false });
+  const ativos = new Set(["controladoria", "contabil", "fiscal"]);
+  const r = setoresDaPastaDoEscritorio("contabil", ativos);
+  const setores = r.ok ? r.setores : [];
+  const raiz: PastaDoDrive = { id: "r", name: "Planilhas", parentId: null, companyId: null, setores, systemKey: null, sharedWithPortal: false, deletedAt: null };
+  const sub: PastaDoDrive = { ...raiz, id: "s", name: "2026", parentId: "r", setores: [] };
+
+  it("a Controladoria e o setor da lista veem a raiz e a subpasta; outro setor não", () => {
+    expect(podeVerCaminho(quem(["controladoria"]), [raiz, sub])).toBe(true);
+    expect(podeVerCaminho(quem(["contabil"]), [raiz, sub])).toBe(true);
+    expect(podeVerCaminho(quem(["fiscal", "dp"]), [raiz, sub])).toBe(false);
   });
 });

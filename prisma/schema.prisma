@@ -13276,10 +13276,18 @@ model DriveFileAccess {
 /// por caminho e conteúdo. O mesmo arquivo reenviado não entra de novo; o
 /// mesmo caminho com conteúdo novo entra como outro arquivo. Fica mesmo depois
 /// que a equipe apaga o arquivo nos Arquivos — senão o robô o traria de volta.
+///
+/// Desde 12/12/2026 (MIG-1120, passo E) também as pastas do escritório: aí
+/// `companyId` é nulo e `escopoId` é o literal "escritorio". O índice único é
+/// pelo `escopoId`, nunca nulo: no MySQL, NULL não colide com NULL, e um
+/// único com `companyId` nulo deixaria entrar o mesmo arquivo duas vezes.
 model DriveNetworkFile {
   id           String   @id @default(uuid())
   tenantId     String
-  companyId    String
+  /// A empresa; nulo nas pastas do escritório.
+  companyId    String?
+  /// O id da empresa, ou "escritorio" nas pastas do escritório. É a chave do único.
+  escopoId     String   @db.VarChar(40)
   /// O caminho dentro da pasta da empresa na rede, com "/" ("Fiscal/2026/nota.pdf").
   relativePath String   @db.VarChar(500)
   /// SHA-256 do caminho: o caminho inteiro não cabe no índice único do MySQL.
@@ -13291,9 +13299,9 @@ model DriveNetworkFile {
   driveFileId  String?
   createdAt    DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
-  @@unique([tenantId, companyId, pathHash, sha256])
+  @@unique([tenantId, escopoId, pathHash, sha256])
   @@index([tenantId, companyId, createdAt])
   @@map("drive_network_files")
 }

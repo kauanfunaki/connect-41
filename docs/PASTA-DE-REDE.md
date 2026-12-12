@@ -116,6 +116,9 @@ As pastas da Contabilidade não seguem o modelo dos Arquivos e não têm o CNPJ 
   "extras": [
     { "origem": "\\\\servidor\\Publico\\DOCS BLD\\01 FECHAMENTOS", "pastaDaEmpresa": "<pasta da matriz do grupo>", "destino": "BPO" },
     { "origem": "\\\\servidor\\Publico\\DOCS BLD\\02 BPO", "pastaDaEmpresa": "<pasta da matriz do grupo>", "destino": "BPO" }
+  ],
+  "pastasDoEscritorio": [
+    { "origem": "\\\\servidor\\<caminho da pasta>", "destino": "<nome da pasta no Connect>", "setores": ["contabil"] }
   ]
 }
 ```
@@ -146,12 +149,29 @@ As pastas da Contabilidade não seguem o modelo dos Arquivos e não têm o CNPJ 
 4. `--once` duas vezes: a primeira volta só marca os arquivos (o robô espera o arquivo parar de mudar), e a segunda envia. Ou `--watch`.
 5. Conferir o lote na tela e no Ops Center, e passar ao lote seguinte trocando `pastasDeEmpresa` ou `prioridades`.
 
-**Fica para depois:** as pastas do escritório (sem empresa). O `drive_network_files` exige empresa, e o plano já as deixa para a última leva.
+**Pastas do escritório** (sem empresa, 12/12/2026). As pastas da casa na rede (planilhas de controle, treinamento, licitações, RH interno, listas do BPO) vão para as Pastas do escritório do Connect (/arquivos/internas). Elas são da Controladoria e ficam abertas aos outros setores pela lista de setores da pasta (decisão 11 do MIG-1120).
+- **`pastasDoEscritorio`** na configuração: uma linha por pasta da rede.
+  - `origem`: o caminho da pasta na rede.
+  - `destino`: o nome da pasta no Connect, no primeiro nível das Pastas do escritório.
+  - `setores`: os códigos dos setores que também veem a pasta, além da Controladoria.
+  - Origem e nomes ficam só na configuração local, porque têm caminho da rede e nomes internos.
+- **A pasta de destino** é achada pelo nome, sem acento e sem caixa, fora da lixeira. Se não existe, é criada com a Controladoria e os `setores` da linha. Se já existe, fica com os setores que tem: o que a equipe mudou na tela vale.
+- **Setor errado:** código que não existe ou está desligado no escritório faz o Connect recusar o arquivo, com aviso no Ops Center. Nenhuma pasta é criada.
+- **Subpastas:** o caminho abaixo da origem é repetido dentro do destino, sem o de-para dos clientes. As subpastas herdam os setores do destino.
+- **Filtro:** o mesmo dos clientes para tipo (certificado, programa, vídeo, backup, página da web) e tamanho. A regra é `decidirArquivoDoEscritorio`, em `src/lib/drive/cargaDaRede.mjs`.
+- **Nome com senha:** igual aos clientes, vira nota sigilosa da Controladoria.
+- **O lote:** `prioridades` e `pastasDeEmpresa` não valem para elas. Para tirar uma pasta da carga, tire a linha da configuração.
+- **Prévia:** conta as pastas do escritório à parte, numa linha própria no terminal e em `pastasDoEscritorio` no relatório.
+- O robô manda com `escopo=escritorio` e `setores`, sem CNPJ e sem empresa. No Connect, o que já veio fica anotado sem empresa, com o escopo "escritorio", para não entrar duas vezes (migration `20261212100000_drive_rede_pastas_do_escritorio`).
+
+**Recusa por tamanho** (12/12/2026). Antes dos Arquivos no R2, o Connect recusava o que passava de 10 MB. A cada volta, nos dois modos, o robô lê o limite que vale no Connect (`GET /api/ops/watchers/<slug>/arquivos`). O que foi recusado com outro limite vai de novo, uma vez. Se for recusado com o limite novo, para de tentar até o arquivo ou o limite mudar.
 
 ## Como funciona por dentro
 
 - O robô está em `scripts/pasta-de-rede.mjs`.
-- Ele chama `POST /api/ops/watchers/<slug>/arquivos`, com `Authorization: Bearer <chave>` e multipart com os campos `cnpj`, `caminho` (relativo à pasta da empresa), `sha256` e `arquivo`. A resposta é `{ ok, arquivoId, duplicado }`.
+- Ele chama `POST /api/ops/watchers/<slug>/arquivos`, com `Authorization: Bearer <chave>` e multipart com os campos `cnpj` (ou `empresaId`, no modo carga), `caminho` (relativo à pasta da empresa), `sha256` e `arquivo`. A resposta é `{ ok, arquivoId, duplicado }`.
+- Nas pastas do escritório, os campos são `escopo=escritorio` e `setores` (códigos separados por vírgula), sem empresa. O `caminho` começa pelo nome da pasta de destino.
+- `GET` na mesma rota devolve `{ limiteBytes, limite }`: o limite por arquivo que vale agora.
 - A regra fica em `src/lib/drive/pastaDeRede.ts`, e o que toca o banco fica em `src/lib/drive/pastaDeRedeServidor.ts`.
 - Respostas de erro:
   - 401 (chave), 409 (o mesmo arquivo já está sendo recebido) e 5xx: o robô tenta de novo na volta seguinte;

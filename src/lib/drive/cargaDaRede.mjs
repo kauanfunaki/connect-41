@@ -22,9 +22,10 @@
 // - senha no nome: o arquivo entra com o nome limpo, e o nome original vai como
 //   nota sigilosa da Controladoria (passo C). Aqui só se marca o caso.
 //
-// As pastas do escritório e as cargas avulsas (DOCS BLD na matriz do grupo)
-// não estão aqui: vêm da configuração local do robô, porque têm nome de cliente
-// e caminho da rede, que não entram no repositório.
+// As origens das pastas do escritório e das cargas avulsas (DOCS BLD na matriz
+// do grupo) não estão aqui: vêm da configuração local do robô, porque têm nome
+// de cliente e caminho da rede, que não entram no repositório. Aqui fica só a
+// regra do arquivo (`decidirArquivoDoEscritorio`).
 
 /** Nome comparável: sem acento, sem caixa, com espaço simples e sem pontuação nas pontas. */
 export function nomeComparavel(nome) {
@@ -210,4 +211,61 @@ export function resumirPrevia(itens) {
       .sort((a, b) => b.bytes - a.bytes),
     fora: [...fora.entries()].map(([motivo, f]) => ({ motivo, ...f })).sort((a, b) => b.arquivos - a.arquivos),
   };
+}
+
+// ─── Pastas do escritório (12/12/2026, MIG-1120, passo E) ────────────────────
+
+/**
+ * Decide um arquivo de uma pasta do escritório da rede ("TREINAMENTO",
+ * "LICITAÇÕES"…), que vai para as Pastas do escritório do Connect. Mesmo
+ * filtro de tipo e tamanho dos clientes, mas sem de-para: o caminho abaixo da
+ * origem é espelhado dentro da pasta `destino`.
+ * @param {{ destino: string, partes: string[], tamanho: number, limite?: number }} entrada
+ *   `partes`: o caminho a partir da origem, com o arquivo no fim ("2026", "controle.xlsx").
+ * @returns {{ entra: true, pastas: string[], arquivo: string, temSenha: boolean }
+ *         | { entra: false, motivo: string, ignorar?: boolean }}
+ */
+export function decidirArquivoDoEscritorio({ destino, partes, tamanho, limite = LIMITE_DA_CARGA }) {
+  const pasta = String(destino ?? "").trim();
+  if (!pasta) return { entra: false, motivo: "pasta do escritório sem destino" };
+  const limpas = (partes ?? []).map((p) => String(p ?? "").trim()).filter(Boolean);
+  const arquivo = limpas.at(-1) ?? "";
+  if (!arquivo) return { entra: false, motivo: "caminho vazio" };
+  if (arquivoDeSistema(arquivo)) return { entra: false, motivo: "arquivo temporário ou de sistema", ignorar: true };
+  const barrada = EXTENSOES_BARRADAS.get(extensao(arquivo));
+  if (barrada) return { entra: false, motivo: barrada };
+  if (!(tamanho >= 0)) return { entra: false, motivo: "tamanho desconhecido" };
+  if (tamanho === 0) return { entra: false, motivo: "arquivo vazio" };
+  if (tamanho > limite) return { entra: false, motivo: `acima de ${Math.round(limite / 1024 / 1024)} MB` };
+  return { entra: true, pastas: [pasta, ...limpas.slice(0, -1)], arquivo, temSenha: nomeTemSenha(arquivo) };
+}
+
+// ─── Recusa por tamanho (12/12/2026) ─────────────────────────────────────────
+
+const MB = 1024 * 1024;
+
+/** O limite, em bytes, de uma recusa por tamanho ("Arquivo acima do limite de 10 MB."), ou `null`. */
+export function limiteDaRecusa(texto) {
+  const m = /acima do limite de (\d+) MB/i.exec(String(texto ?? ""));
+  return m ? Number(m[1]) * MB : null;
+}
+
+/**
+ * Tenta de novo um arquivo recusado por tamanho? Só quando o limite mudou
+ * desde a recusa — senão a recusa vale, e o arquivo espera mudar.
+ * - recusa do Connect (o registro tem `sha256`, o arquivo chegou a ir): vale
+ *   o limite do servidor desta volta (`limiteDoServidor`, lido no GET da rota).
+ *   Foi o caso do limite de 10 MB antes de os Arquivos irem para o bucket. Sem
+ *   esse limite (Connect antigo), vale o do robô, como antes;
+ * - recusa do próprio robô (sem `sha256`): o limite do robô mudou.
+ * Como cada volta olha cada arquivo uma vez, é no máximo uma tentativa por volta.
+ * @param {{ recusado?: string, sha256?: string, limite?: number } | undefined} registro
+ * @param {{ limiteDoRobo: number, limiteDoServidor?: number | null }} limites
+ */
+export function tentarDeNovoPeloLimite(registro, { limiteDoRobo, limiteDoServidor = null }) {
+  if (!registro?.recusado) return false;
+  const daRecusa = limiteDaRecusa(registro.recusado);
+  if (daRecusa === null) return false;
+  if (registro.sha256 && limiteDoServidor) return daRecusa !== limiteDoServidor;
+  return registro.limite !== limiteDoRobo;
 }
