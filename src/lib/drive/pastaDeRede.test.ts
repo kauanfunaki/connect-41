@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arquivoIgnoradoNaRede, cnpjDaPastaDaEmpresa, cnpjFormatado, lerCaminhoDaRede, lerCnpj, nomeComparavel, pastaPeloNome, raizDaCarga, setoresDaSubpastaDaCarga } from "./pastaDeRede";
+import { arquivoIgnoradoNaRede, cnpjDaPastaDaEmpresa, cnpjFormatado, lerCaminhoDaRede, lerCnpj, nomeComparavel, pastaPeloNome, raizDaCarga, setoresDaPastaDoEscritorio, setoresDaSubpastaDaCarga } from "./pastaDeRede";
 
 // A pasta de rede ligada aos Arquivos (21/10/2026): o caminho que o robô manda,
 // o CNPJ da pasta da empresa e o nome da pasta do modelo.
@@ -77,5 +77,23 @@ describe("carga v2: subpastas fechadas e raízes extras (MIG-1120)", () => {
   it("só a raiz BPO é aceita fora do modelo", () => {
     expect(raizDaCarga("bpo")).toMatchObject({ nome: "BPO", setores: ["bpo"] });
     expect(raizDaCarga("RH")).toBeNull();
+  });
+});
+
+describe("pastas do escritório: setores da pasta criada (MIG-1120, passo E)", () => {
+  const ativos = new Set(["controladoria", "contabil", "comercial"]);
+
+  it("sem lista, só a Controladoria", () => {
+    expect(setoresDaPastaDoEscritorio("", ativos)).toEqual({ ok: true, setores: ["controladoria"] });
+    expect(setoresDaPastaDoEscritorio(null, ativos)).toEqual({ ok: true, setores: ["controladoria"] });
+  });
+
+  it("a Controladoria e os setores mandados, sem repetir", () => {
+    expect(setoresDaPastaDoEscritorio("contabil, comercial;controladoria contabil", ativos)).toEqual({ ok: true, setores: ["controladoria", "contabil", "comercial"] });
+  });
+
+  it("setor que não existe ou está desligado volta como inválido", () => {
+    expect(setoresDaPastaDoEscritorio("contabil,rh", ativos)).toEqual({ ok: false, invalidos: ["rh"] });
+    expect(setoresDaPastaDoEscritorio("", new Set(["contabil"]))).toEqual({ ok: false, invalidos: ["controladoria"] });
   });
 });
