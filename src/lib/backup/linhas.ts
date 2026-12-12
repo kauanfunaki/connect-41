@@ -6,7 +6,8 @@
 // falhou e não deixou cópia entra na lista também, em vermelho.
 
 import { motivosDaRetencao, pastasQueFaltam, RETENCAO_PADRAO, type MotivoDaRetencao, type Retencao } from "./regras";
-import type { RelatorioLido } from "./relatorio";
+import { formatarBytes } from "@/lib/fileSize";
+import type { CopiaDoBucket, RelatorioLido } from "./relatorio";
 
 export type DetalhesDaRodada = RelatorioLido["detalhes"];
 
@@ -19,7 +20,52 @@ export function lerDetalhes(json: unknown): DetalhesDaRodada {
     configuracao: d.configuracao && typeof d.configuracao === "object" ? d.configuracao : null,
     teste: d.teste && typeof d.teste === "object" ? d.teste : null,
     duracaoSeg: typeof d.duracaoSeg === "number" ? d.duracaoSeg : 0,
+    ...("arquivos" in d ? { arquivos: lerCopiaDoBucket(d.arquivos) } : {}),
   };
+}
+
+const numeroOuNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+
+/** A cópia do bucket gravada nos detalhes; o que não tiver a forma vira "desligada" (null). */
+function lerCopiaDoBucket(json: unknown): CopiaDoBucket | null {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return null;
+  const a = json as Record<string, unknown>;
+  return {
+    ok: typeof a.ok === "boolean" ? a.ok : null,
+    arquivos: numeroOuNull(a.arquivos),
+    bytes: numeroOuNull(a.bytes),
+    apagadosHoje: numeroOuNull(a.apagadosHoje),
+    bucket: typeof a.bucket === "string" && a.bucket ? a.bucket : null,
+  };
+}
+
+const inteiro = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(n);
+
+export type SituacaoDaCopiaDoBucket = {
+  /** O selo: "Ligada", "Falhou", "Não rodou", "Desligada" ou "Sem relatório". */
+  rotulo: string;
+  tom: "sucesso" | "perigo" | "atencao" | "neutro";
+  /** A frase ao lado do selo. */
+  frase: string;
+};
+
+/**
+ * A cópia do bucket dos Arquivos numa frase (MIG-1120): "12.345 arquivos,
+ * 3,2 GB · 4 para apagados hoje". `undefined` é o serviço de antes do relatório
+ * trazer a cópia; `null`, a cópia desligada. Na falha, o motivo da rodada.
+ */
+export function situacaoDaCopiaDoBucket(arquivos: CopiaDoBucket | null | undefined, motivoDaRodada: string | null = null): SituacaoDaCopiaDoBucket {
+  if (arquivos === undefined) return { rotulo: "Sem relatório", tom: "neutro", frase: "O serviço de backup ainda não manda o resultado desta cópia. Atualize a imagem do serviço." };
+  if (arquivos === null) return { rotulo: "Desligada", tom: "neutro", frase: "Sem ARQUIVOS_ORIGEM_BUCKET no serviço de backup: o bucket dos Arquivos não é copiado." };
+  const para = arquivos.bucket ? `para ${arquivos.bucket}` : "";
+  if (arquivos.ok === false) return { rotulo: "Falhou", tom: "perigo", frase: motivoDaRodada ?? "O serviço não disse o motivo. Veja o log do serviço no EasyPanel." };
+  if (arquivos.ok === null) return { rotulo: "Não rodou", tom: "atencao", frase: ["A rodada parou antes de chegar na cópia do bucket.", para && `Destino: ${arquivos.bucket}.`].filter(Boolean).join(" ") };
+  const partes = [
+    arquivos.arquivos === null ? null : `${inteiro(arquivos.arquivos)} ${arquivos.arquivos === 1 ? "arquivo" : "arquivos"}`,
+    arquivos.bytes === null ? null : formatarBytes(arquivos.bytes),
+  ].filter(Boolean);
+  const apagados = arquivos.apagadosHoje === null ? null : `${inteiro(arquivos.apagadosHoje)} para apagados hoje`;
+  return { rotulo: "Ligada", tom: "sucesso", frase: [partes.join(", ") || null, apagados, para || null].filter(Boolean).join(" · ") };
 }
 
 export type CopiaGravada = {
@@ -64,6 +110,13 @@ export type LinhaDaCopia =
       contagens: Record<string, number> | null;
       ultimaMigration: string | null;
       versaoDoMysql: string | null;
+      /** A cópia do bucket dos Arquivos na rodada (`undefined`: o serviço não relata). */
+      arquivos: CopiaDoBucket | null | undefined;
+      /**
+       * A rodada guardou as cópias e falhou depois (na cópia do bucket, por
+       * exemplo): o motivo, para a linha não parecer certa. `null` quando deu certo.
+       */
+      falhou: { motivo: string | null } | null;
     }
   | { tipo: "falha"; chave: string; rodada: string; quando: Date; motivo: string | null };
 
@@ -83,7 +136,7 @@ export function linhasDasCopias(copias: readonly CopiaGravada[], rodadas: readon
   // da linha é o da cópia do banco, ou o das pastas quando a rodada não tem banco.
   const motivosDoBanco = motivosDaRetencao(copias.filter((c) => c.parte === "mysql"), reter);
   const motivosDasPastas = motivosDaRetencao(copias.filter((c) => c.parte === "volumes"), reter);
-  const relatorioDaRodada = new Map(rodadas.filter((r) => r.tipo === "backup" && r.ok).map((r) => [r.rodada, r]));
+  const relatorioDaRodada = new Map(rodadas.filter((r) => r.tipo === "backup").map((r) => [r.rodada, r]));
 
   const linhas: LinhaDaCopia[] = [];
   for (const [chave, partes] of porRodada) {
@@ -108,6 +161,8 @@ export function linhasDasCopias(copias: readonly CopiaGravada[], rodadas: readon
       contagens: relatorio?.detalhes.manifesto?.contagens ?? null,
       ultimaMigration: relatorio?.detalhes.manifesto?.ultima_migration ?? null,
       versaoDoMysql: relatorio?.detalhes.manifesto?.versao ?? null,
+      arquivos: relatorio?.detalhes.arquivos,
+      falhou: relatorio && !relatorio.ok ? { motivo: relatorio.motivo } : null,
     });
   }
   const comCopia = new Set(linhas.flatMap((l) => (l.tipo === "copia" && l.rodada ? [l.rodada] : [])));

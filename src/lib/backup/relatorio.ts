@@ -114,6 +114,22 @@ const testeSchema = z.object({
   problemas: z.array(z.string().max(500)).max(50).optional(),
 });
 
+/**
+ * A cópia do bucket dos Arquivos (MIG-1120, infra/backup/copiar-arquivos.sh):
+ * `ok` true com os números do espelho; false quando falhou nesta rodada (o
+ * motivo vem no `motivo` da rodada); null quando está ligada mas a rodada parou
+ * antes. O campo inteiro null: a cópia está desligada. Ausente: serviço antigo.
+ */
+const copiaDoBucketSchema = z.object({
+  ok: z.boolean().nullable(),
+  arquivos: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullish(),
+  bytes: numeroDeBytes.nullish(),
+  apagadosHoje: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullish(),
+  bucket: z.string().max(100).nullish(),
+});
+
+export type CopiaDoBucket = { ok: boolean | null; arquivos: number | null; bytes: number | null; apagadosHoje: number | null; bucket: string | null };
+
 export const relatorioSchema = z.object({
   versao: z.literal(1),
   tipo: z.enum(["backup", "teste"]),
@@ -132,6 +148,7 @@ export const relatorioSchema = z.object({
   estatisticas: z.object({ total_size: numeroDeBytes.optional(), total_uncompressed_size: numeroDeBytes.optional(), snapshots_count: numeroDeBytes.optional() }).nullish(),
   configuracao: configuracaoSchema.nullish(),
   teste: testeSchema.nullish(),
+  arquivos: copiaDoBucketSchema.nullish(),
 });
 
 export type RelatorioRecebido = z.infer<typeof relatorioSchema>;
@@ -179,6 +196,8 @@ export type RelatorioLido = {
     configuracao: RelatorioRecebido["configuracao"] | null;
     teste: RelatorioRecebido["teste"] | null;
     duracaoSeg: number;
+    /** A cópia do bucket dos Arquivos; `null` desligada, `undefined` quando o serviço ainda não relata. */
+    arquivos?: CopiaDoBucket | null;
   };
   /** A lista de cópias que o repositório tem agora; `null` quando o relatório não trouxe. */
   copias: CopiaLida[] | null;
@@ -238,6 +257,19 @@ export function lerRelatorio(corpo: unknown): LeituraDoRelatorio {
         configuracao: d.configuracao ?? null,
         teste: d.teste ? { ...d.teste, problemas: d.teste.problemas?.map((p) => textoLimpo(p, 300)) } : null,
         duracaoSeg: d.fim - d.inicio,
+        ...(d.arquivos === undefined
+          ? {}
+          : {
+              arquivos: d.arquivos
+                ? {
+                    ok: d.arquivos.ok,
+                    arquivos: d.arquivos.arquivos ?? null,
+                    bytes: d.arquivos.bytes ?? null,
+                    apagadosHoje: d.arquivos.apagadosHoje ?? null,
+                    bucket: d.arquivos.bucket ? textoLimpo(d.arquivos.bucket, 100) || null : null,
+                  }
+                : null,
+            }),
       },
       copias,
     },

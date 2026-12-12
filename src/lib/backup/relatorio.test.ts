@@ -143,6 +143,35 @@ describe("a leitura do relatório", () => {
     expect(lerRelatorio([relatorioDoBackup()]).ok).toBe(false);
   });
 
+  it("a cópia do bucket dos Arquivos (MIG-1120): opcional, com os números, desligada (null) ou falha", () => {
+    // O serviço antigo não manda o campo: o relatório continua valendo e os detalhes ficam sem ele.
+    const antigo = lerRelatorio(relatorioDoBackup());
+    if (!antigo.ok) throw new Error(antigo.erro);
+    expect("arquivos" in antigo.relatorio.detalhes).toBe(false);
+
+    const ligada = lerRelatorio(relatorioDoBackup({ arquivos: { ok: true, arquivos: 12_345, bytes: 3_400_000_000, apagadosHoje: 4, bucket: "connect41-arquivos-copia" } }));
+    if (!ligada.ok) throw new Error(ligada.erro);
+    expect(ligada.relatorio.detalhes.arquivos).toEqual({ ok: true, arquivos: 12_345, bytes: 3_400_000_000, apagadosHoje: 4, bucket: "connect41-arquivos-copia" });
+
+    const desligada = lerRelatorio(relatorioDoBackup({ arquivos: null }));
+    if (!desligada.ok) throw new Error(desligada.erro);
+    expect(desligada.relatorio.detalhes.arquivos).toBeNull();
+
+    // Na falha, o motivo vem no da rodada; os números do rclone, null.
+    const falhou = lerRelatorio(relatorioDoBackup({ ok: false, motivo: "cópia dos Arquivos: o rclone sync parou", arquivos: { ok: false, arquivos: null, bytes: null, apagadosHoje: null, bucket: "connect41-arquivos-copia" } }));
+    if (!falhou.ok) throw new Error(falhou.erro);
+    expect(falhou.relatorio.motivo).toBe("cópia dos Arquivos: o rclone sync parou");
+    expect(falhou.relatorio.detalhes.arquivos).toEqual({ ok: false, arquivos: null, bytes: null, apagadosHoje: null, bucket: "connect41-arquivos-copia" });
+
+    // A rodada parou antes da cópia: ok null.
+    const naoRodou = lerRelatorio(relatorioDoBackup({ ok: false, arquivos: { ok: null, bucket: "connect41-arquivos-copia" } }));
+    if (!naoRodou.ok) throw new Error(naoRodou.erro);
+    expect(naoRodou.relatorio.detalhes.arquivos?.ok).toBeNull();
+
+    expect(lerRelatorio(relatorioDoBackup({ arquivos: { ok: true, arquivos: -1 } })).ok).toBe(false);
+    expect(lerRelatorio(relatorioDoBackup({ arquivos: { ok: "sim" } })).ok).toBe(false);
+  });
+
   it("texto limpo: sem controle, cortado com reticências", () => {
     expect(textoLimpo("a\tb\u0000c", 10)).toBe("a b c");
     expect(textoLimpo("abcdef", 4)).toBe("abc…");

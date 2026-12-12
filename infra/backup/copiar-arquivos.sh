@@ -46,7 +46,10 @@ configurar_o_rclone() {
 }
 
 # Imprime a frase do resultado ("espelho: N arquivos, X; apagados hoje: M") e
-# devolve ≠ 0 com a frase do motivo no stderr quando falha.
+# devolve ≠ 0 com a frase do motivo no stderr quando falha. Com um caminho no
+# primeiro argumento, grava ali também os números em JSON (json_dos_arquivos),
+# que o backup.sh põe no relatório ao Connect.
+#   copiar_os_arquivos [arquivo-json]
 copiar_os_arquivos() {
   local faltando=() v
   for v in ARQUIVOS_S3_ENDPOINT ARQUIVOS_ORIGEM_ACCESS_KEY_ID ARQUIVOS_ORIGEM_SECRET_ACCESS_KEY \
@@ -108,13 +111,31 @@ copiar_os_arquivos() {
     fi
   done < <(rclone lsf --dirs-only "$apagados" 2>/dev/null || true)
 
-  local tamanho n_apagados
+  local tamanho n_apagados n_arquivos n_bytes
   tamanho="$(rclone size --fast-list --json "$destino" 2>/dev/null || true)"
   n_apagados="$(rclone lsf -R --files-only "$apagados/$hoje" 2>/dev/null | wc -l)" || n_apagados=0
-  printf 'espelho: %s arquivos, %s bytes; para apagados/%s hoje: %s\n' \
-    "$(printf '%s' "$tamanho" | grep -o '"count":[0-9]*' | cut -d: -f2)" \
-    "$(printf '%s' "$tamanho" | grep -o '"bytes":[0-9]*' | cut -d: -f2)" \
-    "$hoje" "$n_apagados"
+  n_arquivos="$(printf '%s' "$tamanho" | grep -o '"count":[0-9]*' | head -n1 | cut -d: -f2)" || true
+  n_bytes="$(printf '%s' "$tamanho" | grep -o '"bytes":[0-9]*' | head -n1 | cut -d: -f2)" || true
+  printf 'espelho: %s arquivos, %s bytes; para apagados/%s hoje: %s\n' "$n_arquivos" "$n_bytes" "$hoje" "$n_apagados"
+  # Os mesmos números para o relatório ao Connect (a tela de backup), quando o
+  # backup.sh pede: o número que o rclone não deu sai null.
+  if [[ -n "${1:-}" ]]; then
+    json_dos_arquivos true "$n_arquivos" "$n_bytes" "$n_apagados" >"$1"
+  fi
+}
+
+# O resultado da cópia como o relatório ao Connect leva (campo "arquivos"):
+#   json_dos_arquivos <ok: true|false|null> [arquivos] [bytes] [apagados hoje]
+# ok=false: a cópia falhou nesta rodada (o motivo vai no "motivo" da rodada);
+# ok=null: ligada, mas a rodada parou antes de chegar nela.
+json_dos_arquivos() {
+  local ok="$1" n
+  local -a numeros=()
+  for n in "${2:-}" "${3:-}" "${4:-}"; do
+    [[ "$n" =~ ^[0-9]+$ ]] && numeros+=("$n") || numeros+=(null)
+  done
+  printf '{"ok":%s,"arquivos":%s,"bytes":%s,"apagadosHoje":%s,"bucket":%s}\n' \
+    "$ok" "${numeros[0]}" "${numeros[1]}" "${numeros[2]}" "$(json_texto "${ARQUIVOS_COPIA_BUCKET:-}")"
 }
 
 # Rodado direto (agendar.sh arquivos): só a cópia, com log e aviso de falha.
