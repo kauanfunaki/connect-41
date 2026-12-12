@@ -21,8 +21,8 @@ export const dynamic = "force-dynamic";
  * (10 MB em `next.config.ts`) **antes** de a ação rodar, com erro genérico. Os
  * tetos daqui passam disso. Numa rota não há esse limite; o que há é o proxy
  * (`src/proxy.ts`), que guarda o corpo até `proxyClientMaxBodySize` e **corta
- * em silêncio** o que passar — por isso ele foi a 26 MB, e esta rota confere o
- * `Content-Length` antes de ler o corpo.
+ * em silêncio** o que passar — por isso ele foi a 26 MB em 23/10/2026 (hoje
+ * 101 MB, MIG-1120), e esta rota confere o `Content-Length` antes de ler o corpo.
  *
  * ─── A ordem ────────────────────────────────────────────────────────────────
  *

@@ -9,8 +9,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * O envio de um documento dos pagamentos sem nota (03/11/2026): um arquivo
- * por pedido, para o lote grande não esbarrar no teto do corpo (26 MB no
- * proxy) e para a tela mostrar o resultado de cada um.
+ * por pedido, para o lote grande não esbarrar no teto do corpo (o do proxy,
+ * `proxyClientMaxBodySize`: 101 MB desde 11/12/2026) e para a tela mostrar o
+ * resultado de cada um.
  */
 export async function POST(req: NextRequest) {
   const ctx = await getAuthContext();

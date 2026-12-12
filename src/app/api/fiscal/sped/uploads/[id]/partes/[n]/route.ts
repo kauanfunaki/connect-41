@@ -19,7 +19,7 @@ const ULTIMA_PARTE_POSSIVEL = partesEsperadas(TETO_DO_UPLOAD, TAMANHO_DA_PARTE);
  * e o dono da sessão); e só então o corpo vai ao motor **como stream**, com o
  * mesmo `Content-Length`, cortado se passar dele. A parte não fica inteira na
  * memória do Connect além do que o proxy já guarda (`proxyClientMaxBodySize`,
- * 26 MB, acima da parte).
+ * 101 MB, acima da parte).
  *
  * O motor confere o tamanho exato da parte (`422 parte_invalida`) e o
  * `X-Parte-SHA256` (`422 parte_corrompida`); o PUT é idempotente (reenviar
