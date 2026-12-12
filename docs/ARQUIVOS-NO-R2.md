@@ -19,6 +19,17 @@ Desde 10/12/2026 os Arquivos do Connect (módulo Drive, `storage/drive`) podem g
 - O robô da pasta de rede manda até 100 MB por padrão (`tamanhoMaximoMb` na configuração, docs/PASTA-DE-REDE.md).
 - Tipos aceitos desde o passo D, só para baixar: RTF, XLSM (Excel com macro), SPED (`.sped`, texto que começa no registro `|0000|`) e os arquivos dos programas da Receita (`.REC`, `.DEC`, `.DBK`, pela extensão, recusando o que começa como executável, script ou página). Regras em `src/lib/drive/tipoDoArquivo.ts`.
 
+## Download em fluxo (12/12/2026)
+
+Com arquivo de até 100 MB, ler o arquivo inteiro e copiar para a resposta ocupava duas vezes o tamanho na memória do servidor a cada download. Agora o download sai aos pedaços:
+
+- `abrirAnexo(fileUrl)` (`src/lib/financeiro/pendencias/armazenamento.ts`) devolve `{ stream, tamanho }`: do disco, lido 256 KB por vez e só quando quem baixa pede; do bucket, o corpo do GET (`abrir` em `src/lib/arquivos/s3.mjs`) repassado como veio. As checagens são as do `lerAnexo`: caminho fora da pasta, ponteiro `s3:` adulterado, variáveis faltando ou erro do bucket viram "não encontrado", com log.
+- Quem usa: o download da equipe (`/api/arquivos/[id]`), o do portal (`/portal/arquivos/[id]`), o conteúdo pela API (`/api/v1/arquivos/{id}/conteudo`) e o zip da pasta (cada arquivo entra no zip aos pedaços). A resposta leva os cabeçalhos de antes (anexo, `nosniff`, prévia inline só para PDF e imagem, `Cache-Control`) e o `Content-Length`.
+- `lerAnexo` continua para quem precisa dos bytes: o anexo de e-mail, a prévia, a IA.
+- O tempo-limite de dois minutos do GET no bucket vale até a resposta chegar; o corpo vai no ritmo de quem baixa. Quem cancela o download cancela a leitura (fecha o arquivo no disco ou a conexão com o bucket).
+- **Sem `Range`**, de propósito. O navegador baixa o arquivo inteiro, como já baixava, e a prévia de PDF abre depois de baixar. Para ter `Range`, cada pedaço que o leitor de PDF pede viraria uma chamada à rota, e no portal cada chamada grava uma prova de acesso (`DriveFileAccess`): uma abertura viraria dezenas de registros. Se um dia valer a pena (retomar download grande), a rota precisa responder 206 só para quem pediu intervalo e gravar a prova só no pedido que começa no byte 0.
+- O "Do Connect" (anexos dos outros módulos) segue lendo os bytes inteiros: esses arquivos ficam no disco e vão até 10 MB.
+
 ## Variáveis (EasyPanel do serviço do Connect)
 
 | Variável | Valor |
@@ -97,6 +108,7 @@ node --env-file=.env scripts/arquivos-para-o-r2.mjs --previa
 
 - `src/lib/arquivos/s3.test.ts`: a assinatura contra o exemplo publicado pela AWS, a leitura das variáveis e o cliente contra o S3 simulado (`s3Simulado.ts`, que confere a assinatura e o hash de cada chamada).
 - `src/lib/financeiro/pendencias/armazenamento.s3.test.ts`: o disco como padrão, o bucket só na pasta `drive`, a convivência dos dois, o ponteiro adulterado e as falhas.
+- Download em fluxo: `abrir` em `src/lib/arquivos/s3.test.ts`, `abrirAnexo` em `armazenamento.s3.test.ts`, a resposta em `src/lib/drive/resposta.test.ts` e `src/app/api/arquivos/[id]/route.test.ts`, o zip em `src/lib/drive/zip.test.ts` e a API em `src/lib/api-v1/onda1.test.ts` — inclusive o primeiro pedaço saindo antes do fim do arquivo.
 - `src/lib/arquivos/migrarParaOBucket.test.ts`: a prévia, a troca do ponteiro só depois do SHA-256, o erro do bucket e a linha apagada no meio.
 - Ensaio de 10/12/2026, fora do git: o script rodou contra um MySQL local de verdade (banco à parte, apagado no fim) e um S3 simulado servido por HTTP, também no layout da imagem (só o script, os `.mjs` e `scripts/node_modules`). Resultado: prévia, `--limite=1`, `--aplicar`, rodar de novo sem subir nada, disco intacto, e nenhuma senha ou chave na saída.
 - Falta o teste contra o R2 de verdade: o primeiro envio pela tela, no passo "Ligar".

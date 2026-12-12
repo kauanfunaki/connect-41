@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const arquivo = await arquivoParaOCliente(cliente.tenantId, cliente.companyIds, id);
   if (!arquivo) return NextResponse.json({ error: "Arquivo não encontrado." }, { status: 404 });
 
-  const conteudo = await armazenamentoDoDrive.lerAnexo(arquivo.storageKey);
+  const conteudo = await armazenamentoDoDrive.abrirAnexo(arquivo.storageKey);
   if (!conteudo) return NextResponse.json({ error: "Arquivo não encontrado no armazenamento." }, { status: 404 });
 
   const abrir = req.nextUrl.searchParams.get("ver") === "1" && temPrevia(arquivo.mimeType, arquivo.name);

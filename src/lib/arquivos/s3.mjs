@@ -10,6 +10,10 @@
 //
 // Nunca mostra a chave secreta: os erros levam o método, o status e o código
 // do S3, sem cabeçalho nem URL assinada.
+//
+// `abrir` (12/12/2026, MIG-1120): o GET com o corpo em fluxo, para o download
+// sair aos pedaços em vez de juntar até 100 MB na memória. Sem `Range` de
+// propósito (ver docs/ARQUIVOS-NO-R2.md, "Download em fluxo").
 
 import { createHash, createHmac } from "node:crypto";
 
@@ -26,8 +30,15 @@ import { createHash, createHmac } from "node:crypto";
  * @typedef {object} ClienteS3
  * @property {(chave: string, bytes: Uint8Array, tipo?: string) => Promise<string>} gravar  Devolve o SHA-256 (hex) do que foi enviado.
  * @property {(chave: string) => Promise<Buffer | null>} ler  null quando o objeto não existe.
+ * @property {(chave: string) => Promise<ObjetoAberto | null>} abrir  O corpo em fluxo, sem juntar na memória; null quando o objeto não existe.
  * @property {(chave: string) => Promise<{ tamanho: number } | null>} conferir  HEAD: null quando o objeto não existe.
  * @property {(chave: string) => Promise<void>} apagar  Objeto que já não existe não é erro.
+ */
+
+/**
+ * @typedef {object} ObjetoAberto
+ * @property {ReadableStream<Uint8Array>} corpo  Lido aos pedaços, no ritmo de quem consome. Quem não for ler até o fim cancela (`corpo.cancel()`).
+ * @property {number | null} tamanho  O Content-Length que o bucket mandou, ou null se não veio.
  */
 
 /** As quatro variáveis do bucket dos Arquivos. Sem prefixo NEXT_PUBLIC_: só o servidor lê, e em tempo de execução. */
@@ -158,7 +169,7 @@ export function criarClienteS3(config, opcoes = {}) {
   /**
    * @param {"GET" | "PUT" | "HEAD" | "DELETE"} metodo
    * @param {string} chave
-   * @param {{ corpo?: Uint8Array, tipo?: string, hash?: string }} [extra]
+   * @param {{ corpo?: Uint8Array, tipo?: string, hash?: string, sinal?: AbortSignal }} [extra]
    */
   async function enviar(metodo, chave, extra = {}) {
     if (!chave || chave.startsWith("/") || chave.split("/").some((p) => p === "" || p === "." || p === "..")) {
@@ -184,7 +195,7 @@ export function criarClienteS3(config, opcoes = {}) {
       method: metodo,
       headers: { ...cabecalhos, authorization },
       body: extra.corpo,
-      signal: AbortSignal.timeout(tempoLimiteMs),
+      signal: extra.sinal ?? AbortSignal.timeout(tempoLimiteMs),
     });
   }
 
@@ -212,6 +223,29 @@ export function criarClienteS3(config, opcoes = {}) {
       }
       if (!res.ok) throw await falha("GET", res);
       return Buffer.from(await res.arrayBuffer());
+    },
+
+    async abrir(chave) {
+      // O tempo-limite vale só até a resposta chegar. Depois, o corpo vai no
+      // ritmo de quem baixa: um download de 100 MB numa conexão lenta passa
+      // dos dois minutos, e o AbortSignal.timeout cortaria no meio.
+      const controle = new AbortController();
+      const relogio = setTimeout(() => controle.abort(new Error(`S3 GET sem resposta em ${tempoLimiteMs} ms.`)), tempoLimiteMs);
+      let res;
+      try {
+        res = await enviar("GET", chave, { sinal: controle.signal });
+      } finally {
+        clearTimeout(relogio);
+      }
+      if (res.status === 404) {
+        await res.arrayBuffer().catch(() => undefined);
+        return null;
+      }
+      if (!res.ok) throw await falha("GET", res);
+      if (!res.body) throw new Error("S3 GET respondeu sem corpo.");
+      const informado = res.headers.get("content-length");
+      const tamanho = informado !== null && /^\d+$/.test(informado) ? Number(informado) : null;
+      return { corpo: res.body, tamanho };
     },
 
     async conferir(chave) {

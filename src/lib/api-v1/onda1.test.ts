@@ -24,7 +24,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: m.moduloLigado }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
-vi.mock("@/lib/drive/servidor", () => ({ armazenamentoDoDrive: { lerAnexo: vi.fn(async () => Buffer.from("%PDF-1.4")) } }));
+vi.mock("@/lib/drive/servidor", () => ({ armazenamentoDoDrive: { lerAnexo: vi.fn(async () => Buffer.from("%PDF-1.4")), abrirAnexo: vi.fn(async () => ({ stream: new Blob(["%PDF-1.4"]).stream(), tamanho: 8 })) } }));
 
 import { GET as listarEmpresas } from "@/app/api/v1/empresas/route";
 import { GET as verEmpresa } from "@/app/api/v1/empresas/[id]/route";
@@ -198,5 +198,18 @@ describe("/api/v1/eu com a chave", () => {
     expect(r.status).toBe(200);
     expect(corpo).toMatchObject({ credential: { type: "office_key", name: "Power BI", environment: "producao", expiresAt: null }, user: null, office: { id: "esc-a" } });
     expect(m.escritorio.mock.calls[0][0].where).toEqual({ id: "esc-a" });
+  });
+});
+
+describe("conteúdo do arquivo em fluxo (MIG-1120)", () => {
+  it("sai do armazenamento em fluxo, com o tamanho, o nome e o nosniff", async () => {
+    m.arquivo.mockResolvedValue({ name: "Guia.pdf", mimeType: "application/pdf", storageKey: "s3:esc-a/abc.pdf", deletedAt: null, folder: { deletedAt: null } });
+    const r = await baixarArquivo(pedido("/api/v1/arquivos/arq-a/conteudo"), comId("arq-a"));
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-length")).toBe("8");
+    expect(r.headers.get("content-type")).toBe("application/pdf");
+    expect(r.headers.get("content-disposition")).toContain("filename=\"Guia.pdf\"");
+    expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await r.text()).toBe("%PDF-1.4");
   });
 });
