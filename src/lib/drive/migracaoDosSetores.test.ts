@@ -34,3 +34,30 @@ describe("migration 20261211150000_drive_pasta_varios_setores", () => {
     expect(semComentario).not.toMatch(/\bDELETE\s+FROM\b/i);
   });
 });
+
+describe("migration 20261212120000_drive_remove_setor_antigo (depois do deploy do #1060)", () => {
+  const sqlDaRemocao = readFileSync(path.resolve(__dirname, "..", "..", "..", "prisma", "migrations", "20261212120000_drive_remove_setor_antigo", "migration.sql"), "utf8")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("--"))
+    .join("\n");
+  const comandos = sqlDaRemocao.split(";").map((c) => c.replace(/\s+/g, " ").trim()).filter(Boolean);
+
+  it("repete a cópia do setor antigo para a lista antes de apagar a coluna", () => {
+    const copiaPasta = comandos.findIndex((c) => c.startsWith("INSERT IGNORE INTO `drive_folder_sectors`"));
+    const copiaModelo = comandos.findIndex((c) => c.startsWith("INSERT IGNORE INTO `drive_template_folder_sectors`"));
+    const dropPasta = comandos.findIndex((c) => c === "ALTER TABLE `drive_folders` DROP COLUMN `sectorCode`");
+    const dropModelo = comandos.findIndex((c) => c === "ALTER TABLE `drive_template_folders` DROP COLUMN `sectorCode`");
+    expect([copiaPasta, copiaModelo, dropPasta, dropModelo].every((i) => i >= 0)).toBe(true);
+    expect(copiaPasta).toBeLessThan(dropPasta);
+    expect(copiaModelo).toBeLessThan(dropModelo);
+  });
+
+  it("só apaga as duas colunas antigas, nada mais", () => {
+    const drops = comandos.filter((c) => /\bDROP\b/i.test(c));
+    expect(drops).toEqual([
+      "ALTER TABLE `drive_folders` DROP COLUMN `sectorCode`",
+      "ALTER TABLE `drive_template_folders` DROP COLUMN `sectorCode`",
+    ]);
+  });
+});
+

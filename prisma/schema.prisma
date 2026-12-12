@@ -13118,12 +13118,6 @@ model DriveFolder {
   /// NULL = primeiro nível (da empresa, ou das pastas internas).
   parentId    String?
   name        String  @db.VarChar(120)
-  /// OBSOLETO desde 11/12/2026 (MIG-1120, passo B): os setores da pasta estão
-  /// em `sectors` (DriveFolderSector). A coluna fica só para o código antigo não
-  /// cair entre a migration e o deploy; nada lê nem grava. Sai numa migration
-  /// depois do deploy, que antes repassa para a lista o que o código antigo
-  /// tiver gravado nesse meio-tempo.
-  sectorCode  String? @db.VarChar(40)
   /// Pasta da casa, criada pelo Connect: "enviados" (o que o cliente manda pelo
   /// portal) ou "modelo:<id do DriveTemplateFolder>". Não muda de nome, de
   /// lugar, nem vai para a lixeira.
@@ -13308,10 +13302,6 @@ model DriveTemplateFolder {
   id               String   @id @default(uuid())
   tenantId         String
   name             String   @db.VarChar(120)
-  /// OBSOLETO desde 11/12/2026 (MIG-1120, passo B): os setores estão em
-  /// `sectors` (DriveTemplateFolderSector). Fica pela mesma razão do
-  /// `DriveFolder.sectorCode`.
-  sectorCode       String?  @db.VarChar(40)
   sharedWithPortal Boolean  @default(false)
   position         Int      @default(0)
   /// Desligada: empresa nova não ganha mais; as que já têm a pasta continuam com ela.

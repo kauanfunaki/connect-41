@@ -5,6 +5,7 @@
 // mesmo que o job rode várias vezes. Lembrete de reunião não entra aqui — o
 // Kauan já cobre isso com o overlay focal em tempo real (MeetingAttendee.
 // acknowledgedAt + polling no client), que é mais preciso que um cron diário.
+import { filtroDeQuemVeAsListas } from "@/lib/drive/quemVe";
 import { getPrisma } from "@/lib/prisma";
 import { notifySector, notifyUser } from "@/lib/notifications";
 import { HANDOFF_PARADA_DIAS, SITUACOES_COM_O_SETOR, tituloDaTransferencia } from "@/lib/handoffs";
@@ -717,10 +718,7 @@ export async function checkArquivosVencendo(tenantId: string, today: Date): Prom
     };
     const listas = listasDoCaminho(caminho);
     if (listas.length > 0) {
-      const quemVe = await prisma.user.findMany({
-        where: { tenantId, active: true, AND: listas.map((l) => ({ sectors: { some: { sectorCode: { in: l } } } })) },
-        select: { id: true },
-      });
+      const quemVe = await prisma.user.findMany({ where: filtroDeQuemVeAsListas(tenantId, listas), select: { id: true } });
       for (const u of quemVe) await notifyUser(u.id, aviso);
     } else {
       const pessoas = new Set<string>(
