@@ -6,11 +6,12 @@
 //
 // Função pura: devolve o `where` do Prisma, sem tocar no banco.
 
-/** O filtro das pessoas ativas do escritório que veem um caminho com estas listas. */
-export function filtroDeQuemVeAsListas(tenantId: string, listas: readonly (readonly string[])[]) {
-  return {
-    tenantId,
-    active: true,
-    AND: listas.map((lista) => ({ sectors: { some: { sectorCode: { in: [...lista] } } } })),
-  };
+/**
+ * As condições de setor de quem vê um caminho com estas listas: uma por lista.
+ * Quem consulta junta o escritório e o `active: true` na própria consulta (a
+ * guarda de src/lib/usuarios/integracao.test.ts confere isso em toda lista de
+ * usuários).
+ */
+export function condicoesDeQuemVeAsListas(listas: readonly (readonly string[])[]) {
+  return listas.map((lista) => ({ sectors: { some: { sectorCode: { in: [...lista] } } } }));
 }
