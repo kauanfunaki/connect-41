@@ -63,7 +63,8 @@ export async function conteudoDoArquivo(ator: AtorDaChave, id: string): Promise<
   });
   if (!a) naoEncontrado("Arquivo não encontrado.");
   if (a.deletedAt || a.folder.deletedAt) throw new ErroApi("not_found", "Este arquivo está na lixeira.");
-  const bytes = await armazenamentoDoDrive.lerAnexo(a.storageKey);
-  if (!bytes) throw new ErroApi("not_found", "O arquivo não está no armazenamento do Connect.");
-  return { arquivo: { bytes, tipo: a.mimeType, nome: a.name } };
+  // Em fluxo (12/12/2026, MIG-1120): o arquivo de até 100 MB sai aos pedaços.
+  const aberto = await armazenamentoDoDrive.abrirAnexo(a.storageKey);
+  if (!aberto) throw new ErroApi("not_found", "O arquivo não está no armazenamento do Connect.");
+  return { arquivo: { stream: aberto.stream, tamanho: aberto.tamanho, tipo: a.mimeType, nome: a.name } };
 }

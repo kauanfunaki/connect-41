@@ -10,7 +10,8 @@
 //   (sem barra, sem `..`, sem `<>:"|?*`, sem CON/PRN...), e nome repetido na
 //   mesma pasta do zip ganha " (2)", " (3)".
 // - **O zip em si.** Gerado aos pedaços (fflate, sem dependências), um arquivo
-//   por vez: o servidor nunca segura o zip inteiro, nem grava arquivo temporário.
+//   por vez, e cada arquivo lido em fluxo (12/12/2026): o servidor nunca segura
+//   o zip inteiro nem um arquivo inteiro, e não grava arquivo temporário.
 
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { formatarBytes } from "@/lib/fileSize";
@@ -19,9 +20,10 @@ import { caminhoDaPasta, mapaDePastas, type PastaDoDrive } from "./regras";
 // ─── Teto ────────────────────────────────────────────────────────────────────
 
 /**
- * Até onde um zip vai. O arquivo do Drive tem no máximo 10 MB; mil deles cabem
- * em 1 GB, que é bem menos que os 4 GB do formato zip sem a extensão ZIP64 (o
- * fflate não escreve ZIP64). Acima disso, a pessoa baixa por subpasta.
+ * Até onde um zip vai: mil arquivos ou 1 GB, o que vier primeiro — bem menos
+ * que os 4 GB do formato zip sem a extensão ZIP64 (o fflate não escreve ZIP64).
+ * Com o bucket, um arquivo vai até 100 MB (MIG-1120); o teto de bytes é o que
+ * segura. Acima disso, a pessoa baixa por subpasta.
  */
 export const MAX_ARQUIVOS_NO_ZIP = 1000;
 export const MAX_BYTES_NO_ZIP = 1024 * 1024 * 1024;
@@ -284,8 +286,12 @@ export function comprimirNoZip(arquivo: Pick<ArquivoParaOZip, "name" | "mimeType
 }
 
 export type OpcoesDoStream = {
-  /** O conteúdo do arquivo, ou `null` quando ele não está no armazenamento (fica de fora, com registro no log). */
-  ler: (arquivo: ArquivoParaOZip) => Promise<Uint8Array | null>;
+  /**
+   * O conteúdo do arquivo, ou `null` quando ele não está no armazenamento (fica
+   * de fora, com registro no log). Em fluxo (`ReadableStream`, 12/12/2026,
+   * MIG-1120) o arquivo entra no zip aos pedaços; os bytes inteiros também valem.
+   */
+  ler: (arquivo: ArquivoParaOZip) => Promise<Uint8Array | ReadableStream<Uint8Array> | null>;
   /**
    * Chamado uma vez, quando o zip termina (`completo`) ou é interrompido (a
    * pessoa cancelou, a conexão caiu, deu erro), com os arquivos que já tinham
@@ -294,9 +300,18 @@ export type OpcoesDoStream = {
   aoTerminar?: (incluidos: ArquivoParaOZip[], completo: boolean) => void | Promise<void>;
 };
 
+/** O arquivo que está entrando no zip agora, lido aos pedaços. */
+type EmAndamento = {
+  entrada: ZipPassThrough | ZipDeflate;
+  leitor: ReadableStreamDefaultReader<Uint8Array>;
+  arquivo: ArquivoParaOZip;
+};
+
 /**
  * O zip como fluxo de bytes. Cada vez que quem baixa pede mais, entra o
- * próximo arquivo: só um arquivo (até 10 MB) fica na memória por vez.
+ * próximo pedaço: o arquivo da vez é lido em fluxo do disco ou do bucket
+ * (12/12/2026, MIG-1120), então a memória guarda alguns pedaços, e não o
+ * arquivo inteiro (que nos Arquivos vai até 100 MB).
  */
 export function streamDoZip(entradas: readonly EntradaDoZip[], opcoes: OpcoesDoStream): ReadableStream<Uint8Array> {
   const prontos: Uint8Array[] = [];
@@ -322,6 +337,9 @@ export function streamDoZip(entradas: readonly EntradaDoZip[], opcoes: OpcoesDoS
       .catch((err) => console.error("[drive] zip: depois de terminar", err));
   };
 
+  let atual: EmAndamento | null = null;
+
+  /** Começa a próxima entrada. O arquivo em fluxo fica em `atual`, para os pedaços entrarem a cada pedido. */
   async function adicionar(entrada: EntradaDoZip) {
     if (entrada.tipo === "pasta") {
       const pasta = new ZipPassThrough(entrada.caminho);
@@ -329,8 +347,8 @@ export function streamDoZip(entradas: readonly EntradaDoZip[], opcoes: OpcoesDoS
       pasta.push(new Uint8Array(0), true);
       return;
     }
-    const bytes = await opcoes.ler(entrada.arquivo);
-    if (!bytes) {
+    const conteudo = await opcoes.ler(entrada.arquivo);
+    if (!conteudo) {
       console.error("[drive] zip: arquivo fora do armazenamento", entrada.arquivo.id);
       return;
     }
@@ -339,8 +357,31 @@ export function streamDoZip(entradas: readonly EntradaDoZip[], opcoes: OpcoesDoS
       : new ZipPassThrough(entrada.caminho);
     arquivo.mtime = entrada.arquivo.createdAt;
     zip.add(arquivo);
-    arquivo.push(bytes, true);
-    incluidos.push(entrada.arquivo);
+    if (conteudo instanceof Uint8Array) {
+      arquivo.push(conteudo, true);
+      incluidos.push(entrada.arquivo);
+      return;
+    }
+    atual = { entrada: arquivo, leitor: conteudo.getReader(), arquivo: entrada.arquivo };
+  }
+
+  /** O próximo pedaço do arquivo da vez; no fim, fecha a entrada e o arquivo conta como incluído. */
+  async function continuar(emAndamento: EmAndamento) {
+    const { value, done } = await emAndamento.leitor.read();
+    if (done) {
+      emAndamento.entrada.push(new Uint8Array(0), true);
+      incluidos.push(emAndamento.arquivo);
+      atual = null;
+      return;
+    }
+    if (value.length > 0) emAndamento.entrada.push(value, false);
+  }
+
+  /** Solta o arquivo da vez (cancelamento ou erro), para o disco ou o bucket fecharem a leitura. */
+  function soltarAtual() {
+    const emAndamento: EmAndamento | null = atual;
+    atual = null;
+    emAndamento?.leitor.cancel().catch(() => undefined);
   }
 
   let proxima = 0;
@@ -350,7 +391,8 @@ export function streamDoZip(entradas: readonly EntradaDoZip[], opcoes: OpcoesDoS
       try {
         while (prontos.length === 0 && !fechou) {
           if (falha) throw falha;
-          if (proxima < entradas.length) await adicionar(entradas[proxima++]);
+          if (atual) await continuar(atual);
+          else if (proxima < entradas.length) await adicionar(entradas[proxima++]);
           else if (!encerrou) {
             encerrou = true;
             zip.end();
@@ -363,12 +405,17 @@ export function streamDoZip(entradas: readonly EntradaDoZip[], opcoes: OpcoesDoS
           terminar(true);
         }
       } catch (err) {
+        // Um arquivo que falha no meio da leitura estraga o zip: melhor parar
+        // com erro (o navegador mostra o download como falho) do que entregar
+        // um zip com um arquivo cortado.
+        soltarAtual();
         zip.terminate();
         terminar(false);
         controller.error(err);
       }
     },
     cancel() {
+      soltarAtual();
       zip.terminate();
       terminar(false);
     },

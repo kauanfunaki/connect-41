@@ -63,7 +63,14 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true, setorDoModulo: async () => null }));
 vi.mock("./servidor", async (original) => ({
   ...(await original<typeof import("./servidor")>()),
-  armazenamentoDoDrive: { lerAnexo: async (chave: string) => Buffer.from(`conteúdo de ${chave}`) },
+  // O zip lê cada arquivo em fluxo (MIG-1120): o corpo vem em dois pedaços, para provar que eles se juntam.
+  armazenamentoDoDrive: {
+    abrirAnexo: async (chave: string) => {
+      const bytes = Buffer.from(`conteúdo de ${chave}`);
+      const meio = Math.floor(bytes.length / 2);
+      return { stream: new Blob([bytes.subarray(0, meio), bytes.subarray(meio)]).stream(), tamanho: bytes.length };
+    },
+  },
 }));
 
 const { arquivoParaAEquipe, arquivoParaOCliente } = await import("./servidor");

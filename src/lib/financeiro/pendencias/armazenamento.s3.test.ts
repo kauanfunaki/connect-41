@@ -7,7 +7,7 @@ import { tmpdir } from "os";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIG_DE_TESTE, criarS3Simulado, type S3Simulado } from "@/lib/arquivos/s3Simulado";
-import { criarArmazenamento, PREFIXO_S3, type ValidadorDeArquivo } from "./armazenamento";
+import { criarArmazenamento, PEDACO_DO_DISCO, PREFIXO_S3, type ValidadorDeArquivo } from "./armazenamento";
 
 const aceitaTudo: ValidadorDeArquivo = (nome) => ({ ok: true, nome, tipo: { mime: "application/pdf", ext: "pdf" } });
 const arquivo = (texto: string) => new File([texto], "contrato.pdf", { type: "application/pdf" });
@@ -140,5 +140,85 @@ describe("armazenamento dos Arquivos e o bucket", () => {
     if (!r.ok) throw new Error(r.erro);
     await drive.apagarAnexosGravados(r.anexos);
     expect(s3.objetos.size).toBe(0);
+  });
+});
+
+describe("abrirAnexo: o arquivo em fluxo, para baixar (MIG-1120)", () => {
+  const ler = async (s: ReadableStream<Uint8Array>) => Buffer.from(await new Response(s).arrayBuffer());
+  const grande = () => Buffer.alloc(PEDACO_DO_DISCO * 2 + 10, 7);
+
+  it("do disco: sai aos pedaços, com o tamanho, e o primeiro pedaço não é o arquivo inteiro", async () => {
+    const drive = criarArmazenamento("drive", { validar: aceitaTudo });
+    const bytes = grande();
+    const r = await drive.gravarAnexos("t1", [new File([bytes], "grande.pdf")]);
+    if (!r.ok) throw new Error(r.erro);
+    const aberto = await drive.abrirAnexo(r.anexos[0].fileUrl);
+    expect(aberto?.tamanho).toBe(bytes.length);
+    const leitor = aberto!.stream.getReader();
+    const primeiro = await leitor.read();
+    expect(primeiro.value?.length).toBe(PEDACO_DO_DISCO);
+    const resto: Uint8Array[] = [primeiro.value!];
+    for (let p = await leitor.read(); !p.done; p = await leitor.read()) resto.push(p.value);
+    expect(Buffer.concat(resto).equals(bytes)).toBe(true);
+    expect(resto.length).toBe(3);
+  });
+
+  it("do disco: cancelar no meio fecha o arquivo (dá para apagar depois)", async () => {
+    const drive = criarArmazenamento("drive", { validar: aceitaTudo });
+    const r = await drive.gravarAnexos("t1", [new File([grande()], "grande.pdf")]);
+    if (!r.ok) throw new Error(r.erro);
+    const aberto = await drive.abrirAnexo(r.anexos[0].fileUrl);
+    const leitor = aberto!.stream.getReader();
+    await leitor.read();
+    await leitor.cancel();
+    expect(await drive.apagarArquivos([r.anexos[0].fileUrl])).toBe(0);
+    expect(arquivosNoDisco("drive")).toHaveLength(0);
+  });
+
+  it("do bucket: o corpo em fluxo, com o tamanho do Content-Length", async () => {
+    ligarBucket();
+    const drive = criarArmazenamento("drive", { validar: aceitaTudo });
+    const r = await drive.gravarAnexos("t1", [arquivo("no bucket")]);
+    if (!r.ok) throw new Error(r.erro);
+    const aberto = await drive.abrirAnexo(r.anexos[0].fileUrl);
+    expect(aberto?.tamanho).toBe(9);
+    expect((await ler(aberto!.stream)).toString()).toBe("no bucket");
+  });
+
+  it("inexistente, no disco ou no bucket, é null", async () => {
+    ligarBucket();
+    const drive = criarArmazenamento("drive", { validar: aceitaTudo });
+    expect(await drive.abrirAnexo("t1/00000000-0000-0000-0000-000000000000.pdf")).toBeNull();
+    expect(await drive.abrirAnexo("s3:t1/00000000-0000-0000-0000-000000000000.pdf")).toBeNull();
+  });
+
+  it("ponteiro ou caminho adulterado não abre nada fora da pasta, e vai para o log", async () => {
+    ligarBucket();
+    const drive = criarArmazenamento("drive", { validar: aceitaTudo });
+    for (const u of ["s3:../segredo.pdf", "s3:t1/../../x.pdf", "s3:t1/a/b.pdf", "s3:", "../segredo.pdf", "t1/../../x.pdf"]) {
+      expect(await drive.abrirAnexo(u)).toBeNull();
+    }
+    expect(s3.chamadas).toHaveLength(0);
+    expect(console.error).toHaveBeenCalledTimes(6);
+  });
+
+  it("arquivo no bucket sem as variáveis: não abre, com log", async () => {
+    ligarBucket();
+    const drive = criarArmazenamento("drive", { validar: aceitaTudo });
+    const r = await drive.gravarAnexos("t1", [arquivo("sete")]);
+    if (!r.ok) throw new Error(r.erro);
+    vi.stubEnv("ARQUIVOS_S3_BUCKET", "");
+    expect(await drive.abrirAnexo(r.anexos[0].fileUrl)).toBeNull();
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it("falha do bucket (5xx) é null, com log, e não um arquivo vazio", async () => {
+    ligarBucket();
+    const drive = criarArmazenamento("drive", { validar: aceitaTudo });
+    const r = await drive.gravarAnexos("t1", [arquivo("oito")]);
+    if (!r.ok) throw new Error(r.erro);
+    s3.falharUmaVez("GET", 500);
+    expect(await drive.abrirAnexo(r.anexos[0].fileUrl)).toBeNull();
+    expect(console.error).toHaveBeenCalled();
   });
 });

@@ -105,3 +105,62 @@ describe("cliente S3 contra o S3 simulado", () => {
     }
   });
 });
+
+describe("abrir: o GET em fluxo (MIG-1120, download sem juntar na memória)", () => {
+  const ler = async (s: ReadableStream<Uint8Array>) => Buffer.from(await new Response(s).arrayBuffer());
+
+  it("devolve o corpo como fluxo e o tamanho do Content-Length", async () => {
+    const s3 = criarS3Simulado();
+    const cliente = criarClienteS3(CONFIG_DE_TESTE, { fetch: s3.fetch });
+    await cliente.gravar("drive/t1/a.pdf", new TextEncoder().encode("conteúdo em fluxo"));
+    const aberto = await cliente.abrir("drive/t1/a.pdf");
+    expect(aberto?.corpo).toBeInstanceOf(ReadableStream);
+    expect(aberto?.tamanho).toBe(Buffer.byteLength("conteúdo em fluxo"));
+    expect((await ler(aberto!.corpo)).toString()).toBe("conteúdo em fluxo");
+  });
+
+  it("404 é null; 5xx é erro com o código do S3; chave relativa é recusada", async () => {
+    const s3 = criarS3Simulado();
+    const cliente = criarClienteS3(CONFIG_DE_TESTE, { fetch: s3.fetch });
+    expect(await cliente.abrir("drive/t1/nao-existe.pdf")).toBeNull();
+    await cliente.gravar("drive/t1/a.pdf", new Uint8Array([1]));
+    s3.falharUmaVez("GET", 503);
+    await expect(cliente.abrir("drive/t1/a.pdf")).rejects.toThrow("S3 GET respondeu 503 (InternalError).");
+    await expect(cliente.abrir("drive/../x")).rejects.toThrow("Chave de objeto inválida.");
+  });
+
+  it("sem Content-Length, o tamanho fica null", async () => {
+    const semTamanho = (async () =>
+      new Response(new Blob(["abc"]).stream(), { status: 200 })) as unknown as typeof fetch;
+    const aberto = await criarClienteS3(CONFIG_DE_TESTE, { fetch: semTamanho }).abrir("drive/t1/a.pdf");
+    expect(aberto?.tamanho).toBeNull();
+    expect((await ler(aberto!.corpo)).toString()).toBe("abc");
+  });
+
+  it("o tempo-limite vale até a resposta chegar, e não corta o corpo lido devagar depois", async () => {
+    let soltar!: () => void;
+    const segundaParte = new Promise<void>((r) => (soltar = r));
+    const devagar = (async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          async start(c) {
+            c.enqueue(new TextEncoder().encode("um "));
+            await segundaParte;
+            c.enqueue(new TextEncoder().encode("dois"));
+            c.close();
+          },
+        }),
+        { status: 200 }
+      )) as unknown as typeof fetch;
+    const aberto = await criarClienteS3(CONFIG_DE_TESTE, { fetch: devagar, tempoLimiteMs: 20 }).abrir("drive/t1/a.pdf");
+    await new Promise((r) => setTimeout(r, 60));
+    soltar();
+    expect((await ler(aberto!.corpo)).toString()).toBe("um dois");
+  });
+
+  it("sem resposta no tempo-limite, desiste com erro", async () => {
+    const nunca = ((_url: string, init?: RequestInit) =>
+      new Promise((_r, rejeitar) => init?.signal?.addEventListener("abort", () => rejeitar(init.signal!.reason)))) as unknown as typeof fetch;
+    await expect(criarClienteS3(CONFIG_DE_TESTE, { fetch: nunca, tempoLimiteMs: 20 }).abrir("drive/t1/a.pdf")).rejects.toThrow("sem resposta");
+  });
+});

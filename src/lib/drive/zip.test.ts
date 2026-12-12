@@ -298,3 +298,64 @@ describe("streamDoZip", () => {
     expect(aoTerminar.mock.calls[0][1]).toBe(false);
   });
 });
+
+describe("streamDoZip com arquivo em fluxo (MIG-1120)", () => {
+  const enc = new TextEncoder();
+  const bytesDe = async (s: ReadableStream<Uint8Array>) => new Uint8Array(await new Response(s).arrayBuffer());
+
+  /** Um arquivo de `pedacos` pedaços de 64 KB, contando quantos já foram lidos e se foi cancelado. */
+  function fonte(pedacos: number, opcoes: { falharNo?: number } = {}) {
+    const estado = { lidos: 0, cancelado: false };
+    const stream = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (opcoes.falharNo === estado.lidos) return c.error(new Error("leitura falhou"));
+        if (estado.lidos === pedacos) return c.close();
+        c.enqueue(new Uint8Array(64 * 1024).fill(estado.lidos % 256));
+        estado.lidos++;
+      },
+      cancel() {
+        estado.cancelado = true;
+      },
+    }, { highWaterMark: 0 });
+    return { stream, estado };
+  }
+
+  it("o arquivo entra aos pedaços e o zip abre com o conteúdo inteiro", async () => {
+    const { stream } = fonte(5);
+    const entradas: EntradaDoZip[] = [
+      { tipo: "arquivo", caminho: "grande.pdf", arquivo: arquivo("g", "r") },
+      { tipo: "arquivo", caminho: "pequeno.pdf", arquivo: arquivo("p", "r") },
+    ];
+    const aoTerminar = vi.fn();
+    const bytes = await bytesDe(streamDoZip(entradas, { ler: async (a) => (a.id === "g" ? stream : enc.encode("p")), aoTerminar }));
+    const aberto = unzipSync(bytes);
+    expect(aberto["grande.pdf"].length).toBe(5 * 64 * 1024);
+    expect(aberto["grande.pdf"][64 * 1024 * 4]).toBe(4);
+    expect(strFromU8(aberto["pequeno.pdf"])).toBe("p");
+    await vi.waitFor(() => expect(aoTerminar).toHaveBeenCalled());
+    expect(aoTerminar.mock.calls[0][0].map((a: ArquivoParaOZip) => a.id)).toEqual(["g", "p"]);
+    expect(aoTerminar.mock.calls[0][1]).toBe(true);
+  });
+
+  it("o primeiro pedaço do zip sai antes de o arquivo ser lido inteiro", async () => {
+    const { stream, estado } = fonte(50);
+    const leitor = streamDoZip([{ tipo: "arquivo", caminho: "grande.pdf", arquivo: arquivo("g", "r") }], { ler: async () => stream }).getReader();
+    const primeiro = await leitor.read();
+    expect(primeiro.value?.length).toBeGreaterThan(0);
+    expect(estado.lidos).toBeLessThan(5);
+    await leitor.cancel();
+    expect(estado.cancelado).toBe(true);
+  });
+
+  it("arquivo que falha no meio da leitura: o zip para com erro e o arquivo não conta como baixado", async () => {
+    const { stream } = fonte(5, { falharNo: 2 });
+    const aoTerminar = vi.fn();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await expect(
+      bytesDe(streamDoZip([{ tipo: "arquivo", caminho: "a.pdf", arquivo: arquivo("a", "r") }], { ler: async () => stream, aoTerminar }))
+    ).rejects.toThrow();
+    await vi.waitFor(() => expect(aoTerminar).toHaveBeenCalled());
+    expect(aoTerminar.mock.calls[0]).toEqual([[], false]);
+    vi.restoreAllMocks();
+  });
+});

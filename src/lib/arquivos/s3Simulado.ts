@@ -69,7 +69,12 @@ export function criarS3Simulado(config: typeof CONFIG_DE_TESTE = CONFIG_DE_TESTE
         return new Response(null, { status: 200 });
       }
       const obj = objetos.get(chave);
-      if (metodo === "GET") return obj ? new Response(new Uint8Array(obj.bytes), { status: 200 }) : erro(404, "NoSuchKey");
+      // O Content-Length vai como o R2 manda: o download em fluxo repassa o tamanho.
+      if (metodo === "GET") {
+        return obj
+          ? new Response(new Uint8Array(obj.bytes), { status: 200, headers: { "content-length": String(obj.bytes.length) } })
+          : erro(404, "NoSuchKey");
+      }
       if (metodo === "HEAD") {
         return obj ? new Response(null, { status: 200, headers: { "content-length": String(obj.bytes.length) } }) : new Response(null, { status: 404 });
       }
