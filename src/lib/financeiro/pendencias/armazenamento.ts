@@ -20,7 +20,7 @@
 // que já está no disco.
 
 import { randomUUID } from "crypto";
-import { mkdir, readFile, unlink, writeFile } from "fs/promises";
+import { mkdir, open, readFile, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { configDoS3DosArquivos, criarClienteS3, type ClienteS3 } from "@/lib/arquivos/s3.mjs";
 import { MAXIMO_DE_ANEXOS, validarAnexo } from "./anexo";
@@ -88,8 +88,70 @@ export type Armazenamento = {
    * entra na conta devolvida (quantos ficaram no disco).
    */
   apagarArquivos: (fileUrls: string[]) => Promise<number>;
+  /** Os bytes inteiros, para quem precisa deles (prévia, IA, anexo de e-mail). Para baixar, `abrirAnexo`. */
   lerAnexo: (fileUrl: string) => Promise<Buffer | null>;
+  /**
+   * O arquivo em fluxo, para o download (12/12/2026, MIG-1120): sai aos pedaços,
+   * do disco ou do bucket, sem juntar o arquivo inteiro na memória. As mesmas
+   * checagens do `lerAnexo`; o que não abre é `null` ("não encontrado"), com log.
+   */
+  abrirAnexo: (fileUrl: string) => Promise<AnexoAberto | null>;
 };
+
+/** Um arquivo aberto para leitura em fluxo. Quem não ler até o fim cancela o `stream`. */
+export type AnexoAberto = {
+  stream: ReadableStream<Uint8Array>;
+  /** Em bytes, quando se sabe (o disco sempre sabe; o bucket manda no Content-Length). */
+  tamanho: number | null;
+};
+
+/** O pedaço lido do disco de cada vez. */
+export const PEDACO_DO_DISCO = 256 * 1024;
+
+/**
+ * O arquivo do disco como fluxo, lido um pedaço por vez e só quando quem
+ * consome pede (`pull`). Feito à mão em vez do `Readable.toWeb`, que lê adiante
+ * sem esperar quem consome; e o arquivo fecha no fim, no erro e no cancelamento.
+ */
+async function fluxoDoDisco(caminho: string): Promise<AnexoAberto> {
+  const arquivo = await open(caminho, "r");
+  let tamanho: number;
+  try {
+    const info = await arquivo.stat();
+    if (!info.isFile()) throw Object.assign(new Error("Não é arquivo."), { code: "ENOENT" });
+    tamanho = info.size;
+  } catch (err) {
+    await arquivo.close().catch(() => undefined);
+    throw err;
+  }
+  let fechado = false;
+  const fechar = async () => {
+    if (fechado) return;
+    fechado = true;
+    await arquivo.close().catch(() => undefined);
+  };
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const pedaco = new Uint8Array(PEDACO_DO_DISCO);
+        const { bytesRead } = await arquivo.read(pedaco, 0, pedaco.length, null);
+        if (bytesRead === 0) {
+          await fechar();
+          controller.close();
+          return;
+        }
+        controller.enqueue(bytesRead === pedaco.length ? pedaco : pedaco.subarray(0, bytesRead));
+      } catch (err) {
+        await fechar();
+        controller.error(err);
+      }
+    },
+    async cancel() {
+      await fechar();
+    },
+  });
+  return { stream, tamanho };
+}
 
 /** Quem confere cada arquivo antes de gravar: tamanho, tipo pelos bytes e nome saneado. */
 export type ValidadorDeArquivo = (
@@ -220,6 +282,31 @@ export function criarArmazenamento(pasta: string, opcoes: OpcoesDoArmazenamento 
       try {
         return await readFile(caminhoDoAnexo(fileUrl));
       } catch {
+        return null;
+      }
+    },
+
+    async abrirAnexo(fileUrl) {
+      if (estaNoS3(fileUrl)) {
+        const bucket = clienteDoBucket();
+        if (!bucket) {
+          console.error(`[abrirAnexo] storage/${pasta}: ${SEM_BUCKET}`);
+          return null;
+        }
+        try {
+          const aberto = await bucket.abrir(chaveNoBucket(pasta, fileUrl));
+          return aberto ? { stream: aberto.corpo, tamanho: aberto.tamanho } : null;
+        } catch (err) {
+          console.error(`[abrirAnexo] bucket/${pasta}/${fileUrl}`, err);
+          return null;
+        }
+      }
+      try {
+        return await fluxoDoDisco(caminhoDoAnexo(fileUrl));
+      } catch (err) {
+        // Arquivo que sumiu do disco é o "não encontrado" de sempre; o resto
+        // (caminho adulterado, permissão) vai para o log.
+        if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") console.error(`[abrirAnexo] storage/${pasta}/${fileUrl}`, err);
         return null;
       }
     },

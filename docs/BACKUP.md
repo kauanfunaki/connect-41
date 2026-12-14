@@ -292,7 +292,7 @@ Desde o passo A do MIG-1120, os Arquivos podem ficar no bucket R2 `connect41-arq
    ARQUIVOS_COPIA_ACCESS_KEY_ID=<token de escrita>
    ARQUIVOS_COPIA_SECRET_ACCESS_KEY=<token de escrita>
    ```
-3. No console do serviço: `/opt/backup/agendar.sh arquivos`. Isso roda só a cópia e termina com "cópia dos Arquivos ok: espelho: N arquivos…". Depois, a cópia roda junto com o backup das 03:15, e o resumo vai no ping do Healthchecks.
+3. No console do serviço: `/opt/backup/agendar.sh arquivos`. Isso roda só a cópia e termina com "cópia dos Arquivos ok: espelho: N arquivos…". Depois, a cópia roda junto com o backup das 03:15, e o resumo vai no ping do Healthchecks e no relatório ao Connect (campo `arquivos`: número de arquivos e bytes do espelho, o que foi para `apagados/` no dia e o bucket; `null` com a cópia desligada). A tela de backup mostra isso no "O que entrou" de cada cópia e em "Como está configurado"; o serviço de antes desta mudança não manda o campo, e a tela diz "Sem relatório".
 
 Sem `ARQUIVOS_ORIGEM_BUCKET`, a cópia fica desligada e o backup segue como antes.
 

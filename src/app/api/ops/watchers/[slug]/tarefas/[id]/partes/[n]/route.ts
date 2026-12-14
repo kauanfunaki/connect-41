@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 // Uma parte do TXT que o agente do motor gerou (06/11/2026). O arquivo vem em
 // partes de até 8 MiB porque o proxy do Next guarda o corpo inteiro em memória
-// e corta em 26 MB sem avisar (`next.config.ts`). Os mesmos bytes de novo
+// e corta em 101 MB sem avisar (`next.config.ts`). Os mesmos bytes de novo
 // respondem como gravados; outros bytes na mesma parte, 409. Ver
 // docs/SPED-GERACAO-PELO-AGENTE.md.
 export async function PUT(request: Request, context: { params: Promise<{ slug: string; id: string; n: string }> }) {

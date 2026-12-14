@@ -118,6 +118,33 @@ export function raizDaCarga(nome: string): { nome: string; setores: readonly str
   return RAIZES_DA_CARGA.find((r) => nomeComparavel(r.nome) === alvo) ?? null;
 }
 
+// ─── Pastas do escritório (12/12/2026, MIG-1120, passo E) ────────────────────
+
+/** O envio do robô para as pastas do escritório, sem empresa: `escopo=escritorio`. */
+export const ESCOPO_DO_ESCRITORIO = "escritorio";
+
+/** A Controladoria está em toda pasta do escritório que a carga cria (decisão 11 do MIG-1120). */
+export const SETOR_DAS_PASTAS_DO_ESCRITORIO = "controladoria";
+
+/**
+ * Os setores da pasta do escritório que a carga cria: a Controladoria e os que
+ * o robô mandou ("contabil,comercial"), sem repetir. Setor que não existe ou
+ * está desligado no escritório não passa: a lista volta com os inválidos, e a
+ * carga recusa o arquivo em vez de criar uma pasta que ninguém vê.
+ */
+export function setoresDaPastaDoEscritorio(
+  bruto: string | null | undefined,
+  ativos: ReadonlySet<string>
+): { ok: true; setores: string[] } | { ok: false; invalidos: string[] } {
+  const pedidos = String(bruto ?? "")
+    .split(/[,;\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const setores = [...new Set([SETOR_DAS_PASTAS_DO_ESCRITORIO, ...pedidos])];
+  const invalidos = setores.filter((s) => !ativos.has(s));
+  return invalidos.length ? { ok: false, invalidos } : { ok: true, setores };
+}
+
 /** A pasta, entre as dadas, com o mesmo nome comparável. */
 export function pastaPeloNome<T extends { name: string }>(nome: string, pastas: readonly T[]): T | null {
   const alvo = nomeComparavel(nome);

@@ -39,7 +39,7 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/sectors", () => ({ getAllSectors: async () => [] }));
 
-const { arquivoParaOCliente, navegadorDaEquipe, navegadorDoCliente, pastaParaAEquipe } = await import("./servidor");
+const { arquivoParaOCliente, gravarSetoresDaPasta, navegadorDaEquipe, navegadorDoCliente, pastaParaAEquipe } = await import("./servidor");
 
 const pasta = (id: string, parentId: string | null, extra: Record<string, unknown> = {}) => ({
   id,
@@ -341,5 +341,38 @@ describe("arquivos da pasta aberta, por página", () => {
         expect(dados?.arquivos.some((a) => a.temNotaSigilosa)).toBe(false);
       }
     });
+  });
+});
+
+describe("gravarSetoresDaPasta (MIG-1120, passo B)", () => {
+  const tx = () => {
+    const chamadas: string[] = [];
+    return {
+      chamadas,
+      driveFolderSector: {
+        deleteMany: vi.fn(async (a: unknown) => { chamadas.push("deleteMany"); return { count: 1, a }; }),
+        createMany: vi.fn(async (a: unknown) => { chamadas.push("createMany"); return { count: 1, a }; }),
+      },
+    };
+  };
+
+  it("troca a lista inteira: apaga a de antes e grava a nova, com o tenant", async () => {
+    const t = tx();
+    await gravarSetoresDaPasta(t as never, "t", "pasta-1", ["controladoria", "societario"]);
+    expect(t.chamadas).toEqual(["deleteMany", "createMany"]);
+    expect(t.driveFolderSector.deleteMany).toHaveBeenCalledWith({ where: { folderId: "pasta-1" } });
+    expect(t.driveFolderSector.createMany).toHaveBeenCalledWith({
+      data: [
+        { folderId: "pasta-1", tenantId: "t", sectorCode: "controladoria" },
+        { folderId: "pasta-1", tenantId: "t", sectorCode: "societario" },
+      ],
+      skipDuplicates: true,
+    });
+  });
+
+  it("lista vazia abre a pasta: só apaga", async () => {
+    const t = tx();
+    await gravarSetoresDaPasta(t as never, "t", "pasta-1", []);
+    expect(t.chamadas).toEqual(["deleteMany"]);
   });
 });

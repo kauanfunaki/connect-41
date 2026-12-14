@@ -127,6 +127,18 @@ describe("relatório: o que grava", () => {
     expect(m.notifyUser).not.toHaveBeenCalled();
   });
 
+  it("a cópia do bucket dos Arquivos vai nos detalhes da rodada; sem o campo (serviço antigo), os detalhes ficam sem ela", async () => {
+    const arquivos = { ok: true, arquivos: 12_345, bytes: 3_400_000_000, apagadosHoje: 4, bucket: "connect41-arquivos-copia" };
+    expect((await chamar(relatorio, { ...RELATORIO, arquivos })).status).toBe(200);
+    const gravado = m.db.backupRodada.create.mock.calls[0]![0] as { data: { detalhes: Record<string, unknown> } };
+    expect(gravado.data.detalhes.arquivos).toEqual(arquivos);
+
+    m.db.backupRodada.create.mockClear();
+    expect((await chamar(relatorio, RELATORIO)).status).toBe(200);
+    const antigo = m.db.backupRodada.create.mock.calls[0]![0] as { data: { detalhes: Record<string, unknown> } };
+    expect("arquivos" in antigo.data.detalhes).toBe(false);
+  });
+
   it("relatório repetido (a mesma rodada): responde certo e não grava de novo", async () => {
     m.db.backupRodada.create.mockRejectedValue(Object.assign(new Error("dup"), { code: "P2002" }));
     const r = await chamar(relatorio, RELATORIO);

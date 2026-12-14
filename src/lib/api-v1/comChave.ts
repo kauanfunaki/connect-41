@@ -28,7 +28,13 @@ export type SaidaDaRota =
       /** Cabeçalhos a mais: o `ETag` da tarefa, o `Idempotent-Replayed` da repetição. */
       cabecalhos?: Record<string, string>;
     }
-  | { arquivo: { bytes: Uint8Array; tipo: string; nome: string } };
+  | { arquivo: { bytes: Uint8Array; tipo: string; nome: string } }
+  /**
+   * O arquivo em fluxo (12/12/2026, MIG-1120): os Arquivos têm até 100 MB, e o
+   * corpo sai aos pedaços em vez de juntar tudo na memória. O log da chamada é
+   * gravado quando a resposta começa, então a duração não conta a transferência.
+   */
+  | { arquivo: { stream: ReadableStream<Uint8Array>; tamanho: number | null; tipo: string; nome: string } };
 
 /** O nome do arquivo no `Content-Disposition`, em ASCII e em UTF-8. */
 function disposicao(nome: string): string {
@@ -56,9 +62,10 @@ export async function responderComChave(
     const cabecalhos = { ...comId(requestId, SEM_CACHE), ...cabecalhosDaFolga(folga) };
     if ("arquivo" in saida) {
       registros = 1;
-      resposta = new Response(new Uint8Array(saida.arquivo.bytes), {
-        headers: { ...cabecalhos, "Content-Type": saida.arquivo.tipo, "Content-Disposition": disposicao(saida.arquivo.nome), "X-Content-Type-Options": "nosniff" },
-      });
+      const a = saida.arquivo;
+      const doArquivo: Record<string, string> = { "Content-Type": a.tipo, "Content-Disposition": disposicao(a.nome), "X-Content-Type-Options": "nosniff" };
+      if ("stream" in a && a.tamanho !== null) doArquivo["Content-Length"] = String(a.tamanho);
+      resposta = new Response("stream" in a ? a.stream : new Uint8Array(a.bytes), { headers: { ...cabecalhos, ...doArquivo } });
     } else {
       registros = saida.registros;
       resposta = Response.json(saida.corpo, { status: saida.status ?? 200, headers: { ...cabecalhos, ...saida.cabecalhos } });

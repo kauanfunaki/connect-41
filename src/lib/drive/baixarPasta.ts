@@ -110,7 +110,8 @@ export function respostaDoZip(zip: ZipDaPasta, opcoes: { conferir: boolean; aoTe
     return NextResponse.json({ nome: zip.nome, arquivos: zip.conteudo.arquivos, bytes: zip.conteudo.bytes });
   }
   const corpo = streamDoZip(zip.conteudo.entradas, {
-    ler: (arquivo) => armazenamentoDoDrive.lerAnexo(arquivo.storageKey),
+    // Cada arquivo em fluxo (12/12/2026, MIG-1120): nem o zip nem um arquivo inteiro ficam na memória.
+    ler: async (arquivo) => (await armazenamentoDoDrive.abrirAnexo(arquivo.storageKey))?.stream ?? null,
     aoTerminar: opcoes.aoTerminar,
   });
   return new Response(corpo, {

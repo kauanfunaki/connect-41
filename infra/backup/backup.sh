@@ -55,9 +55,17 @@ relatorio_do_backup() {
     printf ',"manifesto":%s' "$(json_do_arquivo "$TMP/manifesto.json")"
     printf ',"resumos":{"mysql":%s,"volumes":%s}' "$(json_do_arquivo "$TMP/resumo-mysql.json")" "$(json_do_arquivo "$TMP/resumo-volumes.json")"
     printf ',"volumes":[%s],"snapshots":%s,"estatisticas":%s' "$volumes" "$snapshots" "$estatisticas"
+    printf ',"arquivos":%s' "$(json_da_copia_dos_arquivos)"
     printf ',"configuracao":%s}\n' "$(json_da_configuracao)"
   } >"$arq"
   relatar "$arq"
+}
+
+# O campo "arquivos" do relatório: null com a cópia do bucket desligada; com
+# ela ligada, o que o passo 3b gravou ou, se a rodada parou antes, ok=null.
+json_da_copia_dos_arquivos() {
+  if ! copia_dos_arquivos_ligada; then printf 'null'; return 0; fi
+  if [[ -s "$TMP/arquivos.json" ]]; then json_do_arquivo "$TMP/arquivos.json"; else json_dos_arquivos null; fi
 }
 
 ao_falhar() {
@@ -163,8 +171,10 @@ fi
 RESULTADO_ARQUIVOS=""
 if copia_dos_arquivos_ligada; then
   log "cópia dos Arquivos: $ARQUIVOS_ORIGEM_BUCKET → ${ARQUIVOS_COPIA_BUCKET:-?}"
-  RESULTADO_ARQUIVOS="$(copiar_os_arquivos 2>"$TMP/erro-arquivos.txt")" \
-    || falhar "$(head -c 500 "$TMP/erro-arquivos.txt" | tr '\n' ' ')"
+  # Os números vão também em $TMP/arquivos.json, para o relatório ao Connect.
+  # Na falha, o relatório leva ok=false e o motivo vai no "motivo" da rodada.
+  RESULTADO_ARQUIVOS="$(copiar_os_arquivos "$TMP/arquivos.json" 2>"$TMP/erro-arquivos.txt")" \
+    || { json_dos_arquivos false >"$TMP/arquivos.json"; falhar "$(head -c 500 "$TMP/erro-arquivos.txt" | tr '\n' ' ')"; }
   log "cópia dos Arquivos ok: $RESULTADO_ARQUIVOS"
 fi
 

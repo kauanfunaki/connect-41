@@ -13118,12 +13118,6 @@ model DriveFolder {
   /// NULL = primeiro nível (da empresa, ou das pastas internas).
   parentId    String?
   name        String  @db.VarChar(120)
-  /// OBSOLETO desde 11/12/2026 (MIG-1120, passo B): os setores da pasta estão
-  /// em `sectors` (DriveFolderSector). A coluna fica só para o código antigo não
-  /// cair entre a migration e o deploy; nada lê nem grava. Sai numa migration
-  /// depois do deploy, que antes repassa para a lista o que o código antigo
-  /// tiver gravado nesse meio-tempo.
-  sectorCode  String? @db.VarChar(40)
   /// Pasta da casa, criada pelo Connect: "enviados" (o que o cliente manda pelo
   /// portal) ou "modelo:<id do DriveTemplateFolder>". Não muda de nome, de
   /// lugar, nem vai para a lixeira.
@@ -13282,10 +13276,18 @@ model DriveFileAccess {
 /// por caminho e conteúdo. O mesmo arquivo reenviado não entra de novo; o
 /// mesmo caminho com conteúdo novo entra como outro arquivo. Fica mesmo depois
 /// que a equipe apaga o arquivo nos Arquivos — senão o robô o traria de volta.
+///
+/// Desde 12/12/2026 (MIG-1120, passo E) também as pastas do escritório: aí
+/// `companyId` é nulo e `escopoId` é o literal "escritorio". O índice único é
+/// pelo `escopoId`, nunca nulo: no MySQL, NULL não colide com NULL, e um
+/// único com `companyId` nulo deixaria entrar o mesmo arquivo duas vezes.
 model DriveNetworkFile {
   id           String   @id @default(uuid())
   tenantId     String
-  companyId    String
+  /// A empresa; nulo nas pastas do escritório.
+  companyId    String?
+  /// O id da empresa, ou "escritorio" nas pastas do escritório. É a chave do único.
+  escopoId     String   @db.VarChar(40)
   /// O caminho dentro da pasta da empresa na rede, com "/" ("Fiscal/2026/nota.pdf").
   relativePath String   @db.VarChar(500)
   /// SHA-256 do caminho: o caminho inteiro não cabe no índice único do MySQL.
@@ -13297,9 +13299,9 @@ model DriveNetworkFile {
   driveFileId  String?
   createdAt    DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
-  @@unique([tenantId, companyId, pathHash, sha256])
+  @@unique([tenantId, escopoId, pathHash, sha256])
   @@index([tenantId, companyId, createdAt])
   @@map("drive_network_files")
 }
@@ -13308,10 +13310,6 @@ model DriveTemplateFolder {
   id               String   @id @default(uuid())
   tenantId         String
   name             String   @db.VarChar(120)
-  /// OBSOLETO desde 11/12/2026 (MIG-1120, passo B): os setores estão em
-  /// `sectors` (DriveTemplateFolderSector). Fica pela mesma razão do
-  /// `DriveFolder.sectorCode`.
-  sectorCode       String?  @db.VarChar(40)
   sharedWithPortal Boolean  @default(false)
   position         Int      @default(0)
   /// Desligada: empresa nova não ganha mais; as que já têm a pasta continuam com ela.

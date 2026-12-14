@@ -26,14 +26,18 @@ import { garantirPastasDaEmpresa, guardarArquivo, pastasDoEscopo } from "./servi
 import {
   arquivoIgnoradoNaRede,
   cnpjDaPastaDaEmpresa,
+  ESCOPO_DO_ESCRITORIO,
   cnpjFormatado,
   lerCaminhoDaRede,
   lerCnpj,
   pastaPeloNome,
   raizDaCarga,
+  setoresDaPastaDoEscritorio,
   setoresDaSubpastaDaCarga,
 } from "./pastaDeRede";
 import { separarSenhaDoNome } from "./notaSigilosa";
+import { ROTULO_DAS_INTERNAS as ROTULO_DAS_PASTAS_DO_ESCRITORIO } from "./tela";
+import { getActiveSectors } from "@/lib/sectors";
 
 const sha256 = (dados: string | Uint8Array) => createHash("sha256").update(dados).digest("hex");
 
@@ -86,9 +90,28 @@ function esquecerEmpresa(tenantId: string, qual: QualEmpresa) {
   naMemoria.delete("cnpj" in qual ? `${tenantId}:${qual.cnpj}` : `${tenantId}:id:${qual.id}`);
 }
 
+/**
+ * As pastas do escritório (MIG-1120, passo E), guardadas como as da empresa:
+ * por um minuto, com o módulo e os setores ativos. Uma entrada por escritório.
+ */
+type DoEscritorio = { ate: number; arquivosLigados: boolean; setoresAtivos: Set<string>; pastas: PastaDoDrive[] | null };
+const escritorioNaMemoria = new Map<string, DoEscritorio>();
+
+async function doEscritorio(tenantId: string): Promise<DoEscritorio> {
+  const agora = Date.now();
+  const guardado = escritorioNaMemoria.get(tenantId);
+  if (guardado && guardado.ate > agora) return guardado;
+  const arquivosLigados = await isModuleEnabled(tenantId, MODULO_ARQUIVOS);
+  const setoresAtivos = arquivosLigados ? new Set((await getActiveSectors(tenantId)).map((s) => s.code)) : new Set<string>();
+  const novo: DoEscritorio = { ate: agora + VALIDADE_DA_EMPRESA_MS, arquivosLigados, setoresAtivos, pastas: null };
+  escritorioNaMemoria.set(tenantId, novo);
+  return novo;
+}
+
 /** Esquece todas as empresas guardadas (os testes começam cada caso do zero). */
 export function esquecerAsEmpresasDaRede() {
   naMemoria.clear();
+  escritorioNaMemoria.clear();
 }
 
 /** As pastas da empresa, com as do modelo garantidas — da memória, depois da primeira vez. */
@@ -100,7 +123,17 @@ async function pastasDaEmpresa(tenantId: string, memoria: NaMemoria): Promise<Pa
   return memoria.pastas;
 }
 
-type Envio = { cnpj: string; empresaId?: string; caminho: string; sha256: string; arquivo: File };
+type Envio = {
+  cnpj: string;
+  empresaId?: string;
+  /** "escritorio" = pastas do escritório, sem empresa (MIG-1120, passo E). Vazio = empresa. */
+  escopo?: string;
+  /** Na pasta do escritório: os setores da raiz criada, separados por vírgula. */
+  setores?: string;
+  caminho: string;
+  sha256: string;
+  arquivo: File;
+};
 
 /** Lê o formulário do robô. O tamanho é conferido antes de ler o corpo. */
 export async function lerEnvioDaRede(request: Request): Promise<Envio> {
@@ -121,11 +154,30 @@ export async function lerEnvioDaRede(request: Request): Promise<Envio> {
     return typeof v === "string" ? v : "";
   };
   if (!(arquivo instanceof File)) throw new ErroOps("Envie o arquivo no campo “arquivo”.");
-  return { cnpj: texto("cnpj"), empresaId: texto("empresaId"), caminho: texto("caminho"), sha256: texto("sha256").toLowerCase(), arquivo };
+  return {
+    cnpj: texto("cnpj"),
+    empresaId: texto("empresaId"),
+    escopo: texto("escopo"),
+    setores: texto("setores"),
+    caminho: texto("caminho"),
+    sha256: texto("sha256").toLowerCase(),
+    arquivo,
+  };
 }
 
 /**
- * Guarda nos Arquivos da empresa um arquivo que o robô achou na pasta de rede.
+ * O limite por arquivo que vale agora (GET na rota do robô). O robô relê a
+ * cada volta e tenta de novo o que o Connect recusou por tamanho com outro
+ * limite — o de 10 MB, antes de os Arquivos irem para o bucket.
+ */
+export function limiteDaRede(): { limiteBytes: number; limite: string } {
+  const limiteBytes = tamanhoMaximoNoDrive();
+  return { limiteBytes, limite: rotuloDoLimite(limiteBytes) };
+}
+
+/**
+ * Guarda nos Arquivos um arquivo que o robô achou na pasta de rede: da
+ * empresa, ou das pastas do escritório com `escopo=escritorio`.
  *
  * - a empresa é a do CNPJ ou, na carga v2, a do `empresaId` que o vínculo de
  *   nome devolveu (`empresasDaCarga`), no escritório da chave, e precisa estar
@@ -144,6 +196,10 @@ export async function lerEnvioDaRede(request: Request): Promise<Envio> {
 export async function receberDaPastaDeRede(w: CredencialAutenticadaOps, envio: Envio): Promise<RespostaDaRede> {
   if (!w.slug) throw new ErroOps("Informe a automação.", 400);
   const slug = w.slug;
+  const escopo = (envio.escopo ?? "").trim();
+  if (escopo === ESCOPO_DO_ESCRITORIO) return receberDoEscritorio(w, slug, envio);
+  if (escopo && escopo !== "empresa") throw new ErroOps(`Escopo inválido: use “${ESCOPO_DO_ESCRITORIO}” ou deixe em branco.`);
+
   const cnpj = lerCnpj(envio.cnpj);
   const empresaId = /^[0-9a-f-]{36}$/i.test(envio.empresaId ?? "") ? envio.empresaId! : null;
   const qual: QualEmpresa | null = empresaId ? { id: empresaId } : cnpj ? { cnpj } : null;
@@ -154,7 +210,6 @@ export async function receberDaPastaDeRede(w: CredencialAutenticadaOps, envio: E
   if (!qual || !memoria) throw new ErroOps(envio.empresaId ? "Empresa inválida." : "CNPJ inválido.");
   if (!/^[a-f0-9]{64}$/.test(envio.sha256)) throw new ErroOps("Informe o SHA-256 do arquivo.");
 
-  const prisma = getPrisma();
   const empresa = memoria.empresa;
   if (!empresa) {
     throw new ErroOps(cnpj && !empresaId ? `Nenhuma empresa com o CNPJ ${cnpjFormatado(cnpj)} neste escritório.` : "Empresa não encontrada neste escritório.", 404);
@@ -163,24 +218,110 @@ export async function receberDaPastaDeRede(w: CredencialAutenticadaOps, envio: E
 
   // Daqui em diante a empresa é conhecida: a recusa fica no Ops Center com o
   // nome dela, para a equipe saber o que arrumar na rede.
+  const ops = avisosDaRede(w, slug, empresa.id, nomeDaEmpresa, envio.sha256);
+  if (!empresa.pastaDeRedeNoDrive) {
+    return ops.recusar(caminhoParaORegistro(envio), `${nomeDaEmpresa} não está no piloto da pasta de rede. Ligue em Administração › Arquivos.`, 403);
+  }
+
+  return guardarDaRede(w, slug, envio, ops, {
+    companyId: empresa.id,
+    escopoId: empresa.id,
+    pastas: () => pastasDaEmpresa(w.tenantId, memoria),
+    // A pasta do modelo, pelo nome do primeiro nível; ou uma raiz da carga fora
+    // do modelo ("BPO"), achada ou criada.
+    raiz: async (primeira, pastas) => {
+      const doModelo = pastas.filter((p) => p.parentId === null && p.deletedAt === null && p.systemKey?.startsWith(PREFIXO_DO_MODELO));
+      const extra = raizDaCarga(primeira);
+      const achada =
+        pastaPeloNome(primeira, doModelo) ?? (extra ? await subpasta(w.tenantId, empresa.id, null, extra.nome, pastas, [...extra.setores]) : null);
+      if (achada) return achada;
+      const nomes = doModelo.map((p) => p.name).sort((a, b) => a.localeCompare(b, "pt-BR")).join(", ");
+      return `A pasta “${primeira}” não é do modelo. Use uma destas: ${nomes}.`;
+    },
+    esquecer: () => esquecerEmpresa(w.tenantId, qual),
+  });
+}
+
+/**
+ * As pastas do escritório da rede (12/12/2026, MIG-1120, passo E, decisão 11):
+ * "000_PLANILHAS DE CONTROLES", "TREINAMENTO", "LICITAÇÕES"… vão para as
+ * Pastas do escritório, sem empresa.
+ *
+ * - o primeiro nível do caminho é uma pasta do escritório, achada pelo nome
+ *   comparável (fora da lixeira) ou criada;
+ * - a pasta criada nasce com a Controladoria e os setores que o robô mandou
+ *   em `setores` (só setor que existe e está ativo; senão, recusa). A que já
+ *   existe fica com os setores que tem: quem mexeu na tela manda;
+ * - as subpastas herdam, sem setor próprio;
+ * - o resto é o mesmo da empresa: SHA-256, reserva, nome com senha, limite.
+ */
+async function receberDoEscritorio(w: CredencialAutenticadaOps, slug: string, envio: Envio): Promise<RespostaDaRede> {
+  const memoria = await doEscritorio(w.tenantId);
+  if (!memoria.arquivosLigados) throw new ErroOps("Os Arquivos estão desligados neste escritório.", 403);
+  if (!/^[a-f0-9]{64}$/.test(envio.sha256)) throw new ErroOps("Informe o SHA-256 do arquivo.");
+
+  const ops = avisosDaRede(w, slug, ESCOPO_DO_ESCRITORIO, ROTULO_DAS_PASTAS_DO_ESCRITORIO, envio.sha256);
+  const setores = setoresDaPastaDoEscritorio(envio.setores, memoria.setoresAtivos);
+  if (!setores.ok) {
+    return ops.recusar(caminhoParaORegistro(envio), `Setor que não existe ou está desligado neste escritório: ${setores.invalidos.join(", ")}.`);
+  }
+
+  return guardarDaRede(w, slug, envio, ops, {
+    companyId: null,
+    escopoId: ESCOPO_DO_ESCRITORIO,
+    pastas: async () => (memoria.pastas ??= await pastasDoEscopo(w.tenantId, null)),
+    raiz: async (primeira, pastas) => {
+      const raizes = pastas.filter((p) => p.parentId === null && p.deletedAt === null && p.systemKey === null);
+      return pastaPeloNome(primeira, raizes) ?? (await subpasta(w.tenantId, null, null, primeira, pastas, setores.setores));
+    },
+    esquecer: () => escritorioNaMemoria.delete(w.tenantId),
+  });
+}
+
+/** Para onde vai o arquivo: a empresa ou as pastas do escritório. */
+type Destino = {
+  companyId: string | null;
+  /** A chave do único em `drive_network_files`: o id da empresa, ou "escritorio". */
+  escopoId: string;
+  pastas: () => Promise<PastaDoDrive[]>;
+  /** A pasta do primeiro nível do caminho, ou a frase da recusa. */
+  raiz: (primeira: string, pastas: PastaDoDrive[]) => Promise<{ id: string } | string>;
+  esquecer: () => void;
+};
+
+type AvisosDaRede = {
+  avisar: (status: "SUCCESS" | "WARNING", caminho: string, erro: string | null) => Promise<unknown>;
+  recusar: (caminho: string, erro: string, status?: number) => Promise<never>;
+};
+
+/** O evento no Ops Center da automação, com o caminho sem o nome com senha. */
+function avisosDaRede(w: CredencialAutenticadaOps, slug: string, escopoId: string, cliente: string, sha: string): AvisosDaRede {
   const avisar = (status: "SUCCESS" | "WARNING", caminho: string, erro: string | null) =>
     receberEvento(w, {
       watcherSlug: slug,
-      eventId: `rede-${status === "SUCCESS" ? "ok" : "rec"}-${sha256(`${empresa.id}/${caminho}`).slice(0, 40)}-${envio.sha256.slice(0, 40)}`,
+      eventId: `rede-${status === "SUCCESS" ? "ok" : "rec"}-${sha256(`${escopoId}/${caminho}`).slice(0, 40)}-${sha.slice(0, 40)}`,
       filename: caminho.slice(0, 1000),
       status,
       errorMessage: erro,
-      client: nomeDaEmpresa.slice(0, 120),
+      client: cliente.slice(0, 120),
     }).catch((err) => console.warn("[pasta-de-rede] evento não registrado", err instanceof Error ? err.message : err));
   async function recusar(caminho: string, erro: string, status = 422): Promise<never> {
     await avisar("WARNING", caminho, erro);
     throw new ErroOps(erro, status);
   }
+  return { avisar, recusar };
+}
 
+/** O caminho do envio, como veio, com o nome do arquivo trocado pelo limpo: para a recusa antes de ler o caminho. */
+function caminhoParaORegistro(envio: Envio): string {
+  return semSenhaNoCaminho(envio.caminho.trim() || envio.arquivo.name);
+}
+
+/** O recebimento comum à empresa e ao escritório, depois de achar o destino. */
+async function guardarDaRede(w: CredencialAutenticadaOps, slug: string, envio: Envio, ops: AvisosDaRede, destino: Destino): Promise<RespostaDaRede> {
+  const prisma = getPrisma();
+  const { avisar, recusar } = ops;
   const brutoDoCaminho = envio.caminho.trim() || envio.arquivo.name;
-  if (!empresa.pastaDeRedeNoDrive) {
-    return recusar(brutoDoCaminho, `${nomeDaEmpresa} não está no piloto da pasta de rede. Ligue em Administração › Arquivos.`, 403);
-  }
   const caminhoBruto = lerCaminhoDaRede(brutoDoCaminho);
   if (!caminhoBruto.ok) return recusar(semSenhaNoCaminho(brutoDoCaminho), caminhoBruto.erro);
   // O nome com senha sai daqui: o que segue (evento, caminho guardado, nome do
@@ -193,35 +334,26 @@ export async function receberDaPastaDeRede(w: CredencialAutenticadaOps, envio: E
   const bytes = new Uint8Array(await envio.arquivo.arrayBuffer());
   if (sha256(bytes) !== envio.sha256) throw new ErroOps("O arquivo chegou diferente do que saiu. Envie de novo.", 400);
 
-  const chave = { tenantId: w.tenantId, companyId: empresa.id, pathHash: sha256(lido.caminho), sha256: envio.sha256 };
-  const ja = await prisma.driveNetworkFile.findUnique({ where: { tenantId_companyId_pathHash_sha256: chave }, select: { driveFileId: true } });
+  const chave = { tenantId: w.tenantId, escopoId: destino.escopoId, pathHash: sha256(lido.caminho), sha256: envio.sha256 };
+  const ja = await prisma.driveNetworkFile.findUnique({ where: { tenantId_escopoId_pathHash_sha256: chave }, select: { driveFileId: true } });
   if (ja?.driveFileId) return { ok: true, arquivoId: ja.driveFileId, duplicado: true };
 
-  // A pasta do modelo, pelo nome do primeiro nível; ou uma raiz da carga fora
-  // do modelo ("BPO"), achada ou criada.
-  const pastas = await pastasDaEmpresa(w.tenantId, memoria);
-  const doModelo = pastas.filter((p) => p.parentId === null && p.deletedAt === null && p.systemKey?.startsWith(PREFIXO_DO_MODELO));
-  const extra = raizDaCarga(lido.pastas[0]);
-  const raiz =
-    pastaPeloNome(lido.pastas[0], doModelo) ??
-    (extra ? await subpasta(w.tenantId, empresa.id, null, extra.nome, pastas, [...extra.setores]) : null);
-  if (!raiz) {
-    const nomes = doModelo.map((p) => p.name).sort((a, b) => a.localeCompare(b, "pt-BR")).join(", ");
-    return recusar(lido.caminho, `A pasta “${lido.pastas[0]}” não é do modelo. Use uma destas: ${nomes}.`);
-  }
+  const pastas = await destino.pastas();
+  const raiz = await destino.raiz(lido.pastas[0], pastas);
+  if (typeof raiz === "string") return recusar(lido.caminho, raiz);
 
   // Reserva o envio antes de gravar: dois robôs (ou duas voltas) com o mesmo
   // arquivo não criam dois. A reserva abandonada por um robô que caiu no meio
   // é refeita depois de 10 minutos.
-  const reservado = await reservar(chave, lido.caminho, slug);
+  const reservado = await reservar(chave, destino.companyId, lido.caminho, slug);
   if (reservado === "pronto") {
-    const r = await prisma.driveNetworkFile.findUnique({ where: { tenantId_companyId_pathHash_sha256: chave }, select: { driveFileId: true } });
+    const r = await prisma.driveNetworkFile.findUnique({ where: { tenantId_escopoId_pathHash_sha256: chave }, select: { driveFileId: true } });
     return { ok: true, arquivoId: r?.driveFileId ?? null, duplicado: true };
   }
   if (reservado === "em-curso") throw new ErroOps("Este arquivo já está sendo recebido. Tente de novo em instantes.", 409);
 
   try {
-    const pastaId = await subpastas(w.tenantId, empresa.id, raiz.id, lido.pastas, pastas);
+    const pastaId = await subpastas(w.tenantId, destino.companyId, raiz.id, lido.pastas, pastas);
     // Os bytes já lidos (e conferidos pelo SHA-256) vão direto: um `File` novo
     // seria mais uma cópia de até 100 MB, e lê-lo, outra.
     const r = await guardarArquivo({ tenantId: w.tenantId, folderId: pastaId, arquivo: { name: lido.arquivo, bytes }, notaSigilosa });
@@ -234,25 +366,25 @@ export async function receberDaPastaDeRede(w: CredencialAutenticadaOps, envio: E
     await avisar("SUCCESS", lido.caminho, null);
     return { ok: true, arquivoId: r.arquivoId, duplicado: false };
   } catch (err) {
-    esquecerEmpresa(w.tenantId, qual);
+    destino.esquecer();
     if (!(err instanceof ErroOps)) await prisma.driveNetworkFile.delete({ where: { id: reservado.id } }).catch(() => {});
     throw err;
   }
 }
 
-type Chave = { tenantId: string; companyId: string; pathHash: string; sha256: string };
+type Chave = { tenantId: string; escopoId: string; pathHash: string; sha256: string };
 
-async function reservar(chave: Chave, caminho: string, slug: string): Promise<{ id: string } | "pronto" | "em-curso"> {
+async function reservar(chave: Chave, companyId: string | null, caminho: string, slug: string): Promise<{ id: string } | "pronto" | "em-curso"> {
   const prisma = getPrisma();
   for (let tentativa = 0; tentativa < 2; tentativa++) {
     try {
       // O id nasce aqui: o `createMany` é um INSERT só, sem reler a linha.
       const id = randomUUID();
-      await prisma.driveNetworkFile.createMany({ data: [{ id, ...chave, relativePath: caminho, watcherSlug: slug }] });
+      await prisma.driveNetworkFile.createMany({ data: [{ id, ...chave, companyId, relativePath: caminho, watcherSlug: slug }] });
       return { id };
     } catch (err) {
       if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== "P2002") throw err;
-      const atual = await prisma.driveNetworkFile.findUnique({ where: { tenantId_companyId_pathHash_sha256: chave } });
+      const atual = await prisma.driveNetworkFile.findUnique({ where: { tenantId_escopoId_pathHash_sha256: chave } });
       if (!atual) continue;
       if (atual.driveFileId) return "pronto";
       if (Date.now() - atual.createdAt.getTime() < ENVIO_ABANDONADO_MS) return "em-curso";
@@ -266,15 +398,16 @@ async function reservar(chave: Chave, caminho: string, slug: string): Promise<{ 
  * A pasta final do caminho, a partir da pasta do modelo: acha cada subpasta
  * pelo nome comparável (fora da lixeira) e cria a que falta. A pasta criada
  * não leva compartilhamento próprio, e só leva setor quando o caminho é de uma
- * subpasta fechada da carga (`setoresDaSubpastaDaCarga`); senão herda.
+ * subpasta fechada da carga da empresa (`setoresDaSubpastaDaCarga`); senão
+ * herda — nas pastas do escritório (`companyId` nulo), sempre herda.
  * `caminho` começa pelo nome da pasta do modelo, que já é `raizId`.
  */
-async function subpastas(tenantId: string, companyId: string, raizId: string, caminho: string[], pastas: PastaDoDrive[]): Promise<string> {
+async function subpastas(tenantId: string, companyId: string | null, raizId: string, caminho: string[], pastas: PastaDoDrive[]): Promise<string> {
   let paiId = raizId;
   for (let i = 1; i < caminho.length; i++) {
     const nome = caminho[i];
     const filhas = pastas.filter((p) => p.parentId === paiId && p.deletedAt === null);
-    const achada = pastaPeloNome(nome, filhas) ?? (await subpasta(tenantId, companyId, paiId, nome, pastas, setoresDaSubpastaDaCarga(caminho.slice(0, i + 1))));
+    const achada = pastaPeloNome(nome, filhas) ?? (await subpasta(tenantId, companyId, paiId, nome, pastas, companyId ? setoresDaSubpastaDaCarga(caminho.slice(0, i + 1)) : []));
     paiId = achada.id;
   }
   return paiId;
@@ -296,7 +429,7 @@ function semSenhaNoCaminho(bruto: string): string {
  */
 async function subpasta(
   tenantId: string,
-  companyId: string,
+  companyId: string | null,
   paiId: string | null,
   nome: string,
   pastas: PastaDoDrive[],
@@ -304,16 +437,19 @@ async function subpasta(
 ): Promise<{ id: string }> {
   return getPrisma().$transaction(async (tx) => {
     // A raiz da carga (pai nulo) trava a empresa: duas pastas "BPO" ao mesmo
-    // tempo seriam duas raízes.
+    // tempo seriam duas raízes. A raiz das pastas do escritório trava o
+    // escritório (a linha do tenant), pela mesma razão.
     if (paiId) await tx.$queryRaw`SELECT id FROM drive_folders WHERE id = ${paiId} FOR UPDATE`;
-    else await tx.$queryRaw`SELECT id FROM companies WHERE id = ${companyId} FOR UPDATE`;
+    else if (companyId) await tx.$queryRaw`SELECT id FROM companies WHERE id = ${companyId} FOR UPDATE`;
+    else await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tenantId} FOR UPDATE`;
+    // `<=>` é o igual que casa NULL com NULL: as pastas do escritório têm companyId nulo.
     const filhas = paiId
       ? await tx.$queryRaw<{ id: string; name: string }[]>`
           SELECT id, name FROM drive_folders
-           WHERE tenantId = ${tenantId} AND companyId = ${companyId} AND parentId = ${paiId} AND deletedAt IS NULL FOR UPDATE`
+           WHERE tenantId = ${tenantId} AND companyId <=> ${companyId} AND parentId = ${paiId} AND deletedAt IS NULL FOR UPDATE`
       : await tx.$queryRaw<{ id: string; name: string }[]>`
           SELECT id, name FROM drive_folders
-           WHERE tenantId = ${tenantId} AND companyId = ${companyId} AND parentId IS NULL AND systemKey IS NULL AND deletedAt IS NULL FOR UPDATE`;
+           WHERE tenantId = ${tenantId} AND companyId <=> ${companyId} AND parentId IS NULL AND systemKey IS NULL AND deletedAt IS NULL FOR UPDATE`;
     const ja = pastaPeloNome(nome, filhas);
     const pasta = ja ?? (await tx.driveFolder.create({ data: { tenantId, companyId, parentId: paiId, name: nome }, select: { id: true, name: true } }));
     if (!ja && setores.length) {
@@ -428,7 +564,8 @@ export async function empresasDaPastaDeRede(tenantId: string): Promise<EmpresaDa
       }),
       prisma.driveNetworkFile.groupBy({
         by: ["companyId"],
-        where: { tenantId, driveFileId: { not: null } },
+        // As pastas do escritório (companyId nulo) não são de nenhuma empresa da lista.
+        where: { tenantId, companyId: { not: null }, driveFileId: { not: null } },
         _count: { _all: true },
         _max: { createdAt: true },
       }),
