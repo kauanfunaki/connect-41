@@ -669,6 +669,19 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como ligar a regra automática de uma pasta",
+        passos: [
+          "Em teste: por enquanto só a Tech vê as regras. Quando for liberada, aparece para todos.",
+          "Abra a pasta, clique no “…” ao lado de “Enviar arquivos” e escolha “Regras desta pasta”. Configura quem coordena um dos setores da pasta; nas pastas do escritório, a Controladoria.",
+          "Escolha o tipo de documento (hoje, as notas de serviço) e o padrão do nome, por exemplo “NFS - 988 PINHAIS - 2.275,00”. Use “Ver prévia” para ver como ficariam os PDFs mais novos da pasta, sem mudar nada.",
+          "Com “Mover para a pasta do prestador” ligado, a nota vai para a subpasta com o nome da empresa do CNPJ do prestador no Connect. A subpasta é criada na primeira vez.",
+          "A regra lê o que chega pela tela, pelo portal, pela API e pela pasta de rede, em até um minuto. O que os módulos do Connect guardam sozinhos não passa pela regra.",
+          "O que der errado fica onde chegou, com o selo “Precisa de revisão” e o motivo. O mesmo arquivo, ou a mesma nota, enviado de novo fica com o selo “Duplicado”. Nada é apagado. Depois de acertar, use “Tentar de novo na regra” no “…” do arquivo.",
+          "Para receber um cartão quando um envio precisar de revisão, ligue “Abrir cartão” na regra e o gatilho “Arquivo precisa de revisão” na Abertura automática do quadro do setor.",
+          "O histórico de cada envio fica em “Regras desta pasta”, em “Histórico”.",
+        ],
+      },
+      {
         titulo: "Como pôr vencimento num documento",
         passos: [
           "No “…” do arquivo, clique em “Vencimento”, escolha a data e salve.",

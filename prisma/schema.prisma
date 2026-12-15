@@ -13139,6 +13139,8 @@ model DriveFolder {
   vista    DriveFolderSeen?
   /// Os setores que veem a pasta. Sem nenhum, quem vê a empresa vê a pasta.
   sectors  DriveFolderSector[]
+  /// A regra automática da pasta (15/12/2026, FUN-1335): no máximo uma.
+  regras   DriveFolderRule[]
 
   // Uma pasta da casa por empresa. Pasta comum tem systemKey NULL, e NULL não
   // colide com NULL no MySQL.
@@ -13223,6 +13225,8 @@ model DriveFile {
   accesses         DriveFileAccess[]
   guias            Guia[]
   certidoes        Certidao[]
+  /// O que as regras da pasta fizeram com o arquivo (15/12/2026, FUN-1335).
+  execucoesDeRegra DriveRuleRun[]
 
   @@index([tenantId, folderId])
   @@index([tenantId, deletedAt])
@@ -13338,6 +13342,87 @@ model DriveTemplateFolderSector {
 
   @@id([templateFolderId, sectorCode])
   @@map("drive_template_folder_sectors")
+}
+
+/// A regra automática de uma pasta dos Arquivos (15/12/2026, FUN-1335, lote 1):
+/// quando um arquivo chega na pasta (ou numa subpasta, com `incluirSubpastas`),
+/// o Connect lê o documento, renomeia pelo padrão e move para a subpasta do
+/// prestador. Substitui os robôs da pasta de rede. Só o que chega de pessoas ou
+/// de fora dispara (a tela, o portal, a API e o robô da rede). Regras puras em
+/// src/lib/drive/regrasDaPasta/regras.ts.
+model DriveFolderRule {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  folderId           String
+  /// "nfs" (notas de serviço). As outras regras prontas vêm nos lotes 2 e 3.
+  tipo               String   @db.VarChar(20)
+  /// O padrão do nome (`PADROES_DE_NOME`): "nfs-cidade-valor", "nfse-tomador".
+  padrao             String   @db.VarChar(40)
+  incluirSubpastas   Boolean  @default(true)
+  /// Move o arquivo para a subpasta com o nome da empresa do CNPJ do prestador no Connect.
+  moverParaPrestador Boolean  @default(true)
+  /// Abre um cartão no quadro do setor quando um lote precisa de revisão (o gatilho
+  /// "arquivos.precisa_de_revisao" da Abertura automática).
+  abrirCartao        Boolean  @default(true)
+  setorDoCartao      String?  @db.VarChar(40)
+  ativa              Boolean  @default(true)
+  /// Quem criou; sem relação, como os gatilhos do quadro (a auditoria guarda o nome).
+  criadoPorId        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  folder    DriveFolder    @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  execucoes DriveRuleRun[]
+
+  @@unique([folderId])
+  @@index([tenantId, ativa])
+  @@map("drive_folder_rules")
+}
+
+/// O que uma regra da pasta fez com um arquivo: uma linha por arquivo e regra,
+/// que é também a fila (de minuto em minuto, `rodarRegrasDosArquivos`). O
+/// "Tentar de novo" põe a mesma linha de volta na fila. Nunca apaga o arquivo.
+model DriveRuleRun {
+  id           String    @id @default(uuid())
+  tenantId     String
+  ruleId       String
+  fileId       String
+  /// O envio feito junto (a tela manda o mesmo id para todos os arquivos de uma vez).
+  loteId       String    @db.VarChar(36)
+  /// tela, portal, api, rede ou manual (o "Tentar de novo").
+  origem       String    @db.VarChar(20)
+  /// PENDENTE, PROCESSANDO, FEITO, REVISAO, DUPLICADO ou IGNORADO.
+  situacao     String    @default("PENDENTE") @db.VarChar(20)
+  motivo       String?   @db.VarChar(255)
+  tentativas   Int       @default(0)
+  proximaEm    DateTime  @default(now())
+  /// "c:<empresa>" ou "escritorio": onde o duplicado é procurado.
+  escopo       String    @db.VarChar(60)
+  sha256       String?   @db.Char(64)
+  /// "nfs:<CNPJ do emitente>:<número>".
+  chaveDaNota  String?   @db.VarChar(80)
+  nomeAntes    String    @db.VarChar(160)
+  nomeDepois   String?   @db.VarChar(160)
+  pastaAntesId String?
+  pastaDepoisId String?
+  /// Os campos lidos do documento, para a tela mostrar.
+  dados        Json?
+  concluidaEm  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  regra   DriveFolderRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  arquivo DriveFile       @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, fileId])
+  // A fila: o que está pendente e já pode rodar.
+  @@index([situacao, proximaEm])
+  @@index([tenantId, fileId])
+  @@index([tenantId, escopo, sha256])
+  @@index([tenantId, escopo, chaveDaNota])
+  @@index([ruleId, createdAt])
+  @@index([tenantId, loteId])
+  @@map("drive_rule_runs")
 }
 
 /// Simulação fiscal exclusiva do banco local; nunca usada como acervo fiscal real.

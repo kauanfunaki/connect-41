@@ -6,6 +6,7 @@ import { MODULO_ARQUIVOS, podeMexerNoCaminho } from "@/lib/drive/regras";
 import { guardarArquivo, pastaParaAEquipe } from "@/lib/drive/servidor";
 import { FOLGA_DO_ENVELOPE, tamanhoMaximoNoDrive } from "@/lib/drive/limiteServidor";
 import { rotuloDoLimite } from "@/lib/drive/tipoDoArquivo";
+import { lerLote } from "@/lib/drive/regrasDaPasta/regras";
 
 // Envio de um arquivo para uma pasta dos Arquivos pela equipe (09/10/2026).
 //
@@ -38,7 +39,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const r = await guardarArquivo({ tenantId: ctx.tenantId, folderId: alvo.pasta.id, arquivo, uploadedByUserId: ctx.userId });
+    const r = await guardarArquivo({
+      tenantId: ctx.tenantId,
+      folderId: alvo.pasta.id,
+      arquivo,
+      uploadedByUserId: ctx.userId,
+      origem: "tela",
+      loteId: lerLote(form.get("lote")),
+    });
     if (!r.ok) return NextResponse.json({ error: r.erro }, { status: 400 });
     await logAudit({
       tenantId: ctx.tenantId,

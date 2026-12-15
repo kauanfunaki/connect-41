@@ -23,6 +23,7 @@ import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { enderecoNoDp, fimDoGozo } from "@/lib/dp/ciclo";
 import { rotuloDaOrigem } from "@/lib/recrutamento/fichaDoCandidato";
 import { rotuloDaOrigem as origemDoLead } from "@/lib/leads/regras";
+import { tituloDoCartao as tituloDoCartaoDaRegra } from "@/lib/drive/regrasDaPasta/regras";
 import {
   ANTECEDENCIA_DAS_CONTAS,
   ANTECEDENCIA_DO_VENCIMENTO,
@@ -716,7 +717,64 @@ async function dispararLeads(g: GatilhoAtivo): Promise<number> {
   });
 }
 
+// ── 10º grupo (15/12/2026, FUN-1335): as regras das pastas dos Arquivos ───────
+
+/**
+ * "Arquivo precisa de revisão": o lote em que a regra da pasta deixou arquivo
+ * para revisão, nas regras que pedem cartão neste setor. Um cartão por lote,
+ * quando o lote inteiro já passou pela fila; o motivo de cada arquivo vai na
+ * descrição.
+ */
+async function dispararRevisaoDosArquivos(g: GatilhoAtivo): Promise<number> {
+  return dispararNovos(g, "arquivos.precisa_de_revisao", async (desde, ja) => {
+    const prisma = getPrisma();
+    const revisoes = await prisma.driveRuleRun.findMany({
+      where: {
+        tenantId: g.tenantId,
+        situacao: "REVISAO",
+        updatedAt: { gte: desde },
+        regra: { abrirCartao: true, setorDoCartao: g.sectorCode },
+        ...(ja.length > 0 ? { loteId: { notIn: ja } } : {}),
+      },
+      orderBy: { updatedAt: "asc" },
+      take: LOTE_POR_GATILHO * 10,
+      select: {
+        loteId: true,
+        nomeAntes: true,
+        motivo: true,
+        regra: { select: { folderId: true, folder: { select: { name: true, company: { select: { name: true, displayName: true } } } } } },
+      },
+    });
+    if (revisoes.length === 0) return [];
+    const lotes = [...new Set(revisoes.map((r) => r.loteId))];
+    // O lote que ainda tem arquivo na fila espera a próxima passada: um cartão só, com o lote inteiro.
+    const naFila = await prisma.driveRuleRun.findMany({
+      where: { tenantId: g.tenantId, loteId: { in: lotes }, situacao: { in: ["PENDENTE", "PROCESSANDO"] } },
+      select: { loteId: true },
+      distinct: ["loteId"],
+    });
+    const esperando = new Set(naFila.map((n) => n.loteId));
+    return lotes
+      .filter((l) => !esperando.has(l))
+      .slice(0, LOTE_POR_GATILHO)
+      .map((loteId) => {
+        const doLote = revisoes.filter((r) => r.loteId === loteId);
+        const primeira = doLote[0].regra;
+        const empresa = primeira.folder.company ? nomeExibicao(primeira.folder.company) : null;
+        const itens = doLote.map((r) => `<li><strong>${escapar(r.nomeAntes)}</strong>: ${escapar(r.motivo ?? "sem motivo")}</li>`).join("");
+        return {
+          id: loteId,
+          titulo: tituloDoCartaoDaRegra(doLote.length, primeira.folder.name, empresa),
+          descricao:
+            descricaoDaOrigem("a regra da pasta deixou arquivos para revisão", { href: `/arquivos/pasta/${primeira.folderId}`, rotulo: "Abrir a pasta" }) +
+            `<ul>${itens}</ul>`,
+        };
+      });
+  });
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
+  "arquivos.precisa_de_revisao": dispararRevisaoDosArquivos,
   "comercial.lead": dispararLeads,
   "bpo.contas_a_vencer": dispararContasAVencer,
   "bpo.aprovacao_pedida": dispararAprovacoesPedidas,

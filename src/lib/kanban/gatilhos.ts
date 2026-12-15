@@ -139,6 +139,16 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: alguém preencheu a ficha de interesse no portal",
     origemTipo: "Lead",
   },
+  // O 10º grupo (15/12/2026, FUN-1335, R5): as regras automáticas das pastas
+  // dos Arquivos. A origem é o lote enviado junto: um cartão por lote, com os
+  // arquivos que precisam de revisão e o motivo de cada um.
+  {
+    codigo: "arquivos.precisa_de_revisao",
+    modulo: "Arquivos",
+    rotulo: "Arquivo precisa de revisão (regra da pasta)",
+    exemplo: "Ex.: a regra das notas de serviço não achou o valor num PDF enviado",
+    origemTipo: "DriveRuleLote",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];

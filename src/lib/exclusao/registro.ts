@@ -716,6 +716,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "DriveFolderSeen", coluna: "seenByUserId", tratamento: "manter", motivo: "marca de leitura da pasta de enviados" },
   { modelo: "DriveFile", coluna: "deletedById", tratamento: "manter", motivo: "lixeira dos Arquivos, que se esvazia sozinha" },
   { modelo: "DriveFolder", coluna: "deletedById", tratamento: "manter", motivo: "lixeira dos Arquivos, que se esvazia sozinha" },
+  { modelo: "DriveFolderRule", coluna: "criadoPorId", tratamento: "manter", motivo: "quem criou a regra da pasta; a auditoria guarda o nome" },
 ];
 
 export const LIGACOES: Record<Entidade, readonly Ligacao[]> = {

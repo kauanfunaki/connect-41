@@ -21,6 +21,8 @@ import { tamanhoMaximoNoDrive } from "./limiteServidor";
 import { dadosDoArquivo, registrarEvento } from "@/lib/webhooks/eventos";
 import { podeEditarNotaSigilosa, podeVerNotaSigilosa } from "./notaSigilosa";
 import { arquivosComNotaSigilosa, dadosDaNotaSigilosa } from "./notaSigilosaServidor";
+import { enfileirarRegraDoArquivo, pastasComRegra, regrasDaPastaNaTela, regrasLiberadasPara, situacoesDosArquivos } from "./regrasDaPasta/servidor";
+import { seloNoArquivo, type OrigemDoEnvio } from "./regrasDaPasta/regras";
 import {
   CHAVE_ENVIADOS,
   DIAS_NA_LIXEIRA,
@@ -451,14 +453,23 @@ export async function navegadorDaEquipe(
   // "Cliente abriu 2×" de cada arquivo. Só quando o cliente vê a pasta.
   const clienteVe = !!companyId && !!atual && (atual.sharedWithPortal || deCima !== null);
   const idsDaPagina = (daPagina.arquivos as ArquivoDoBanco[]).map((a) => a.id);
-  const [abertosPeloCliente, acessos, comNota] = await Promise.all([
+  const [abertosPeloCliente, acessos, comNota, regras] = await Promise.all([
     clienteVe && naPasta && daPagina.paginacao.total > 0
       ? prisma.driveFile.count({ where: { ...naPasta, accesses: { some: {} } } })
       : Promise.resolve(clienteVe ? 0 : null),
     acessosDosArquivos(idsDaPagina),
     // O indicador da nota sigilosa (MIG-1120, passo C): vazio, sem consulta, para quem não é da Controladoria.
     arquivosComNotaSigilosa(ctx, idsDaPagina),
+    // As regras automáticas (FUN-1335): `null`, sem consulta, para quem ainda não as vê.
+    regrasLiberadasPara(ctx)
+      ? Promise.all([
+          atual ? regrasDaPastaNaTela(ctx, caminho) : Promise.resolve(null),
+          situacoesDosArquivos(tenantId, idsDaPagina),
+          pastasComRegra(tenantId, filhas.map((f) => f.id)),
+        ])
+      : Promise.resolve(null),
   ]);
+  const [regrasDaPasta, situacoes, comRegra] = regras ?? [null, null, null];
 
   return {
     empresa,
@@ -474,14 +485,18 @@ export async function navegadorDaEquipe(
       abertosPeloCliente,
     },
     caminho: caminho.map((p) => ({ id: p.id, nome: p.name })),
-    subpastas,
-    arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => ({ ...arquivoNaTela(a, acessos), temNotaSigilosa: comNota.has(a.id) })),
+    subpastas: comRegra ? subpastas.map((p) => ({ ...p, comRegra: comRegra.has(p.id) })) : subpastas,
+    arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => {
+      const s = situacoes?.get(a.id);
+      return { ...arquivoNaTela(a, acessos), temNotaSigilosa: comNota.has(a.id), ...(situacoes ? { regra: s && seloNoArquivo(s.situacao) ? s : null } : {}) };
+    }),
     paginacao: daPagina.paginacao,
     podeMexer: atual ? podeMexerNoCaminho(ctx, caminho) : podeMexerNoDrive(ctx),
     setores,
     destinos,
     uso: { arquivos: uso._count._all, bytes: uso._sum.sizeBytes ?? 0 },
     notaSigilosa: podeVerNotaSigilosa(ctx) ? { podeEditar: podeEditarNotaSigilosa(ctx) } : null,
+    regras: regrasDaPasta,
     hoje: saoPauloParts(new Date()).dateKey,
     tamanhoMaximo: tamanhoMaximoNoDrive(),
   };
@@ -602,6 +617,14 @@ export async function guardarArquivo(input: {
   uploadedByPortalUserId?: string | null;
   /** O nome original com senha, que vira nota sigilosa da Controladoria (MIG-1120, passo E). */
   notaSigilosa?: string | null;
+  /**
+   * Quem mandou (15/12/2026, FUN-1335, R2): só a tela, o portal, a API e o robô
+   * da pasta de rede disparam a regra da pasta. Sem origem — o que os módulos
+   * guardam sozinhos —, a regra não roda.
+   */
+  origem?: OrigemDoEnvio;
+  /** O envio feito junto: os arquivos de um lote viram um resumo só. */
+  loteId?: string | null;
 }): Promise<ResultadoDoEnvio> {
   // O tamanho do `File` é conhecido antes de ler: acima do limite, nem lê.
   const limite = tamanhoMaximoNoDrive();
@@ -636,6 +659,18 @@ export async function guardarArquivo(input: {
       const pasta = await getPrisma().driveFolder.findFirst({ where: { id: input.folderId, tenantId: input.tenantId }, select: { companyId: true } });
       return dadosDoArquivo({ id, name: g.fileName, folderId: input.folderId, companyId: pasta?.companyId ?? null });
     });
+    // A regra da pasta (FUN-1335): só entra na fila; a leitura é de minuto em minuto.
+    if (input.origem) {
+      await enfileirarRegraDoArquivo({
+        tenantId: input.tenantId,
+        folderId: input.folderId,
+        fileId: id,
+        nome: g.fileName,
+        mime: g.mimeType,
+        origem: input.origem,
+        loteId: input.loteId,
+      });
+    }
     return { ok: true, arquivoId: id, nome: g.fileName };
   } catch (err) {
     await armazenamentoDoDrive.apagarAnexosGravados(gravado.anexos);
