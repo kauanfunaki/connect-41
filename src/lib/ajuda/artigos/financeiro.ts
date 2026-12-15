@@ -1295,6 +1295,15 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Clique em “Memória de cálculo” para ver como a Receita chegou ao valor, com o artigo da lei.",
         ],
       },
+      {
+        titulo: "Simular o preço de um serviço em 2027",
+        passos: [
+          "Abra o bloco “Preço do serviço em 2027”, no fim da tela, e informe o valor de hoje (com o ISS dentro) e o ISS do município.",
+          "Em “Manter o total de hoje”, a tela calcula o novo valor do serviço para que, somados a CBS e o IBS, o total da nota fique igual ao de hoje. Ex.: R$ 1.000 com ISS de 5% vira R$ 909,30 de serviço e R$ 1.000 de total.",
+          "Em “Aplicar um percentual”, o reajuste vale sobre o valor de hoje (negativo é desconto). Com 0%, o total sobe para R$ 1.099,75 no mesmo exemplo.",
+          "As três colunas mostram hoje, 2027 sem ajuste e 2027 com o ajuste. A CBS e o IBS são calculados sem o ISS na base, e o PIS e a Cofins saem em 2027.",
+        ],
+      },
     ],
     dicas: [
       "Os totais somam só os itens calculados: item com erro fica de fora.",
