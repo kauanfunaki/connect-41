@@ -5,7 +5,7 @@ import { SETORES_DO_ENCAMINHAMENTO } from "@/lib/ia/chat/regras";
 import { CASOS_DA_TRIAGEM, CASOS_DE_FRONTEIRA, type CasoDaTriagem } from "./casosDaTriagem";
 import { CASOS_DA_AJUDA, CASOS_DE_CHAMADO_NO_CHAT, CASOS_DE_ENCAMINHAMENTO, CASOS_DO_ORQUESTRADOR } from "./casosDoChat";
 import { CASOS_DO_FLUXO } from "./casosDoFluxo";
-import { avaliarChamadoNoChat, avaliarFluxo, avaliarTriagem, matrizDeConfusao, montarRelatorio, taxas, type RespostaDaTriagem } from "./avaliacao";
+import { avaliarAjuda, avaliarChamadoNoChat, avaliarFluxo, avaliarTriagem, matrizDeConfusao, montarRelatorio, taxas, type RespostaDaTriagem } from "./avaliacao";
 import { paraOFixture } from "./rodada";
 
 const FOLHAS = new Set<string>(Object.values(CATALOGO_DE_CHAMADOS).flat());
@@ -101,6 +101,28 @@ describe("a avaliação do chamado pelo chat e do fluxo", () => {
     ] });
     expect(a.ok).toBe(true);
     expect(avaliarFluxo(fx, { ok: false, erro: "A Ceci não achou etapas" }).ok).toBe(false);
+  });
+});
+
+describe("a avaliação da Ajuda", () => {
+  const caso = CASOS_DA_AJUDA.find(c => c.id === "AJ07")!;
+  const resposta = (ferramentas: string[], texto: string) => ({ caso: caso.id, ferramentas, texto, voltas: 1, erro: null });
+
+  it("o caso do 2399 confere que leu os artigos da Ajuda e o link do eSocial", () => {
+    expect(caso.ferramenta).toBe("buscar_na_ajuda");
+    const certa = avaliarAjuda(caso, resposta(["buscar_na_ajuda"], "Em DP › eSocial, menu “Gerar evento ▾” › Término sem vínculo. [eSocial](/dp/esocial?gerar=S-2399)"));
+    expect(certa.ok).toBe(true);
+  });
+
+  it("recusa quem só listou as telas, quem não deu o link e quem disse que não achou", () => {
+    expect(avaliarAjuda(caso, resposta(["listar_minhas_telas"], "[eSocial](/dp/esocial)")).ok).toBe(false);
+    expect(avaliarAjuda(caso, resposta(["buscar_na_ajuda"], "Fica no eSocial.")).ok).toBe(false);
+    expect(avaliarAjuda(caso, resposta(["buscar_na_ajuda"], "Não encontrei no manual. [Ajuda](/dp)")).ok).toBe(false);
+  });
+
+  it("sem ferramenta no caso, vale os artigos ou a lista de telas", () => {
+    const aj01 = CASOS_DA_AJUDA.find(c => c.id === "AJ01")!;
+    for (const f of ["buscar_na_ajuda", "listar_minhas_telas"]) expect(avaliarAjuda(aj01, { caso: "AJ01", ferramentas: [f], texto: "[Contas a pagar](/pagar)", voltas: 1, erro: null }).ok, f).toBe(true);
   });
 });
 

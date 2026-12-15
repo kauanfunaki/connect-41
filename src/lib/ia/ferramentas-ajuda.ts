@@ -1,8 +1,9 @@
 // As ferramentas da "Ajuda do Connect" — o agente geral do chat, para quem
 // está num setor que ainda não tem IA própria, e para dúvida de "como faço".
 //
-// Ele responde **como usar o sistema**, não sobre os dados do setor: as duas
-// ferramentas leem o catálogo de telas e os manuais que o próprio escritório
+// Ele responde **como usar o sistema**, não sobre os dados do setor: as
+// ferramentas leem os artigos da central /ajuda (o passo a passo de cada tela,
+// desde 15/12/2026), o catálogo de telas e os manuais que o próprio escritório
 // escreveu. Nada de lançamento, empresa ou processo passa por aqui.
 //
 // O recorte vem do `escopo`, montado por quem abre o chat depois de conferir o
@@ -12,8 +13,9 @@
 import { getPrisma } from "@/lib/prisma";
 import type { ContextoDaFerramenta, FerramentaRegistrada } from "@/lib/ia/ferramentas";
 import { getTenantModuleStates } from "@/lib/modules";
-import { getModuleRoute } from "@/lib/module-catalog";
+import { getModuleDef, getModuleRoute } from "@/lib/module-catalog";
 import { linkDaTela } from "@/lib/ia/legivel";
+import { buscarNaAjuda } from "@/lib/ajuda/busca";
 
 const SEM_PARAMETROS = { type: "object", properties: {}, additionalProperties: false } as const;
 
@@ -106,6 +108,49 @@ export const FERRAMENTAS_DE_AJUDA: Record<string, FerramentaRegistrada> = {
             const caminho = getModuleRoute(m.code) ?? `/setor/${m.sectorCode}/${m.code}`;
             return { tela: m.label, setor: m.sectorCode, caminho, link: linkDaTela(m.label, caminho), descricao: m.description };
           }),
+      };
+    },
+  },
+
+  buscar_na_ajuda: {
+    def: {
+      nome: "buscar_na_ajuda",
+      descricao:
+        "Procura nos artigos da central de Ajuda do Connect — o passo a passo de cada tela, com abas e botões. Use PRIMEIRO para \"onde fica\", \"onde gero\" e \"como faço\". Devolve as seções que mais combinam, com os passos, o link da tela e o link do artigo. Use palavras-chave ou o código do evento (ex.: 'transferência', 'horas extras', 'S-2399').",
+      parametros: {
+        type: "object",
+        properties: { termo: { type: "string", description: "Palavras-chave ou código, ex.: 'término de sócio', '2399', 'conciliação extrato'" } },
+        required: ["termo"],
+        additionalProperties: false,
+      },
+      natureza: "leitura",
+    },
+    executar: async (args, ctx) => {
+      const termo = typeof args.termo === "string" ? args.termo.trim() : "";
+      if (!termo) throw new Error("Informe o que procurar, ex.: 'transferência' ou 'S-2399'.");
+      const setores = setoresDoEscopo(ctx);
+      // O mesmo recorte de listar_minhas_telas e da central /ajuda: módulo
+      // ligado no escritório e de um setor que a pessoa enxerga. Módulo que
+      // não está nos estados do escritório segue o setor do catálogo.
+      const estados = new Map((await getTenantModuleStates(ctx.tenantId)).map((m) => [m.code, m]));
+      const podeVer = (modulo: string | null) => {
+        if (!modulo) return true;
+        const estado = estados.get(modulo);
+        if (estado) return estado.enabled && estado.sectorCodes.some((s) => setores.has(s));
+        const def = getModuleDef(modulo);
+        return def ? setores.has(def.sectorCode) : true;
+      };
+      const secoes = buscarNaAjuda(termo, podeVer);
+      if (secoes.length === 0) return { secoes: [], aviso: "Nada nos artigos da Ajuda; tente outras palavras, buscar_nos_manuais ou listar_minhas_telas." };
+      return {
+        secoes: secoes.map((s) => ({
+          tela: s.tela,
+          secao: s.secao,
+          passos: s.passos,
+          // O link como a Ceci deve copiar: o chat desenha "[eSocial](/dp/esocial?gerar=S-2399)".
+          linkDaTela: s.caminho ? linkDaTela(s.tela, s.caminho) : null,
+          linkDoArtigo: linkDaTela(`Ajuda: ${s.tela}`, `/ajuda/${encodeURIComponent(s.artigo)}`),
+        })),
       };
     },
   },

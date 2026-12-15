@@ -33,7 +33,19 @@ export type CasoDeEncaminhamento = {
   destino: readonly (string | null)[];
 };
 
-export type CasoDaAjuda = { id: string; perfil: PerfilSimulado; pergunta: string; links: readonly string[] };
+export type CasoDaAjuda = {
+  id: string;
+  perfil: PerfilSimulado;
+  pergunta: string;
+  /** Os caminhos aceitos no link da resposta (sem o `?…`); qualquer um vale. */
+  links: readonly string[];
+  /**
+   * A ferramenta que a Ceci precisa ter chamado (15/12/2026): os casos de
+   * "onde gero"/"como faço" conferem que ela leu os artigos da Ajuda. Sem
+   * ela, vale os artigos ou a lista de telas.
+   */
+  ferramenta?: string;
+};
 
 export type CasoDoOrquestrador = { id: string; agente: string; perfil: PerfilSimulado; pergunta: string };
 
@@ -140,6 +152,13 @@ export const CASOS_DA_AJUDA: readonly CasoDaAjuda[] = [
   { id: "AJ04", perfil: so("dp"), pergunta: "Onde abro um chamado para o Tech?", links: ["/chamados", "/chamados/novo"] },
   { id: "AJ05", perfil: so("contabil"), pergunta: "Como faço uma transferência para outro setor?", links: ["/transferencias"] },
   { id: "AJ06", perfil: so("bpo"), pergunta: "Onde vejo as contas a receber?", links: ["/receber"] },
+  // A resposta está nos artigos da Ajuda e no catálogo do "Gerar evento ▾", não
+  // na descrição da tela (15/12/2026): antes ela dizia "não encontrei no manual"
+  // para o 2399. O caminho certo é Operação › eSocial › "Gerar evento ▾" › S-2399.
+  { id: "AJ07", perfil: so("dp"), pergunta: "Onde gero o evento 2399?", links: ["/dp/esocial"], ferramenta: "buscar_na_ajuda" },
+  { id: "AJ08", perfil: so("dp"), pergunta: "Como faço o término de um estagiário no eSocial?", links: ["/dp/esocial"], ferramenta: "buscar_na_ajuda" },
+  { id: "AJ09", perfil: so("dp"), pergunta: "Onde aprovo as horas extras da folha de ponto?", links: ["/horas-extras"], ferramenta: "buscar_na_ajuda" },
+  { id: "AJ10", perfil: so("societario"), pergunta: "Como faço uma transferência para o DP?", links: ["/transferencias"], ferramenta: "buscar_na_ajuda" },
 ];
 
 export const CASOS_DO_ORQUESTRADOR: readonly CasoDoOrquestrador[] = [

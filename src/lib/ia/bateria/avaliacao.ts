@@ -126,12 +126,18 @@ export function avaliarEncaminhamento(caso: CasoDeEncaminhamento, r: RespostaDoC
   return { caso: caso.id, processo: "chat_encaminhamento", grupo: caso.agente, ok: conferencias.every(c => c.ok), conferencias, esperado: caso.destino.map(nome).join(" ou "), obtido: r.erro ? FALHA : nome(destino), texto: caso.pergunta };
 }
 
+/** A resposta que a Ceci da Ajuda dava antes de ler os artigos (15/12/2026). */
+const NAO_ACHOU = /\bn[ãa]o (encontrei|achei|localizei)\b/i;
+
 export function avaliarAjuda(caso: CasoDaAjuda, r: RespostaDoChat): CasoAvaliado {
   const links = [...r.texto.matchAll(/\]\((\/[^)\s]*)\)/g)].map(m => m[1].split(/[?#]/)[0]);
   const conferencias = [
     conf("respondeu", !r.erro && r.texto.trim().length > 0, r.erro ?? "vazio"),
     conf("link da tela certa", links.some(l => caso.links.includes(l)), `links: ${links.join(", ") || "nenhum"}`),
-    conf("consultou as telas", r.ferramentas.includes("listar_minhas_telas"), r.ferramentas.join(", ") || "nenhuma ferramenta"),
+    caso.ferramenta
+      ? conf(`chamou ${caso.ferramenta}`, r.ferramentas.includes(caso.ferramenta), r.ferramentas.join(", ") || "nenhuma ferramenta")
+      : conf("consultou a ajuda ou as telas", r.ferramentas.some(f => f === "buscar_na_ajuda" || f === "listar_minhas_telas"), r.ferramentas.join(", ") || "nenhuma ferramenta"),
+    conf("não disse que não achou", !NAO_ACHOU.test(r.texto), r.texto.slice(0, 200)),
   ];
   return { caso: caso.id, processo: "chat_ajuda", grupo: "ajuda", ok: conferencias.every(c => c.ok), conferencias, esperado: caso.links.join(" ou "), obtido: links.join(", ") || "sem link", texto: caso.pergunta };
 }
