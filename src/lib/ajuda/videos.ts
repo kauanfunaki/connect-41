@@ -20,14 +20,17 @@ import { idDoVideo } from "./youtube";
  *
  * Os números são os dos arquivos gravados em 06/10/2026 (`videos/equipe/`,
  * lista em `videos/LISTA.md`); os que faltam (19 a 21) são primeiros passos,
- * logo abaixo. Ex.: `bpo_contas_pagar: "https://youtu.be/xxxxxxxxxxx",`
+ * logo abaixo. Ex.: `bpo_lancamentos: "https://youtu.be/xxxxxxxxxxx",`
  */
 export const VIDEOS_DO_CONNECT: Readonly<Record<string, string>> = {
+  // Nove saíram em 15/12/2026: a tela mudou depois da gravação, e o vídeo
+  // ensinava o caminho antigo. O link fica no comentário; o vídeo regravado
+  // entra no lugar dele, com a chave entre parênteses.
   // Publicados pelo Kauan (não listados): 01 a 09 em 08/10/2026, 10 a 49 em 09/10/2026.
   // 01 — Contas a pagar
-  bpo_contas_pagar: "https://youtu.be/0kB56K30TQ8",
+  // fora do ar até regravar (bpo_contas_pagar): https://youtu.be/0kB56K30TQ8
   // 02 — Contas a receber
-  bpo_contas_receber: "https://youtu.be/hJwePmIAHrA",
+  // fora do ar até regravar (bpo_contas_receber): https://youtu.be/hJwePmIAHrA
   // 03 — Lançamentos
   bpo_lancamentos: "https://youtu.be/jMojHPUD-XI",
   // 04 — Fluxo de caixa
@@ -41,13 +44,13 @@ export const VIDEOS_DO_CONNECT: Readonly<Record<string, string>> = {
   // 08 — Aprovações
   bpo_aprovacoes: "https://youtu.be/o3TnAXzUXFA",
   // 09 — Cobrança
-  bpo_cobranca: "https://youtu.be/ADKuhGzXmtc",
+  // fora do ar até regravar (bpo_cobranca): https://youtu.be/ADKuhGzXmtc
   // 10 — Conversa com o cliente
   bpo_comunicacao: "https://youtu.be/lHt_EQBTwuI",
   // 11 — Repositório de Senhas
   bpo_senhas: "https://youtu.be/i5qB4BlRXM0",
   // 12 — Repositório de Manuais
-  bpo_manual: "https://youtu.be/DSNfhaAsIu0",
+  // fora do ar até regravar (bpo_manual): https://youtu.be/DSNfhaAsIu0
   // 13 — DRE
   bpo_dre: "https://youtu.be/3qYY3YDohwE",
   // 14 — DRE econômica
@@ -77,7 +80,7 @@ export const VIDEOS_DO_CONNECT: Readonly<Record<string, string>> = {
   // 29 — Leads
   comercial_leads: "https://youtu.be/_iJ9-Z_OcSk",
   // 30 — Processos
-  societario_processos: "https://youtu.be/iGrwpKkt0ss",
+  // fora do ar até regravar (societario_processos): https://youtu.be/iGrwpKkt0ss
   // 31 — Licenças
   societario_licencas: "https://youtu.be/hiVUf6G5JUM",
   // 32 — Minha área
@@ -89,15 +92,15 @@ export const VIDEOS_DO_CONNECT: Readonly<Record<string, string>> = {
   // 35 — Colaboradores e 36 — Afastamentos, do DP atual, saíram com os artigos
   // deles em 07/12/2026 (MIG-1173, etapa 2 do DP único).
   // 37 — Horas extras
-  dp_horas_extras: "https://youtu.be/RTlvwcruKw0",
+  // fora do ar até regravar (dp_horas_extras): https://youtu.be/RTlvwcruKw0
   // 38 — Escalas
-  dp_escalas: "https://youtu.be/iarQ7Q9GM_Y",
+  // fora do ar até regravar (dp_escalas): https://youtu.be/iarQ7Q9GM_Y
   // 39 — Treinamentos
   dp_treinamentos: "https://youtu.be/CMALI9yVHng",
   // 40 — Avaliações de desempenho
-  dp_avaliacoes: "https://youtu.be/PT7Kws7qdBY",
+  // fora do ar até regravar (dp_avaliacoes): https://youtu.be/PT7Kws7qdBY
   // 41 — Vagas
-  recrutamento_vagas: "https://youtu.be/_V5xIdyFxHQ",
+  // fora do ar até regravar (recrutamento_vagas): https://youtu.be/_V5xIdyFxHQ
   // 42 — Candidatos
   recrutamento_candidatos: "https://youtu.be/KaWSE8KeLbs",
   // 43 — Colaboradores de clientes

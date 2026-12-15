@@ -136,23 +136,24 @@ function secoesDoArtigo(a: ArtigoDeAjuda): SecaoIndexada[] {
 
 /**
  * Os eventos do menu "Gerar evento ▾" do eSocial, cada um como uma seção do
- * artigo do DP: "término de sócio" e "2399" caem no mesmo lugar, com o link
+ * artigo do eSocial: "término de sócio" e "2399" caem no mesmo lugar, com o link
  * que já abre a janela do evento.
  */
 function secoesDoEsocial(): SecaoIndexada[] {
   return EVENTOS_DO_CATALOGO.map((e) => ({
-    chave: "dp2_painel",
+    chave: "dp2_esocial",
     modulo: "dp2_esocial",
     tela: "eSocial",
     secao: `Gerar o evento ${e.nome} (${e.codigo})`,
     caminho: `/dp/esocial?gerar=${encodeURIComponent(e.chave)}`,
     resumo: `${e.nome} (${e.codigo}): ${e.descricao}.`,
     passos: [
-      `No menu do DP, abra Operação › eSocial e escolha a empresa na faixa “Trabalhando em”.`,
+      `No menu do DP, abra Operação › eSocial e confira a empresa na faixa da empresa, no alto da tela.`,
       `Abra o menu “Gerar evento ▾”, no alto da tela, e escolha “${e.nome} · ${e.codigo}” (${e.descricao.toLowerCase()}).`,
       e.daPessoa
         ? "Na janela, escolha o colaborador, preencha o que o evento pede e gere: o evento entra na fila do eSocial para enviar."
         : "Na janela, preencha o que o evento pede e gere: o evento entra na fila do eSocial para enviar.",
+      "Para transmitir, clique em “Enviar N prontos”, no alto da tela, e no botão do grupo do evento. Alguns minutos depois, use “Consultar o retorno”.",
     ],
     dicas: [],
     doCodigo: true,
@@ -229,7 +230,8 @@ export function buscarNaAjuda(termo: string, podeVer: (modulo: string | null) =>
     .filter((n) => podeVer(n.s.modulo))
     .map((n) => ({ n, ...pontuar(n, termos) }))
     .filter((x) => x.pontos > 0)
-    .sort((a, b) => b.pontos - a.pontos);
+    // No empate, a seção que vem do código da tela ganha da do artigo: ela tem o link que abre a janela.
+    .sort((a, b) => b.pontos - a.pontos || Number(b.n.s.doCodigo ?? false) - Number(a.n.s.doCodigo ?? false));
   const melhor = pontuadas[0]?.pontos ?? 0;
   // Quando a melhor vem do código da tela (o catálogo do "Gerar evento ▾"), o
   // texto do mesmo artigo sai: ele pode estar defasado (15/12/2026: o artigo do
