@@ -581,7 +581,7 @@ export function PessoaForm({
                     onChange={(v) => setValues((prev) => ({ ...prev, admissionDate: v }))}
                   />
                 </CampoForm>
-                <CampoForm label="Data de demissão" htmlFor="dismissalDate" travado={editando ? "Gravada pela rescisão do DP." : undefined}>
+                <CampoForm label="Data de demissão" htmlFor="dismissalDate" travado={editando ? "Gravada pela rescisão do DP ou pelo S-2399 aceito." : undefined}>
                   <CampoData
                     id="dismissalDate"
                     name={editando ? undefined : "dismissalDate"}

@@ -24,6 +24,7 @@ import { EnvioAoEsocial } from "@/components/dp2/EnvioAoEsocial";
 import { getPrisma } from "@/lib/prisma";
 import { formatInstantDateTime } from "@/lib/format";
 import { abrirTelaDeEmpresaDoDp2, mesAtual, nomeDaCompetencia } from "@/lib/dp2/tela";
+import { avisoDoDescarte, SITUACOES_QUE_SE_DESCARTAM } from "@/lib/dp2/esocial/descarte";
 import { GRUPO_DO_EVENTO, type TipoDeEvento } from "@/lib/dp2/esocial/leiaute";
 import type { Pendencia } from "@/lib/dp2/esocial/eventos";
 import { linkParaCorrigir } from "./corrigir";
@@ -94,8 +95,8 @@ type Params = Record<string, string | undefined>;
  * periódico numa janela (`?gerar=S-2230`, com `&pessoa=` já escolhida — o
  * caminho da ficha da pessoa e do Painel do DP). A fila recorta pela situação
  * nos cartões da faixa (`?situacao=`) e pelo Tipo e o Colaborador no Filtros
- * (`?tipo=`, `?pessoa=`); o Ver/Baixar XML, o recibo manual e o S-3000 moram
- * no "⋯" da linha. Antes eram ~15 formulários abertos, com a fila no fim.
+ * (`?tipo=`, `?pessoa=`); o Ver/Baixar XML, o recibo manual, o
+ * descarte do que não foi enviado (BUG-1365) e o S-3000 moram no "⋯" da linha. Antes eram ~15 formulários abertos, com a fila no fim.
  */
 export default async function EsocialDoDp2({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -116,7 +117,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
     prisma.dp2EventoEsocial.findMany({
       where: { tenantId: tela.tenantId, companyId: empresaId },
       orderBy: [{ createdAt: "desc" }],
-      select: { id: true, tipo: true, referencia: true, situacao: true, pendencias: true, createdAt: true, personId: true, recibo: true, alvoId: true, retorno: true, person: { select: { name: true } } },
+      select: { id: true, tipo: true, referencia: true, situacao: true, pendencias: true, createdAt: true, personId: true, recibo: true, alvoId: true, retorno: true, enviadoEm: true, person: { select: { name: true } } },
       take: TETO_DA_FILA,
     }),
     prisma.dp2Competencia.findMany({
@@ -425,6 +426,7 @@ type EventoDaFila = {
   recibo: string | null;
   alvoId: string | null;
   retorno: unknown;
+  enviadoEm: Date | null;
   person: { name: string } | null;
 };
 
@@ -492,6 +494,7 @@ function Fila({ params, eventos, pessoas, lotes, podeAgir }: { params: Params; e
       eventoId={e.id}
       tipo={e.tipo}
       registrarRecibo={podeAgir && (e.situacao === "PRONTO" || e.situacao === "ENVIADO")}
+      descartar={podeAgir && (SITUACOES_QUE_SE_DESCARTAM as readonly string[]).includes(e.situacao) ? avisoDoDescarte(e.tipo, e.enviadoEm !== null) : null}
       excluir={podeAgir && e.situacao === "ACEITO" && podeExcluirPeloS3000(e.tipo)}
     />
   );

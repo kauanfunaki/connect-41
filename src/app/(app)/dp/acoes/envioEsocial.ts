@@ -11,6 +11,8 @@ import { logAudit } from "@/lib/audit";
 import { acesso, empresaDoEscritorio, type Acesso } from "@/lib/dp2/acoesComuns";
 import { NOME_DO_AMBIENTE } from "@/lib/dp2/esocial/ambiente";
 import { ambienteDaEmpresa } from "@/lib/dp2/esocial/ambienteServidor";
+import { textoDaSaida } from "@/lib/dp2/esocial/saidaSemVinculo";
+import { auditarSaidas } from "@/lib/dp2/esocial/saidaSemVinculoServidor";
 import { aplicarRetorno, prepararLote, registrarEnvio, registrarRecusaDoEnvio, type Grupo, type Ocorrencia, type RetornoDoEvento } from "@/lib/dp2/esocial/envio";
 
 type Falha = { ok: false; erro: string };
@@ -77,11 +79,18 @@ export async function aplicarRetornoEsocialAction(
   if (r.situacao === "AGUARDANDO") return { ok: true, texto: "O eSocial ainda está processando o lote. Consulte de novo em alguns minutos." };
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.esocial_retorno", entityType: "Company", entityId: companyId, metadata: { protocolo, ...r } });
   if (r.situacao === "LOTE_RECUSADO") return { ok: false, erro: `O eSocial recusou o lote inteiro (${r.motivo}). Os ${r.devolvidos} evento(s) voltaram a "Pronto".` };
+  // O S-2399 aceito grava a saída na ficha, e o S-3000 dele a desfaz (BUG-1364).
+  if (r.saidas.length) {
+    await auditarSaidas(a, r.saidas);
+    revalidatePath("/dp/colaboradores");
+    revalidatePath("/dp/competencia", "layout");
+    for (const s of r.saidas) revalidatePath(`/pessoas/${s.personId}`);
+  }
   const partes = [`${r.aceitos} aceito(s)`, `${r.rejeitados} rejeitado(s)`];
   if (r.semRetorno) partes.push(`${r.semRetorno} sem retorno ainda`);
   // Os totalizadores (S-5001 a S-5013) que vieram junto vão para a conferência da competência (funcionalidade-755).
   const xmls = (lote.eventos ?? []).flatMap((e) => (Array.isArray(e.totalizadores) ? e.totalizadores.filter((x): x is string => typeof x === "string") : []));
   const totalizadores = await gravarTotalizadoresDoRetorno(a.tenantId, companyId, a.userId, xmls);
   if (totalizadores) partes.push(`${totalizadores} totalizador(es) guardado(s) na competência`);
-  return { ok: true, texto: `Retorno do lote ${protocolo}: ${partes.join(", ")}.${r.rejeitados ? " Veja o motivo na fila." : ""}` };
+  return { ok: true, texto: `Retorno do lote ${protocolo}: ${partes.join(", ")}.${r.rejeitados ? " Veja o motivo na fila." : ""}${r.saidas.map((s) => ` ${textoDaSaida(s)}`).join("")}` };
 }

@@ -15,6 +15,7 @@ import { documentoDoEmpregador } from "./documentos";
 import { registrarRecibo } from "./servidor";
 import { ambienteDoXml, NOME_DO_AMBIENTE } from "./ambiente";
 import { ambienteDaEmpresa } from "./ambienteServidor";
+import type { SaidaPeloEsocial } from "./saidaSemVinculo";
 
 export type Grupo = "1" | "2" | "3";
 
@@ -96,6 +97,9 @@ export async function prepararLote(tenantId: string, companyId: string, grupo: G
   // A troca de ambiente acerta os abertos; um evento de outro ambiente aqui é erro.
   const fora = lote.eventos.find((e) => ambienteDoXml(e.xml) !== ambiente);
   if (fora) return { ok: false as const, erro: `O evento ${fora.tipo} não está no ambiente da empresa (${NOME_DO_AMBIENTE[ambiente]}). Gere de novo ou escolha o ambiente outra vez na Configuração do DP.` };
+  // Daqui o lote vai ao Assinador, e a resposta volta pelo navegador: a hora marca
+  // que o evento pode já estar no eSocial, e o descarte espera (BUG-1365).
+  await prisma.dp2EventoEsocial.updateMany({ where: { tenantId, companyId, id: { in: lote.eventos.map((e) => e.id) }, situacao: "PRONTO" }, data: { enviadoEm: new Date() } });
   return { ok: true as const, cnpj, grupo, ambiente, eventos: lote.eventos.map((e) => ({ eventoId: e.id, id: e.idEvento, tipo: e.tipo, xml: e.xml })) };
 }
 
@@ -112,13 +116,13 @@ export async function registrarEnvio(tenantId: string, companyId: string, idsEve
 export async function registrarRecusaDoEnvio(tenantId: string, companyId: string, idsEvento: readonly string[], cd: number, desc: string, ocorrencias: Ocorrencia[]) {
   await getPrisma().dp2EventoEsocial.updateMany({
     where: { tenantId, companyId, idEvento: { in: [...idsEvento] }, situacao: "PRONTO" },
-    data: { retorno: retornoGravado(cd, desc, ocorrencias, true) },
+    data: { enviadoEm: null, retorno: retornoGravado(cd, desc, ocorrencias, true) },
   });
 }
 
 export type ResultadoDoRetorno =
   | { ok: true; situacao: "AGUARDANDO" }
-  | { ok: true; situacao: "PROCESSADO"; aceitos: number; rejeitados: number; semRetorno: number }
+  | { ok: true; situacao: "PROCESSADO"; aceitos: number; rejeitados: number; semRetorno: number; saidas: SaidaPeloEsocial[] }
   | { ok: true; situacao: "LOTE_RECUSADO"; devolvidos: number; motivo: string }
   | { ok: false; erro: string };
 
@@ -145,6 +149,7 @@ export async function aplicarRetorno(
   let aceitos = 0;
   let rejeitados = 0;
   let semRetorno = 0;
+  const saidas: SaidaPeloEsocial[] = [];
   for (const ev of doLote) {
     const r = porId.get(ev.idEvento);
     if (!r) {
@@ -157,13 +162,14 @@ export async function aplicarRetorno(
       if (ok.ok) {
         await prisma.dp2EventoEsocial.update({ where: { id: ev.id }, data: { retorno: gravado } });
         aceitos++;
+        if (ok.saida) saidas.push(ok.saida);
         continue;
       }
     }
     await prisma.dp2EventoEsocial.update({ where: { id: ev.id }, data: { situacao: "REJEITADO", retorno: gravado } });
     rejeitados++;
   }
-  return { ok: true, situacao: "PROCESSADO", aceitos, rejeitados, semRetorno };
+  return { ok: true, situacao: "PROCESSADO", aceitos, rejeitados, semRetorno, saidas };
 }
 
 /** Os protocolos com eventos ainda esperando o retorno. */
