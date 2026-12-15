@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Eye, FileCheck2, Trash2 } from "lucide-react";
+import { Ban, Download, Eye, FileCheck2, Trash2 } from "lucide-react";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { Modal } from "@/components/ui/Modal";
@@ -12,52 +12,56 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { useToastSeHouver } from "@/components/ui/Toast";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
-import { excluirNoEsocialAction, registrarReciboEsocialAction } from "@/app/(app)/dp/actions";
+import { descartarEventoEsocialAction, excluirNoEsocialAction, registrarReciboEsocialAction } from "@/app/(app)/dp/actions";
 
 /**
  * O "⋯" da linha da fila do eSocial (09/12/2026, MEL-1280, escolha E4): Ver e
  * Baixar o XML, "Registrar recibo manualmente" (janela pequena; com o
  * Assinador o recibo volta sozinho, então é raro) e "Excluir no eSocial
- * (S-3000)", em vermelho e por último, com confirmação. Antes o campo do recibo
+ * (S-3000)", em vermelho e por último, com confirmação. O que ainda não foi
+ * enviado tem, no lugar, "Descartar evento" (BUG-1365). Antes o campo do recibo
  * ficava dentro da célula, e o XML eram dois links soltos.
  */
 export function AcoesDoEvento({
   eventoId,
   tipo,
   registrarRecibo,
+  descartar,
   excluir,
 }: {
   eventoId: string;
   tipo: string;
   /** Pronto ou enviado, e quem abre pode agir. */
   registrarRecibo: boolean;
+  /** O texto da confirmação do descarte; nulo quando o evento já foi enviado ou quem abre não pode agir. */
+  descartar: string | null;
   /** Aceito, de tipo que o S-3000 exclui, e quem abre pode agir. */
   excluir: boolean;
 }) {
   const router = useRouter();
   const avisos = useToastSeHouver();
   const [recibo, setRecibo] = useState(false);
-  const [perguntando, setPerguntando] = useState(false);
-  const [excluindo, setExcluindo] = useState(false);
-  const [erroDaExclusao, setErroDaExclusao] = useState<string | null>(null);
+  const [perguntando, setPerguntando] = useState<"descartar" | "excluir" | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erroDaAcao, setErroDaAcao] = useState<string | null>(null);
   const xml = `/api/dp2/esocial/${eventoId}`;
 
-  const confirmarExclusao = async () => {
-    setExcluindo(true);
-    setErroDaExclusao(null);
+  const confirmar = async (acao: typeof excluirNoEsocialAction, falha: string) => {
+    setOcupado(true);
+    setErroDaAcao(null);
     try {
       const dados = new FormData();
       dados.set("eventoId", eventoId);
-      const r = await excluirNoEsocialAction(null, dados);
+      const r = await acao(null, dados);
       if (r?.ok) {
-        setPerguntando(false);
+        setPerguntando(null);
         avisos?.success(r.texto);
         router.refresh();
-      } else setErroDaExclusao(r?.texto ?? "Não deu para gerar o S-3000.");
+      } else setErroDaAcao(r?.texto ?? falha);
     } catch {
-      setErroDaExclusao("Não deu para gerar o S-3000. Tente de novo.");
+      setErroDaAcao(`${falha} Tente de novo.`);
     } finally {
-      setExcluindo(false);
+      setOcupado(false);
     }
   };
 
@@ -89,13 +93,25 @@ export function AcoesDoEvento({
                 Registrar recibo manualmente
               </ItemDoMenu>
             )}
+            {descartar && (
+              <ItemDoMenu
+                icone={<Ban />}
+                danger
+                onClick={() => {
+                  close();
+                  setPerguntando("descartar");
+                }}
+              >
+                Descartar evento
+              </ItemDoMenu>
+            )}
             {excluir && (
               <ItemDoMenu
                 icone={<Trash2 />}
                 danger
                 onClick={() => {
                   close();
-                  setPerguntando(true);
+                  setPerguntando("excluir");
                 }}
               >
                 Excluir no eSocial (S-3000)
@@ -106,18 +122,33 @@ export function AcoesDoEvento({
       </MenuDeMaisAcoes>
       {recibo && <JanelaDoRecibo eventoId={eventoId} tipo={tipo} fechar={() => setRecibo(false)} />}
       <ConfirmDialog
-        open={perguntando}
+        open={perguntando === "descartar"}
+        title={`Descartar este ${tipo}?`}
+        description={descartar ?? undefined}
+        confirmLabel="Descartar evento"
+        pendingLabel="Descartando…"
+        destructive
+        pending={ocupado}
+        error={erroDaAcao}
+        onConfirm={() => void confirmar(descartarEventoEsocialAction, "Não deu para descartar o evento.")}
+        onCancel={() => {
+          setPerguntando(null);
+          setErroDaAcao(null);
+        }}
+      />
+      <ConfirmDialog
+        open={perguntando === "excluir"}
         title={`Excluir este ${tipo} no eSocial?`}
-        description="Gera o S-3000 com o recibo deste evento, para assinar e enviar. Quando o S-3000 for aceito, este evento fica como excluído."
+        description={`Gera o S-3000 com o recibo deste evento, para assinar e enviar. Quando o S-3000 for aceito, este evento fica como excluído${tipo === "S-2399" ? ", e a saída que ele gravou sai da ficha" : ""}.`}
         confirmLabel="Gerar o S-3000"
         pendingLabel="Gerando…"
         destructive
-        pending={excluindo}
-        error={erroDaExclusao}
-        onConfirm={() => void confirmarExclusao()}
+        pending={ocupado}
+        error={erroDaAcao}
+        onConfirm={() => void confirmar(excluirNoEsocialAction, "Não deu para gerar o S-3000.")}
         onCancel={() => {
-          setPerguntando(false);
-          setErroDaExclusao(null);
+          setPerguntando(null);
+          setErroDaAcao(null);
         }}
       />
     </>

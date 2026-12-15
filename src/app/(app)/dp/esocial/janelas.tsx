@@ -155,7 +155,7 @@ function janelaDe(chave: string, d: DadosDasJanelas, escolhida: string | null): 
       return {
         titulo: nomeDoEvento("S-2399"),
         acao: gerarTerminoSemVinculoAction,
-        apoio: "O fim do sócio, do autônomo ou do estagiário, sem verbas rescisórias: o último pagamento sai na folha do mês.",
+        apoio: "O fim do sócio, do autônomo ou do estagiário, sem verbas rescisórias: o último pagamento sai na folha do mês. Quando o eSocial aceitar, a saída entra na ficha.",
         largura: "max-w-lg",
         campos: (
           <div className="grid gap-4">

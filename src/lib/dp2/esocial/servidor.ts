@@ -9,6 +9,9 @@ import { fatorDoAnexoIv } from "../apuracao";
 import { consignadosNaRescisao } from "../consignadoServidor";
 import { lotacaoDoTomador } from "./leiaute";
 import { ambienteDeGeracao, comAmbiente } from "./ambiente";
+import { ESPERA_DO_ENVIO_MS, motivoParaNaoDescartar, SITUACOES_QUE_SE_DESCARTAM } from "./descarte";
+import type { SaidaPeloEsocial } from "./saidaSemVinculo";
+import { saidaPeloEventoAceito } from "./saidaSemVinculoServidor";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
@@ -750,11 +753,12 @@ const SITUACAO_DO_ALVO: Record<string, string> = { "S-3000": "EXCLUIDO", "S-1298
  * Registra o recibo de um evento enviado por fora do Connect (o envio pelo
  * Assinador ainda não está ligado, funcionalidade-668): o evento fica ACEITO e
  * passa a poder ser retificado ou excluído. Se ele retifica, exclui ou reabre
- * outro, o alvo muda de situação.
+ * outro, o alvo muda de situação. O S-2399 aceito grava a saída na ficha, e o
+ * S-3000 dele a desfaz (BUG-1364).
  */
-export async function registrarRecibo(tenantId: string, eventoId: string, recibo: string): Promise<{ ok: true; tipo: string; alvo: string | null } | { ok: false; erro: string }> {
+export async function registrarRecibo(tenantId: string, eventoId: string, recibo: string): Promise<{ ok: true; tipo: string; alvo: string | null; saida: SaidaPeloEsocial | null } | { ok: false; erro: string }> {
   const prisma = getPrisma();
-  const ev = await prisma.dp2EventoEsocial.findFirst({ where: { id: eventoId, tenantId }, select: { id: true, tipo: true, situacao: true, alvoId: true } });
+  const ev = await prisma.dp2EventoEsocial.findFirst({ where: { id: eventoId, tenantId }, select: { id: true, tipo: true, situacao: true, alvoId: true, xml: true, companyId: true, personId: true } });
   if (!ev) return { ok: false, erro: "Evento não encontrado." };
   if (!["PRONTO", "ENVIADO"].includes(ev.situacao)) return { ok: false, erro: "Só evento pronto ou enviado recebe o recibo." };
   const nr = recibo.trim();
@@ -762,11 +766,36 @@ export async function registrarRecibo(tenantId: string, eventoId: string, recibo
   const repetido = await prisma.dp2EventoEsocial.findFirst({ where: { tenantId, recibo: nr }, select: { id: true } });
   if (repetido) return { ok: false, erro: "Esse recibo já está em outro evento da fila." };
   const novaDoAlvo = ev.alvoId ? SITUACAO_DO_ALVO[ev.tipo] : undefined;
-  await prisma.$transaction([
-    prisma.dp2EventoEsocial.update({ where: { id: ev.id }, data: { situacao: "ACEITO", recibo: nr } }),
-    ...(ev.alvoId && novaDoAlvo ? [prisma.dp2EventoEsocial.updateMany({ where: { id: ev.alvoId, tenantId }, data: { situacao: novaDoAlvo } })] : []),
-  ]);
-  return { ok: true, tipo: ev.tipo, alvo: novaDoAlvo ?? null };
+  const aceito = await prisma.$transaction(async (tx) => {
+    // A situação entra no where: dois recibos ao mesmo tempo, só o primeiro vale.
+    const { count } = await tx.dp2EventoEsocial.updateMany({ where: { id: ev.id, tenantId, situacao: { in: ["PRONTO", "ENVIADO"] } }, data: { situacao: "ACEITO", recibo: nr } });
+    if (count === 0) return null;
+    if (ev.alvoId && novaDoAlvo) await tx.dp2EventoEsocial.updateMany({ where: { id: ev.alvoId, tenantId }, data: { situacao: novaDoAlvo } });
+    return { saida: await saidaPeloEventoAceito(tx, tenantId, ev) };
+  });
+  if (!aceito) return { ok: false, erro: "Só evento pronto ou enviado recebe o recibo." };
+  return { ok: true, tipo: ev.tipo, alvo: novaDoAlvo ?? null, saida: aceito.saida };
+}
+
+/** Tira da fila um evento que ainda não foi enviado (BUG-1365). As regras estão em descarte.ts. */
+export async function descartarEvento(tenantId: string, eventoId: string): Promise<{ ok: true; tipo: string; referencia: string; idEvento: string; situacao: string } | { ok: false; erro: string }> {
+  const prisma = getPrisma();
+  const ev = await prisma.dp2EventoEsocial.findFirst({ where: { id: eventoId, tenantId }, select: { id: true, tipo: true, referencia: true, idEvento: true, situacao: true, enviadoEm: true } });
+  if (!ev) return { ok: false, erro: "Evento não encontrado." };
+  const agora = new Date();
+  const motivo = motivoParaNaoDescartar(ev, agora);
+  if (motivo) return { ok: false, erro: motivo };
+  const apagado = await prisma.$transaction(async (tx) => {
+    // As mesmas condições no where: se o envio começou agora, não apaga.
+    const { count } = await tx.dp2EventoEsocial.deleteMany({
+      where: { id: ev.id, tenantId, situacao: { in: [...SITUACOES_QUE_SE_DESCARTAM] }, OR: [{ enviadoEm: null }, { enviadoEm: { lte: new Date(agora.getTime() - ESPERA_DO_ENVIO_MS) } }] },
+    });
+    // A rescisão volta a "Não gerado", para gerar o S-2299 de novo.
+    if (count) await tx.dp2Rescisao.updateMany({ where: { tenantId, eventoEsocialId: ev.id }, data: { eventoEsocialId: null } });
+    return count > 0;
+  });
+  if (!apagado) return { ok: false, erro: "O evento mudou de situação agora. Atualize a tela e confira." };
+  return { ok: true, tipo: ev.tipo, referencia: ev.referencia, idEvento: ev.idEvento, situacao: ev.situacao };
 }
 
 /** S-3000 de um evento aceito da fila, ligado a ele. */

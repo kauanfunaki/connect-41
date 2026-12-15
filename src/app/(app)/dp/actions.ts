@@ -100,10 +100,13 @@ import {
   gerarPeriodicos,
   gerarReabertura,
   registrarRecibo,
+  descartarEvento,
   gerarTabelas,
   gerarTerminoSemVinculo,
   SITUACOES_ABERTAS,
 } from "@/lib/dp2/esocial/servidor";
+import { textoDaSaida } from "@/lib/dp2/esocial/saidaSemVinculo";
+import { auditarSaidas } from "@/lib/dp2/esocial/saidaSemVinculoServidor";
 import { descricoesDosAgentes, lerAgentes, lerProcedimentos, lerResponsaveis } from "@/lib/dp2/esocial/sst";
 import { lerDadosEsocial, type DadosEsocialDoVinculo } from "@/lib/dp2/esocial/cadastro";
 import { DEPARTAMENTO_MANTIDO } from "@/components/dp2/regrasDoContrato";
@@ -3770,8 +3773,40 @@ export async function registrarReciboEsocialAction(_: EstadoDoDp2, fd: FormData)
     metadata: { tipo: ev.tipo, referencia: ev.referencia, recibo: texto(fd, "recibo"), alvo: r.alvo },
   });
   revalidatePath("/dp/esocial");
+  // O S-2399 aceito grava a saída na ficha, e o S-3000 dele a desfaz (BUG-1364).
+  if (r.saida) {
+    await auditarSaidas(a, [r.saida]);
+    revalidatePath("/dp/colaboradores");
+    revalidatePath("/dp/competencia", "layout");
+    revalidatePath(`/pessoas/${r.saida.personId}`);
+  }
   const doAlvo = r.alvo === "EXCLUIDO" ? " O evento excluído ficou marcado." : r.alvo === "RETIFICADO" ? " O evento retificado ficou marcado." : r.alvo === "REABERTO" ? " O fechamento ficou reaberto." : "";
-  return { ok: true, texto: `${ev.tipo} aceito com o recibo.${doAlvo}` };
+  return { ok: true, texto: `${ev.tipo} aceito com o recibo.${doAlvo}${r.saida ? ` ${textoDaSaida(r.saida)}` : ""}` };
+}
+
+/**
+ * Descarta um evento que ainda não foi enviado (BUG-1365): o que saiu com o dado
+ * errado deixa a fila em vez de ir no próximo envio. A permissão é a de gerar.
+ */
+export async function descartarEventoEsocialAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_esocial", "agir");
+  if (!a) return semAcesso("dp2_esocial", "agir");
+  const ev = await eventoDaFila(a, texto(fd, "eventoId"));
+  if (typeof ev === "string") return erro(ev);
+  const r = await descartarEvento(a.tenantId, ev.id);
+  if (!r.ok) return erro(r.erro);
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.esocial_evento_descartado",
+    entityType: "Dp2EventoEsocial",
+    entityId: ev.id,
+    metadata: { tipo: r.tipo, referencia: r.referencia, idEvento: r.idEvento, situacao: r.situacao },
+  });
+  revalidatePath("/dp/esocial");
+  revalidatePath("/dp/rescisoes");
+  revalidatePath("/dp/colaboradores");
+  return { ok: true, texto: `${r.tipo} descartado da fila.` };
 }
 
 /** S-3000 de um evento aceito, a partir da fila. */

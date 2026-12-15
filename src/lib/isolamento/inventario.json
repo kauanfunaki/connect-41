@@ -470,6 +470,7 @@
   "src/app/(app)/dp/actions.ts#criarNivelAction": "generico",
   "src/app/(app)/dp/actions.ts#criarParcelamentoAction": "generico",
   "src/app/(app)/dp/actions.ts#criarPlanoDeSaudeAction": "generico",
+  "src/app/(app)/dp/actions.ts#descartarEventoEsocialAction": "generico",
   "src/app/(app)/dp/actions.ts#encerrarAdesaoAction": "generico",
   "src/app/(app)/dp/actions.ts#excluirAdesaoAction": "generico",
   "src/app/(app)/dp/actions.ts#excluirAlocacaoAction": "generico",
