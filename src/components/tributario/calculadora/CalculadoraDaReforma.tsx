@@ -31,6 +31,7 @@ import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { formatarReais } from "@/lib/format";
 import { DetalheDoItem, ResumoDoResultado, calculou } from "./ResultadoDaReforma";
 import { CronogramaDaReforma } from "./CronogramaDaReforma";
+import { PrecoDoServico2027 } from "./PrecoDoServico2027";
 import { citarFonte, referenciaCompleta } from "@/lib/tributario/calculadora/cronograma";
 import {
   MAXIMO_DE_ITENS,
@@ -738,6 +739,8 @@ export function CalculadoraDaReforma({ consultar, hoje, ufs, classificacoesInici
           {resultado && resultado.dados.itens.length > 0 ? " Os totais somam só os itens calculados." : ""}
         </NotaDeFonte>
       </form>
+
+      <PrecoDoServico2027 portal={portal} />
     </div>
   );
 }
