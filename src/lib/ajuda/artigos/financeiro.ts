@@ -1279,8 +1279,9 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "A partir de 2027: as alíquotas",
         passos: [
           "Com a data em 2027 ou depois, aparecem os campos “CBS”, “IBS estadual” e “IBS municipal”: a Receita exige as alíquotas no pedido.",
-          "Quando a Receita publicar as alíquotas de referência do ano, os campos vêm preenchidos com elas, e você pode mudar.",
-          "Enquanto ela não publicar, informe as alíquotas do estudo. O resultado sai como “Simulado”.",
+          "Os campos vêm preenchidos com as alíquotas que já estão em lei ou fixadas pelo Senado, com a fonte embaixo. Em 2027: CBS 10,4% (a referência de 10,5% menos 0,1 ponto), IBS estadual 0,05% e IBS municipal 0,05%. Você pode mudar.",
+          "O que ainda não tem número oficial (a CBS de 2028 e tudo de 2029 em diante) fica vazio, com o aviso “a confirmar”: informe a alíquota que quer simular. O resultado sai como “Simulado”.",
+          "Em “Alíquotas da reforma por ano”, embaixo da tabela, está o cronograma de 2026 a 2033 com a fonte de cada número.",
           "Até 31/12/2026 os campos não aparecem: a calculadora usa as alíquotas de teste que a Receita publicou (a nota embaixo da operação diz quais).",
         ],
       },

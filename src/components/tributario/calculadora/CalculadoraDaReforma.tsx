@@ -30,6 +30,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { formatarReais } from "@/lib/format";
 import { DetalheDoItem, ResumoDoResultado, calculou } from "./ResultadoDaReforma";
+import { CronogramaDaReforma } from "./CronogramaDaReforma";
+import { citarFonte, referenciaCompleta } from "@/lib/tributario/calculadora/cronograma";
 import {
   MAXIMO_DE_ITENS,
   NOME_DO_CST,
@@ -134,9 +136,16 @@ export function CalculadoraDaReforma({ consultar, hoje, ufs, classificacoesInici
   const [classificacoes, setClassificacoes] = useState(classificacoesIniciais);
   const [carregandoClassificacoes, setCarregandoClassificacoes] = useState(false);
   const [referencias, setReferencias] = useState<AliquotasDeReferencia | null>(referenciasIniciais);
-  const [aliquotas, setAliquotas] = useState<AliquotasDigitadas>(ALIQUOTAS_VAZIAS);
+  // A tela que abre em 2027 ou depois (hoje já é 2027) começa com as alíquotas
+  // da lei preenchidas, como quando a pessoa troca a data.
+  const [aliquotasIniciais] = useState(() => {
+    if (!exigeAliquotasNominais(hoje)) return null;
+    const { aliquotas: a } = referenciaCompleta(referenciasIniciais, hoje);
+    return a.cbs !== null || a.ibsUf !== null || a.ibsMun !== null ? { cbs: noCampo(a.cbs), ibsUf: noCampo(a.ibsUf), ibsMun: noCampo(a.ibsMun) } : null;
+  });
+  const [aliquotas, setAliquotas] = useState<AliquotasDigitadas>(aliquotasIniciais ?? ALIQUOTAS_VAZIAS);
   /** As alíquotas no campo vieram da referência (e não da pessoa): a próxima referência pode trocá-las. */
-  const [aliquotasDaReferencia, setAliquotasDaReferencia] = useState(false);
+  const [aliquotasDaReferencia, setAliquotasDaReferencia] = useState(aliquotasIniciais !== null);
   const [itens, setItens] = useState<ItemDigitado[]>([itemVazio("1")]);
   const [descricoes, setDescricoes] = useState<Record<string, DescricaoDoCodigo>>({});
   /** As linhas com o detalhe aberto. Começam fechadas (regra de 08/10/2026). */
@@ -187,15 +196,18 @@ export function CalculadoraDaReforma({ consultar, hoje, ufs, classificacoesInici
   async function carregarReferencias(novaData: string, novaUf: string, novoMunicipio: string) {
     const versao = ++versoes.current.referencias;
     const r = await perguntar({ tipo: "referencias", data: novaData, uf: novaUf, municipio: novoMunicipio });
-    if (versao !== versoes.current.referencias || !r.ok) return;
-    setReferencias(r.dados);
+    if (versao !== versoes.current.referencias) return;
+    setReferencias(r.ok ? r.dados : null);
     // De 2027 em diante, a referência preenche as alíquotas — se a pessoa
-    // ainda não digitou as dela.
+    // ainda não digitou as dela. A base da Receita ainda não tem nenhuma
+    // desses anos: o que falta vem da lei e do Senado (cronograma.ts, 15/12/2026),
+    // e o que não tem número oficial fica vazio para a pessoa informar.
     if (exigeAliquotasNominais(novaData)) {
       const vazias = !aliquotas.cbs && !aliquotas.ibsUf && !aliquotas.ibsMun;
       if (vazias || aliquotasDaReferencia) {
-        const temAlguma = r.dados.cbs !== null || r.dados.ibsUf !== null || r.dados.ibsMun !== null;
-        setAliquotas(temAlguma ? { cbs: noCampo(r.dados.cbs), ibsUf: noCampo(r.dados.ibsUf), ibsMun: noCampo(r.dados.ibsMun) } : ALIQUOTAS_VAZIAS);
+        const { aliquotas: a } = referenciaCompleta(r.ok ? r.dados : null, novaData);
+        const temAlguma = a.cbs !== null || a.ibsUf !== null || a.ibsMun !== null;
+        setAliquotas(temAlguma ? { cbs: noCampo(a.cbs), ibsUf: noCampo(a.ibsUf), ibsMun: noCampo(a.ibsMun) } : ALIQUOTAS_VAZIAS);
         setAliquotasDaReferencia(temAlguma);
       }
     }
@@ -400,7 +412,8 @@ export function CalculadoraDaReforma({ consultar, hoje, ufs, classificacoesInici
     referencias?.ibsUf !== null && referencias?.ibsUf !== undefined ? `IBS estadual ${percentual(referencias.ibsUf, "duasCasas")}` : null,
     referencias?.ibsMun !== null && referencias?.ibsMun !== undefined ? `IBS municipal ${percentual(referencias.ibsMun, "duasCasas")}` : null,
   ].filter((t): t is string => t !== null);
-  const semReferencia = exige && referencias !== null && referencias.cbs === null && referencias.ibsUf === null && referencias.ibsMun === null;
+  // De 2027 em diante: o que a Receita tem, o que vem da lei e o que falta.
+  const completa = exige ? referenciaCompleta(referencias, data) : null;
   const problemasDaOperacao = problemas.filter((p) => p.item === null && p.campo !== "itens");
   const totalDeProblemas = problemas.length;
   const paraCorrigir = resultado ? resultado.dados.comProblema : 0;
@@ -534,14 +547,18 @@ export function CalculadoraDaReforma({ consultar, hoje, ufs, classificacoesInici
             </Button>
           </div>
 
-          {exige &&
-            (semReferencia ? (
-              <Aviso tom="atencao">
-                A Receita ainda não publicou as alíquotas de referência de {ano}. Informe as alíquotas que quer simular: o resultado sai como simulado.
-              </Aviso>
-            ) : (
-              aliquotasDaReferencia && <p className="text-helper text-fg-muted">Alíquotas preenchidas com as de referência da Receita para a data. Você pode mudar.</p>
-            ))}
+          {completa && completa.aConfirmar.length > 0 && (
+            <Aviso tom="atencao">
+              Ainda não há alíquota oficial de {completa.aConfirmar.join(", ")} para {ano}. Informe a que quer simular: o resultado sai como simulado.
+            </Aviso>
+          )}
+          {completa && aliquotasDaReferencia && (
+            <p className="text-helper text-fg-muted">
+              {completa.fontes.length > 0
+                ? `Alíquotas preenchidas pela lei e pelo Senado: ${completa.fontes.map(citarFonte).join("; ")}. Você pode mudar.`
+                : "Alíquotas preenchidas com as de referência da Receita para a data. Você pode mudar."}
+            </p>
+          )}
 
           {problemasDaOperacao.length > 0 && (
             <p id={`${base}-problemas-da-operacao`} className="text-helper font-medium text-danger">
@@ -713,6 +730,8 @@ export function CalculadoraDaReforma({ consultar, hoje, ufs, classificacoesInici
             </p>
           </div>
         </Card>
+
+        <CronogramaDaReforma anoEscolhido={ano} />
 
         <NotaDeFonte className="mt-0" icone={<Info size={12} aria-hidden />}>
           {fonte}
