@@ -989,7 +989,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "A faixa salarial e o aviso de degrau invertido só aparecem para quem tem permissão de ver salários.",
+      "A faixa salarial, na lista e na edição do cargo, e o aviso de degrau invertido só aparecem para quem tem permissão de ver salários.",
       "Degrau invertido é quando um nível mais alto começa com uma faixa menor que a do nível anterior, na mesma família.",
       "A matriz mostra só os cargos ativos.",
     ],
