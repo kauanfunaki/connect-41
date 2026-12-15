@@ -138,10 +138,11 @@ export function valorDeInicio(tipo: TipoDeMascara, valor: string | number | null
  * se o campo é obrigatório.
  */
 export function padraoDoMolde(tipo: TipoDeMolde): string {
-  // Só o ponto e a barra levam a barra invertida: o navegador lê o `pattern`
-  // com a flag "v", em que o hífen escapado fora de colchetes é erro (e o
-  // padrão inteiro seria ignorado).
-  return MOLDES[tipo].replace(/[./]/g, "\\$&").replace(/0/g, "\\d");
+  // Só a barra invertida, o ponto e a barra levam escape: o navegador lê o
+  // `pattern` com a flag "v", em que o hífen escapado fora de colchetes é erro
+  // (e o padrão inteiro seria ignorado). A barra invertida vem primeiro na
+  // classe para nunca sobrar sem escape (CodeQL, PR #1068).
+  return MOLDES[tipo].replace(/[\\./]/g, "\\$&").replace(/0/g, "\\d");
 }
 
 /** O `pattern` do CPF ou do CNPJ completos. */
