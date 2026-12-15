@@ -95,14 +95,24 @@ function raiz(t: string): string {
   return t.slice(0, Math.max(4, t.length - 2));
 }
 
+/** Dígito de 0 a 9 — pelo código do caractere, sem regex sobre o texto da pessoa. */
+function ehDigito(c: number): boolean {
+  return c >= 48 && c <= 57;
+}
+
+/** Letra minúscula sem acento ou dígito: o texto já vem de `normalizar`. */
+function ehLetraOuDigito(c: number): boolean {
+  return ehDigito(c) || (c >= 97 && c <= 122);
+}
+
 /** Se o termo aparece no texto (já normalizado) no começo de alguma palavra. */
 function casa(texto: string, termo: string): boolean {
   const r = raiz(termo);
   let i = texto.indexOf(r);
   while (i >= 0) {
-    if (i === 0 || !/[a-z0-9]/.test(texto[i - 1]!)) {
-      // O código casa inteiro: "s2399" não acha "s23990".
-      if (!ehCodigo(termo) || !/[0-9]/.test(texto[i + r.length] ?? "")) return true;
+    if (i === 0 || !ehLetraOuDigito(texto.charCodeAt(i - 1))) {
+      // O código casa inteiro: "s2399" não acha "s23990". Depois do fim, charCodeAt dá NaN: não é dígito.
+      if (!ehCodigo(termo) || !ehDigito(texto.charCodeAt(i + r.length))) return true;
     }
     i = texto.indexOf(r, i + 1);
   }
