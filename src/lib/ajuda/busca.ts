@@ -25,6 +25,8 @@ export type SecaoIndexada = {
   resumo: string;
   passos: readonly string[];
   dicas: readonly string[];
+  /** Montada do código da tela (o catálogo do "Gerar evento ▾"), e não do texto do artigo. */
+  doCodigo?: true;
 };
 
 export type ResultadoDaBusca = {
@@ -136,13 +138,14 @@ function secoesDoEsocial(): SecaoIndexada[] {
     caminho: `/dp/esocial?gerar=${encodeURIComponent(e.chave)}`,
     resumo: `${e.nome} (${e.codigo}): ${e.descricao}.`,
     passos: [
-      `Em DP › eSocial, escolha a empresa na faixa “Trabalhando em”.`,
+      `No menu do DP, abra Operação › eSocial e escolha a empresa na faixa “Trabalhando em”.`,
       `Abra o menu “Gerar evento ▾”, no alto da tela, e escolha “${e.nome} · ${e.codigo}” (${e.descricao.toLowerCase()}).`,
       e.daPessoa
         ? "Na janela, escolha o colaborador, preencha o que o evento pede e gere: o evento entra na fila do eSocial para enviar."
         : "Na janela, preencha o que o evento pede e gere: o evento entra na fila do eSocial para enviar.",
     ],
     dicas: [],
+    doCodigo: true,
   }));
 }
 
@@ -218,7 +221,13 @@ export function buscarNaAjuda(termo: string, podeVer: (modulo: string | null) =>
     .filter((x) => x.pontos > 0)
     .sort((a, b) => b.pontos - a.pontos);
   const melhor = pontuadas[0]?.pontos ?? 0;
+  // Quando a melhor vem do código da tela (o catálogo do "Gerar evento ▾"), o
+  // texto do mesmo artigo sai: ele pode estar defasado (15/12/2026: o artigo do
+  // DP ainda mandava o S-2399 para "Trabalhadores", que o menu substituiu).
+  const primeira = pontuadas[0];
+  const doCodigo = primeira?.n.s.doCodigo ? primeira.n.s.chave : null;
   return pontuadas
+    .filter((x) => !doCodigo || x.n.s.doCodigo || x.n.s.chave !== doCodigo)
     // O que fica muito atrás da melhor só confunde: a Ceci cita o que vier.
     .filter((x) => x.pontos >= melhor * 0.35)
     .slice(0, Math.max(1, Math.min(limite, 5)))

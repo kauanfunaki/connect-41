@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buscarNaAjuda, normalizar, termosDaBusca, INDICE_DA_AJUDA } from "./busca";
 import { getModuleDef } from "@/lib/module-catalog";
+import { EVENTOS_DO_CATALOGO } from "@/app/(app)/dp/esocial/catalogo";
 
 const todos = () => true;
 /** Quem só enxerga um setor: as telas gerais e os módulos daquele setor. */
@@ -18,13 +19,21 @@ describe("termos da busca", () => {
 });
 
 describe("buscar na ajuda", () => {
-  it("“Onde gero o evento 2399?” acha o eSocial, com o término sem vínculo e a aba Trabalhadores", () => {
+  // O caminho vem do catálogo do menu "Gerar evento ▾" (`dp/esocial/catalogo.ts`),
+  // e não do texto do artigo: não envelhece quando a tela muda e o artigo fica para trás.
+  it("“Onde gero o evento 2399?” acha o eSocial › Gerar evento › S-2399, com o link que abre a janela", () => {
     const r = buscarNaAjuda("Onde gero o evento 2399?", todos);
     expect(r[0]).toMatchObject({ tela: "eSocial", caminho: "/dp/esocial?gerar=S-2399", artigo: "dp2_painel" });
-    const doArtigo = r.find((x) => x.secao === "Gerar os eventos do eSocial");
-    expect(doArtigo).toBeDefined();
-    expect(doArtigo!.caminho).toBe("/dp");
-    expect(doArtigo!.passos.some((p) => p.includes("Trabalhadores") && p.includes("S-2399"))).toBe(true);
+    expect(r[0]!.passos.some((p) => p.includes("Gerar evento") && p.includes("S-2399"))).toBe(true);
+    // O texto defasado do artigo do DP não vem junto.
+    expect(r.flatMap((x) => x.passos).some((p) => p.includes("Trabalhadores"))).toBe(false);
+  });
+
+  it("todo evento do menu “Gerar evento ▾” tem a sua seção, com o link da janela", () => {
+    for (const e of EVENTOS_DO_CATALOGO) {
+      expect(INDICE_DA_AJUDA.some((s) => s.caminho === `/dp/esocial?gerar=${encodeURIComponent(e.chave)}`), e.codigo).toBe(true);
+      expect(buscarNaAjuda(e.codigo, todos)[0]!.caminho, e.codigo).toBe(`/dp/esocial?gerar=${encodeURIComponent(e.chave)}`);
+    }
   });
 
   it("“término de sócio” cai no mesmo lugar do 2399", () => {
