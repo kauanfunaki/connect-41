@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { getPrisma } from "@/lib/prisma";
+import { empresaDaLista } from "@/lib/desenvolvimento/empresaDaListaServidor";
 import { canManageSector, podeExcluir } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { MenuDoRegistro } from "@/components/pessoas/MenuDoRegistro";
@@ -44,12 +45,16 @@ export default async function TreinamentoPage({
   const canDelete = canManage && podeExcluir(ctx);
 
   const prisma = getPrisma();
+  // Os participantes e as validades seguem a empresa em foco, como as
+  // Participações (15/12/2026): sem foco, contam todas as empresas.
+  const { foco } = await empresaDaLista(ctx, undefined);
+  const daEmpresa = foco ? { person: { currentCompanyId: foco.companyId } } : {};
   const training = await prisma.training.findFirst({
     where: { id, tenantId: ctx.tenantId },
     include: {
       classes: {
         orderBy: { date: "desc" },
-        include: { _count: { select: { participants: true } } },
+        include: { _count: { select: { participants: { where: daEmpresa } } } },
       },
     },
   });
@@ -58,7 +63,7 @@ export default async function TreinamentoPage({
   // Quem está com o treinamento válido e quem venceu, pela validade (a mesma
   // conta das Participações).
   const participacoes = await prisma.trainingParticipant.findMany({
-    where: { tenantId: ctx.tenantId, class: { trainingId: id } },
+    where: { tenantId: ctx.tenantId, class: { trainingId: id }, ...daEmpresa },
     select: { status: true, class: { select: { date: true } } },
   });
   const hoje = new Date();

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ListChecks, RefreshCcw, Star } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getPrisma } from "@/lib/prisma";
+import { empresaDaLista } from "@/lib/desenvolvimento/empresaDaListaServidor";
 import { canManageSector, podeExcluir } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { NovoCiclo } from "@/components/avaliacoes/AddCicloForm";
@@ -45,11 +46,15 @@ export default async function AvaliacoesPage({ searchParams }: { searchParams: P
   const situacao = umSo(params.situacao);
 
   const prisma = getPrisma();
+  // A contagem de avaliações de cada ciclo segue a empresa em foco, como o
+  // ciclo aberto (15/12/2026): sem foco, conta todas.
+  const { foco } = await empresaDaLista(ctx, undefined);
+  const daEmpresa = foco ? { person: { currentCompanyId: foco.companyId } } : {};
   const [ciclos, competencias] = await Promise.all([
     prisma.evaluationCycle.findMany({
       where: { tenantId: ctx.tenantId },
       orderBy: { startDate: "desc" },
-      include: { _count: { select: { evaluations: true } } },
+      include: { _count: { select: { evaluations: { where: daEmpresa } } } },
     }),
     prisma.competency.findMany({
       where: { tenantId: ctx.tenantId },

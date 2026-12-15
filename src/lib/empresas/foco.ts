@@ -99,6 +99,14 @@ export const TELAS_DO_FOCO = [
   "/dp/configuracao",
   "/dp/esocial",
   "/dp/indicadores",
+  // Jornada e Desenvolvimento do DP (15/12/2026, pedido do Victor): as listas
+  // já começavam pela empresa em foco (X13), mas a faixa não aparecia e não
+  // dava para trocar a empresa ali. As páginas de dentro (o ciclo, o
+  // treinamento, a turma) seguem a mesma faixa; trocar volta para a lista.
+  "/horas-extras",
+  "/escalas",
+  "/treinamentos",
+  "/avaliacoes",
   // Contábil Core (01/12/2026): uma empresa por vez, escolhida na faixa, como o SPED do Contábil.
   "/contabil-core",
 ] as const;
@@ -167,6 +175,11 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "dp2_rescisoes",
   "dp2_configuracao",
   "dp2_esocial",
+  // 15/12/2026: Jornada (horas extras, escalas) e Desenvolvimento (treinamentos, avaliações).
+  "dp_horas_extras",
+  "dp_escalas",
+  "dp_treinamentos",
+  "dp_avaliacoes",
   // 01/12/2026: o Contábil Core também segue a faixa.
   "contabil_core",
 ]);
