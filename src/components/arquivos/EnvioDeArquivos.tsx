@@ -49,11 +49,14 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoC
     onEnviando?.(true);
     const ids: string[] = [];
     let falhas = 0;
+    // O mesmo lote para os arquivos enviados juntos: a regra da pasta resume o lote numa linha só (FUN-1335).
+    const lote = crypto.randomUUID();
     for (const item of fila) {
       if (item.estado === "concluido") continue;
       atualizar(item.id, { estado: "enviando", progresso: 0, erro: undefined });
       const form = new FormData();
       for (const [k, v] of Object.entries(campos)) form.set(k, v);
+      form.set("lote", lote);
       form.set("arquivo", item.file);
       const r = await uploadComProgresso(url, form, (pct) => atualizar(item.id, { progresso: pct }));
       if (r.ok) {

@@ -18,10 +18,12 @@ import {
   Lock,
   MoveRight,
   Pencil,
+  RotateCcw,
   Search,
   Share2,
   Trash2,
   Upload,
+  Wand2,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
@@ -70,6 +72,8 @@ import { BuscaDaPasta } from "./BuscaDaPasta";
 import { DialogoDeCompartilhar, DialogoDeMover, DialogoDeNome, DialogoDeSetor, DialogoDeVencimento } from "./DialogosDoDrive";
 import { SeloDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
 import { DialogoDaNotaSigilosa } from "./NotaSigilosa";
+import { RegrasDaPasta, SeloDaSituacao } from "./RegrasDaPasta";
+import { tentarDeNovoNaRegra } from "@/app/(app)/arquivos/regrasActions";
 
 type Props = {
   dados: NavegadorNaTela;
@@ -95,7 +99,8 @@ type Dialogo =
   | { tipo: "renomearArquivo"; arquivo: ArquivoNaTela }
   | { tipo: "vencimento"; arquivo: ArquivoNaTela }
   | { tipo: "moverArquivo"; arquivo: ArquivoNaTela & { pastaId: string } }
-  | { tipo: "notaSigilosa"; arquivo: ArquivoNaTela; modo: "ver" | "editar" };
+  | { tipo: "notaSigilosa"; arquivo: ArquivoNaTela; modo: "ver" | "editar" }
+  | { tipo: "regras"; pastaId: string };
 
 const QUANDO: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
 
@@ -190,7 +195,10 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
   // nos Arquivos, só com uma pasta aberta — o nome dela, os selos e as ações.
   const comPastaAberta = !busca && pasta !== null;
   const mostrarLinhaDoAlto = !noCabecalhoDaTela || comPastaAberta;
-  const temMenuDaPasta = comPastaAberta && (!vazio || (podeMexer && !pasta.daCasa));
+  // As regras automáticas (15/12/2026, FUN-1335): o "Regras desta pasta" no "⋯" para quem as vê.
+  const regras = dados.regras ?? null;
+  const verRegras = comPastaAberta && regras !== null && (regras.podeConfigurar || regras.daPasta !== null || regras.herdada !== null);
+  const temMenuDaPasta = comPastaAberta && (!vazio || (podeMexer && !pasta.daCasa) || verRegras);
 
   const novaPasta = podeMexer && !busca && (
     <Button type="button" variant="secondary" size="xs" onClick={() => abrir({ tipo: "novaPasta" })}>
@@ -236,6 +244,16 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                 {seloDosSetores(pasta.setores)}
               </Selo>
             )}
+            {comPastaAberta && regras?.daPasta?.ativa && (
+              <Selo tom="marca" icone={<Wand2 />} dica="O que chegar aqui é lido, renomeado e guardado pela regra desta pasta.">
+                Com regra
+              </Selo>
+            )}
+            {comPastaAberta && !regras?.daPasta?.ativa && regras?.herdada && (
+              <Selo tom="marca" icone={<Wand2 />} dica={`A regra de “${regras.herdada.pastaNome}” vale também aqui.`}>
+                Regra de {regras.herdada.pastaNome}
+              </Selo>
+            )}
           </div>
           {!noCabecalhoDaTela && (
             // No celular a busca divide a linha com o botão que couber ao lado e
@@ -263,6 +281,11 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                   {!vazio && (
                     <ItemDoMenu icone={<FolderDown size={14} />} disabled={zip.conferindo} onClick={zip.baixar}>
                       Baixar pasta (.zip)
+                    </ItemDoMenu>
+                  )}
+                  {verRegras && (
+                    <ItemDoMenu icone={<Wand2 size={14} />} onClick={() => abrir({ tipo: "regras", pastaId: pasta.id })}>
+                      Regras desta pasta
                     </ItemDoMenu>
                   )}
                   {podeMexer && !pasta.daCasa && (
@@ -373,6 +396,19 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                     onVencimento={() => abrir({ tipo: "vencimento", arquivo: a })}
                     onMover={() => pasta && abrir({ tipo: "moverArquivo", arquivo: { ...a, pastaId: pasta.id } })}
                     onExcluir={() => confirmarExclusao("arquivo", a.id, a.nome)}
+                    onTentarDeNovo={
+                      a.regra
+                        ? () =>
+                            startTransition(async () => {
+                              const r = await tentarDeNovoNaRegra(a.regra!.execucaoId);
+                              if ("error" in r) toast.error(r.error);
+                              else {
+                                toast.success("O arquivo voltou para a fila. Em até um minuto a regra lê de novo.");
+                                router.refresh();
+                              }
+                            })
+                        : undefined
+                    }
                   />
                 ))}
               </ul>
@@ -533,6 +569,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
           onClose={() => setDialogo(null)}
         />
       )}
+      {dialogo?.tipo === "regras" && <RegrasDaPasta pastaId={dialogo.pastaId} onClose={() => setDialogo(null)} />}
       {confirmacao}
     </div>
   );
@@ -577,6 +614,11 @@ function LinhaDaPasta({
           {pasta.nome}
         </Link>
         {mostrarQuemVe && <SeloDeQuemVe pasta={quemVe} />}
+        {pasta.comRegra && (
+          <Selo tom="marca" icone={<Wand2 />} dica="O que chegar nesta pasta passa pela regra automática dela.">
+            Com regra
+          </Selo>
+        )}
         {comSetores && (
           <Selo tom="atencao" icone={<Lock />}>
             {seloDosSetores(pasta.setores)}
@@ -638,6 +680,7 @@ function LinhaDoArquivo({
   onVencimento,
   onMover,
   onExcluir,
+  onTentarDeNovo,
 }: {
   arquivo: ArquivoNaTela;
   hoje: string;
@@ -651,6 +694,8 @@ function LinhaDoArquivo({
   onVencimento: () => void;
   onMover: () => void;
   onExcluir: () => void;
+  /** A regra da pasta deixou o arquivo para revisão ou como duplicado: põe de novo na fila. */
+  onTentarDeNovo?: () => void;
 }) {
   const vencimento = situacaoDoVencimento(arquivo.venceEm, hoje);
   const dataDoVencimento = arquivo.venceEm ? formatCalendarDate(new Date(`${arquivo.venceEm}T00:00:00Z`)) : null;
@@ -681,6 +726,8 @@ function LinhaDoArquivo({
           <CalendarClock size={10} aria-hidden /> {vencimento === "vencido" ? `Venceu ${dataDoVencimento}` : `Vence ${dataDoVencimento}`}
         </Selo>
       )}
+      {/* A regra da pasta (FUN-1335): só o que pede atenção, com o motivo na dica. */}
+      {arquivo.regra && <SeloDaSituacao situacao={arquivo.regra.situacao} motivo={arquivo.regra.motivo} />}
       {/* A nota sigilosa (MIG-1120, passo C): o indicador discreto, só para a Controladoria. */}
       {notaSigilosa && arquivo.temNotaSigilosa && (
         <Selo tom="neutro" icone={<KeyRound />} className="shrink-0" dica="O nome original deste arquivo está guardado como nota sigilosa. Só a Controladoria vê.">
@@ -740,6 +787,11 @@ function LinhaDoArquivo({
             <ItemDoMenu icone={<MoveRight size={14} />} onClick={onMover}>
               Mover
             </ItemDoMenu>
+            {onTentarDeNovo && (
+              <ItemDoMenu icone={<RotateCcw size={14} />} onClick={onTentarDeNovo}>
+                Tentar de novo na regra
+              </ItemDoMenu>
+            )}
             <ItemDoMenu icone={<Trash2 size={14} />} danger onClick={onExcluir}>
               Mandar para a lixeira
             </ItemDoMenu>

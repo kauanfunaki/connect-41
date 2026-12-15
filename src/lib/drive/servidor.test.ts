@@ -38,6 +38,9 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 vi.mock("@/lib/sectors", () => ({ getAllSectors: async () => [] }));
+// As regras da pasta (FUN-1335) têm o teste delas (./regrasDaPasta/servidor.test.ts): aqui ficam escondidas,
+// como para quem não testa, e a contagem de consultas abaixo segue a de antes.
+vi.mock("./regrasDaPasta/servidor", async (original) => ({ ...(await original<typeof import("./regrasDaPasta/servidor")>()), regrasLiberadasPara: () => false }));
 
 const { arquivoParaOCliente, gravarSetoresDaPasta, navegadorDaEquipe, navegadorDoCliente, pastaParaAEquipe } = await import("./servidor");
 

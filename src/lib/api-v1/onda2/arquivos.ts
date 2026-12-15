@@ -48,6 +48,7 @@ export async function enviarArquivoPelaApi(ator: AtorDaChave, request: Request):
     const r = await guardarArquivo({
       tenantId: ator.tenantId, folderId: alvo.pasta.id, uploadedByUserId: ctx.userId,
       arquivo: { name: arquivo.name, bytes },
+      origem: "api",
     });
     if (!r.ok) throw new ErroApi("validation_error", r.erro);
     await logAudit({

@@ -27,6 +27,9 @@ export async function register() {
     // Os webhooks de saída da API (08/12/2026, FUN-1218), de minuto em minuto.
     const { startWebhookScheduler } = await import("@/lib/webhooks/agendador");
     startWebhookScheduler();
+    // As regras automáticas das pastas dos Arquivos (15/12/2026, FUN-1335), de minuto em minuto.
+    const { startRegrasDosArquivosScheduler } = await import("@/lib/drive/regrasDaPasta/agendador");
+    startRegrasDosArquivosScheduler();
 
     // Tokens do Google e da Microsoft ainda em texto passam a cifrados
     // (MEL-1107). Em segundo plano: não segura a subida do servidor, e sem a

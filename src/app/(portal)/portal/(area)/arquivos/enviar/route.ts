@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { lerLote } from "@/lib/drive/regrasDaPasta/regras";
 import { clienteAtivoDoPortal } from "@/app/(portal)/usuario";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
 import { MODULO_ARQUIVOS } from "@/lib/drive/regras";
@@ -35,6 +36,8 @@ export async function POST(req: NextRequest) {
       folderId: pastaId,
       arquivo,
       uploadedByPortalUserId: cliente.usuario.id,
+      origem: "portal",
+      loteId: lerLote(form.get("lote")),
     });
     if (!r.ok) return NextResponse.json({ error: r.erro }, { status: 400 });
     return NextResponse.json({ ok: true, id: r.arquivoId, nome: r.nome });

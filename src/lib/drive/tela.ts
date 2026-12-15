@@ -15,6 +15,8 @@ export type PastaNaTela = {
   compartilhada: boolean;
   /** Arquivos e pastas logo abaixo, fora da lixeira. */
   itens: number;
+  /** A pasta tem regra automática ligada (15/12/2026, FUN-1335). Só vem para quem vê as regras. */
+  comRegra?: boolean;
 };
 
 /** Um arquivo na listagem. */
@@ -39,6 +41,22 @@ export type ArquivoNaTela = {
    * da Controladoria; para os outros nem o indicador chega à tela.
    */
   temNotaSigilosa?: boolean;
+  /**
+   * O que a regra da pasta fez com o arquivo (15/12/2026, FUN-1335), quando
+   * pede atenção: "Precisa de revisão" ou "Duplicado", com o motivo. Só vem para
+   * quem vê as regras.
+   */
+  regra?: { situacao: string; motivo: string | null; execucaoId: string } | null;
+};
+
+/** As regras da pasta aberta, para quem vê as regras (15/12/2026, FUN-1335). */
+export type RegrasNaTela = {
+  /** Pode criar e editar a regra desta pasta. */
+  podeConfigurar: boolean;
+  /** A regra da própria pasta, ligada ou não. */
+  daPasta: { id: string; ativa: boolean } | null;
+  /** A regra de uma pasta de cima que também vale aqui. */
+  herdada: { pastaId: string; pastaNome: string } | null;
 };
 
 /** Uma pasta para onde dá para mover algo, com o caminho para a pessoa reconhecer. */
@@ -139,6 +157,8 @@ export type NavegadorNaTela = {
   hoje: string;
   /** O limite por arquivo do envio, em bytes: 100 MB com os Arquivos no bucket, 10 MB no disco. */
   tamanhoMaximo: number;
+  /** As regras automáticas (15/12/2026, FUN-1335): `null` (ou ausente) para quem ainda não as vê. */
+  regras?: RegrasNaTela | null;
 };
 
 /** Resultado de uma busca por nome dentro de uma empresa (ou das pastas internas). */

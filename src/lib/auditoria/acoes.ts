@@ -789,6 +789,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "drive.nota_sigilosa_aberta": o("abriu a nota sigilosa do arquivo"),
   "drive.nota_sigilosa_gravada": e("gravou a nota sigilosa do arquivo"),
   "drive.nota_sigilosa_apagada": e("apagou a nota sigilosa do arquivo"),
+  // As regras automáticas das pastas (15/12/2026, FUN-1335).
+  "drive.rule_save": e("configurou a regra automática da pasta"),
+  "drive.rule_retry": o("pôs de novo na regra da pasta o arquivo"),
 
   // ── Portal e solicitações ──────────────────────────────────────────────────
   "solicitacao.assumir": e("assumiu a solicitação"),

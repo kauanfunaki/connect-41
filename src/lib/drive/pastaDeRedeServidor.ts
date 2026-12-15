@@ -356,7 +356,7 @@ async function guardarDaRede(w: CredencialAutenticadaOps, slug: string, envio: E
     const pastaId = await subpastas(w.tenantId, destino.companyId, raiz.id, lido.pastas, pastas);
     // Os bytes já lidos (e conferidos pelo SHA-256) vão direto: um `File` novo
     // seria mais uma cópia de até 100 MB, e lê-lo, outra.
-    const r = await guardarArquivo({ tenantId: w.tenantId, folderId: pastaId, arquivo: { name: lido.arquivo, bytes }, notaSigilosa });
+    const r = await guardarArquivo({ tenantId: w.tenantId, folderId: pastaId, arquivo: { name: lido.arquivo, bytes }, notaSigilosa, origem: "rede" });
     if (!r.ok) {
       await prisma.driveNetworkFile.delete({ where: { id: reservado.id } }).catch(() => {});
       return recusar(lido.caminho, r.erro);
