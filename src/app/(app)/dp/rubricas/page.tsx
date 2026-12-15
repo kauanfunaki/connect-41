@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookOpen, FileCheck2, Landmark, ListOrdered, Plus, Search, Sigma } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { FocoNoCampo } from "@/components/shared/FocoNoCampo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
@@ -18,7 +19,7 @@ import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
-import { MaisAcoesDaLinha } from "@/components/dp2/MaisAcoesDaLinha";
+import { MaisAcoesDaLinha, type ItemDaLinha } from "@/components/dp2/MaisAcoesDaLinha";
 import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { canManageSector } from "@/lib/auth/context";
@@ -36,6 +37,9 @@ import { conferirRubrica, NATUREZA_DO_PAPEL } from "@/lib/dp2/esocial/leitorDeRu
 import { SITUACAO_INATIVOS, SITUACAO_TODOS, situacaoDaPessoa } from "@/lib/personActiveFilter";
 import { salvarContasDaFolhaAction, salvarRubricaAction, unificarRubricasAction } from "../actions";
 import { buscarContasDoPlanoAction } from "../acoes/planoDeContas";
+import { desativarRubricaAction, excluirRubricaAction } from "../acoes/rubricas";
+import { decidirExclusao, type UsoDaRubrica } from "@/lib/dp2/exclusaoDeRubrica";
+import { usoDasRubricas } from "@/lib/dp2/usoDaRubrica";
 import { CampoDeCodigo } from "./CampoDeCodigo";
 import { FormularioDeConfiguracao } from "./FormularioDeConfiguracao";
 import { INCIDENCIAS_CP, INCIDENCIAS_FGTS, INCIDENCIAS_IRRF, NATUREZAS, nomeDoCodigo, opcoesDoCodigo } from "./codigosDoEsocial";
@@ -46,6 +50,9 @@ const ABAS: Aba[] = ["rubricas", "bases", "contas", "conferencia"];
 type Params = {
   aba?: string;
   rubrica?: string;
+  /** A rubrica pelo código, com `campo` o campo a focar: o "Corrigir" do eSocial (15/12/2026, MEL-1349). */
+  codigo?: string;
+  campo?: string;
   nova?: string;
   unificar?: string;
   search?: string;
@@ -159,6 +166,36 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
         (!params.lancamento || r.lancamento === params.lancamento) &&
         (!termo || semAcento(`${r.codigo} ${r.nome}`).includes(termo)),
     );
+    // O "⋯" da rubrica livre (15/12/2026, MEL-1349): "Excluir" pergunta antes;
+    // a que já foi usada não se apaga, e a pergunta explica e oferece desativar.
+    const uso = podeGerir ? await usoDasRubricas(ctx.tenantId, linhas.filter((r) => r.papel === null)) : new Map<string, UsoDaRubrica>();
+    const acoesDaLinha = (r: (typeof linhas)[number]): ItemDaLinha[] => {
+      if (r.papel !== null) return [];
+      const itens: ItemDaLinha[] = rubricas.length > 1 ? [{ rotulo: "Unificar com…", href: comParam("unificar", r.id), icone: "unificar" }] : [];
+      const usoDela = uso.get(r.id);
+      if (!usoDela) return itens;
+      const decisao = decidirExclusao(r, usoDela);
+      if (decisao.pode) {
+        itens.push({
+          rotulo: "Excluir",
+          acao: excluirRubricaAction,
+          campos: { id: r.id },
+          icone: "excluir",
+          perigo: true,
+          confirmar: { titulo: `Excluir a rubrica ${r.codigo}?`, texto: `${r.codigo} · ${r.nome} sai das rubricas. Ela nunca foi lançada nem calculada. Não dá para desfazer.`, rotulo: "Excluir rubrica" },
+        });
+      } else if (decisao.desativar) {
+        itens.push({
+          rotulo: "Excluir",
+          acao: desativarRubricaAction,
+          campos: { id: r.id },
+          icone: "excluir",
+          perigo: true,
+          confirmar: { titulo: `A ${r.codigo} não pode ser excluída`, texto: decisao.motivo, rotulo: "Desativar rubrica" },
+        });
+      }
+      return itens;
+    };
     conteudo = (
       <>
         <NaturezasDasRubricas rubricas={rubricas} podeGerir={podeGerir} />
@@ -239,9 +276,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
                       <td className={TD}>{r.papel ? <span className="text-fg-muted">do motor</span> : <Selo tom="marca">livre</Selo>}</td>
                       {podeGerir && (
                         <td className={TD}>
-                          {r.papel === null && rubricas.length > 1 && (
-                            <MaisAcoesDaLinha rotulo={`Mais ações da rubrica ${r.codigo}`} itens={[{ rotulo: "Unificar com…", href: comParam("unificar", r.id), icone: "unificar" }]} />
-                          )}
+                          <MaisAcoesDaLinha rotulo={`Mais ações da rubrica ${r.codigo}`} itens={acoesDaLinha(r)} />
                         </td>
                       )}
                     </tr>
@@ -256,7 +291,14 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
   }
 
   // ─── A janela da rubrica ─────────────────────────────────────────────────
-  const aberta = aba === "rubricas" && params.rubrica ? rubricas.find((r) => r.id === params.rubrica) : undefined;
+  const pedida = params.rubrica
+    ? rubricas.find((r) => r.id === params.rubrica)
+    : params.codigo
+      ? (rubricas.find((r) => r.codigo === params.codigo && r.ativa) ?? rubricas.find((r) => r.codigo === params.codigo))
+      : undefined;
+  const aberta = aba === "rubricas" ? pedida : undefined;
+  // Os campos do bloco eSocial: com o foco pedido num deles, o bloco já vem aberto.
+  const campoDoEsocial = ["naturezaEsocial", "codIncCP", "codIncIRRF", "codIncFGTS"].includes(params.campo ?? "");
   const nova = aba === "rubricas" && params.nova === "1" && !aberta;
   const livre = nova || aberta?.papel === null;
   let janela: React.ReactNode = null;
@@ -269,7 +311,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
     const naturezaSugerida = aberta?.papel ? NATUREZA_DO_PAPEL[aberta.papel] : undefined;
     const valer = (gravado: string | null | undefined, sugerido: string | undefined) => gravado?.trim() || sugerido || "—";
     const resumoDoEsocial = `Natureza ${valer(aberta?.naturezaEsocial, naturezaSugerida)} · INSS ${valer(aberta?.codIncCP, sugeridas.cp)} · IRRF ${valer(aberta?.codIncIRRF, sugeridas.irrf)} · FGTS ${valer(aberta?.codIncFGTS, sugeridas.fgts)}`;
-    const sugere = (tabela: Readonly<Record<string, string>>, codigo: string | undefined) => (codigo ? `O Connect sugere: ${nomeDoCodigo(tabela, codigo)}` : undefined);
+    const sugere = (tabela: Readonly<Record<string, string>>, codigo: string | undefined) => (codigo ? nomeDoCodigo(tabela, codigo) : undefined);
     const contasDaRubrica = [aberta?.contaDebito, aberta?.contaCredito].filter((c) => c?.trim()).join(" · ");
     janela = (
       <ModalDoDp2
@@ -312,7 +354,8 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
               </div>
             </>
           )}
-          <BlocoRecolhivel className="mt-4" titulo="eSocial" resumo={resumoDoEsocial}>
+          {aberta && params.campo && <FocoNoCampo id={params.campo} />}
+          <BlocoRecolhivel className="mt-4" titulo="eSocial" resumo={resumoDoEsocial} abertoInicial={campoDoEsocial}>
             <div className="grid gap-4 sm:grid-cols-2">
               <CampoDeCodigo
                 id="naturezaEsocial"

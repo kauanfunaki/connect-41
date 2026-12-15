@@ -69,7 +69,8 @@ export const SITUACOES_DO_RECORTE: Record<RecorteDaFila, readonly string[]> = {
   prontos: ["PRONTO"],
   pendencia: ["PENDENCIA"],
   // O que já saiu: esperando retorno, aceito e os que um evento posterior mudou.
-  enviados: ["ENVIADO", "ACEITO", "RETIFICADO", "EXCLUIDO", "REABERTO"],
+  // TESTE: enviado no outro ambiente antes da troca (FUN-1353).
+  enviados: ["ENVIADO", "ACEITO", "RETIFICADO", "EXCLUIDO", "REABERTO", "TESTE"],
   rejeitados: ["REJEITADO"],
 };
 

@@ -32,8 +32,11 @@ import {
 import { JanelaDoEvento } from "./JanelaDoEvento";
 import { CampoDoColaborador, type PessoaDoEvento } from "./CampoDoColaborador";
 import { nomeDoEvento } from "./catalogo";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 const GRADE = "grid gap-4 sm:grid-cols-2";
+/** As janelas com grade de colar do Excel (S-1070, S-2500, S-2501): largas para a grade caber sem rolar de lado (15/12/2026, MEL-1349). */
+const LARGURA_COM_GRADE = "max-w-5xl";
 
 export type DadosDasJanelas = {
   companyId: string;
@@ -105,7 +108,7 @@ function janelaDe(chave: string, d: DadosDasJanelas, escolhida: string | null): 
             </div>
             <BlocoRecolhivel titulo="Outro motivo" resumo="Um código da Tabela 18 fora da lista">
               <CampoForm label="Código do motivo" htmlFor="motivoOutro" dica="Dois dígitos da Tabela 18; substitui o motivo escolhido acima.">
-                <Input id="motivoOutro" name="motivoOutro" inputMode="numeric" maxLength={2} />
+                <CampoComMascara id="motivoOutro" name="motivoOutro" mascara="digitos" maxDigitos={2} />
               </CampoForm>
             </BlocoRecolhivel>
           </div>
@@ -138,7 +141,7 @@ function janelaDe(chave: string, d: DadosDasJanelas, escolhida: string | null): 
             <BlocoRecolhivel titulo="Processo ou anistia" resumo="Número do processo judicial ou a lei de anistia">
               <div className={GRADE}>
                 <CampoForm label="Processo judicial" htmlFor="processo" dica="Na reintegração judicial: 20 algarismos.">
-                  <Input id="processo" name="processo" inputMode="numeric" maxLength={25} />
+                  <CampoComMascara id="processo" name="processo" mascara="digitos" maxDigitos={20} />
                 </CampoForm>
                 <CampoForm label="Lei de anistia" htmlFor="leiAnistia" dica="Na anistia: número e ano (ex.: 8878/1994).">
                   <Input id="leiAnistia" name="leiAnistia" maxLength={13} />
@@ -174,6 +177,7 @@ function janelaDe(chave: string, d: DadosDasJanelas, escolhida: string | null): 
         titulo: "Processo administrativo ou judicial · S-1070",
         acao: gerarProcessoS1070Action,
         apoio: "O processo da empresa que suspende tributo ou FGTS. Vai para a fila com as pendências do leiaute.",
+        largura: LARGURA_COM_GRADE,
         campos: <CamposDoS1070 companyId={d.companyId} />,
       };
     case "S-2190":
@@ -191,6 +195,7 @@ function janelaDe(chave: string, d: DadosDasJanelas, escolhida: string | null): 
         titulo: nomeDoEvento("S-2500"),
         acao: gerarProcessoTrabalhistaAction,
         apoio: "Para o trabalhador com vínculo no eSocial, sem mudança na admissão nem no desligamento. Reconhecimento de vínculo, mudança de datas, categoria ou unicidade contratual ainda saem pelo eSocial Web.",
+        largura: LARGURA_COM_GRADE,
         campos: <CamposDoS2500 pessoas={d.comContrato} escolhida={escolhida} />,
       };
     case "S-2501":
@@ -198,6 +203,7 @@ function janelaDe(chave: string, d: DadosDasJanelas, escolhida: string | null): 
         titulo: nomeDoEvento("S-2501"),
         acao: gerarTributosDoProcessoAction,
         apoio: "No mês do pagamento da parcela do acordo ou da sentença, depois do S-2500 do mesmo processo. Os valores vêm do cálculo do processo (Tabela 29 para as contribuições).",
+        largura: LARGURA_COM_GRADE,
         campos: <CamposDoS2501 pessoas={d.comContrato} escolhida={escolhida} />,
       };
     default:

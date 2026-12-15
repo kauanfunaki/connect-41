@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CircleAlert, CircleCheck, Info, X } from "lucide-react";
 import { duracaoDoAviso, entrarNaFila, type TipoDoAviso } from "./filaDeAvisos";
 
@@ -91,11 +91,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => entrarNaFila(prev, { ...opcoes, id, kind, message }));
   }, []);
 
-  const value: ToastContextValue = {
-    show,
-    success: (m) => show(m, "success"),
-    error: (m) => show(m, "error"),
-  };
+  // O valor não muda entre renderizações (BUG-1350): a tela que avisa num
+  // `useEffect` com os avisos nas dependências não roda de novo a cada aviso
+  // novo. Antes, cada aviso trocava o objeto, o efeito rodava outra vez e o
+  // "Contrato … salvo." se repetia sem parar.
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      show,
+      success: (m) => show(m, "success"),
+      error: (m) => show(m, "error"),
+    }),
+    [show]
+  );
 
   const item = (t: Toast) => <ItemDoAviso key={t.id} aviso={t} pausado={pausado} onFechar={remove} />;
 

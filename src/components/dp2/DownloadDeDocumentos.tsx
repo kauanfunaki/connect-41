@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
-import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { baixarPelaApi } from "@/components/dp2/FormularioDeDownload";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 type Documento = {
   chave: string;
@@ -88,7 +88,7 @@ export function DownloadDeDocumentos({ pessoas, empresaId, anoAtual, personIdIni
       </CampoForm>
       {doc.ano && (
         <CampoForm label={chave === "INFORME" ? "Ano-calendário" : "Ano"} htmlFor="doc-ano" className="w-28">
-          <Input id="doc-ano" inputMode="numeric" maxLength={4} value={anoDoDoc} onChange={(e) => setAno(e.target.value)} />
+          <CampoComMascara id="doc-ano" mascara="inteiro" maxDigitos={4} value={anoDoDoc} onChange={setAno} />
         </CampoForm>
       )}
       <Button type="button" variant="secondary" onClick={() => baixar("pdf")} disabled={baixando}>

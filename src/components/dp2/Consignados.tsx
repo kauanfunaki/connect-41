@@ -24,6 +24,7 @@ import { parcelaNoMes, saldoDevedor } from "@/lib/dp2/consignado";
 import { cadastrarConsignadoAction, encerrarConsignadoAction } from "@/app/(app)/dp/acoes/consignado";
 import { ImportarConsignados } from "@/components/dp2/ImportarConsignados";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 const mesBr = (m: string) => m.split("-").reverse().join("/");
 
@@ -81,7 +82,7 @@ export async function Consignados({
                 />
               </CampoForm>
               <CampoForm label="Banco (código)" htmlFor="cons-banco" required>
-                <Input id="cons-banco" name="instituicao" inputMode="numeric" maxLength={3} placeholder="001" required />
+                <CampoComMascara id="cons-banco" name="instituicao" mascara="digitos" maxDigitos={3} placeholder="001" required />
               </CampoForm>
               <CampoForm label="Instituição" htmlFor="cons-nome" required>
                 <Input id="cons-nome" name="nomeDaInstituicao" maxLength={80} placeholder="Banco do Brasil" required />
@@ -90,10 +91,10 @@ export async function Consignados({
                 <Input id="cons-contrato" name="contrato" maxLength={40} required />
               </CampoForm>
               <CampoForm label="Parcela" htmlFor="cons-parcela" required>
-                <Input id="cons-parcela" name="valorParcela" inputMode="decimal" prefix="R$" placeholder="0,00" required />
+                <CampoComMascara id="cons-parcela" name="valorParcela" mascara="dinheiro" placeholder="0,00" required />
               </CampoForm>
               <CampoForm label="Parcelas" htmlFor="cons-parcelas" required>
-                <Input id="cons-parcelas" name="parcelas" inputMode="numeric" placeholder="24" required />
+                <CampoComMascara id="cons-parcelas" name="parcelas" mascara="inteiro" maxDigitos={3} placeholder="24" required />
               </CampoForm>
               <CampoForm label="1ª parcela em" htmlFor="cons-primeira">
                 <CampoMes id="cons-primeira" name="primeira" defaultValue={mesAtual} />
@@ -190,7 +191,7 @@ export async function Consignados({
         </Button>
       </FormularioDeDownload>
       {podeAgir && (
-        <BlocoRecolhivel titulo="Importar do Emprega Brasil ou consultar a Dataprev" resumo="O arquivo da competência ou a consulta pelo certificado" className="mt-4">
+        <BlocoRecolhivel titulo="Importar do Emprega Brasil ou consultar a Dataprev" className="mt-4">
           <ImportarConsignados companyId={companyId} cnpj={empresa?.cnpj ?? null} mesAtual={mesAtual} />
         </BlocoRecolhivel>
       )}

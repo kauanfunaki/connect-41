@@ -4,13 +4,17 @@
 // certificado ligado no CertDigital) assina e envia, e o protocolo e o retorno
 // voltam para a fila.
 //
-// SÓ PRODUÇÃO RESTRITA: os eventos saem com tpAmb 2 (leiaute.ts) e o
-// Assinador recusa qualquer outro ambiente (decisão do Victor em 07/12/2026).
+// AMBIENTE POR EMPRESA (15/12/2026, FUN-1353): até 14/12 só a produção
+// restrita; agora cada empresa escolhe na Configuração do DP (ou no primeiro
+// envio) e o Assinador confere que todo evento do lote traz o tpAmb pedido.
+// Regras em ambiente.ts.
 
 import { getPrisma } from "@/lib/prisma";
-import { AMBIENTE, EVENTOS_POR_LOTE, GRUPO_DO_EVENTO, type TipoDeEvento } from "./leiaute";
+import { EVENTOS_POR_LOTE, GRUPO_DO_EVENTO, type TipoDeEvento } from "./leiaute";
 import { documentoDoEmpregador } from "./documentos";
 import { registrarRecibo } from "./servidor";
+import { ambienteDoXml, NOME_DO_AMBIENTE } from "./ambiente";
+import { ambienteDaEmpresa } from "./ambienteServidor";
 
 export type Grupo = "1" | "2" | "3";
 
@@ -77,7 +81,8 @@ const retornoGravado = (cd: number, desc: string, ocorrencias: Ocorrencia[], doL
 /** Os XML do próximo lote do grupo, para o navegador entregar ao Assinador. */
 export async function prepararLote(tenantId: string, companyId: string, grupo: Grupo) {
   const prisma = getPrisma();
-  if (AMBIENTE !== "2") return { ok: false as const, erro: "O envio pelo Assinador só está liberado para a produção restrita." };
+  const ambiente = await ambienteDaEmpresa(tenantId, companyId);
+  if (!ambiente) return { ok: false as const, erro: "Escolha o ambiente do eSocial desta empresa antes do primeiro envio.", semAmbiente: true as const };
   const empresa = await prisma.company.findFirst({ where: { id: companyId, tenantId }, select: { kind: true, cnpj: true, cpf: true } });
   // O CNPJ, ou o CPF do empregador pessoa física (doméstico, funcionalidade-777): o Assinador monta o lote com ele.
   const cnpj = empresa ? documentoDoEmpregador(empresa) : null;
@@ -88,7 +93,10 @@ export async function prepararLote(tenantId: string, companyId: string, grupo: G
   ]);
   const lote = escolherLote(eventos, grupo, !!s1000);
   if (!lote.ok) return lote;
-  return { ok: true as const, cnpj, grupo, eventos: lote.eventos.map((e) => ({ eventoId: e.id, id: e.idEvento, tipo: e.tipo, xml: e.xml })) };
+  // A troca de ambiente acerta os abertos; um evento de outro ambiente aqui é erro.
+  const fora = lote.eventos.find((e) => ambienteDoXml(e.xml) !== ambiente);
+  if (fora) return { ok: false as const, erro: `O evento ${fora.tipo} não está no ambiente da empresa (${NOME_DO_AMBIENTE[ambiente]}). Gere de novo ou escolha o ambiente outra vez na Configuração do DP.` };
+  return { ok: true as const, cnpj, grupo, ambiente, eventos: lote.eventos.map((e) => ({ eventoId: e.id, id: e.idEvento, tipo: e.tipo, xml: e.xml })) };
 }
 
 /** O lote foi recebido: os eventos ficam ENVIADO com o protocolo. */

@@ -40,7 +40,7 @@ import { PainelDeColunas } from "./PainelDeColunas";
  * tabela no casco — D-IND-2), "Relatório montado" (a tabela já com as colunas
  * padrão; colunas no painel "Colunas ▾", filtros no Filtros e as pílulas na
  * barra — D-IND-1) e "Transparência salarial" (R2). Um "Exportar ▾" por aba
- * (X18). O "Painel do DP" do cabeçalho virou o voltar.
+ * (X18). Sem o voltar no cabeçalho (15/12/2026, MEL-1349): a tela é item do menu.
  */
 
 const LINHAS_NA_TELA = 50;
@@ -79,7 +79,7 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
   const aba: Aba = abaPedida === "relatorio" || abaPedida === "transparencia" ? abaPedida : "custos";
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_painel", empresaPedida);
   const cabecalho = (acao?: React.ReactNode) => (
-    <PageHeader title="Indicadores e relatórios" subtitle={tela.empresa ? tela.empresa.nome : undefined} voltar={{ rotulo: "Painel do DP", href: "/dp" }} action={acao} />
+    <PageHeader title="Indicadores e relatórios" subtitle={tela.empresa ? tela.empresa.nome : undefined} action={acao} />
   );
   if (!tela.empresa) {
     return (

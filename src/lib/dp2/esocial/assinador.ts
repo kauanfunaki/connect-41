@@ -25,7 +25,7 @@ export type RespostaDaConsulta = { ok: true; certificado: string; cdResposta: nu
 export type RespostaDoDownload = { ok: true; certificado: string; cdResposta: number; descResposta: string; xml: string } | Falha;
 
 const SEM_ASSINADOR =
-  "O Assinador do Connect não respondeu neste computador. Ele precisa estar instalado e aberto (peça ao TI).";
+  "O Assinador do Connect não respondeu neste computador. Baixe o Assinador pelo botão abaixo e abra o arquivo: ele se instala e fica ativo neste computador.";
 
 async function chamar<T>(caminho: string, corpo?: unknown, tempo = 4 * 60_000): Promise<T | Falha> {
   try {
@@ -56,11 +56,12 @@ export type RespostaDaConsultaDoLote =
   | Falha;
 
 /** Assina e envia o lote (só produção restrita: o Assinador recusa outro ambiente). Funcionalidade-668. */
-export const enviarLote = (p: { cnpj: string; grupo: string; eventos: { id: string; xml: string }[]; thumbprint: string }) =>
+/** ambiente: "1" produção, "2" produção restrita (FUN-1353); o Assinador anterior ao 1.3.0 só conhece o 2. */
+export const enviarLote = (p: { cnpj: string; grupo: string; ambiente: "1" | "2"; eventos: { id: string; xml: string }[]; thumbprint: string }) =>
   chamar<RespostaDoEnvioDoLote>("/esocial/enviar-lote", p);
 
 /** O retorno do processamento do lote, pelo protocolo. */
-export const consultarLote = (p: { cnpj: string; protocolo: string; thumbprint: string }) => chamar<RespostaDaConsultaDoLote>("/esocial/consultar-lote", p);
+export const consultarLote = (p: { cnpj: string; protocolo: string; ambiente: "1" | "2"; thumbprint: string }) => chamar<RespostaDaConsultaDoLote>("/esocial/consultar-lote", p);
 
 /** O certificado que combina com a empresa (mesma raiz do CNPJ), se estiver ligado. */
 export function certificadoDaEmpresa(certs: CertificadoNoWindows[], cnpj: string | null): CertificadoNoWindows | undefined {

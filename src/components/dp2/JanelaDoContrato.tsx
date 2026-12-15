@@ -13,7 +13,6 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoData } from "@/components/ui/CampoData";
 import { RadioGroup } from "@/components/ui/RadioGroup";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { ValorComTrocar } from "@/components/ui/ValorComTrocar";
 import { Button } from "@/components/ui/Button";
@@ -35,6 +34,7 @@ import {
   temTipoDeSalario,
   tipoDeContratoDaCategoria,
 } from "@/components/dp2/regrasDoContrato";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 export type OpcaoDoContrato = { id: string; rotulo: string };
 export type HorarioDoContrato = { id: string; nome: string; mensais: number; tipoJornada: string; descricao: string };
@@ -179,8 +179,11 @@ function FormularioDoContrato({ acao, rotulo, fecharHref, fechar, dados }: { aca
   const [tipoContratoEscolhido, setTipoContratoEscolhido] = useState(v.tipoContrato || "1");
   const [tipoContratoTrocado, setTipoContratoTrocado] = useState(!!v.tipoContrato && v.tipoContrato !== tipoDeContratoDaCategoria(v.categoria));
 
+  // Um aviso e um fechar por resposta do servidor (BUG-1350), mesmo que o efeito rode de novo.
+  const respondido = useRef<EstadoDoDp2>(null);
   useEffect(() => {
-    if (estado?.ok) {
+    if (estado?.ok && respondido.current !== estado) {
+      respondido.current = estado;
       avisos?.success(estado.texto);
       router.push(fecharHref, { scroll: false });
     }
@@ -226,16 +229,23 @@ function FormularioDoContrato({ acao, rotulo, fecharHref, fechar, dados }: { aca
           colunas="sm:grid-cols-2 lg:grid-cols-3"
           opcoes={CATEGORIAS.map(([k]) => ({ valor: k, rotulo: NOME_DA_CATEGORIA[k] ?? k, descricao: `Código ${k} do eSocial` }))}
         />
-        {comTipo && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-label font-medium text-fg">Tipo</span>
-            <input type="hidden" name="tipoSalario" value={tipo} />
-            <SegmentedControl label="Tipo de salário" active={tipo} onChange={setTipo} items={TIPOS_DE_SALARIO.map((t) => ({ key: t.key, label: t.label }))} />
-          </div>
-        )}
         <div className={GRADE}>
+          {/* MEL-1349 (15/12/2026): o tipo numa lista de escolha, ao lado do
+              salário que ele muda (era um segmentado na largura da janela).
+              Envia o mesmo `tipoSalario`. */}
+          {comTipo && (
+            <CampoForm label="Tipo" htmlFor="tipoSalario">
+              <Select id="tipoSalario" name="tipoSalario" value={tipo} onChange={(e) => setTipo(e.target.value as TipoDeSalario)}>
+                {TIPOS_DE_SALARIO.map((t) => (
+                  <option key={t.key} value={t.key}>
+                    {t.label}
+                  </option>
+                ))}
+              </Select>
+            </CampoForm>
+          )}
           <CampoForm label={rotuloDoSalario(categoria, tipoEfetivo)} htmlFor="salarioBase" required={categoria !== "701"} dica={categoria === "701" ? "Autônomo por RPA: o valor fixo do mês, ou 0 e o serviço lançado no mês." : undefined}>
-            <Input id="salarioBase" name="salarioBase" inputMode="decimal" prefix="R$" required={categoria !== "701"} value={salario} onChange={(e) => setSalario(e.target.value)} />
+            <CampoComMascara id="salarioBase" name="salarioBase" mascara="dinheiro" required={categoria !== "701"} value={salario} onChange={setSalario} />
           </CampoForm>
           <CampoForm
             label="Nível salarial"
@@ -266,10 +276,10 @@ function FormularioDoContrato({ acao, rotulo, fecharHref, fechar, dados }: { aca
           {professor && (
             <>
               <CampoForm label="Aulas por semana" htmlFor="aulasSemanais" required dica="O mês é aulas × 4,5 semanas × valor da hora-aula + 1/6 de DSR.">
-                <Input id="aulasSemanais" name="aulasSemanais" inputMode="numeric" maxLength={2} required defaultValue={v.aulasSemanais} />
+                <CampoComMascara id="aulasSemanais" name="aulasSemanais" mascara="inteiro" maxDigitos={2} required defaultValue={v.aulasSemanais} />
               </CampoForm>
               <CampoForm label="Hora-atividade" htmlFor="horaAtividade" dica="Conforme a convenção (ex.: 5%): sobre o mês das aulas.">
-                <Input id="horaAtividade" name="horaAtividade" inputMode="decimal" suffix="%" placeholder="Não tem" defaultValue={v.horaAtividade} />
+                <CampoComMascara id="horaAtividade" name="horaAtividade" mascara="percentual" maxDigitos={3} placeholder="Não tem" defaultValue={v.horaAtividade} />
               </CampoForm>
             </>
           )}
@@ -296,7 +306,7 @@ function FormularioDoContrato({ acao, rotulo, fecharHref, fechar, dados }: { aca
           </CampoForm>
         ) : (
           <CampoForm label="Horas por mês" htmlFor="horasMensais" dica="220 na jornada de 44 h semanais.">
-            <Input id="horasMensais" name="horasMensais" inputMode="numeric" defaultValue={v.horasMensais} />
+            <CampoComMascara id="horasMensais" name="horasMensais" mascara="inteiro" maxDigitos={3} defaultValue={v.horasMensais} />
           </CampoForm>
         )}
         <CampoForm label="Cargo" htmlFor="cargoId" dica="Os cargos com CBO ficam em DP › Configuração da empresa.">
@@ -404,7 +414,7 @@ function FormularioDoContrato({ acao, rotulo, fecharHref, fechar, dados }: { aca
             <Checkbox id="valeTransporte" name="valeTransporte" label="Vale-transporte (desconta 6% do salário)" checked={vale} onChange={(e) => setVale(e.target.checked)} />
             {vale && (
               <CampoForm label="Custo diário do vale-transporte" htmlFor="vtCustoDiario" dica="As tarifas de ida e volta somadas. O desconto de 6% fica limitado a este custo × os dias úteis trabalhados.">
-                <Input id="vtCustoDiario" name="vtCustoDiario" inputMode="decimal" prefix="R$" placeholder="0,00" defaultValue={v.vtCustoDiario} />
+                <CampoComMascara id="vtCustoDiario" name="vtCustoDiario" mascara="dinheiro" placeholder="0,00" defaultValue={v.vtCustoDiario} />
               </CampoForm>
             )}
           </div>
@@ -517,13 +527,13 @@ function FormularioDoContrato({ acao, rotulo, fecharHref, fechar, dados }: { aca
                 <CampoData id="esocial_estagioPrevisaoTermino" name="esocial_estagioPrevisaoTermino" defaultValue={v.estagio.PrevisaoTermino} />
               </CampoForm>
               <CampoForm label="CNPJ da instituição de ensino" htmlFor="esocial_estagioCnpjInstituicao">
-                <Input id="esocial_estagioCnpjInstituicao" name="esocial_estagioCnpjInstituicao" inputMode="numeric" maxLength={18} defaultValue={v.estagio.CnpjInstituicao} />
+                <CampoComMascara id="esocial_estagioCnpjInstituicao" name="esocial_estagioCnpjInstituicao" mascara="cnpj" defaultValue={v.estagio.CnpjInstituicao} />
               </CampoForm>
               <CampoForm label="CNPJ do agente de integração" htmlFor="esocial_estagioCnpjAgente" dica="CIEE, IEL…, quando houver.">
-                <Input id="esocial_estagioCnpjAgente" name="esocial_estagioCnpjAgente" inputMode="numeric" maxLength={18} defaultValue={v.estagio.CnpjAgente} />
+                <CampoComMascara id="esocial_estagioCnpjAgente" name="esocial_estagioCnpjAgente" mascara="cnpj" defaultValue={v.estagio.CnpjAgente} />
               </CampoForm>
               <CampoForm label="CPF do supervisor" htmlFor="esocial_estagioCpfSupervisor">
-                <Input id="esocial_estagioCpfSupervisor" name="esocial_estagioCpfSupervisor" inputMode="numeric" maxLength={14} defaultValue={v.estagio.CpfSupervisor} />
+                <CampoComMascara id="esocial_estagioCpfSupervisor" name="esocial_estagioCpfSupervisor" mascara="cpf" defaultValue={v.estagio.CpfSupervisor} />
               </CampoForm>
               <CampoForm label="Apólice do seguro" htmlFor="esocial_estagioApolice">
                 <Input id="esocial_estagioApolice" name="esocial_estagioApolice" maxLength={30} defaultValue={v.estagio.Apolice} />
@@ -538,7 +548,7 @@ function FormularioDoContrato({ acao, rotulo, fecharHref, fechar, dados }: { aca
               <Input id="esocial_remuneracaoVariavel" name="esocial_remuneracaoVariavel" maxLength={999} placeholder="Comissão de 3% sobre as vendas" defaultValue={v.remuneracaoVariavel} />
             </CampoForm>
             <CampoForm label="CBO" htmlFor="esocial_cbo" dica="Em branco, vale o CBO do cargo escolhido.">
-              <Input id="esocial_cbo" name="esocial_cbo" inputMode="numeric" maxLength={7} placeholder="6 dígitos" defaultValue={v.cbo} />
+              <CampoComMascara id="esocial_cbo" name="esocial_cbo" mascara="cbo" defaultValue={v.cbo} />
             </CampoForm>
             <CampoForm label="Função" htmlFor="funcaoId" dica="Vai no S-2200 com o CBO da função.">
               <Select id="funcaoId" name="funcaoId" defaultValue={v.funcaoId}>
@@ -551,11 +561,11 @@ function FormularioDoContrato({ acao, rotulo, fecharHref, fechar, dados }: { aca
               </Select>
             </CampoForm>
             <CampoForm label="Previdência complementar (por mês)" htmlFor="previdenciaComplementar" dica="A contribuição do empregado ao PGBL ou fundo de pensão: desconta na folha e deduz da base do IRRF.">
-              <Input id="previdenciaComplementar" name="previdenciaComplementar" inputMode="decimal" prefix="R$" placeholder="0,00" value={previdencia} onChange={(e) => setPrevidencia(e.target.value)} />
+              <CampoComMascara id="previdenciaComplementar" name="previdenciaComplementar" mascara="dinheiro" placeholder="0,00" value={previdencia} onChange={setPrevidencia} />
             </CampoForm>
             {(previdencia.trim() !== "" || v.previdenciaCnpj !== "") && (
               <CampoForm label="CNPJ da entidade de previdência" htmlFor="previdenciaCnpj" dica="Vai no S-1210 com o valor deduzido do IRRF.">
-                <Input id="previdenciaCnpj" name="previdenciaCnpj" inputMode="numeric" maxLength={18} defaultValue={v.previdenciaCnpj} />
+                <CampoComMascara id="previdenciaCnpj" name="previdenciaCnpj" mascara="cnpj" defaultValue={v.previdenciaCnpj} />
               </CampoForm>
             )}
             {horario ? (
@@ -627,10 +637,10 @@ function DependentesDoContrato({
         <span className="c41-rotulo">Dependentes</span>
         <div className={GRADE}>
           <CampoForm label="Dependentes para o IRRF" htmlFor="dependentesIrrf">
-            <Input id="dependentesIrrf" name="dependentesIrrf" inputMode="numeric" defaultValue={String(temContrato ? salvos.dependentesIrrf : lista.dependentesIrrf)} />
+            <CampoComMascara id="dependentesIrrf" name="dependentesIrrf" mascara="inteiro" maxDigitos={2} defaultValue={String(temContrato ? salvos.dependentesIrrf : lista.dependentesIrrf)} />
           </CampoForm>
           <CampoForm label="Filhos para o salário-família" htmlFor="filhosSalarioFamilia" dica="Até 14 anos, ou inválidos.">
-            <Input id="filhosSalarioFamilia" name="filhosSalarioFamilia" inputMode="numeric" defaultValue={String(temContrato ? salvos.filhosSalarioFamilia : lista.filhosSalarioFamilia)} />
+            <CampoComMascara id="filhosSalarioFamilia" name="filhosSalarioFamilia" mascara="inteiro" maxDigitos={2} defaultValue={String(temContrato ? salvos.filhosSalarioFamilia : lista.filhosSalarioFamilia)} />
           </CampoForm>
         </div>
         <p className="text-helper text-fg-muted">
@@ -690,7 +700,7 @@ function MunicipioPeloCep({ cep, salvo }: { cep: string | null; salvo: string })
 
   const campo = (
     <CampoForm label="Município (código do IBGE)" htmlFor="esocial_codigoMunicipio" dica="7 dígitos (4106902 é Curitiba).">
-      <Input id="esocial_codigoMunicipio" name="esocial_codigoMunicipio" inputMode="numeric" maxLength={7} defaultValue={salvo || achado?.codigo || ""} />
+      <CampoComMascara id="esocial_codigoMunicipio" name="esocial_codigoMunicipio" mascara="digitos" maxDigitos={7} defaultValue={salvo || achado?.codigo || ""} />
     </CampoForm>
   );
   if (buscando) {

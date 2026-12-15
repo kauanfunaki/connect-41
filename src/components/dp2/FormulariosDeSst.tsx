@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { CampoDoColaborador, type PessoaDoEvento } from "@/app/(app)/dp/esocial/CampoDoColaborador";
 import { LATERALIDADES, SEM_AGENTE_NOCIVO, TIPOS_DE_ACIDENTE, TIPOS_DE_EXAME } from "@/lib/dp2/esocial/sst";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 const EPC_EPI: [string, string][] = [
   ["0", "Não se aplica"],
@@ -81,7 +82,7 @@ export function CamposDoAso({ pessoas, escolhida, medicos = [] }: { pessoas: Pes
             <Input id="aso_medicoNome" name="medicoNome" maxLength={70} />
           </CampoForm>
           <CampoForm label="CRM" htmlFor="aso_medicoCrm">
-            <Input id="aso_medicoCrm" name="medicoCrm" inputMode="numeric" maxLength={10} />
+            <CampoComMascara id="aso_medicoCrm" name="medicoCrm" mascara="digitos" maxDigitos={10} />
           </CampoForm>
           <CampoForm label="UF do CRM" htmlFor="aso_medicoUf">
             <Input id="aso_medicoUf" name="medicoUf" maxLength={2} />
@@ -180,13 +181,13 @@ export function CamposDaCat({ pessoas, escolhida }: { pessoas: PessoaDoEvento[];
           <Input id="localDescricao" name="localDescricao" maxLength={255} placeholder="Cozinha da loja" />
         </CampoForm>
         <CampoForm label="Situação geradora (Tabela 15)" htmlFor="situacaoGeradora">
-          <Input id="situacaoGeradora" name="situacaoGeradora" inputMode="numeric" maxLength={9} />
+          <CampoComMascara id="situacaoGeradora" name="situacaoGeradora" mascara="digitos" maxDigitos={9} />
         </CampoForm>
         <CampoForm label="Agente causador (Tabela 14/15)" htmlFor="agenteCausador">
-          <Input id="agenteCausador" name="agenteCausador" inputMode="numeric" maxLength={9} />
+          <CampoComMascara id="agenteCausador" name="agenteCausador" mascara="digitos" maxDigitos={9} />
         </CampoForm>
         <CampoForm label="Parte atingida (Tabela 13)" htmlFor="parteAtingida">
-          <Input id="parteAtingida" name="parteAtingida" inputMode="numeric" maxLength={9} />
+          <CampoComMascara id="parteAtingida" name="parteAtingida" mascara="digitos" maxDigitos={9} />
         </CampoForm>
         <CampoForm label="Lado" htmlFor="lateralidade">
           <Select id="lateralidade" name="lateralidade" defaultValue="0">
@@ -198,13 +199,13 @@ export function CamposDaCat({ pessoas, escolhida }: { pessoas: PessoaDoEvento[];
           </Select>
         </CampoForm>
         <CampoForm label="Natureza da lesão (Tabela 17)" htmlFor="naturezaDaLesao">
-          <Input id="naturezaDaLesao" name="naturezaDaLesao" inputMode="numeric" maxLength={9} />
+          <CampoComMascara id="naturezaDaLesao" name="naturezaDaLesao" mascara="digitos" maxDigitos={9} />
         </CampoForm>
         <CampoForm label="CID" htmlFor="cid">
           <Input id="cid" name="cid" maxLength={6} placeholder="S61.0" />
         </CampoForm>
         <CampoForm label="Dias de tratamento" htmlFor="diasDeTratamento">
-          <Input id="diasDeTratamento" name="diasDeTratamento" inputMode="numeric" maxLength={4} />
+          <CampoComMascara id="diasDeTratamento" name="diasDeTratamento" mascara="inteiro" maxDigitos={4} />
         </CampoForm>
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
@@ -222,10 +223,10 @@ export function CamposDaCat({ pessoas, escolhida }: { pessoas: PessoaDoEvento[];
             <Input id="localNumero" name="localNumero" maxLength={10} />
           </CampoForm>
           <CampoForm label="CEP" htmlFor="localCep">
-            <Input id="localCep" name="localCep" inputMode="numeric" maxLength={9} />
+            <CampoComMascara id="localCep" name="localCep" mascara="cep" />
           </CampoForm>
           <CampoForm label="Município (IBGE)" htmlFor="localMunicipio" dica="O código de 7 dígitos do IBGE.">
-            <Input id="localMunicipio" name="localMunicipio" inputMode="numeric" maxLength={7} />
+            <CampoComMascara id="localMunicipio" name="localMunicipio" mascara="digitos" maxDigitos={7} />
           </CampoForm>
           <CampoForm label="UF" htmlFor="localUf">
             <Input id="localUf" name="localUf" maxLength={2} />
@@ -244,7 +245,7 @@ export function CamposDaCat({ pessoas, escolhida }: { pessoas: PessoaDoEvento[];
             <Input id="emitenteNome" name="emitenteNome" maxLength={70} />
           </CampoForm>
           <CampoForm label="CRM" htmlFor="emitenteCrm">
-            <Input id="emitenteCrm" name="emitenteCrm" inputMode="numeric" maxLength={10} />
+            <CampoComMascara id="emitenteCrm" name="emitenteCrm" mascara="digitos" maxDigitos={10} />
           </CampoForm>
           <CampoForm label="UF do CRM" htmlFor="emitenteUf">
             <Input id="emitenteUf" name="emitenteUf" maxLength={2} />

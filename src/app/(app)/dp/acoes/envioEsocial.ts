@@ -2,13 +2,15 @@
 
 // O envio ao eSocial pelo Assinador do Connect (07/12/2026,
 // funcionalidade-668): o navegador pede o lote, o Assinador assina e envia
-// (só produção restrita), e o protocolo e o retorno voltam por aqui. A lógica
-// está em src/lib/dp2/esocial/envio.ts.
+// no ambiente da empresa (FUN-1353), e o protocolo e o retorno voltam por
+// aqui. A lógica está em src/lib/dp2/esocial/envio.ts.
 
 import { revalidatePath } from "next/cache";
 import { gravarTotalizadoresDoRetorno } from "@/lib/dp2/esocial/totalizadoresServidor";
 import { logAudit } from "@/lib/audit";
 import { acesso, empresaDoEscritorio, type Acesso } from "@/lib/dp2/acoesComuns";
+import { NOME_DO_AMBIENTE } from "@/lib/dp2/esocial/ambiente";
+import { ambienteDaEmpresa } from "@/lib/dp2/esocial/ambienteServidor";
 import { aplicarRetorno, prepararLote, registrarEnvio, registrarRecusaDoEnvio, type Grupo, type Ocorrencia, type RetornoDoEvento } from "@/lib/dp2/esocial/envio";
 
 type Falha = { ok: false; erro: string };
@@ -47,16 +49,18 @@ export async function registrarEnvioEsocialAction(
   }
   const protocolo = resposta.protocolo.slice(0, 40);
   const n = await registrarEnvio(a.tenantId, companyId, ids, protocolo);
+  const ambiente = await ambienteDaEmpresa(a.tenantId, companyId);
+  const nomeDoAmbiente = ambiente ? NOME_DO_AMBIENTE[ambiente] : "ambiente não escolhido";
   await logAudit({
     tenantId: a.tenantId,
     userId: a.userId,
     action: "folha.esocial_envio",
     entityType: "Company",
     entityId: companyId,
-    metadata: { protocolo, eventos: n, certificado: resposta.certificado, ambiente: "produção restrita" },
+    metadata: { protocolo, eventos: n, certificado: resposta.certificado, ambiente: nomeDoAmbiente },
   });
   revalidatePath("/dp/esocial");
-  return { ok: true, texto: `Lote enviado à produção restrita: ${n} evento(s), protocolo ${protocolo}. Consulte o retorno em alguns minutos.` };
+  return { ok: true, texto: `Lote enviado à ${nomeDoAmbiente}: ${n} evento(s), protocolo ${protocolo}. Consulte o retorno em alguns minutos.` };
 }
 
 /** O retorno do processamento do lote, consultado pelo Assinador. */

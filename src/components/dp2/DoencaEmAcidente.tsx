@@ -39,7 +39,7 @@ export async function DoencaEmAcidente({
   fecharHref: string;
 }) {
   const eventos = await getPrisma().dp2EventoEsocial.findMany({
-    where: { tenantId, companyId, tipo: "S-2230", situacao: { not: "REJEITADO" }, personId: { not: null } },
+    where: { tenantId, companyId, tipo: "S-2230", situacao: { notIn: ["REJEITADO", "TESTE"] }, personId: { not: null } },
     orderBy: { createdAt: "asc" },
     select: { id: true, personId: true, situacao: true, xml: true, person: { select: { name: true } } },
   });

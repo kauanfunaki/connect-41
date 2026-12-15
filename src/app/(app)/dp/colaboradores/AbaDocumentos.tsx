@@ -6,6 +6,7 @@
 // (`components/dp2/TransparenciaSalarial.tsx`).
 
 import { Secao } from "@/components/dp2/Secao";
+import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
 import { TabelaPadrao, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { DownloadDeDocumentos } from "@/components/dp2/DownloadDeDocumentos";
 import { FormularioDeDownload } from "@/components/dp2/FormularioDeDownload";
@@ -81,38 +82,44 @@ export async function AbaDocumentos({ tela, pessoas, params, restrito }: { tela:
               </Button>
             </FormularioDeDownload>
           </Secao>
-          <Secao titulo="Guardar nos Arquivos" apoio="Põe o documento na pasta Departamento Pessoal da empresa, nos Arquivos.">
-            {tela.podeAgir ? (
-              <JanelaDeAcaoDoDp2
-                acao={guardarDocumentoAction}
-                titulo="Guardar nos Arquivos"
-                rotulo="Guardar"
-                botao={{ rotulo: "Guardar um documento…", variante: "secondary", tamanho: "sm" }}
-                ocultos={{ companyId: empresaId }}
-              >
-                <div className="flex flex-col gap-4">
-                  <CampoForm label="Documento" htmlFor="gd-tipo">
-                    <Select id="gd-tipo" name="tipo" defaultValue="FICHA">
-                      <option value="FICHA">Ficha de registro de empregado</option>
-                      <option value="EXPERIENCIA">Contrato de experiência</option>
-                      <option value="CTPS">Ficha de atualização da CTPS</option>
-                      <option value="PPP">Histórico PPP (S-2240 e ASO)</option>
-                      <option value="QUADRO">Quadro de horário da empresa</option>
-                      <option value="MOVIMENTACAO">Movimentação de empregados (período)</option>
-                    </Select>
-                  </CampoForm>
-                  <CampoForm label="Colaborador" htmlFor="gd-pessoa" dica="Para os documentos do colaborador. O quadro de horário e a movimentação são da empresa.">
-                    <EscolhaComBusca id="gd-pessoa" name="pessoa" defaultValue={params.colaborador ?? ""} vazioLabel="Nenhum (documento da empresa)" placeholder="Digite o nome…" opcoes={comContrato.map((p) => ({ value: p.id, label: p.nome }))} />
-                  </CampoForm>
-                  <CampoForm label="Período (na movimentação)" htmlFor="gd-periodo">
-                    <CampoPeriodo id="gd-periodo" nomeDe="de" nomeAte="ate" />
-                  </CampoForm>
-                </div>
-              </JanelaDeAcaoDoDp2>
-            ) : (
-              <p className="text-helper text-fg-muted">Só quem age no DP guarda documentos nos Arquivos.</p>
-            )}
-          </Secao>
+          {/* MEL-1349 (15/12/2026): o cartão estica até a altura do vizinho
+              (Movimentação, com o campo de período) e o botão fica no meio
+              dele, na vertical. É a `ListaComTitulo` do `Secao`, direto, para o
+              conteúdo poder ocupar a altura que sobra. */}
+          <ListaComTitulo titulo="Guardar nos Arquivos" dica="Põe o documento na pasta Departamento Pessoal da empresa, nos Arquivos." className="flex flex-col">
+            <div className="flex flex-1 items-center p-4">
+              {tela.podeAgir ? (
+                <JanelaDeAcaoDoDp2
+                  acao={guardarDocumentoAction}
+                  titulo="Guardar nos Arquivos"
+                  rotulo="Guardar"
+                  botao={{ rotulo: "Guardar um documento…", variante: "secondary", tamanho: "sm" }}
+                  ocultos={{ companyId: empresaId }}
+                >
+                  <div className="flex flex-col gap-4">
+                    <CampoForm label="Documento" htmlFor="gd-tipo">
+                      <Select id="gd-tipo" name="tipo" defaultValue="FICHA">
+                        <option value="FICHA">Ficha de registro de empregado</option>
+                        <option value="EXPERIENCIA">Contrato de experiência</option>
+                        <option value="CTPS">Ficha de atualização da CTPS</option>
+                        <option value="PPP">Histórico PPP (S-2240 e ASO)</option>
+                        <option value="QUADRO">Quadro de horário da empresa</option>
+                        <option value="MOVIMENTACAO">Movimentação de empregados (período)</option>
+                      </Select>
+                    </CampoForm>
+                    <CampoForm label="Colaborador" htmlFor="gd-pessoa" dica="Para os documentos do colaborador. O quadro de horário e a movimentação são da empresa.">
+                      <EscolhaComBusca id="gd-pessoa" name="pessoa" defaultValue={params.colaborador ?? ""} vazioLabel="Nenhum (documento da empresa)" placeholder="Digite o nome…" opcoes={comContrato.map((p) => ({ value: p.id, label: p.nome }))} />
+                    </CampoForm>
+                    <CampoForm label="Período (na movimentação)" htmlFor="gd-periodo">
+                      <CampoPeriodo id="gd-periodo" nomeDe="de" nomeAte="ate" />
+                    </CampoForm>
+                  </div>
+                </JanelaDeAcaoDoDp2>
+              ) : (
+                <p className="text-helper text-fg-muted">Só quem age no DP guarda documentos nos Arquivos.</p>
+              )}
+            </div>
+          </ListaComTitulo>
         </div>
       )}
 

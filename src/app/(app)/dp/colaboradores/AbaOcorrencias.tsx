@@ -58,6 +58,7 @@ import {
 } from "@/app/(app)/dp/actions";
 import { CampoDeColaborador, CampoDeDataObrigatoria, Grade } from "./campos";
 import { ativoComContrato, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 const TIPOS: Record<string, string> = {
   ADVERTENCIA: "Advertência",
@@ -352,7 +353,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
           <Grade>
             <CampoDeDataObrigatoria id="sus-data" rotulo="Primeiro dia" />
             <CampoForm label="Dias" htmlFor="sus-dias" required dica="De 1 a 30 dias seguidos.">
-              <Input id="sus-dias" name="dias" inputMode="numeric" maxLength={2} required />
+              <CampoComMascara id="sus-dias" name="dias" mascara="inteiro" maxDigitos={2} required />
             </CampoForm>
           </Grade>
           <CampoForm label="Motivo" htmlFor="sus-motivo" required dica="O fato e quando aconteceu: vai no documento.">
@@ -394,7 +395,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
           <Grade>
             <CampoDeDataObrigatoria id="lp-data" rotulo="Início do gozo ou data do pagamento" dica="O pagamento entra na folha do mês desta data." />
             <CampoForm label="Dias" htmlFor="lp-dias" required>
-              <Input id="lp-dias" name="dias" inputMode="numeric" maxLength={3} required />
+              <CampoComMascara id="lp-dias" name="dias" mascara="inteiro" maxDigitos={3} required />
             </CampoForm>
           </Grade>
           <CampoForm label="Observação" htmlFor="lp-obs">
@@ -429,7 +430,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
           <Grade>
             <CampoDeDataObrigatoria id="ap-data" rotulo="Início do benefício (DIB)" dica="A data de início do benefício, na carta de concessão do INSS." />
             <CampoForm label="Número do benefício (NB)" htmlFor="ap-nb" dica="10 algarismos, da carta de concessão.">
-              <Input id="ap-nb" name="beneficio" inputMode="numeric" maxLength={13} />
+              <CampoComMascara id="ap-nb" name="beneficio" mascara="digitos" maxDigitos={10} />
             </CampoForm>
           </Grade>
         </div>
@@ -451,7 +452,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
           <Grade>
             <CampoDeDataObrigatoria id="rec-data" rotulo="Primeiro dia" />
             <CampoForm label="Dias" htmlFor="rec-dias" required>
-              <Input id="rec-dias" name="dias" inputMode="numeric" maxLength={2} required />
+              <CampoComMascara id="rec-dias" name="dias" mascara="inteiro" maxDigitos={2} required />
             </CampoForm>
           </Grade>
           <CampoForm label="Observação" htmlFor="rec-motivo">
@@ -481,7 +482,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
                     <CampoData id="conv-em" name="convocadaEm" defaultValue={hoje} required />
                   </CampoForm>
                   <CampoForm label="Horas no período" htmlFor="conv-horas" required>
-                    <Input id="conv-horas" name="horas" inputMode="decimal" required />
+                    <CampoComMascara id="conv-horas" name="horas" mascara="decimal" casas={2} maxDigitos={3} required />
                   </CampoForm>
                   <CampoDeDataObrigatoria id="conv-inicio" rotulo="Trabalho de" name="inicio" />
                   <CampoDeDataObrigatoria id="conv-fim" rotulo="até" name="fim" />
@@ -524,7 +525,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
           <Grade>
             <CampoDeDataObrigatoria id="epi-data" rotulo="Data da entrega" />
             <CampoForm label="Quantidade" htmlFor="epi-quantidade">
-              <Input id="epi-quantidade" name="quantidade" inputMode="numeric" defaultValue="1" maxLength={3} />
+              <CampoComMascara id="epi-quantidade" name="quantidade" mascara="inteiro" defaultValue="1" maxDigitos={3} />
             </CampoForm>
           </Grade>
         </div>
@@ -554,7 +555,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
           />
           <Grade>
             <CampoForm label="CNPJ do tomador" htmlFor="al-cnpj" required>
-              <Input id="al-cnpj" name="tomadorCnpj" inputMode="numeric" maxLength={18} placeholder="00.000.000/0000-00" required />
+              <CampoComMascara id="al-cnpj" name="tomadorCnpj" mascara="cnpj" required />
             </CampoForm>
             <CampoForm label="Nome do tomador" htmlFor="al-nome" required>
               <Input id="al-nome" name="tomadorNome" maxLength={160} required />
@@ -588,7 +589,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
                 <Grade>
                   <CampoDeDataObrigatoria id="res-data" rotulo="A partir de" dica="O 1º dia do mês: o mês inteiro já sai com as aulas novas." />
                   <CampoForm label="Aulas por semana que ficam" htmlFor="res-aulas" required>
-                    <Input id="res-aulas" name="aulasDepois" inputMode="numeric" maxLength={2} required />
+                    <CampoComMascara id="res-aulas" name="aulasDepois" mascara="inteiro" maxDigitos={2} required />
                   </CampoForm>
                 </Grade>
                 <CampoForm label="Motivo" htmlFor="res-motivo">

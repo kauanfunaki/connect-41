@@ -473,7 +473,7 @@ async function dispararAfastamentos(g: GatilhoAtivo): Promise<number> {
       where: {
         tenantId: g.tenantId,
         tipo: "S-2230",
-        situacao: { notIn: ["REJEITADO", "EXCLUIDO"] },
+        situacao: { notIn: ["REJEITADO", "EXCLUIDO", "TESTE"] },
         personId: { not: null },
         createdAt: { gte: desde },
         ...(ja.length > 0 ? { id: { notIn: ja } } : {}),

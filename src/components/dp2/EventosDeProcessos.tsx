@@ -17,6 +17,7 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { GradeEditavel } from "@/components/ui/GradeEditavel";
 import { CampoDoColaborador, type PessoaDoEvento } from "@/app/(app)/dp/esocial/CampoDoColaborador";
 import { CR_DO_IRRF, ORIGENS_DO_PROCESSO, REPERCUSSOES, TIPOS_DE_PROCESSO, UFS } from "@/lib/dp2/esocial/processosECessao";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 const GRADE = "grid gap-4 sm:grid-cols-2";
 
@@ -34,10 +35,10 @@ function DaVara({ prefixo }: { prefixo: string }) {
         </Select>
       </CampoForm>
       <CampoForm label="Município da vara (IBGE)" htmlFor={`${prefixo}-mun`} dica="O código de 7 dígitos do IBGE.">
-        <Input id={`${prefixo}-mun`} name="codMunic" inputMode="numeric" maxLength={7} />
+        <CampoComMascara id={`${prefixo}-mun`} name="codMunic" mascara="digitos" maxDigitos={7} />
       </CampoForm>
       <CampoForm label="Código da vara" htmlFor={`${prefixo}-vara`}>
-        <Input id={`${prefixo}-vara`} name="idVara" inputMode="numeric" maxLength={4} />
+        <CampoComMascara id={`${prefixo}-vara`} name="idVara" mascara="digitos" maxDigitos={4} />
       </CampoForm>
     </>
   );
@@ -66,7 +67,7 @@ export function CamposDoS1070({ companyId }: { companyId: string }) {
           </Select>
         </CampoForm>
         <CampoForm label="Número do processo" htmlFor="p70-nr" required dica="Judicial: 20 algarismos; administrativo: 17 ou 21; FAP: 16.">
-          <Input id="p70-nr" name="nrProc" inputMode="numeric" required />
+          <CampoComMascara id="p70-nr" name="nrProc" mascara="digitos" required />
         </CampoForm>
         <CampoForm label="Matéria" htmlFor="p70-mat">
           <Select id="p70-mat" name="indMatProc" defaultValue="1">
@@ -138,7 +139,7 @@ export function CamposDoS2231({ pessoas, escolhida }: { pessoas: PessoaDoEvento[
         <CampoData id="p31-data" name="data" required />
       </CampoForm>
       <CampoForm label="CNPJ do cessionário (início)" htmlFor="p31-cnpj">
-        <Input id="p31-cnpj" name="cnpjCess" inputMode="numeric" />
+        <CampoComMascara id="p31-cnpj" name="cnpjCess" mascara="cnpj" />
       </CampoForm>
       <div className="sm:col-span-2">
         <Checkbox id="p31-resp" name="respRemun" label="A empresa continua informando a remuneração (S-1200)" />
@@ -163,7 +164,7 @@ export function CamposDoS2500({ pessoas, escolhida }: { pessoas: PessoaDoEvento[
           </Select>
         </CampoForm>
         <CampoForm label="Número do processo ou da ata" htmlFor="p500-nr" required dica="Judicial: 20 algarismos; CCP/NINTER: 15.">
-          <Input id="p500-nr" name="nrProcTrab" inputMode="numeric" required />
+          <CampoComMascara id="p500-nr" name="nrProcTrab" mascara="digitos" required />
         </CampoForm>
         <CampoForm label="Repercussão" htmlFor="p500-rep" className="sm:col-span-2">
           <Select id="p500-rep" name="indReperc" defaultValue="1">
@@ -219,7 +220,7 @@ export function CamposDoS2500({ pessoas, escolhida }: { pessoas: PessoaDoEvento[
             </Select>
           </CampoForm>
           <CampoForm label="CNPJ do sindicato (CCP/NINTER)" htmlFor="p500-cnpj">
-            <Input id="p500-cnpj" name="cnpjCCP" inputMode="numeric" />
+            <CampoComMascara id="p500-cnpj" name="cnpjCCP" mascara="cnpj" />
           </CampoForm>
         </div>
       </BlocoRecolhivel>
@@ -234,7 +235,7 @@ export function CamposDoS2501({ pessoas, escolhida }: { pessoas: PessoaDoEvento[
       <div className={GRADE}>
         <CampoDoColaborador id="p501-pessoa" pessoas={pessoas} escolhida={escolhida} className="sm:col-span-2" />
         <CampoForm label="Número do processo" htmlFor="p501-nr" required>
-          <Input id="p501-nr" name="nrProcTrab" inputMode="numeric" required />
+          <CampoComMascara id="p501-nr" name="nrProcTrab" mascara="digitos" required />
         </CampoForm>
         <CampoForm label="Mês do pagamento" htmlFor="p501-mes">
           <CampoMes id="p501-mes" name="perApurPgto" />
@@ -254,7 +255,7 @@ export function CamposDoS2501({ pessoas, escolhida }: { pessoas: PessoaDoEvento[
             { rotulo: "Mês (AAAA-MM)", exemplo: "2026-03" },
             { rotulo: "Base do INSS", modo: "decimal", prefixo: "R$", exemplo: "1500,00" },
             { rotulo: "Base do INSS do 13º", modo: "decimal", prefixo: "R$", exemplo: "0" },
-            { rotulo: "Contribuições (Tabela 29: CR=valor)", exemplo: "113851=165,00 113858=300,00" },
+            { rotulo: "Contribuições (Tabela 29: CR=valor)", exemplo: "113851=165,00 113858=300,00", larga: true },
           ]}
         />
       </div>
@@ -271,10 +272,10 @@ export function CamposDoS2501({ pessoas, escolhida }: { pessoas: PessoaDoEvento[
             </Select>
           </CampoForm>
           <CampoForm label="IRRF mensal" htmlFor="p501-vr">
-            <Input id="p501-vr" name="irrfValor" inputMode="decimal" prefix="R$" placeholder="0,00" />
+            <CampoComMascara id="p501-vr" name="irrfValor" mascara="dinheiro" placeholder="0,00" />
           </CampoForm>
           <CampoForm label="IRRF do 13º" htmlFor="p501-vr13">
-            <Input id="p501-vr13" name="irrfValor13" inputMode="decimal" prefix="R$" placeholder="0,00" />
+            <CampoComMascara id="p501-vr13" name="irrfValor13" mascara="dinheiro" placeholder="0,00" />
           </CampoForm>
         </div>
       </BlocoRecolhivel>

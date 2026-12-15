@@ -399,7 +399,7 @@ export async function afastamentosDoMes(tenantId: string, personIds: string[], a
   const porPessoa = new Map<string, AfastamentoNoMes[]>();
   if (personIds.length === 0) return porPessoa;
   const eventos = await getPrisma().dp2EventoEsocial.findMany({
-    where: { tenantId, tipo: "S-2230", personId: { in: personIds }, situacao: { not: "REJEITADO" } },
+    where: { tenantId, tipo: "S-2230", personId: { in: personIds }, situacao: { notIn: ["REJEITADO", "TESTE"] } },
     select: { personId: true, xml: true },
     orderBy: { createdAt: "asc" },
   });
@@ -978,7 +978,7 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
   // O ASO periódico (07/12/2026, funcionalidade-757): o último S-2220 e o último
   // S-2240 de cada pessoa, os que valem (nem excluídos nem recusados).
   const sst = await getPrisma().dp2EventoEsocial.findMany({
-    where: { tenantId, tipo: { in: ["S-2220", "S-2240"] }, situacao: { notIn: ["EXCLUIDO", "REJEITADO", "RETIFICADO"] }, personId: { in: vinculos.map((v) => v.person.id) } },
+    where: { tenantId, tipo: { in: ["S-2220", "S-2240"] }, situacao: { notIn: ["EXCLUIDO", "REJEITADO", "RETIFICADO", "TESTE"] }, personId: { in: vinculos.map((v) => v.person.id) } },
     select: { personId: true, tipo: true, xml: true, createdAt: true },
     orderBy: { createdAt: "desc" },
   });

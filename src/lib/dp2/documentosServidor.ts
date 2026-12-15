@@ -109,7 +109,7 @@ export async function documentoDoColaborador(tenantId: string, personId: string,
     const [historico, ferias, s2230, calculos, transferencias] = await Promise.all([
       prisma.dp2HistoricoSalarial.findMany({ where: { tenantId, personId: p.id }, orderBy: [{ data: "asc" }, { createdAt: "asc" }] }),
       prisma.dp2Ferias.findMany({ where: { tenantId, personId: p.id }, orderBy: { inicioGozo: "asc" } }),
-      prisma.dp2EventoEsocial.findMany({ where: { tenantId, personId: p.id, tipo: "S-2230", situacao: { not: "REJEITADO" } }, select: { xml: true }, orderBy: { createdAt: "asc" } }),
+      prisma.dp2EventoEsocial.findMany({ where: { tenantId, personId: p.id, tipo: "S-2230", situacao: { notIn: ["REJEITADO", "TESTE"] } }, select: { xml: true }, orderBy: { createdAt: "asc" } }),
       prisma.dp2Calculo.findMany({ where: { tenantId, personId: p.id, competencia: { tipo: "MENSAL", situacao: "FECHADA" } }, select: { itens: true, competencia: { select: { ano: true, mes: true } } } }),
       prisma.dp2Transferencia.findMany({ where: { tenantId, personId: p.id }, orderBy: { data: "asc" } }),
     ]);
@@ -188,7 +188,7 @@ export async function movimentacaoDaEmpresa(tenantId: string, companyId: string,
   const ids = pessoas.map((p) => p.id);
   const [transferencias, s2230] = await Promise.all([
     prisma.dp2Transferencia.findMany({ where: { tenantId, personId: { in: ids } }, orderBy: { data: "asc" } }),
-    prisma.dp2EventoEsocial.findMany({ where: { tenantId, personId: { in: ids }, tipo: "S-2230", situacao: { not: "REJEITADO" } }, select: { personId: true, xml: true }, orderBy: { createdAt: "asc" } }),
+    prisma.dp2EventoEsocial.findMany({ where: { tenantId, personId: { in: ids }, tipo: "S-2230", situacao: { notIn: ["REJEITADO", "TESTE"] } }, select: { personId: true, xml: true }, orderBy: { createdAt: "asc" } }),
   ]);
   const nomes = new Map(
     (

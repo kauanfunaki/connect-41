@@ -21,6 +21,7 @@ import { renomearPerfilDeEmpresaAction, salvarBlocoDaConfiguracaoAction } from "
 import { CamposDaRotina, CamposDoEsocial, CamposDosEncargos } from "./campos";
 import { FormularioDoBloco, JanelaDaConfiguracao, MenuDaLinha } from "./pecas";
 import { enderecoDaConfiguracao, type ContextoDaAba } from "./endereco";
+import { SecaoAmbienteDoEsocial } from "./secaoAmbienteDoEsocial";
 
 const fmt = (v: number, casas = 2) => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: 4 }).format(v);
 
@@ -89,6 +90,7 @@ export async function AbaFolha({ ctx, cfg, janela, perfilId }: { ctx: ContextoDa
             />
           </FormularioDoBloco>
         </SecaoDeConfiguracao>
+        <SecaoAmbienteDoEsocial ctx={ctx} />
         <SecaoDeConfiguracao titulo="Parâmetros da folha" descricao="O arredondamento do líquido, o sábado no DSR e a empresa que centraliza a apuração.">
           <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={escondidos("parametros")} rotulo="Salvar parâmetros" somenteLeitura={ctx.somenteLeitura}>
             <div className="grid gap-4 sm:grid-cols-2">

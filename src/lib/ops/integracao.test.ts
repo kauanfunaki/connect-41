@@ -86,6 +86,16 @@ describe.skipIf(!url)("Ops Center com MySQL descartável", () => {
     await receberEvento(autenticado(), evento());
     expect(await db!.notification.count({ where: { tenantId } })).toBe(1);
   });
+  it("erros seguidos da mesma automação avisam uma vez a cada 10 minutos (MEL-1351)", async () => {
+    await receberEvento(autenticado(), evento()); await receberEvento(autenticado(), evento()); await receberEvento(autenticado(), evento());
+    expect(await db!.notification.count({ where: { tenantId } })).toBe(1);
+    expect(mocks.push).toHaveBeenCalledTimes(1);
+    expect(await db!.opsEvent.count({ where: { tenantId, status: "ERROR" } })).toBe(3);
+    await db!.notification.updateMany({ where: { tenantId }, data: { createdAt: new Date(Date.now() - 11 * 60_000) } });
+    await receberEvento(autenticado(), evento());
+    expect(await db!.notification.count({ where: { tenantId } })).toBe(2);
+    expect(mocks.push).toHaveBeenCalledTimes(2);
+  });
   it("troca de dono direciona novos erros à pessoa atual", async () => {
     await receberEvento(autenticado(), evento());
     await editarWatcher(req("/", { name: "Bot de teste", ownerId: colega, isActive: true, version: 0 }), slug);

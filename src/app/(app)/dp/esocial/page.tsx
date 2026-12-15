@@ -26,9 +26,11 @@ import { formatInstantDateTime } from "@/lib/format";
 import { abrirTelaDeEmpresaDoDp2, mesAtual, nomeDaCompetencia } from "@/lib/dp2/tela";
 import { GRUPO_DO_EVENTO, type TipoDeEvento } from "@/lib/dp2/esocial/leiaute";
 import type { Pendencia } from "@/lib/dp2/esocial/eventos";
+import { linkParaCorrigir } from "./corrigir";
 import { podeExcluirPeloS3000 } from "@/lib/dp2/esocial/eventos";
 import { documentoDoEmpregador } from "@/lib/dp2/esocial/documentos";
 import { lotesEsperandoRetorno, type RetornoGravado } from "@/lib/dp2/esocial/envio";
+import { ambienteDaEmpresa } from "@/lib/dp2/esocial/ambienteServidor";
 import { colaboradoresDaEmpresa } from "@/lib/dp2/servidor";
 import { semVinculo } from "@/lib/dp2/categorias";
 import { gerarAdmissaoAction, gerarPeriodicosEsocialAction, gerarTabelasEsocialAction } from "../actions";
@@ -47,6 +49,8 @@ const NOME_DA_SITUACAO: Record<string, string> = {
   RETIFICADO: "Retificado",
   EXCLUIDO: "Excluído",
   REABERTO: "Reaberto",
+  // Enviado no outro ambiente antes da troca (FUN-1353): fica de registro.
+  TESTE: "Teste (outro ambiente)",
 };
 const TOM: Record<string, "atencao" | "marca" | "sucesso" | "perigo" | "neutro"> = {
   PENDENCIA: "atencao",
@@ -57,6 +61,7 @@ const TOM: Record<string, "atencao" | "marca" | "sucesso" | "perigo" | "neutro">
   RETIFICADO: "neutro",
   EXCLUIDO: "neutro",
   REABERTO: "neutro",
+  TESTE: "neutro",
 };
 /** O motivo que o eSocial deu ao rejeitar o evento (ou o lote), para a fila (funcionalidade-668). */
 function motivoDoRetorno(retorno: unknown): string | null {
@@ -107,7 +112,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
 
   const empresaId = tela.empresa.id;
   const prisma = getPrisma();
-  const [eventos, fechadas, pessoas, empresaDoEnvio, lotesNoAguardo, medicosDoAso, ambientesDeSst] = await Promise.all([
+  const [eventos, fechadas, pessoas, empresaDoEnvio, lotesNoAguardo, ambienteDoEsocial, medicosDoAso, ambientesDeSst] = await Promise.all([
     prisma.dp2EventoEsocial.findMany({
       where: { tenantId: tela.tenantId, companyId: empresaId },
       orderBy: [{ createdAt: "desc" }],
@@ -124,6 +129,8 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
     // O envio pelo Assinador (07/12/2026, funcionalidade-668): o CNPJ e os lotes esperando retorno.
     prisma.company.findFirst({ where: { id: empresaId, tenantId: tela.tenantId }, select: { kind: true, cnpj: true, cpf: true } }),
     lotesEsperandoRetorno(tela.tenantId, empresaId),
+    // O ambiente do eSocial da empresa (FUN-1353).
+    ambienteDaEmpresa(tela.tenantId, empresaId),
     // Os médicos e os ambientes de trabalho cadastrados (funcionalidade-761), para o S-2220 e o S-2240.
     prisma.dp2Medico.findMany({ where: { tenantId: tela.tenantId, companyId: empresaId }, orderBy: { nome: "asc" }, select: { id: true, nome: true, crm: true, uf: true } }),
     prisma.dp2Ambiente.findMany({ where: { tenantId: tela.tenantId, companyId: empresaId }, orderBy: { nome: "asc" }, select: { id: true, nome: true, agentes: true } }),
@@ -181,6 +188,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
           prontos={{ "1": prontosNoGrupo("1"), "2": prontosNoGrupo("2"), "3": prontosNoGrupo("3") }}
           s1000Aceito={eventos.some((e) => e.tipo === "S-1000" && (e.situacao === "ACEITO" || e.situacao === "RETIFICADO"))}
           lotes={lotesNoAguardo}
+          ambiente={ambienteDoEsocial}
           pedida={params.enviar === "1"}
           fecharHref={href({})}
         />
@@ -208,7 +216,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
                   <Selo tom="atencao">Falta</Selo>
                   <span className="min-w-0 flex-1">{p.texto}</span>
                   {p.link && (
-                    <Button href={p.link} variant="secondary" size="xs">
+                    <Button href={linkParaCorrigir(p) ?? p.link} variant="secondary" size="xs">
                       Corrigir
                     </Button>
                   )}
@@ -337,7 +345,9 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
                           </td>
                           {tela.podeAgir && (
                             <td className={`${TD} ${COLUNA_PELO_CONTEUDO}`}>
-                              <FormularioDoDp2 acao={gerarAdmissaoAction} rotulo={s ? "Gerar de novo" : `Gerar ${nomeDoEvento(inicio).split(" · ")[0].toLowerCase()} · ${inicio}`} rotuloEnviando="Gerando…" variante="secondary" tamanho="xs">
+                              {/* Sem a margem de cima da fileira do botão: o FormularioDoDp2 a põe quando tem
+                                  filhos, e aqui o filho é só o campo escondido; o botão descia da linha (MEL-1349). */}
+                              <FormularioDoDp2 className="[&>div]:mt-0" acao={gerarAdmissaoAction} rotulo={s ? "Gerar de novo" : `Gerar ${nomeDoEvento(inicio).split(" · ")[0].toLowerCase()} · ${inicio}`} rotuloEnviando="Gerando…" variante="secondary" tamanho="xs">
                                 <input type="hidden" name="personId" value={p.id} />
                               </FormularioDoDp2>
                             </td>

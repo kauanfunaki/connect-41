@@ -241,6 +241,9 @@ export async function conferirResponsavel(tenantId: string, ownerId: string | nu
   }
 }
 
+/** O intervalo mínimo entre dois avisos de erro da mesma automação para o dono (MEL-1351). */
+export const INTERVALO_ENTRE_AVISOS_DE_ERRO_MS = 10 * 60_000;
+
 export async function receberEvento(w: CredencialAutenticadaOps, input: unknown) {
   const dados = eventoSchema.parse(input);
   if (w.slug && dados.watcherSlug !== w.slug) throw new ErroOps("O token pertence a outra automação.", 403);
@@ -255,7 +258,14 @@ export async function receberEvento(w: CredencialAutenticadaOps, input: unknown)
       if (w.compartilhado) await validarTokenCompartilhado(tx, w);
       if (!atual?.isActive || (!w.compartilhado && atual.tokenHash !== w.tokenHash)) throw new ErroOps("Token revogado.", 401);
       const evento = await tx.opsEvent.create({ data: { ...chave, ...campos, payloadHash, processedAt: processedAt ? new Date(processedAt) : new Date() } });
-      const owner = atual.ownerId && campos.status === "ERROR" ? await tx.user.findFirst({ where: { tenantId: w.tenantId, id: atual.ownerId, active: true }, select: { id: true } }) : null;
+      const dono = atual.ownerId && campos.status === "ERROR" ? await tx.user.findFirst({ where: { tenantId: w.tenantId, id: atual.ownerId, active: true }, select: { id: true } }) : null;
+      // Um aviso por automação a cada INTERVALO_ENTRE_AVISOS_DE_ERRO_MS (MEL-1351): o robô
+      // com problema não enche o sino e o celular com um aviso por erro. O evento fica
+      // gravado e aparece no Orquestrador; passado o intervalo, um erro novo avisa de novo.
+      const avisadoHaPouco = dono
+        ? await tx.notification.findFirst({ where: { tenantId: w.tenantId, userId: dono.id, type: "OPS_AUTOMACAO_ERRO", entityId: watcherSlug, createdAt: { gte: new Date(Date.now() - INTERVALO_ENTRE_AVISOS_DE_ERRO_MS) } }, select: { id: true } })
+        : null;
+      const owner = avisadoHaPouco ? null : dono;
       const message = `Erro na automação ${atual.name}. Confira o Orquestrador.`;
       // Evento e aviso no sino são confirmados juntos. Retransmissões não criam outro aviso.
       if (owner) await tx.notification.create({ data: { tenantId: w.tenantId, userId: owner.id, type: "OPS_AUTOMACAO_ERRO", entityId: watcherSlug, message: mensagemQueCabe(message) } });

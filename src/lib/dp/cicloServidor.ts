@@ -143,7 +143,7 @@ export async function afastamentosDoDp(tenantId: string, f: FiltroDoCiclo = {}, 
     where: {
       tenantId,
       tipo: "S-2230",
-      situacao: { notIn: ["REJEITADO", "EXCLUIDO"] },
+      situacao: { notIn: ["REJEITADO", "EXCLUIDO", "TESTE"] },
       ...(f.companyIds ? { companyId: { in: [...f.companyIds] } } : {}),
       personId: f.personIds ? { in: [...f.personIds] } : { not: null },
       ...extra,

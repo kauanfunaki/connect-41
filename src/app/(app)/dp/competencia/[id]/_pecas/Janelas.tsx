@@ -5,6 +5,7 @@ import { Selo } from "@/components/ui/Selo";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { Input } from "@/components/ui/Input";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 import { Select } from "@/components/ui/Select";
 import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
@@ -151,7 +152,7 @@ export function JanelaDaCompetencia({
               gerar os periódicos de novo em DP › eSocial; os enviados ainda sem recibo, depois de registrar o recibo.
             </Aviso>
           )}
-          <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             <CampoForm label="Nova data do pagamento" htmlFor="acerto-data">
               <CampoData id="acerto-data" name="dataPagamento" required />
             </CampoForm>
@@ -182,7 +183,7 @@ export function JanelaDaCompetencia({
           </CampoForm>
           <div className="grid gap-4 sm:grid-cols-2">
             <CampoForm label="Valor total" htmlFor="gfd-valor">
-              <Input id="gfd-valor" name="valor" inputMode="decimal" prefix="R$" placeholder="0,00" required />
+              <CampoComMascara id="gfd-valor" name="valor" mascara="dinheiro" placeholder="0,00" required />
             </CampoForm>
             <CampoForm label="Vencimento" htmlFor="gfd-vencimento">
               <CampoData id="gfd-vencimento" name="vencimento" required />
@@ -220,7 +221,7 @@ export function JanelaDaCompetencia({
                 />
               </CampoForm>
               <CampoForm label="Novo valor" htmlFor="ajuste-valor">
-                <Input id="ajuste-valor" name="valor" inputMode="decimal" prefix="R$" placeholder="0,00" required />
+                <CampoComMascara id="ajuste-valor" name="valor" mascara="dinheiro" placeholder="0,00" required />
               </CampoForm>
             </div>
             <CampoForm label="Motivo" htmlFor="ajuste-motivo">
@@ -365,10 +366,10 @@ export function JanelaDaCompetencia({
             <EscolhaComBusca id="outra-pessoa" name="personId" required mensagemObrigatoria="Escolha o colaborador." opcoes={d.pessoasDeOutraBase.map((p) => ({ value: p.id, label: p.nome }))} />
           </CampoForm>
           <CampoForm label="CNPJ ou CPF da outra empresa" htmlFor="outra-documento">
-            <Input id="outra-documento" name="documento" inputMode="numeric" required placeholder="00.000.000/0000-00" />
+            <CampoComMascara id="outra-documento" name="documento" mascara="cpfOuCnpj" required placeholder="00.000.000/0000-00" />
           </CampoForm>
           <CampoForm label={d.mensal ? "Remuneração no mês" : "13º pago lá"} htmlFor="outra-remuneracao">
-            <Input id="outra-remuneracao" name="remuneracao" inputMode="decimal" prefix="R$" placeholder="0,00" required />
+            <CampoComMascara id="outra-remuneracao" name="remuneracao" mascara="dinheiro" placeholder="0,00" required />
           </CampoForm>
           <CampoForm label="Categoria na outra empresa" htmlFor="outra-categoria" className="sm:col-span-2" dica="A categoria do trabalhador no eSocial (código da Tabela 1) na outra empresa.">
             <EscolhaComBusca id="outra-categoria" name="codCateg" defaultValue="101" opcoes={CATEGORIAS.map(([codigo, nome]) => ({ value: codigo, label: nome, busca: codigo }))} />
@@ -406,10 +407,10 @@ export function JanelaDaCompetencia({
             </Select>
           </CampoForm>
           <CampoForm label="Valor" htmlFor="info-valor">
-            <Input id="info-valor" name="valor" inputMode="decimal" prefix="R$" placeholder="0,00" required />
+            <CampoComMascara id="info-valor" name="valor" mascara="dinheiro" placeholder="0,00" required />
           </CampoForm>
           <CampoForm label="CNPJ do tomador" htmlFor="info-documento" dica="Só na retenção.">
-            <Input id="info-documento" name="documento" inputMode="numeric" placeholder="00.000.000/0000-00" />
+            <CampoComMascara id="info-documento" name="documento" mascara="cnpj" />
           </CampoForm>
           <CampoForm label="Nota ou mês de origem" htmlFor="info-referencia" dica="O número da nota, na retenção; o mês do crédito, na compensação.">
             <Input id="info-referencia" name="referencia" maxLength={30} placeholder="NF 123 ou 2026-10" />
@@ -450,10 +451,10 @@ export function JanelaDaCompetencia({
             <Input id="ret-nota" name="nota" maxLength={30} required />
           </CampoForm>
           <CampoForm label="Valor bruto da nota" htmlFor="ret-bruto">
-            <Input id="ret-bruto" name="bruto" inputMode="decimal" prefix="R$" required />
+            <CampoComMascara id="ret-bruto" name="bruto" mascara="dinheiro" required />
           </CampoForm>
           <CampoForm label="Materiais e equipamentos" htmlFor="ret-deducoes" dica="Só os discriminados na nota. Em branco, nenhum." className="sm:col-span-2">
-            <Input id="ret-deducoes" name="deducoes" inputMode="decimal" prefix="R$" />
+            <CampoComMascara id="ret-deducoes" name="deducoes" mascara="dinheiro" />
           </CampoForm>
         </div>
       </JanelaDaFolha>

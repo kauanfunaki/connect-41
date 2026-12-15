@@ -13,10 +13,12 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/Select";
+import { BotaoBaixarAssinador } from "@/components/dp2/BaixarAssinador";
 import { certificadoDaEmpresa, consultarConsignadosNaDataprev, dataprevEmHomologacao, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoMes } from "@/components/ui/CampoMes";
+import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
@@ -42,6 +44,7 @@ export function ImportarConsignados({ companyId, cnpj, mesAtual }: { companyId: 
   const formulario = useRef<HTMLFormElement>(null);
   const campoDeTexto = useRef<HTMLTextAreaElement>(null);
   const [certs, setCerts] = useState<CertificadoNoWindows[] | null>(null);
+  const [semAssinador, setSemAssinador] = useState(false);
   const [thumbprint, setThumbprint] = useState("");
   const [consultando, setConsultando] = useState(false);
   const [avisoDaDataprev, setAvisoDaDataprev] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -52,6 +55,7 @@ export function ImportarConsignados({ companyId, cnpj, mesAtual }: { companyId: 
     let vivo = true;
     void statusDoAssinador().then((s) => {
       if (!vivo) return;
+      setSemAssinador(!s.ok);
       const ligados = s.ok ? s.certificados.filter((c) => c.chaveAcessivel) : [];
       setCerts(ligados);
       setThumbprint((t) => t || certificadoDaEmpresa(ligados, cnpj)?.thumbprint || ligados[0]?.thumbprint || "");
@@ -107,19 +111,29 @@ export function ImportarConsignados({ companyId, cnpj, mesAtual }: { companyId: 
   const encerraAusentes = temAusentes && previa.regras.encerrarQuemNaoVeio;
 
   return (
-    <form ref={formulario} onSubmit={aoEnviar} className="flex flex-col gap-3">
-      <SubtituloComDica
-        titulo="Importar do Crédito do Trabalhador"
-        dica="O arquivo da competência que o Portal Emprega Brasil gera (Crédito do Trabalhador › Arquivos de Empréstimos), em JSON ou CSV, ou a consulta na Dataprev pelo Assinador do Connect, com o e-CNPJ da empresa ou um certificado com procuração dela no e-CAC. Os dados de uma competência saem entre os dias 21 e 25. Casa pelo CPF e pelo número do contrato: importar de novo atualiza, não duplica."
-      />
+    // MEL-1349 (15/12/2026): o arquivo e a competência lado a lado, na grade de
+    // três colunas (o arquivo em duas), o texto colado na largura toda e os
+    // botões embaixo. O arquivo é o `FileDropzoneField` (procurar ou arrastar,
+    // com o nome do escolhido), no lugar do input nativo "Procurar… Nenhum
+    // arquivo selecionado"; a explicação que era do subtítulo foi para o "?".
+    <form ref={formulario} onSubmit={aoEnviar} className="flex flex-col gap-4">
       <input type="hidden" name="companyId" value={companyId} />
-      <div className="flex flex-wrap items-end gap-3">
-        <input type="file" name="arquivo" accept=".json,.csv,.txt,.xlsx" aria-label="Arquivo do Crédito do Trabalhador (JSON ou CSV)" className="text-fs-2" />
+      <div className="grid gap-4 sm:grid-cols-3 sm:items-start">
+        <CampoForm
+          label="Arquivo do Crédito do Trabalhador"
+          htmlFor="cons-import-arquivo"
+          className="sm:col-span-2"
+          dica="O arquivo da competência que o Portal Emprega Brasil gera (Crédito do Trabalhador › Arquivos de Empréstimos), em JSON ou CSV, ou a consulta na Dataprev pelo Assinador do Connect, com o e-CNPJ da empresa ou um certificado com procuração dela no e-CAC. Os dados de uma competência saem entre os dias 21 e 25. Casa pelo CPF e pelo número do contrato: importar de novo atualiza, não duplica."
+        >
+          <FileDropzoneField id="cons-import-arquivo" name="arquivo" accept=".json,.csv,.txt,.xlsx" maxSizeMb={5} compacto convite="Procurar o arquivo" />
+        </CampoForm>
         <CampoForm label="Competência" htmlFor="cons-import-comp" dica="Vale a do arquivo; esta só entra se ele não trouxer.">
           <CampoMes id="cons-import-comp" name="competencia" defaultValue={mesAtual} />
         </CampoForm>
       </div>
-      <Textarea ref={campoDeTexto} name="texto" rows={2} className="font-mono text-fs-2" placeholder="Ou cole o conteúdo do arquivo (JSON ou CSV com cabeçalho)" aria-label="Ou cole o conteúdo do arquivo" />
+      <CampoForm label="Ou cole o conteúdo do arquivo" htmlFor="cons-import-texto">
+        <Textarea ref={campoDeTexto} id="cons-import-texto" name="texto" rows={2} className="font-mono text-fs-2" placeholder="JSON ou CSV com cabeçalho" />
+      </CampoForm>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" value="previa" variant="secondary" size="sm" disabled={enviando}>
           {enviando ? "Lendo…" : "Ver a prévia"}
@@ -139,6 +153,12 @@ export function ImportarConsignados({ companyId, cnpj, mesAtual }: { companyId: 
               {consultando ? "Consultando…" : "Consultar na Dataprev"}
             </Button>
           </>
+        )}
+        {/* Sem o Assinador, a consulta na Dataprev fica a um download (FUN-1353). */}
+        {comCnpj && semAssinador && (
+          <span className="flex items-center gap-1 text-helper text-fg-muted">
+            Para consultar na Dataprev, use o Assinador do Connect: <BotaoBaixarAssinador variante="link" />
+          </span>
         )}
         {previa && (aGravar > 0 || encerraAusentes) && (
           <Button type="submit" value="gravar" size="sm" disabled={enviando}>

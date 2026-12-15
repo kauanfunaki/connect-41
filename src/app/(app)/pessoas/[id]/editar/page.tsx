@@ -5,6 +5,7 @@ import { getPrisma } from "@/lib/prisma";
 import { PersonType } from "@/generated/prisma/enums";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PessoaForm } from "@/components/pessoas/PessoaForm";
+import { FocoNoCampo } from "@/components/shared/FocoNoCampo";
 import { atualizarPessoa } from "../../actions";
 import { getAuthContext, canWrite } from "@/lib/auth/context";
 import { scopedPersonWhere } from "@/lib/auth/scope";
@@ -23,13 +24,18 @@ function toDateInput(d: Date | null): string | undefined {
 
 export default async function EditarPessoaPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ campo?: string }>;
 }) {
   const { id: idDaRota } = await params;
+  // `?campo=cpf`: o "Corrigir" do eSocial abre a edição já no campo que falta (15/12/2026, MEL-1349).
+  const busca = await searchParams;
   const ctx = await getAuthContext();
   // A pessoa pelo uuid ou pelo id curto, /pessoas/pessoa-12/… (10/11/2026, pedido do Kauan).
-  const { id, number: numeroDaPessoa } = await registroDaRota("pessoa", ctx.tenantId, idDaRota, "/editar");
+  // Com a busca, a passagem para o endereço curto mantém o `?campo=`.
+  const { id, number: numeroDaPessoa } = await registroDaRota("pessoa", ctx.tenantId, idDaRota, "/editar", busca);
   const fichaDaPessoa = endereco("pessoa", numeroDaPessoa);
   if (!canWrite(ctx.role)) notFound();
 
@@ -78,6 +84,7 @@ export default async function EditarPessoaPage({
         atual="Editar"
       />
       <PageHeader title="Editar pessoa" />
+      <FocoNoCampo id={busca.campo} />
 
         <PessoaForm
           action={atualizarPessoa}

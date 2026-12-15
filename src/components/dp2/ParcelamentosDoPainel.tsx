@@ -18,6 +18,7 @@ import { useToastSeHouver } from "@/components/ui/Toast";
 import type { AcaoDoDp2, EstadoDoDp2 } from "@/components/dp2/Formulario";
 import { TIPOS_DE_PARCELAMENTO } from "@/lib/dp2/parcelamentos";
 import { criarParcelamentoAction, excluirParcelamentoAction, pagarParcelaAction } from "@/app/(app)/dp/actions";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 /**
  * Os parcelamentos de encargos no Painel do DP (09/12/2026, MEL-1280, escolha
@@ -93,10 +94,10 @@ function JanelaDoParcelamento({ empresas, empresaInicial, fechar }: { empresas: 
             <Input id="parc-numero" name="numero" maxLength={40} required />
           </CampoForm>
           <CampoForm label="Valor consolidado" htmlFor="parc-valor">
-            <Input id="parc-valor" name="valorConsolidado" inputMode="decimal" prefix="R$" required />
+            <CampoComMascara id="parc-valor" name="valorConsolidado" mascara="dinheiro" required />
           </CampoForm>
           <CampoForm label="Parcelas" htmlFor="parc-qtd">
-            <Input id="parc-qtd" name="quantidade" inputMode="numeric" maxLength={3} required />
+            <CampoComMascara id="parc-qtd" name="quantidade" mascara="inteiro" maxDigitos={3} required />
           </CampoForm>
           <CampoForm label="Vencimento da 1ª parcela" htmlFor="parc-venc">
             <CampoData id="parc-venc" name="primeiroVencimento" required />
@@ -136,7 +137,7 @@ function JanelaDoPagamento({ parcelaId, descricao, valor, hoje, fechar }: { parc
             <CampoData id={`pg-${parcelaId}`} name="pagaEm" defaultValue={hoje} required />
           </CampoForm>
           <CampoForm label="Valor pago" htmlFor={`pv-${parcelaId}`} dica="Vazio: o valor da parcela. Com juros ou multa, o valor efetivamente pago.">
-            <Input id={`pv-${parcelaId}`} name="valorPago" inputMode="decimal" prefix="R$" placeholder={valor} />
+            <CampoComMascara id={`pv-${parcelaId}`} name="valorPago" mascara="dinheiro" placeholder={valor} />
           </CampoForm>
         </div>
         <FormFooter fixo="modal" pending={enviando} submitLabel="Marcar paga" pendingLabel="Marcando…" onCancel={fechar} erro={erro} />

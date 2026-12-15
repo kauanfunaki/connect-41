@@ -2,6 +2,10 @@
 // escolha I1 da página de opções do DP): a ferramenta saiu da pilha de seções e
 // abre numa janela (`?simular=1`). O mês cheio pelo motor do DP, com a
 // convenção, os encargos e as tabelas desta empresa. Nada é gravado.
+//
+// Benefícios (15/12/2026, MEL-1349): VA, VR, plano de saúde e vale-transporte,
+// cada um numa caixa de marcar com o valor do mês, somados ao custo da empresa
+// (`lib/dp2/beneficiosDaSimulacao`); o VT desconta até 6% do empregado.
 
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
@@ -9,7 +13,6 @@ import { TabelaPadrao, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaRes
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
-import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { simularCusto } from "@/lib/dp2/simuladorServidor";
 import { vinculoDoMotor } from "@/lib/dp2/servidor";
@@ -17,20 +20,38 @@ import { lerNumero } from "@/lib/dp2/entrada";
 import { brl } from "@/lib/dp2/tela";
 import { hojeIso } from "@/lib/datas/calendario";
 import type { CustoSimulado } from "@/lib/dp2/utilitarios";
-import type { Insalubridade } from "@/lib/dp2/mensal";
+import { salarioMensalCheio, type Insalubridade, type VinculoDoMotor } from "@/lib/dp2/mensal";
+import { custoComBeneficios, lerBeneficio, ROTULO_DO_BENEFICIO, type BeneficiosDaSimulacao, type ChaveDoBeneficio } from "@/lib/dp2/beneficiosDaSimulacao";
+import { BeneficioDaSimulacao } from "@/components/dp2/BeneficioDaSimulacao";
 import { ENDERECO, hrefDaTela, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
-const LINHAS: [keyof CustoSimulado, string][] = [
-  ["bruto", "Salário bruto"],
-  ["inss", "INSS do empregado"],
-  ["irrf", "IRRF"],
-  ["liquido", "Líquido"],
-  ["fgts", "FGTS"],
-  ["encargos", "Encargos da empresa (com o FGTS)"],
-  ["provisoes", "Provisões de férias e 13º"],
-  ["custoMensal", "Custo do mês para a empresa"],
-  ["custoAnual", "Custo em 12 meses"],
-];
+type Coluna = { titulo: string; custo: CustoSimulado; salarioBasico: number };
+type Linha = { chave: string; nome: string; valor: (c: Coluna) => number; destaque?: boolean };
+
+/** As linhas da tabela: as do motor e, com benefício marcado, as dele, com o líquido e o custo já somados. */
+function linhasDaTabela(beneficios: BeneficiosDaSimulacao): Linha[] {
+  const com = (c: Coluna) => custoComBeneficios(c.custo, beneficios, c.salarioBasico);
+  const motor = (chave: keyof CustoSimulado, nome: string): Linha => ({ chave, nome, valor: (c) => c.custo[chave] });
+  const linhaDoBeneficio = (chave: ChaveDoBeneficio): Linha[] =>
+    beneficios[chave] !== undefined ? [{ chave, nome: ROTULO_DO_BENEFICIO[chave], valor: (c) => com(c).daEmpresa.find((b) => b.chave === chave)?.valor ?? 0 }] : [];
+  return [
+    motor("bruto", "Salário bruto"),
+    motor("inss", "INSS do empregado"),
+    motor("irrf", "IRRF"),
+    ...(beneficios.vt !== undefined ? [{ chave: "descontoDoVt", nome: "Vale-transporte do empregado (até 6%)", valor: (c: Coluna) => com(c).descontoDoVt }] : []),
+    { chave: "liquido", nome: "Líquido", valor: (c) => com(c).liquido },
+    motor("fgts", "FGTS"),
+    motor("encargos", "Encargos da empresa (com o FGTS)"),
+    motor("provisoes", "Provisões de férias e 13º"),
+    ...linhaDoBeneficio("va"),
+    ...linhaDoBeneficio("vr"),
+    ...linhaDoBeneficio("plano"),
+    ...linhaDoBeneficio("vt"),
+    { chave: "custoMensal", nome: "Custo do mês para a empresa", valor: (c) => com(c).custoMensal, destaque: true },
+    { chave: "custoAnual", nome: "Custo em 12 meses", valor: (c) => com(c).custoAnual, destaque: true },
+  ];
+}
 
 export async function SimularCusto({ tela, pessoas, params }: { tela: TelaDaEmpresa; pessoas: PessoaDoDp[]; params: ParametrosDaTela }) {
   const hoje = hojeIso();
@@ -38,6 +59,12 @@ export async function SimularCusto({ tela, pessoas, params }: { tela: TelaDaEmpr
     const salario = params.simSalario ? lerNumero(params.simSalario) : null;
     if (salario === null) return null;
     if (salario <= 0) return { erro: "Informe o salário da simulação." };
+    const beneficios: BeneficiosDaSimulacao = {};
+    for (const [chave, bruto] of [["va", params.simVa], ["vr", params.simVr], ["plano", params.simPlano], ["vt", params.simVt]] as const) {
+      const lido = lerBeneficio(bruto, lerNumero);
+      if (!lido.ok) return { erro: `Informe o valor por mês de ${ROTULO_DO_BENEFICIO[chave].toLowerCase()}, ou desmarque.` };
+      if (lido.valor !== undefined) beneficios[chave] = lido.valor;
+    }
     const atual = params.simPessoa ? pessoas.find((p) => p.id === params.simPessoa && p.dp2Vinculo) : null;
     const pedidos = [];
     if (atual?.dp2Vinculo) {
@@ -60,14 +87,23 @@ export async function SimularCusto({ tela, pessoas, params }: { tela: TelaDaEmpr
     }
     const r = await simularCusto(tela.tenantId, tela.empresa.id, Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)), pedidos);
     if (!r.ok) return { erro: r.erro };
-    const colunas = atual ? [{ titulo: `${atual.name} hoje`, custo: r.custos[0] }, { titulo: "Com o aumento", custo: r.custos[1] }] : [{ titulo: "Admissão", custo: r.custos[0] }];
-    return { colunas, alertas: [...new Set(r.alertas.flat())] };
+    // A base dos 6% do vale-transporte: o salário do mês sem adicionais. Os
+    // pedidos de admissão têm só os campos do mensalista e do horista, que é o
+    // que `salarioMensalCheio` lê para eles.
+    const basico = pedidos.map((p) => salarioMensalCheio(p as VinculoDoMotor));
+    const colunas: Coluna[] = atual
+      ? [
+          { titulo: `${atual.name} hoje`, custo: r.custos[0], salarioBasico: basico[0] },
+          { titulo: "Com o aumento", custo: r.custos[1], salarioBasico: basico[1] },
+        ]
+      : [{ titulo: "Admissão", custo: r.custos[0], salarioBasico: basico[0] }];
+    return { colunas, linhas: linhasDaTabela(beneficios), alertas: [...new Set(r.alertas.flat())] };
   })();
 
   return (
     <ModalDoDp2
       titulo="Simular o custo de uma admissão ou de um aumento"
-      apoio="O que a pessoa recebe e o que a empresa paga no mês cheio, com o FGTS e as provisões de férias e 13º. Nada é gravado."
+      apoio="O que a pessoa recebe e o que a empresa paga no mês cheio, com o FGTS, as provisões de férias e 13º e os benefícios marcados. Nada é gravado."
       fecharHref={hrefDaTela(
         { empresa: params.empresa, aba: params.aba },
         {}
@@ -90,7 +126,7 @@ export async function SimularCusto({ tela, pessoas, params }: { tela: TelaDaEmpr
           </Select>
         </CampoForm>
         <CampoForm label="Salário" htmlFor="simSalario" required dica="No horista, o valor da hora.">
-          <Input id="simSalario" name="simSalario" inputMode="decimal" prefix="R$" defaultValue={params.simSalario ?? ""} required />
+          <CampoComMascara id="simSalario" name="simSalario" mascara="dinheiro" defaultValue={params.simSalario ?? ""} required />
         </CampoForm>
         <CampoForm label="Tipo" htmlFor="simTipo">
           <Select id="simTipo" name="simTipo" defaultValue={params.simTipo ?? "MENSAL"}>
@@ -99,7 +135,7 @@ export async function SimularCusto({ tela, pessoas, params }: { tela: TelaDaEmpr
           </Select>
         </CampoForm>
         <CampoForm label="Horas por mês" htmlFor="simHoras">
-          <Input id="simHoras" name="simHoras" inputMode="numeric" defaultValue={params.simHoras ?? "220"} />
+          <CampoComMascara id="simHoras" name="simHoras" mascara="inteiro" maxDigitos={3} defaultValue={params.simHoras ?? "220"} />
         </CampoForm>
         <CampoForm label="Insalubridade" htmlFor="simInsal">
           <Select id="simInsal" name="simInsal" defaultValue={params.simInsal ?? "NENHUM"}>
@@ -110,11 +146,18 @@ export async function SimularCusto({ tela, pessoas, params }: { tela: TelaDaEmpr
           </Select>
         </CampoForm>
         <CampoForm label="Dependentes no IRRF" htmlFor="simDep">
-          <Input id="simDep" name="simDep" inputMode="numeric" defaultValue={params.simDep ?? "0"} />
+          <CampoComMascara id="simDep" name="simDep" mascara="inteiro" maxDigitos={2} defaultValue={params.simDep ?? "0"} />
         </CampoForm>
         <CampoForm label="Filhos (salário-família)" htmlFor="simFilhos">
-          <Input id="simFilhos" name="simFilhos" inputMode="numeric" defaultValue={params.simFilhos ?? "0"} />
+          <CampoComMascara id="simFilhos" name="simFilhos" mascara="inteiro" maxDigitos={2} defaultValue={params.simFilhos ?? "0"} />
         </CampoForm>
+        <fieldset className="grid items-start gap-4 sm:col-span-2 sm:grid-cols-2">
+          <legend className="mb-2 text-label font-medium text-fg">Benefícios no custo</legend>
+          <BeneficioDaSimulacao id="simVa" name="simVa" rotulo="Vale-alimentação" valorInicial={params.simVa} />
+          <BeneficioDaSimulacao id="simVr" name="simVr" rotulo="Vale-refeição" valorInicial={params.simVr} />
+          <BeneficioDaSimulacao id="simPlano" name="simPlano" rotulo="Plano de saúde" apoio="O que a empresa paga por mês." valorInicial={params.simPlano} />
+          <BeneficioDaSimulacao id="simVt" name="simVt" rotulo="Vale-transporte" apoio="O custo das passagens no mês; o empregado paga até 6% do salário." valorInicial={params.simVt} />
+        </fieldset>
         <div className="sm:col-span-2">
           <Button type="submit">Simular</Button>
         </div>
@@ -140,16 +183,16 @@ export async function SimularCusto({ tela, pessoas, params }: { tela: TelaDaEmpr
                 </tr>
               </thead>
               <tbody>
-                {LINHAS.map(([chave, nome]) => (
-                  <tr key={chave} className={chave === "custoMensal" || chave === "custoAnual" ? "font-semibold" : ""}>
-                    <td>{nome}</td>
+                {simulacao.linhas!.map((l) => (
+                  <tr key={l.chave} className={l.destaque ? "font-semibold" : ""}>
+                    <td>{l.nome}</td>
                     {simulacao.colunas!.map((c) => (
                       <td key={c.titulo} className={`${COLUNA_PELO_CONTEUDO} text-right tabular-nums`}>
-                        {brl(c.custo[chave])}
+                        {brl(l.valor(c))}
                       </td>
                     ))}
                     {simulacao.colunas!.length === 2 && (
-                      <td className={`${COLUNA_PELO_CONTEUDO} text-right tabular-nums`}>{brl(Math.round((simulacao.colunas![1].custo[chave] - simulacao.colunas![0].custo[chave]) * 100) / 100)}</td>
+                      <td className={`${COLUNA_PELO_CONTEUDO} text-right tabular-nums`}>{brl(Math.round((l.valor(simulacao.colunas![1]) - l.valor(simulacao.colunas![0])) * 100) / 100)}</td>
                     )}
                   </tr>
                 ))}

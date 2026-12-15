@@ -5,19 +5,29 @@
 // Atende só em 127.0.0.1 e só aceita chamadas das páginas do Connect
 // (cabeçalho Origin na lista de OrigensPermitidas). Usa o certificado que o
 // CertDigital liga no Windows de quem está usando; a chave nunca sai daqui.
+//
+// Instala e ativa sozinho no primeiro clique (FUN-1353, Instalacao.cs). Os
+// valores padrão (porta e origens do Connect) valem sem o appsettings.json; o
+// arquivo, se houver, troca a porta e acrescenta origens.
 
 using System.Reflection;
 using Assinador;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory });
-var porta = builder.Configuration.GetValue("Porta", 47141);
-var origens = builder.Configuration.GetSection("OrigensPermitidas").Get<string[]>() ?? [];
+var porta = builder.Configuration.GetValue("Porta", Instalacao.PortaPadrao);
+var origens = Instalacao.Origens(builder.Configuration.GetSection("OrigensPermitidas").Get<string[]>());
+var versao = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+
+// Primeiro clique: instala, ativa e fecha; já aberto: avisa e fecha (FUN-1353).
+if (Instalacao.Preparar(args, versao, porta) is int saida) return saida;
+
 builder.WebHost.UseUrls($"http://127.0.0.1:{porta}");
 builder.Logging.ClearProviders();
+// Sem o appsettings.json, o padrão continua só avisos; o "Logging" do arquivo manda.
+builder.Logging.SetMinimumLevel(LogLevel.Warning);
 builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
 
 var app = builder.Build();
-var versao = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
 
 app.Use(async (ctx, next) =>
 {
@@ -29,6 +39,19 @@ app.Use(async (ctx, next) =>
         return;
     }
     var origem = ctx.Request.Headers.Origin.ToString();
+    if (ctx.Request.Path.Equals("/encerrar", StringComparison.OrdinalIgnoreCase))
+    {
+        // Só outro programa deste computador (o Assinador novo, ao se instalar)
+        // pede para fechar: nenhuma página, nem do Connect (navegador sempre manda Origin).
+        var local = ctx.Connection.RemoteIpAddress is { } ip && System.Net.IPAddress.IsLoopback(ip);
+        if (!HttpMethods.IsPost(ctx.Request.Method) || !string.IsNullOrEmpty(origem) || !local)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+        await next();
+        return;
+    }
     var permitida = origens.Any(o => string.Equals(o.TrimEnd('/'), origem.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
     if (!string.IsNullOrEmpty(origem))
     {
@@ -58,7 +81,15 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-app.MapGet("/status", () => Results.Json(new { ok = true, versao, certificados = Certificados.Listar() }));
+// `ambientes`: o que o envio do lote aceita (FUN-1353: produção desde a 1.3.0).
+app.MapGet("/status", () => Results.Json(new { ok = true, versao, ambientes = new[] { "1", "2" }, certificados = Certificados.Listar() }));
+
+app.MapPost("/encerrar", (IHostApplicationLifetime vida) =>
+{
+    Console.WriteLine("Outro Assinador pediu para este fechar (atualização).");
+    vida.StopApplication();
+    return Results.Json(new { ok = true });
+});
 
 app.MapPost("/esocial/consultar-trabalhador", async (PedidoDeConsulta p, CancellationToken ct) =>
     await Responder(async () =>
@@ -85,22 +116,25 @@ app.MapPost("/esocial/baixar", async (PedidoDeDownload p, CancellationToken ct) 
         return new { ok = true, certificado = Certificados.NomeDe(cert), cdResposta = r.CdResposta, descResposta = r.DescResposta, xml = r.Xml };
     }));
 
-// Envio do lote e consulta do retorno (07/12/2026, funcionalidade-668): só na produção restrita.
+// Envio do lote e consulta do retorno (07/12/2026, funcionalidade-668). O ambiente vem
+// no pedido (FUN-1353, 15/12/2026): "1" produção, "2" produção restrita; sem ele, "2".
 app.MapPost("/esocial/enviar-lote", async (PedidoDeEnvio p, CancellationToken ct) =>
     await Responder(async () =>
     {
         var cert = Certificados.Escolher(p.Thumbprint, p.Cnpj);
         var eventos = (p.Eventos ?? []).Select(e => new EnvioEsocial.EventoParaEnviar(e.Id, e.Xml)).ToList();
-        var r = await EnvioEsocial.Enviar(cert, p.Cnpj, p.Grupo, eventos, ct);
-        return new { ok = true, certificado = Certificados.NomeDe(cert), ambiente = "producao-restrita", cdResposta = r.CdResposta, descResposta = r.DescResposta, protocolo = r.Protocolo, ocorrencias = r.Ocorrencias };
+        var ambiente = EnvioEsocial.Ambiente(p.Ambiente);
+        var r = await EnvioEsocial.Enviar(cert, p.Cnpj, p.Grupo, eventos, ambiente, ct);
+        return new { ok = true, certificado = Certificados.NomeDe(cert), ambiente = EnvioEsocial.NomeDoAmbiente(ambiente), cdResposta = r.CdResposta, descResposta = r.DescResposta, protocolo = r.Protocolo, ocorrencias = r.Ocorrencias };
     }));
 
 app.MapPost("/esocial/consultar-lote", async (PedidoDaConsultaDoLote p, CancellationToken ct) =>
     await Responder(async () =>
     {
         var cert = Certificados.Escolher(p.Thumbprint, p.Cnpj);
-        var r = await EnvioEsocial.Consultar(cert, p.Cnpj, p.Protocolo, ct);
-        return new { ok = true, certificado = Certificados.NomeDe(cert), cdResposta = r.CdResposta, descResposta = r.DescResposta, ocorrencias = r.Ocorrencias, eventos = r.Eventos };
+        var ambiente = EnvioEsocial.Ambiente(p.Ambiente);
+        var r = await EnvioEsocial.Consultar(cert, p.Cnpj, p.Protocolo, ambiente, ct);
+        return new { ok = true, certificado = Certificados.NomeDe(cert), ambiente = EnvioEsocial.NomeDoAmbiente(ambiente), cdResposta = r.CdResposta, descResposta = r.DescResposta, ocorrencias = r.Ocorrencias, eventos = r.Eventos };
     }));
 
 // Contratos do consignado pela API da Dataprev (08/12/2026, funcionalidade-1105): só leitura.
@@ -114,6 +148,7 @@ app.MapPost("/consignado/consultar", async (PedidoDoConsignado p, CancellationTo
 
 Console.WriteLine($"Assinador do Connect {versao} em http://127.0.0.1:{porta} — deixe esta janela aberta enquanto usa o eSocial no Connect.");
 app.Run();
+return 0;
 
 static async Task<IResult> Responder(Func<Task<object>> trabalho)
 {
@@ -138,10 +173,11 @@ internal sealed record PedidoDeDownload(string Cnpj, string[] Ids, string? Thumb
 
 internal sealed record EventoDoPedido(string Id, string Xml);
 
-internal sealed record PedidoDeEnvio(string Cnpj, string Grupo, EventoDoPedido[]? Eventos, string? Thumbprint);
+/// <param name="Ambiente">"1" produção, "2" produção restrita; sem ele, "2" (Connect antigo).</param>
+internal sealed record PedidoDeEnvio(string Cnpj, string Grupo, EventoDoPedido[]? Eventos, string? Thumbprint, string? Ambiente = null);
 
 internal sealed record PedidoDoConsignado(string Cnpj, string Competencia, string? Thumbprint, bool Homologacao = false);
 
-internal sealed record PedidoDaConsultaDoLote(string Cnpj, string Protocolo, string? Thumbprint);
+internal sealed record PedidoDaConsultaDoLote(string Cnpj, string Protocolo, string? Thumbprint, string? Ambiente = null);
 
 public partial class Program;

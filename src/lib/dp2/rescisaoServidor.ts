@@ -79,7 +79,7 @@ export async function calcularRescisaoDaPessoa(
   });
   // Estabilidade do acidente do trabalho (funcionalidade-864): o aviso vai com os alertas do cálculo.
   const s2230 = await getPrisma().dp2EventoEsocial.findMany({
-    where: { tenantId, personId: pessoa.id, tipo: "S-2230", situacao: { not: "REJEITADO" } },
+    where: { tenantId, personId: pessoa.id, tipo: "S-2230", situacao: { notIn: ["REJEITADO", "TESTE"] } },
     orderBy: { createdAt: "asc" },
     select: { xml: true },
   });

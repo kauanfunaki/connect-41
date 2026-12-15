@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, FileText, Handshake, Landmark, Plus, Scale, Search, ShieldCheck } from "lucide-react";
+import { Handshake, Landmark, Plus, Search, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -17,7 +17,6 @@ import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
 import { MaisAcoesDaLinha } from "@/components/dp2/MaisAcoesDaLinha";
 import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
@@ -27,7 +26,8 @@ import { brl } from "@/lib/dp2/tela";
 import { faixasGravadas, textoDaTabela } from "@/lib/dp2/grcsu";
 import { SITUACAO_INATIVOS, SITUACAO_TODOS, situacaoDaPessoa } from "@/lib/personActiveFilter";
 import { excluirSindicatoPatronalAction, salvarConvencaoAction, salvarSindicatoPatronalAction } from "../actions";
-import { AbasDaJanela } from "./AbasDaJanela";
+import { JanelaDeConvencoes } from "./JanelaDeConvencoes";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 const pct = (v: unknown) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 const num = (v: unknown) => (v === null || v === undefined ? "" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 }));
@@ -55,6 +55,10 @@ type Params = { aba?: string; search?: string; situacao?: string; uso?: string; 
  * foi para o "⋯". A janela da convenção ganhou abas (Geral · Hora extra ·
  * Contribuição e licenças), os meses viraram seletor, a vigência o campo de
  * período, e as faixas da contribuição patronal a grade editável.
+ *
+ * Desde 15/12/2026 (MEL-1349) as abas da janela da convenção viraram etapas
+ * numeradas (1 Geral · 2 Hora extra · 3 Contribuição e licenças), como o
+ * contrato do colaborador, e a janela do sindicato ficou mais larga.
  */
 export default async function ConvencoesDoDp2({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -274,12 +278,14 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
       {lista}
 
       {podeGerir && (sindicatoAberto || novoSindicato) && (
-        <ModalDoDp2
+        <JanelaDeConvencoes
           key={sindicatoAberto?.id ?? "novo-sindicato"}
           titulo={novoSindicato ? "Novo sindicato patronal" : sindicatoAberto!.nome}
           acao={salvarSindicatoPatronalAction}
           rotulo={novoSindicato ? "Cadastrar sindicato" : "Salvar sindicato"}
           fecharHref={fecharHref}
+          // Larga para a grade da contribuição patronal caber sem rolar de lado (MEL-1349).
+          largura="max-w-4xl"
         >
           <>
             {sindicatoAberto && <input type="hidden" name="id" value={sindicatoAberto.id} />}
@@ -288,16 +294,16 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
                 <Input id="sp-nome" name="nome" maxLength={160} defaultValue={sindicatoAberto?.nome ?? ""} placeholder="Sindicato do Comércio Varejista" required />
               </CampoForm>
               <CampoForm label="CNPJ" htmlFor="sp-cnpj">
-                <Input id="sp-cnpj" name="cnpj" inputMode="numeric" maxLength={18} defaultValue={sindicatoAberto?.cnpj ?? ""} />
+                <CampoComMascara id="sp-cnpj" name="cnpj" mascara="cnpj" defaultValue={sindicatoAberto?.cnpj ?? ""} />
               </CampoForm>
               <CampoForm label="Código sindical" htmlFor="sp-codigo" dica="O código da entidade para a GRCSU.">
                 <Input id="sp-codigo" name="codigoSindical" maxLength={30} defaultValue={sindicatoAberto?.codigoSindical ?? ""} />
               </CampoForm>
               <CampoForm label="Ano da tabela" htmlFor="sp-ano">
-                <Input id="sp-ano" name="anoDaTabela" inputMode="numeric" maxLength={4} defaultValue={sindicatoAberto?.anoDaTabela ? String(sindicatoAberto.anoDaTabela) : ""} />
+                <CampoComMascara id="sp-ano" name="anoDaTabela" mascara="inteiro" maxDigitos={4} defaultValue={sindicatoAberto?.anoDaTabela ? String(sindicatoAberto.anoDaTabela) : ""} />
               </CampoForm>
               <CampoForm label="Contribuição mínima" htmlFor="sp-minimo" dica="Quem fica abaixo paga a mínima.">
-                <Input id="sp-minimo" name="minimo" inputMode="decimal" prefix="R$" defaultValue={num(sindicatoAberto?.minimo)} />
+                <CampoComMascara id="sp-minimo" name="minimo" mascara="dinheiro" defaultValue={num(sindicatoAberto?.minimo)} />
               </CampoForm>
             </div>
             <div className="mt-4">
@@ -313,123 +319,119 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
               </p>
             </div>
           </>
-        </ModalDoDp2>
+        </JanelaDeConvencoes>
       )}
 
       {podeGerir && (aberta || nova) && (
-        <ModalDoDp2 key={aberta?.id ?? "nova"} titulo={nova ? "Nova convenção" : aberta!.nome} acao={salvarConvencaoAction} rotulo={nova ? "Criar convenção" : "Salvar convenção"} fecharHref={fecharHref}>
-          <>
-            {aberta && <input type="hidden" name="id" value={aberta.id} />}
-            <AbasDaJanela
-              paineis={[
-                {
-                  chave: "geral",
-                  rotulo: "Geral",
-                  icone: <FileText />,
-                  conteudo: (
-                    <>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <CampoForm label="Nome" htmlFor="nome" required className="sm:col-span-2">
-                          <Input id="nome" name="nome" maxLength={160} defaultValue={aberta?.nome ?? ""} placeholder="Comércio varejista 2026/2027" required />
-                        </CampoForm>
-                        <CampoForm label="Sindicato dos empregados" htmlFor="sindicato" dica="O sindicato da categoria profissional, que assina a convenção. O patronal fica na aba Sindicatos patronais.">
-                          <Input id="sindicato" name="sindicato" maxLength={160} defaultValue={aberta?.sindicato ?? ""} />
-                        </CampoForm>
-                        <CampoForm label="CNPJ do sindicato" htmlFor="cnpjSindicato" dica="Vai no vínculo do eSocial.">
-                          <Input id="cnpjSindicato" name="cnpjSindicato" inputMode="numeric" maxLength={18} defaultValue={aberta?.cnpjSindicato ?? ""} />
-                        </CampoForm>
-                        <CampoForm label="Vigência" htmlFor="vigencia">
-                          <CampoPeriodo id="vigencia" nomeDe="vigenciaInicio" nomeAte="vigenciaFim" defaultDe={aberta?.vigenciaInicio ?? ""} defaultAte={aberta?.vigenciaFim ?? ""} aria-label="Vigência" />
-                        </CampoForm>
-                        <CampoForm label="Data-base" htmlFor="dataBase" dica="O mês do reajuste da categoria.">
-                          <Select id="dataBase" name="dataBase" defaultValue={aberta?.dataBase ? String(aberta.dataBase) : ""}>
-                            <option value="">Não informada</option>
-                            {MESES.map((m, i) => (
-                              <option key={m} value={String(i + 1)}>
-                                {maiuscula(m)}
-                              </option>
-                            ))}
-                          </Select>
-                        </CampoForm>
-                        <CampoForm label="Piso salarial" htmlFor="piso">
-                          <Input id="piso" name="piso" inputMode="decimal" prefix="R$" defaultValue={num(aberta?.piso)} />
-                        </CampoForm>
-                        <CampoForm label="Adicional noturno (%)" htmlFor="noturno">
-                          <Input id="noturno" name="noturno" inputMode="decimal" suffix="%" defaultValue={aberta ? num(aberta.noturno) : "20"} />
-                        </CampoForm>
-                      </div>
-                      <CampoForm label="Observações" htmlFor="observacoes" className="mt-4">
-                        <Textarea id="observacoes" name="observacoes" rows={3} defaultValue={aberta?.observacoes ?? ""} />
-                      </CampoForm>
-                      {aberta && (
-                        <div className="mt-3">
-                          <input type="hidden" name="temAtiva" value="1" />
-                          <Checkbox id="ativa" name="ativa" label="Ativa" defaultChecked={aberta.ativa} />
-                        </div>
-                      )}
-                    </>
-                  ),
-                },
-                {
-                  chave: "hora-extra",
-                  rotulo: "Hora extra",
-                  icone: <Clock />,
-                  conteudo: (
-                    // O percentual por tipo de dia e o excedente (08/12/2026, MIG-1173): a hora extra aprovada entra na folha com o percentual daqui.
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <CampoForm label="Em dia útil (%)" htmlFor="he50">
-                        <Input id="he50" name="he50" inputMode="decimal" suffix="%" defaultValue={aberta ? num(aberta.he50) : "50"} />
-                      </CampoForm>
-                      <CampoForm label="Em domingo e feriado (%)" htmlFor="he100">
-                        <Input id="he100" name="he100" inputMode="decimal" suffix="%" defaultValue={aberta ? num(aberta.he100) : "100"} />
-                      </CampoForm>
-                      <CampoForm label="No sábado (%)" htmlFor="heSabado" dica="Em branco, a do dia útil.">
-                        <Input id="heSabado" name="heSabado" inputMode="decimal" suffix="%" defaultValue={num(aberta?.heSabado)} />
-                      </CampoForm>
-                      <CampoForm label="No feriado (%)" htmlFor="heFeriado" dica="Em branco, a do domingo.">
-                        <Input id="heFeriado" name="heFeriado" inputMode="decimal" suffix="%" defaultValue={num(aberta?.heFeriado)} />
-                      </CampoForm>
-                      <CampoForm label="Excedente: a partir de (horas no dia)" htmlFor="heExcedenteHoras" dica="No dia útil e no sábado. Em branco, o percentual não muda.">
-                        <Input id="heExcedenteHoras" name="heExcedenteHoras" inputMode="decimal" defaultValue={num(aberta?.heExcedenteHoras)} />
-                      </CampoForm>
-                      <CampoForm label="Hora extra do excedente (%)" htmlFor="heExcedente" dica="Ex.: as 2 primeiras horas a 50%, as demais a 100%.">
-                        <Input id="heExcedente" name="heExcedente" inputMode="decimal" suffix="%" defaultValue={num(aberta?.heExcedente)} />
-                      </CampoForm>
+        <JanelaDeConvencoes
+          key={aberta?.id ?? "nova"}
+          titulo={nova ? "Nova convenção" : aberta!.nome}
+          acao={salvarConvencaoAction}
+          rotulo={nova ? "Criar convenção" : "Salvar convenção"}
+          fecharHref={fecharHref}
+          etapas={[
+            {
+              rotulo: "Geral",
+              conteudo: (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <CampoForm label="Nome" htmlFor="nome" required className="sm:col-span-2">
+                      <Input id="nome" name="nome" maxLength={160} defaultValue={aberta?.nome ?? ""} placeholder="Comércio varejista 2026/2027" required />
+                    </CampoForm>
+                    <CampoForm label="Sindicato dos empregados" htmlFor="sindicato" dica="O sindicato da categoria profissional, que assina a convenção. O patronal fica na aba Sindicatos patronais.">
+                      <Input id="sindicato" name="sindicato" maxLength={160} defaultValue={aberta?.sindicato ?? ""} />
+                    </CampoForm>
+                    <CampoForm label="CNPJ do sindicato" htmlFor="cnpjSindicato" dica="Vai no vínculo do eSocial.">
+                      <CampoComMascara id="cnpjSindicato" name="cnpjSindicato" mascara="cnpj" defaultValue={aberta?.cnpjSindicato ?? ""} />
+                    </CampoForm>
+                    <CampoForm label="Vigência" htmlFor="vigencia">
+                      <CampoPeriodo id="vigencia" nomeDe="vigenciaInicio" nomeAte="vigenciaFim" defaultDe={aberta?.vigenciaInicio ?? ""} defaultAte={aberta?.vigenciaFim ?? ""} aria-label="Vigência" />
+                    </CampoForm>
+                    <CampoForm label="Data-base" htmlFor="dataBase" dica="O mês do reajuste da categoria.">
+                      <Select id="dataBase" name="dataBase" defaultValue={aberta?.dataBase ? String(aberta.dataBase) : ""}>
+                        <option value="">Não informada</option>
+                        {MESES.map((m, i) => (
+                          <option key={m} value={String(i + 1)}>
+                            {maiuscula(m)}
+                          </option>
+                        ))}
+                      </Select>
+                    </CampoForm>
+                    <CampoForm label="Piso salarial" htmlFor="piso">
+                      <CampoComMascara id="piso" name="piso" mascara="dinheiro" defaultValue={num(aberta?.piso)} />
+                    </CampoForm>
+                    <CampoForm label="Adicional noturno (%)" htmlFor="noturno">
+                      <CampoComMascara id="noturno" name="noturno" mascara="percentual" maxDigitos={3} defaultValue={aberta ? num(aberta.noturno) : "20"} />
+                    </CampoForm>
+                  </div>
+                  <CampoForm label="Observações" htmlFor="observacoes" className="mt-4">
+                    <Textarea id="observacoes" name="observacoes" rows={3} defaultValue={aberta?.observacoes ?? ""} />
+                  </CampoForm>
+                  {aberta && (
+                    <div className="mt-3">
+                      <input type="hidden" name="temAtiva" value="1" />
+                      <Checkbox id="ativa" name="ativa" label="Ativa" defaultChecked={aberta.ativa} />
                     </div>
-                  ),
-                },
-                {
-                  chave: "contribuicao",
-                  rotulo: "Contribuição e licenças",
-                  icone: <Scale />,
-                  conteudo: (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <CampoForm label="Mês da contribuição sindical" htmlFor="contribuicaoMes" dica="Só desconta de quem autorizou no contrato.">
-                        <Select id="contribuicaoMes" name="contribuicaoMes" defaultValue={aberta?.contribuicaoMes != null ? String(aberta.contribuicaoMes) : ""}>
-                          <option value="">Março (padrão)</option>
-                          {MESES.map((m, i) => (
-                            <option key={m} value={String(i + 1)}>
-                              {maiuscula(m)}
-                            </option>
-                          ))}
-                        </Select>
-                      </CampoForm>
-                      <CampoForm label="Contribuição sindical (% do salário)" htmlFor="contribuicaoPercentual" dica="Em branco, um dia de trabalho (salário ÷ 30).">
-                        <Input id="contribuicaoPercentual" name="contribuicaoPercentual" inputMode="decimal" suffix="%" defaultValue={aberta?.contribuicaoPercentual != null ? num(aberta.contribuicaoPercentual) : ""} />
-                      </CampoForm>
-                      <CampoForm label="Licença-prêmio: a cada (anos de casa)" htmlFor="licencaPremioAnos" dica="Em branco, a convenção não tem licença-prêmio.">
-                        <Input id="licencaPremioAnos" name="licencaPremioAnos" inputMode="numeric" maxLength={2} defaultValue={aberta?.licencaPremioAnos != null ? String(aberta.licencaPremioAnos) : ""} />
-                      </CampoForm>
-                      <CampoForm label="Licença-prêmio: dias de licença" htmlFor="licencaPremioDias" dica="Os dias que cada período dá, para gozar ou receber em dinheiro.">
-                        <Input id="licencaPremioDias" name="licencaPremioDias" inputMode="numeric" maxLength={3} defaultValue={aberta?.licencaPremioDias != null ? String(aberta.licencaPremioDias) : ""} />
-                      </CampoForm>
-                    </div>
-                  ),
-                },
-              ]}
-            />
-          </>
-        </ModalDoDp2>
+                  )}
+                </>
+              ),
+            },
+            {
+              rotulo: "Hora extra",
+              conteudo: (
+                // O percentual por tipo de dia e o excedente (08/12/2026, MIG-1173): a hora extra aprovada entra na folha com o percentual daqui.
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <CampoForm label="Em dia útil (%)" htmlFor="he50">
+                    <CampoComMascara id="he50" name="he50" mascara="percentual" maxDigitos={3} defaultValue={aberta ? num(aberta.he50) : "50"} />
+                  </CampoForm>
+                  <CampoForm label="Em domingo e feriado (%)" htmlFor="he100">
+                    <CampoComMascara id="he100" name="he100" mascara="percentual" maxDigitos={3} defaultValue={aberta ? num(aberta.he100) : "100"} />
+                  </CampoForm>
+                  <CampoForm label="No sábado (%)" htmlFor="heSabado" dica="Em branco, a do dia útil.">
+                    <CampoComMascara id="heSabado" name="heSabado" mascara="percentual" maxDigitos={3} defaultValue={num(aberta?.heSabado)} />
+                  </CampoForm>
+                  <CampoForm label="No feriado (%)" htmlFor="heFeriado" dica="Em branco, a do domingo.">
+                    <CampoComMascara id="heFeriado" name="heFeriado" mascara="percentual" maxDigitos={3} defaultValue={num(aberta?.heFeriado)} />
+                  </CampoForm>
+                  <CampoForm label="Excedente: a partir de (horas no dia)" htmlFor="heExcedenteHoras" dica="No dia útil e no sábado. Em branco, o percentual não muda.">
+                    <CampoComMascara id="heExcedenteHoras" name="heExcedenteHoras" mascara="decimal" casas={2} maxDigitos={2} defaultValue={num(aberta?.heExcedenteHoras)} />
+                  </CampoForm>
+                  <CampoForm label="Hora extra do excedente (%)" htmlFor="heExcedente" dica="Ex.: as 2 primeiras horas a 50%, as demais a 100%.">
+                    <CampoComMascara id="heExcedente" name="heExcedente" mascara="percentual" maxDigitos={3} defaultValue={num(aberta?.heExcedente)} />
+                  </CampoForm>
+                </div>
+              ),
+            },
+            {
+              rotulo: "Contribuição e licenças",
+              conteudo: (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <CampoForm label="Mês da contribuição sindical" htmlFor="contribuicaoMes" dica="Só desconta de quem autorizou no contrato.">
+                    <Select id="contribuicaoMes" name="contribuicaoMes" defaultValue={aberta?.contribuicaoMes != null ? String(aberta.contribuicaoMes) : ""}>
+                      <option value="">Março (padrão)</option>
+                      {MESES.map((m, i) => (
+                        <option key={m} value={String(i + 1)}>
+                          {maiuscula(m)}
+                        </option>
+                      ))}
+                    </Select>
+                  </CampoForm>
+                  <CampoForm label="Contribuição sindical (% do salário)" htmlFor="contribuicaoPercentual" dica="Em branco, um dia de trabalho (salário ÷ 30).">
+                    <CampoComMascara id="contribuicaoPercentual" name="contribuicaoPercentual" mascara="percentual" maxDigitos={2} defaultValue={aberta?.contribuicaoPercentual != null ? num(aberta.contribuicaoPercentual) : ""} />
+                  </CampoForm>
+                  <CampoForm label="Licença-prêmio: a cada (anos de casa)" htmlFor="licencaPremioAnos" dica="Em branco, a convenção não tem licença-prêmio.">
+                    <CampoComMascara id="licencaPremioAnos" name="licencaPremioAnos" mascara="inteiro" maxDigitos={2} defaultValue={aberta?.licencaPremioAnos != null ? String(aberta.licencaPremioAnos) : ""} />
+                  </CampoForm>
+                  <CampoForm label="Licença-prêmio: dias de licença" htmlFor="licencaPremioDias" dica="Os dias que cada período dá, para gozar ou receber em dinheiro.">
+                    <CampoComMascara id="licencaPremioDias" name="licencaPremioDias" mascara="inteiro" maxDigitos={3} defaultValue={aberta?.licencaPremioDias != null ? String(aberta.licencaPremioDias) : ""} />
+                  </CampoForm>
+                </div>
+              ),
+            },
+          ]}
+        >
+          {aberta && <input type="hidden" name="id" value={aberta.id} />}
+        </JanelaDeConvencoes>
       )}
     </PageContainer>
   );

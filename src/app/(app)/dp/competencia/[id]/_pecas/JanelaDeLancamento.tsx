@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 import { useToastSeHouver } from "@/components/ui/Toast";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import type { AcaoDoDp2, EstadoDoDp2 } from "@/components/dp2/Formulario";
@@ -123,16 +124,28 @@ export function JanelaDeLancamento({
                         : "Esta rubrica é lançada por valor."
               }
             >
-              <Input
-                id="lancar-quantidade"
-                inputMode={unidade === "horas" ? "text" : "decimal"}
-                prefix={rubrica && !unidade ? "R$" : undefined}
-                placeholder={rubrica ? exemploDaQuantidade(unidade) : "Escolha a rubrica"}
-                disabled={!rubrica}
-                required={!!rubrica}
-                value={quantidade}
-                onChange={(e) => setQuantidade(e.target.value)}
-              />
+              {/* Horas aceitam "10:30" e "10h30": ficam no campo livre. O resto ganha a máscara (MEL-1349). */}
+              {unidade === "horas" || !rubrica ? (
+                <Input
+                  id="lancar-quantidade"
+                  inputMode="text"
+                  placeholder={rubrica ? exemploDaQuantidade(unidade) : "Escolha a rubrica"}
+                  disabled={!rubrica}
+                  required={!!rubrica}
+                  value={quantidade}
+                  onChange={(e) => setQuantidade(e.target.value)}
+                />
+              ) : (
+                <CampoComMascara
+                  id="lancar-quantidade"
+                  mascara={unidade === "dias" ? "decimal" : unidade === "%" ? "percentual" : "dinheiro"}
+                  casas={unidade === "dias" ? 2 : undefined}
+                  placeholder={exemploDaQuantidade(unidade)}
+                  required
+                  value={quantidade}
+                  onChange={setQuantidade}
+                />
+              )}
             </CampoForm>
             <CampoForm label="Observação" htmlFor="lancar-observacao">
               <Input id="lancar-observacao" name="observacao" maxLength={300} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
