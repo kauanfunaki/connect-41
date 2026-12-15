@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canWrite, podeExcluir } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
+import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { CargoSeniority } from "@/generated/prisma/enums";
 
@@ -14,7 +15,9 @@ function pick(form: FormData, key: string): string | null {
   return (form.get(key) as string)?.trim() || null;
 }
 
-function cargoData(form: FormData) {
+// Sem a permissão de ver salário, a faixa fica fora da gravação: no cargo novo
+// ela nasce vazia, e no que já existe continua como estava (BUG-1363).
+function cargoData(form: FormData, podeSalario: boolean) {
   const seniorityRaw = pick(form, "seniority");
   return {
     name:                   (form.get("name") as string)?.trim(),
@@ -31,9 +34,11 @@ function cargoData(form: FormData) {
     description:            pick(form, "description"),
     technicalRequirements:  pick(form, "technicalRequirements"),
     behavioralRequirements: pick(form, "behavioralRequirements"),
-    salaryRangeMin:         pick(form, "salaryRangeMin"),
-    salaryRangeMid:         pick(form, "salaryRangeMid"),
-    salaryRangeMax:         pick(form, "salaryRangeMax"),
+    ...(podeSalario && {
+      salaryRangeMin:       pick(form, "salaryRangeMin"),
+      salaryRangeMid:       pick(form, "salaryRangeMid"),
+      salaryRangeMax:       pick(form, "salaryRangeMax"),
+    }),
   };
 }
 
@@ -56,7 +61,7 @@ export async function criarCargo(_prev: CargoState, form: FormData): Promise<Car
     return { error: "Empresa não encontrada ou fora do seu escopo." };
   }
 
-  const data = cargoData(form);
+  const data = cargoData(form, await canViewSensitiveField(ctx, "SALARIO"));
   if (!data.name) return { error: "Nome do cargo é obrigatório" };
 
   const prisma = getPrisma();
@@ -85,7 +90,7 @@ export async function atualizarCargo(_prev: CargoState, form: FormData): Promise
     return { error: "Empresa não encontrada ou fora do seu escopo." };
   }
 
-  const data = cargoData(form);
+  const data = cargoData(form, await canViewSensitiveField(ctx, "SALARIO"));
   if (!data.name) return { error: "Nome do cargo é obrigatório" };
 
   const prisma = getPrisma();

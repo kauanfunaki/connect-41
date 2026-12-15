@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canWrite } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
+import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { CargoForm } from "@/components/empresas/CargoForm";
 import { Card } from "@/components/ui/Card";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -33,6 +34,8 @@ export default async function EditarCargoPage({
   const cargo = await prisma.cargo.findFirst({ where: { id: cargoId, tenantId: ctx.tenantId, companyId } });
   if (!cargo) notFound();
 
+  const podeSalario = await canViewSensitiveField(ctx, "SALARIO");
+
   // Famílias já em uso no tenant viram sugestão no campo — evita "Contábil" e
   // "Contabil" convivendo e quebrando o agrupamento da matriz.
   const familias = await prisma.cargo.findMany({
@@ -60,6 +63,7 @@ export default async function EditarCargoPage({
             action={atualizarCargo}
             companyId={companyId}
             cancelHref={`${fichaDaEmpresa}/cargos`}
+            comFaixaSalarial={podeSalario}
             familiasExistentes={familias.map((f) => f.family!).filter(Boolean)}
             defaultValues={{
               id: cargo.id,
@@ -70,9 +74,12 @@ export default async function EditarCargoPage({
               description: cargo.description ?? undefined,
               technicalRequirements: cargo.technicalRequirements ?? undefined,
               behavioralRequirements: cargo.behavioralRequirements ?? undefined,
-              salaryRangeMin: cargo.salaryRangeMin?.toString(),
-              salaryRangeMid: cargo.salaryRangeMid?.toString(),
-              salaryRangeMax: cargo.salaryRangeMax?.toString(),
+              // A faixa só vai para o navegador de quem pode ver salário (BUG-1363).
+              ...(podeSalario && {
+                salaryRangeMin: cargo.salaryRangeMin?.toString(),
+                salaryRangeMid: cargo.salaryRangeMid?.toString(),
+                salaryRangeMax: cargo.salaryRangeMax?.toString(),
+              }),
             }}
           />
         </Card>

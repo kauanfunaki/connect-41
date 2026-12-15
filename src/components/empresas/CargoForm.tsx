@@ -34,9 +34,11 @@ type Props = {
   defaultValues?: CargoDefaultValues;
   /** Famílias já usadas no tenant — sugestão pra não criar variação de grafia. */
   familiasExistentes?: string[];
+  /** Só para quem tem a permissão de ver salário; a ação confere de novo. */
+  comFaixaSalarial: boolean;
 };
 
-export function CargoForm({ action, companyId, cancelHref, defaultValues, familiasExistentes = [] }: Props) {
+export function CargoForm({ action, companyId, cancelHref, defaultValues, familiasExistentes = [], comFaixaSalarial }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
 
   // Revisão de alinhamento (30/09): três seções. A faixa salarial ganhou
@@ -111,19 +113,21 @@ export function CargoForm({ action, companyId, cancelHref, defaultValues, famili
           </FieldGrid>
         </FormSection>
 
-        <FormSection title="Faixa salarial">
-          <FieldGrid columns="sm:grid-cols-3">
-            <CampoForm label="Inicial" htmlFor="salaryRangeMin">
-              <Input id="salaryRangeMin" name="salaryRangeMin" type="number" step="0.01" defaultValue={defaultValues?.salaryRangeMin ?? ""} prefix="R$" placeholder="0,00" />
-            </CampoForm>
-            <CampoForm label="Intermediária" htmlFor="salaryRangeMid">
-              <Input id="salaryRangeMid" name="salaryRangeMid" type="number" step="0.01" defaultValue={defaultValues?.salaryRangeMid ?? ""} prefix="R$" placeholder="0,00" />
-            </CampoForm>
-            <CampoForm label="Final" htmlFor="salaryRangeMax">
-              <Input id="salaryRangeMax" name="salaryRangeMax" type="number" step="0.01" defaultValue={defaultValues?.salaryRangeMax ?? ""} prefix="R$" placeholder="0,00" />
-            </CampoForm>
-          </FieldGrid>
-        </FormSection>
+        {comFaixaSalarial && (
+          <FormSection title="Faixa salarial">
+            <FieldGrid columns="sm:grid-cols-3">
+              <CampoForm label="Inicial" htmlFor="salaryRangeMin">
+                <Input id="salaryRangeMin" name="salaryRangeMin" type="number" step="0.01" defaultValue={defaultValues?.salaryRangeMin ?? ""} prefix="R$" placeholder="0,00" />
+              </CampoForm>
+              <CampoForm label="Intermediária" htmlFor="salaryRangeMid">
+                <Input id="salaryRangeMid" name="salaryRangeMid" type="number" step="0.01" defaultValue={defaultValues?.salaryRangeMid ?? ""} prefix="R$" placeholder="0,00" />
+              </CampoForm>
+              <CampoForm label="Final" htmlFor="salaryRangeMax">
+                <Input id="salaryRangeMax" name="salaryRangeMax" type="number" step="0.01" defaultValue={defaultValues?.salaryRangeMax ?? ""} prefix="R$" placeholder="0,00" />
+              </CampoForm>
+            </FieldGrid>
+          </FormSection>
+        )}
       </div>
 
       <FormFooter cancelHref={cancelHref} pending={isPending} />

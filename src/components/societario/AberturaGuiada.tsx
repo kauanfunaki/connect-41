@@ -14,7 +14,7 @@ import type { Opcao } from "@/components/shared/SearchableSelect";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { CamposDoProcesso } from "./CamposDoProcesso";
 import type { ProcessoState } from "@/app/(app)/processos/actions";
-import { textoDoPedidoDeDocumentos } from "@/lib/societario/pedidoDeDocumentos";
+import { mandaPedidoAoCliente, textoDoPedidoDeDocumentos } from "@/lib/societario/pedidoDeDocumentos";
 
 export type TipoNaAbertura = {
   id: string;
@@ -61,6 +61,7 @@ export function AberturaGuiada({
   const faltam = useMemo(() => (tipo ? tipo.itens.filter((i) => !jaTemos.has(i.id)) : []), [tipo, jaTemos]);
   const pedidoSugerido = tipo ? textoDoPedidoDeDocumentos(tipo.nome, faltam.map((i) => i.rotulo)) : "";
   const pedido = pedidoEditado ?? pedidoSugerido;
+  const mandaPedido = mandaPedidoAoCliente({ passo, pedirAoCliente, faltam: faltam.length });
   const podeSeguir = passo === 0 ? Boolean(empresaId && tipo?.temRoteiro) : true;
 
   function trocarTipo(id: string) {
@@ -184,8 +185,8 @@ export function AberturaGuiada({
               </CampoForm>
             </>
           )}
-          <input type="hidden" name="pedirAoCliente" value={pedirAoCliente && faltam.length > 0 ? "1" : "0"} />
-          <input type="hidden" name="pedido" value={pedirAoCliente && faltam.length > 0 ? pedido : ""} />
+          <input type="hidden" name="pedirAoCliente" value={mandaPedido ? "1" : "0"} />
+          <input type="hidden" name="pedido" value={mandaPedido ? pedido : ""} />
         </Card>
 
         {estado?.error && <Aviso>{estado.error}</Aviso>}

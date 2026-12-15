@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canWrite } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
+import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { CargoForm } from "@/components/empresas/CargoForm";
 import { Card } from "@/components/ui/Card";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -56,6 +57,7 @@ export default async function NovoCargoPage({
             action={criarCargo}
             companyId={companyId}
             cancelHref={`${fichaDaEmpresa}/cargos`}
+            comFaixaSalarial={await canViewSensitiveField(ctx, "SALARIO")}
             familiasExistentes={familias.map((f) => f.family!).filter(Boolean)}
           />
         </Card>

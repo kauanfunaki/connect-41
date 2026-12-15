@@ -17,4 +17,10 @@ describe("AberturaGuiada — o rodapé de passos não reaproveita o botão do cl
     const keys = botoes.map((b) => b[0].match(/\bkey="([^"]+)"/)![1]);
     expect(new Set(keys).size).toBe(keys.length);
   });
+
+  it("o que vai no formulário sobre o pedido passa pela regra do passo (BUG-1362)", () => {
+    const src = readFileSync(path.join(__dirname, "AberturaGuiada.tsx"), "utf8");
+    expect(src).toContain('name="pedirAoCliente" value={mandaPedido ? "1" : "0"}');
+    expect(src).toContain('name="pedido" value={mandaPedido ? pedido : ""}');
+  });
 });
