@@ -23,7 +23,7 @@ describe("buscar na ajuda", () => {
   // e não do texto do artigo: não envelhece quando a tela muda e o artigo fica para trás.
   it("“Onde gero o evento 2399?” acha o eSocial › Gerar evento › S-2399, com o link que abre a janela", () => {
     const r = buscarNaAjuda("Onde gero o evento 2399?", todos);
-    expect(r[0]).toMatchObject({ tela: "eSocial", caminho: "/dp/esocial?gerar=S-2399", artigo: "dp2_painel" });
+    expect(r[0]).toMatchObject({ tela: "eSocial", caminho: "/dp/esocial?gerar=S-2399", artigo: "dp2_esocial" });
     expect(r[0]!.passos.some((p) => p.includes("Gerar evento") && p.includes("S-2399"))).toBe(true);
     // O texto defasado do artigo do DP não vem junto.
     expect(r.flatMap((x) => x.passos).some((p) => p.includes("Trabalhadores"))).toBe(false);
@@ -60,7 +60,7 @@ describe("buscar na ajuda", () => {
 
   it("não mostra tela de setor que a pessoa não enxerga", () => {
     const r = buscarNaAjuda("evento 2399 eSocial", so("bpo"));
-    expect(r.every((x) => x.artigo !== "dp2_painel")).toBe(true);
+    expect(r.every((x) => !x.artigo.startsWith("dp2_"))).toBe(true);
     expect(buscarNaAjuda("evento 2399", so("dp"))[0]!.tela).toBe("eSocial");
   });
 

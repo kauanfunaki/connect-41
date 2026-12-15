@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { chaveDoCaminho } from "./caminho";
 import { ARTIGOS, artigoDoCaminho, PARES_DE_CAMINHO } from "./artigos";
@@ -55,6 +55,15 @@ describe("os artigos", () => {
     for (const a of ARTIGOS) {
       for (const c of a.caminhos) expect(artigoDoCaminho(c)?.chave, c).toBe(a.chave);
     }
+  });
+
+  // Até 15/12/2026 as telas do DP dividiam o artigo do Painel (`dp2_painel`).
+  it("cada tela do DP abre o seu artigo, e não o do Painel", () => {
+    const telas = readdirSync(path.join("src", "app", "(app)", "dp"), { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(path.join("src", "app", "(app)", "dp", d.name, "page.tsx")));
+    expect(telas.length).toBeGreaterThan(10);
+    for (const t of telas) expect(artigoDoCaminho(`/dp/${t.name}`)?.chave, t.name).not.toBe("dp2_painel");
+    expect(artigoDoCaminho("/dp")?.chave).toBe("dp2_painel");
+    expect(artigoDoCaminho("/dp/competencia/abc-123")?.chave).toBe("dp2_competencia");
   });
 
   it("artigo com conteúdo: resumo, seções com passos, e texto de qualquer escritório", () => {
