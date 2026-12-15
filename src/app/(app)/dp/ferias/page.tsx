@@ -364,7 +364,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
       fecharHref={fecharHref}
     >
       <input type="hidden" name="feriasId" value={doAcerto.id} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <CampoForm label="Nova data do pagamento" htmlFor="acertoDataPagamento" required>
           <CampoData id="acertoDataPagamento" name="dataPagamento" defaultValue={dataIso(doAcerto.dataPagamento)} required />
         </CampoForm>

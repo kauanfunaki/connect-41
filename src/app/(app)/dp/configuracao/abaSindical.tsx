@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { Input } from "@/components/ui/Input";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 import { Select } from "@/components/ui/Select";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -190,7 +191,7 @@ export async function AbaSindical({ ctx, janela, ano: anoPedido }: { ctx: Contex
                 <Input id="av-ref" name="referencia" maxLength={60} placeholder={`Exercício de ${anoAtual}`} required />
               </CampoForm>
               <CampoForm label="Valor" htmlFor="av-valor">
-                <Input id="av-valor" name="valor" inputMode="decimal" prefix="R$" required />
+                <CampoComMascara id="av-valor" name="valor" mascara="dinheiro" required />
               </CampoForm>
               <CampoForm label="Vencimento" htmlFor="av-venc">
                 <CampoData id="av-venc" name="vencimento" required />

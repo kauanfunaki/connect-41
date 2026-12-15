@@ -182,8 +182,8 @@ export function EtapaFechar({ d, podeAgir, podeGerir, href }: { d: DadosDaFolha;
                     </span>
                   </td>
                   <td>{s.situacao}</td>
-                  <td>
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td className={COLUNA_PELO_CONTEUDO}>
+                    <div className="flex flex-nowrap items-center justify-end gap-1.5 *:shrink-0">
                       {s.acao}
                       {s.mais && <MenuDaLinha rotulo={`Mais de ${s.nome}`} itens={s.mais} />}
                     </div>
@@ -281,7 +281,7 @@ function Guias({ d, podeAgir, href }: { d: DadosDaFolha; podeAgir: boolean; href
                       <Selo tom={l.situacao === "DIFERE" ? "perigo" : "neutro"}>{NOME_DA_SITUACAO_DA_GUIA[l.situacao]}</Selo>
                     )}
                   </td>
-                  <td>
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     {g?.driveFileId && (
                       <Button href={`/api/arquivos/${g.driveFileId}?ver=1`} nativo target="_blank" rel="noreferrer" variant="ghost" size="xs">
                         PDF

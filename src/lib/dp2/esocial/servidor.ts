@@ -8,6 +8,7 @@ import { afastamentosDosXml } from "../afastamentos";
 import { fatorDoAnexoIv } from "../apuracao";
 import { consignadosNaRescisao } from "../consignadoServidor";
 import { lotacaoDoTomador } from "./leiaute";
+import { ambienteDeGeracao, comAmbiente } from "./ambiente";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
@@ -149,6 +150,9 @@ async function fatoresDoAnexoIv(tenantId: string, companyId: string, ano: number
 
 export async function guardar(tenantId: string, companyId: string, competenciaId: string | null, userId: string, eventos: EventoGerado[]) {
   const prisma = getPrisma();
+  // Os geradores saem com tpAmb 2; aqui vale o ambiente da empresa (FUN-1353).
+  const cfg = await prisma.dp2EmpresaConfig.findFirst({ where: { tenantId, companyId }, select: { esocialAmbiente: true } });
+  const ambiente = ambienteDeGeracao(cfg?.esocialAmbiente);
   await prisma.$transaction(async (tx) => {
     for (const ev of eventos) {
       // O S-1000 é um só por empregador e a referência dele é o início da
@@ -167,7 +171,7 @@ export async function guardar(tenantId: string, companyId: string, competenciaId
           referencia: ev.referencia,
           idEvento: ev.idEvento,
           situacao: ev.pendencias.some((p) => p.bloqueia) ? "PENDENCIA" : "PRONTO",
-          xml: ev.xml,
+          xml: comAmbiente(ev.xml, ambiente),
           pendencias: ev.pendencias as unknown as Prisma.InputJsonValue,
           alvoId: ev.alvoId ?? null,
           geradoPorId: userId,
@@ -423,7 +427,7 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
   const pagamentosNoPeriodo =
     eventos.some((e) => e.tipo === "S-1210" && e.xml.includes(`<perApur>${perApur}</perApur>`)) ||
     (await prisma.dp2EventoEsocial.count({
-      where: { tenantId, companyId: comp.companyId, tipo: "S-1210", situacao: { notIn: ["EXCLUIDO", "REJEITADO"] }, xml: { contains: `<perApur>${perApur}</perApur>` } },
+      where: { tenantId, companyId: comp.companyId, tipo: "S-1210", situacao: { notIn: ["EXCLUIDO", "REJEITADO", "TESTE"] }, xml: { contains: `<perApur>${perApur}</perApur>` } },
     })) > 0;
   // S-1280 (funcionalidade-769, parte 3): a desoneração e o Simples com o anexo IV junto de outros anexos.
   const concomitante = empregador.classTrib === "03";
@@ -572,7 +576,7 @@ export async function gerarConversaoEmAcidente(
   if (!lido) return { ok: false, erro: "Não deu para ler o afastamento do S-2230." };
   // Vale o motivo mais recente do mesmo início (um S-2230 posterior pode ter informado o fim).
   const doMesmoInicio = await prisma.dp2EventoEsocial.findMany({
-    where: { tenantId, tipo: "S-2230", personId: ev.personId, situacao: { not: "REJEITADO" } },
+    where: { tenantId, tipo: "S-2230", personId: ev.personId, situacao: { notIn: ["REJEITADO", "TESTE"] } },
     orderBy: { createdAt: "asc" },
     select: { xml: true },
   });

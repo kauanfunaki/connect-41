@@ -14,7 +14,9 @@ import { CampoMes } from "@/components/ui/CampoMes";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import type { LinhaDaRubricaFixa } from "@/lib/dp2/rubricasFixas";
+import { valorDeInicio } from "@/lib/dp2/mascaras";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 export type RubricaParaFixar = { id: string; rotulo: string; unidade: "horas" | "dias" | "%" | null };
 
@@ -25,7 +27,7 @@ const novaChave = () => `fixa-${++sequencia}`;
 
 export function RubricasFixasDoContrato({ rubricas, iniciais, mesPadrao }: { rubricas: RubricaParaFixar[]; iniciais: LinhaDaRubricaFixa[]; mesPadrao: string }) {
   const [linhas, setLinhas] = useState<Linha[]>(() =>
-    iniciais.map((l) => ({ rubricaId: l.rubricaId ?? "", quantidade: l.quantidade ?? "", valor: l.valor ?? "", inicio: l.inicio ?? mesPadrao, fim: l.fim ?? "", observacao: l.observacao ?? "", chave: novaChave() }))
+    iniciais.map((l) => ({ rubricaId: l.rubricaId ?? "", quantidade: l.quantidade ?? "", valor: valorDeInicio("dinheiro", l.valor), inicio: l.inicio ?? mesPadrao, fim: l.fim ?? "", observacao: l.observacao ?? "", chave: novaChave() }))
   );
   const porId = new Map(rubricas.map((r) => [r.id, r]));
   const mudar = (chave: string, campo: keyof LinhaDaRubricaFixa, valor: string) => setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: valor } : l)));
@@ -55,14 +57,19 @@ export function RubricasFixasDoContrato({ rubricas, iniciais, mesPadrao }: { rub
                 </Select>
               </CampoForm>
               <CampoForm label={porQuantidade ? (r?.unidade === "dias" ? "Dias" : r?.unidade === "%" ? "% sobre a base" : "Horas") : "Valor"} htmlFor={`${l.chave}-quanto`}>
-                <Input
-                  id={`${l.chave}-quanto`}
-                  inputMode="decimal"
-                  prefix={porQuantidade ? undefined : "R$"}
-                  placeholder={porQuantidade ? "10" : "0,00"}
-                  value={porQuantidade ? l.quantidade : l.valor}
-                  onChange={(e) => mudar(l.chave, porQuantidade ? "quantidade" : "valor", e.target.value)}
-                />
+                {/* Horas ficam no campo livre; o resto ganha a máscara pela unidade, como na janela de lançamento (MEL-1349). */}
+                {r?.unidade === "horas" ? (
+                  <Input id={`${l.chave}-quanto`} inputMode="decimal" placeholder="10" value={l.quantidade} onChange={(e) => mudar(l.chave, "quantidade", e.target.value)} />
+                ) : (
+                  <CampoComMascara
+                    id={`${l.chave}-quanto`}
+                    mascara={r?.unidade === "dias" ? "decimal" : r?.unidade === "%" ? "percentual" : "dinheiro"}
+                    casas={r?.unidade === "dias" ? 2 : undefined}
+                    placeholder={porQuantidade ? "10" : "0,00"}
+                    value={porQuantidade ? l.quantidade : l.valor}
+                    onChange={(texto) => mudar(l.chave, porQuantidade ? "quantidade" : "valor", texto)}
+                  />
+                )}
               </CampoForm>
               <CampoForm label="A partir de" htmlFor={`${l.chave}-inicio`}>
                 <CampoMes aria-label="A partir de" value={l.inicio} onChange={(v) => mudar(l.chave, "inicio", v)} compact />

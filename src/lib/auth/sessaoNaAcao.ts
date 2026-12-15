@@ -24,6 +24,9 @@ export function respostaDaAcaoSemSessao(): Response {
   return new Response(MENSAGEM_DA_SESSAO_VENCIDA, { status: 401, headers: { "content-type": "text/plain" } });
 }
 
+/** O proxy segurou a ação pelo limite de gravações da pessoa (BUG-1350, `seguranca/limiteDeGravacao`). */
+export const MENSAGEM_DO_LIMITE_DE_GRAVACAO = "Muitos pedidos seguidos: o Connect segurou este para não sobrecarregar o sistema. Espere alguns segundos e tente de novo.";
+
 export const MENSAGEM_DA_RESPOSTA_PERDIDA = "Não deu para concluir: a resposta do servidor não chegou. Recarregue a página e confira se gravou antes de tentar de novo.";
 
 /**
@@ -37,6 +40,7 @@ export async function chamarComSessao<T>(chamar: () => Promise<T>, o: { renovar:
     return await chamar();
   } catch (e) {
     o.repassar(e);
+    if (e instanceof Error && e.message === MENSAGEM_DO_LIMITE_DE_GRAVACAO) return o.falha(MENSAGEM_DO_LIMITE_DE_GRAVACAO);
     if (!(e instanceof Error) || e.message !== MENSAGEM_DA_SESSAO_VENCIDA) return o.falha(MENSAGEM_DA_RESPOSTA_PERDIDA);
     if (!(await o.renovar().catch(() => false))) return o.falha(MENSAGEM_DA_SESSAO_VENCIDA);
     try {

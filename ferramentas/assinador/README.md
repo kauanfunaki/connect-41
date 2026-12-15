@@ -8,11 +8,21 @@ Hoje ele atende a busca de colaboradores do DP 2 por CPF e admissão (funcionali
 
 | Rota | O que faz |
 |---|---|
-| `GET /status` | Versão e certificados do repositório pessoal (CurrentUser\My) com chave acessível de verdade |
+| `GET /status` | Versão, ambientes do envio (`["1","2"]`) e certificados do repositório pessoal (CurrentUser\My) com chave acessível de verdade |
 | `POST /esocial/consultar-trabalhador` | Consulta os identificadores dos eventos de um CPF num período de até 31 dias |
 | `POST /esocial/baixar` | Baixa os XML dos eventos pelos Id (até 50 por pedido) |
-| `POST /esocial/enviar-lote` e `/esocial/consultar-lote` | Envia o lote e lê o retorno, só na produção restrita (funcionalidade-668) |
+| `POST /esocial/enviar-lote` e `/esocial/consultar-lote` | Envia o lote e lê o retorno, no ambiente pedido pelo Connect (funcionalidade-668, FUN-1353) |
 | `POST /consignado/consultar` | Os contratos do consignado da competência na API da Dataprev (funcionalidade-1105) |
+| `POST /encerrar` | Fecha o Assinador. Só aceita outro programa do computador (sem `Origin`), para a versão nova substituir a antiga |
+
+## Envio do lote: produção ou produção restrita (FUN-1353)
+
+- O pedido de `/esocial/enviar-lote` e `/esocial/consultar-lote` leva `ambiente`: `"1"` = produção, `"2"` = produção restrita. Sem o campo, vale `"2"` (o Connect antigo continua só na produção restrita).
+- Todo evento do lote precisa trazer `<tpAmb>` igual ao ambiente pedido; senão o lote inteiro é recusado e nada vai ao eSocial.
+- A resposta diz `ambiente: "producao"` ou `"producao-restrita"`.
+- Endereços (Manual do Desenvolvedor do eSocial):
+  - produção: `webservices.envio.esocial.gov.br/.../WsEnviarLoteEventos.svc` e `webservices.consulta.esocial.gov.br/.../WsConsultarLoteEventos.svc`;
+  - produção restrita: `webservices.producaorestrita.esocial.gov.br/...` (envio e consulta no mesmo host).
 
 ## Consignado na Dataprev (manual "Dados de consignações para empregadores" v1.7)
 
@@ -25,7 +35,7 @@ Hoje ele atende a busca de colaboradores do DP 2 por CPF e admissão (funcionali
 ## Segurança
 
 - Atende só em `127.0.0.1:47141`.
-- Só aceita chamadas das origens em `appsettings.json` (`OrigensPermitidas`). Outros sites, e chamadas `POST` sem `Origin`, recebem 403.
+- Só aceita chamadas das origens do Connect: as padrão (app, dp e tech.useconnect.com.br e `http://localhost:3100`), mais as que o `appsettings.json` (`OrigensPermitidas`) acrescentar. Outros sites, e chamadas `POST` sem `Origin` (fora o `/encerrar`), recebem 403.
 - Recusa `Host` diferente de `127.0.0.1`/`localhost` (contra DNS rebinding).
 - Uma consulta por vez por empresa, como o eSocial exige.
 - Não grava log com CPF nem com o conteúdo dos eventos.
@@ -48,13 +58,23 @@ dotnet test Assinador.Tests/Assinador.Tests.csproj
 dotnet publish Assinador/Assinador.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publicar
 ```
 
-Sai `publicar/AssinadorDoConnect.exe` mais o `appsettings.json`. O executável já leva o .NET, então a máquina do DP não precisa instalá-lo.
+Sai `publicar/AssinadorDoConnect.exe` mais o `appsettings.json`. O executável já leva o .NET, então a máquina do DP não precisa instalá-lo, e funciona sem o `appsettings.json` (porta 47141 e as origens do Connect são o padrão).
 
-## Instalar na máquina do DP (TI)
+No deploy, o Dockerfile do Connect compila o exe (estágio `assinador`) e o põe em `/app/ferramentas/AssinadorDoConnect.exe`; o Connect entrega em `GET /api/dp/assinador`, só para quem vê o eSocial, os Colaboradores ou a Competência do DP (e registra na Auditoria). A versão fica no `<Version>` do `Assinador.csproj` e em `src/lib/dp2/esocial/versaoDoAssinador.ts` (um teste confere que são iguais): ao subir uma, suba a outra.
+
+## Instalar na máquina do DP (pelo Connect)
+
+1. No Connect, baixe o `AssinadorDoConnect.exe` (`/api/dp/assinador`) e dê dois cliques.
+2. Na primeira vez ele se copia para `%LOCALAPPDATA%\Programs\AssinadorDoConnect` (com o `appsettings.json`, se estiver ao lado), grava a abertura com o Windows em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (valor `AssinadorDoConnect`, sem pedir administrador), abre a cópia instalada e avisa que está ativo.
+3. Versão nova: baixe e dê dois cliques de novo. Ela pede para a antiga fechar (`/encerrar`; nas versões antigas, encerra o processo) e se põe no lugar.
+4. Com o CertDigital ligado, abra `http://127.0.0.1:47141/status` no navegador: deve listar o certificado com `"chaveAcessivel": true`.
+
+Para tirar: `AssinadorDoConnect.exe --remover` (apaga a entrada do Run e a pasta). `--sem-instalar` abre sem instalar (teste).
+
+### Alternativa: instalação pela TI
 
 1. Copie a pasta `publicar` para `C:\Program Files\AssinadorDoConnect`.
-2. Crie um atalho na pasta Inicializar do usuário (`shell:startup`) para abrir com o Windows.
-3. Com o CertDigital ligado, abra `http://127.0.0.1:47141/status` no navegador: deve listar o certificado com `"chaveAcessivel": true`.
-4. Em DP 2 › Colaboradores › Importar do eSocial, o quadro "Buscar no eSocial por CPF e admissão" deve mostrar o certificado.
+2. Crie um atalho na pasta Inicializar do usuário (`shell:startup`) para abrir com `--sem-instalar` (senão, no primeiro clique, ele se instala na pasta do usuário).
+3. Confira o `/status` e, em DP 2 › Colaboradores › Importar do eSocial, o quadro "Buscar no eSocial por CPF e admissão" deve mostrar o certificado.
 
 Se o endereço do Connect mudar, acrescente a origem em `OrigensPermitidas` no `appsettings.json` e reabra o programa.

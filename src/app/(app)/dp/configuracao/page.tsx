@@ -29,7 +29,7 @@ type Parametros = {
   buscaCargos?: string;
   buscaHorarios?: string;
   buscaNiveis?: string;
-  lista?: string;
+  tipoSst?: string;
   medico?: string;
   ambiente?: string;
   epi?: string;
@@ -118,7 +118,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
           }}
         />
       )}
-      {aba === "sst" && <AbaSst ctx={ctx} p={{ lista: params.lista, novo: params.novo, medico: params.medico, ambiente: params.ambiente, epi: params.epi, buscaSst: params.buscaSst }} />}
+      {aba === "sst" && <AbaSst ctx={ctx} p={{ tipoSst: params.tipoSst, novo: params.novo, medico: params.medico, ambiente: params.ambiente, epi: params.epi, buscaSst: params.buscaSst }} />}
       {aba === "sindical" && <AbaSindical ctx={ctx} janela={params.janela} ano={params.ano} />}
     </PageContainer>
   );

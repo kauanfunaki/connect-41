@@ -12,6 +12,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { TD, TH, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatCpf } from "@/lib/format";
+import { AvisoSemAssinador } from "@/components/dp2/BaixarAssinador";
 import { baixarEventos, certificadoDaEmpresa, consultarTrabalhador, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
 import { LIMITE_DE_ACESSOS_POR_DIA, janelaDaConsulta, pacotesParaBaixar, type ItemDaBusca, type SituacaoDaBusca } from "@/lib/dp2/esocial/buscaPorCpf";
 import {
@@ -181,12 +182,7 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
           aparecem quando a lista é montada. */}
 
       {semAssinador ? (
-        <Aviso tom="atencao">
-          {semAssinador}{" "}
-          <Button variant="link" onClick={() => void carregar()}>
-            Tentar de novo
-          </Button>
-        </Aviso>
+        <AvisoSemAssinador aoProcurar={() => void carregar()} />
       ) : certs === null ? (
         <p className="text-fs-2 text-fg-muted" role="status">
           Procurando o Assinador do Connect…

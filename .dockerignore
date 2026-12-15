@@ -21,3 +21,8 @@ android/backup-key
 *.pem
 *.keystore
 *.jks
+# Assinador do Connect (FUN-1353): a fonte entra no estágio "assinador"; a saída
+# de builds locais, não.
+ferramentas/assinador/**/bin
+ferramentas/assinador/**/obj
+ferramentas/assinador/publicar

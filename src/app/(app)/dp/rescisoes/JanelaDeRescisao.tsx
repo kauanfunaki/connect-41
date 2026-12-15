@@ -8,7 +8,7 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoNumero } from "@/components/ui/CampoNumero";
-import { Input } from "@/components/ui/Input";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
@@ -270,11 +270,11 @@ export function JanelaDeRescisao({
                   trocadoDeInicio={deduzidos.adiantado.valor !== deduzidos.adiantado.automatico}
                 >
                   <CampoForm label="13º já adiantado" htmlFor="resc-adiantado">
-                    <Input id="resc-adiantado" name="adiantado" inputMode="decimal" prefix="R$" defaultValue={deduzidos.adiantado.valor} />
+                    <CampoComMascara id="resc-adiantado" name="adiantado" mascara="dinheiro" defaultValue={deduzidos.adiantado.valor} />
                   </CampoForm>
                 </ValorComTrocar>
                 <CampoForm label="Saldo do FGTS" htmlFor="resc-saldo" dica="Do extrato da Caixa, para a multa.">
-                  <Input id="resc-saldo" name="saldoFgts" inputMode="decimal" prefix="R$" defaultValue={saldoFgts} />
+                  <CampoComMascara id="resc-saldo" name="saldoFgts" mascara="dinheiro" defaultValue={saldoFgts} />
                 </CampoForm>
               </div>
             )}

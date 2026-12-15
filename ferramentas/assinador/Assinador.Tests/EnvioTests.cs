@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Assinador.Tests;
 
-/// <summary>O envio do lote à produção restrita (funcionalidade-668), sem rede.</summary>
+/// <summary>O envio do lote ao eSocial (funcionalidade-668; produção pelo pedido, FUN-1353), sem rede.</summary>
 public class EnvioTests
 {
     private static X509Certificate2 CertificadoDeTeste()
@@ -70,11 +70,49 @@ public class EnvioTests
     [Theory]
     [InlineData("1")]
     [InlineData("3")]
-    public void Evento_fora_da_producao_restrita_e_recusado(string tpAmb)
+    public void Sem_ambiente_no_pedido_vale_a_producao_restrita_e_outro_tpAmb_e_recusado(string tpAmb)
     {
         using var cert = CertificadoDeTeste();
         var e = Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "31052957000105", "1", [new(Id, S1000(tpAmb))]));
         Assert.Contains("produção restrita", e.Message);
+    }
+
+    [Fact]
+    public void Sem_ambiente_vale_2()
+    {
+        Assert.Equal("2", EnvioEsocial.Ambiente(null));
+        Assert.Equal("2", EnvioEsocial.Ambiente(" "));
+        Assert.Equal("producao-restrita", EnvioEsocial.NomeDoAmbiente(EnvioEsocial.Ambiente(null)));
+        Assert.Equal(EnvioEsocial.RestritaEnvio, EnvioEsocial.UrlDoEnvio(EnvioEsocial.Ambiente(null)));
+        Assert.Equal(EnvioEsocial.RestritaConsultaLote, EnvioEsocial.UrlDaConsultaDoLote(EnvioEsocial.Ambiente(null)));
+        Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.Ambiente("3"));
+    }
+
+    [Fact]
+    public void Ambiente_1_escolhe_a_producao()
+    {
+        Assert.Equal("producao", EnvioEsocial.NomeDoAmbiente(EnvioEsocial.Ambiente("1")));
+        Assert.Equal("https://webservices.envio.esocial.gov.br/servicos/empregador/enviarloteeventos/WsEnviarLoteEventos.svc", EnvioEsocial.UrlDoEnvio("1"));
+        Assert.Equal("https://webservices.consulta.esocial.gov.br/servicos/empregador/consultarloteeventos/WsConsultarLoteEventos.svc", EnvioEsocial.UrlDaConsultaDoLote("1"));
+
+        using var cert = CertificadoDeTeste();
+        var lote = EnvioEsocial.MontarLote(cert, "31052957000105", "1", [new(Id, S1000("1"))], "1");
+        Assert.Contains("<tpAmb>1</tpAmb>", lote);
+        // Na produção, o evento da produção restrita é recusado.
+        var e = Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "31052957000105", "1", [new(Id, S1000("2"))], "1"));
+        Assert.Contains("produção (tpAmb 1)", e.Message);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("2")]
+    public void Lote_com_tpAmb_misturado_e_recusado(string ambiente)
+    {
+        using var cert = CertificadoDeTeste();
+        const string id2 = "ID1310529570000002026120710000000002";
+        var e = Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "31052957000105", "1",
+            [new(Id, S1000("1")), new(id2, S1000("2", id: id2))], ambiente));
+        Assert.Contains("tpAmb do evento tem de ser igual", e.Message);
     }
 
     [Fact]
@@ -134,10 +172,12 @@ public class EnvioTests
     }
 
     [Fact]
-    public void So_existe_o_endereco_da_producao_restrita()
+    public void Enderecos_da_producao_restrita_e_da_producao_nao_se_misturam()
     {
         Assert.Contains("producaorestrita", EnvioEsocial.RestritaEnvio);
         Assert.Contains("producaorestrita", EnvioEsocial.RestritaConsultaLote);
-        Assert.Equal("2", EnvioEsocial.AmbienteAceito);
+        Assert.DoesNotContain("producaorestrita", EnvioEsocial.ProducaoEnvio);
+        Assert.DoesNotContain("producaorestrita", EnvioEsocial.ProducaoConsultaLote);
+        Assert.Equal("2", EnvioEsocial.AmbientePadrao);
     }
 }

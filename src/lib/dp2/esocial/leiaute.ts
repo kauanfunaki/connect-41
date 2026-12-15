@@ -9,7 +9,11 @@
 
 export const VERSAO_DO_LEIAUTE = "v_S_01_03_00";
 
-/** 1 = produção; 2 = produção restrita (o ambiente de testes do governo). */
+/**
+ * 1 = produção; 2 = produção restrita (o ambiente de testes do governo). Os
+ * geradores saem com 2; ao guardar na fila vale o ambiente da empresa
+ * (servidor.ts → guardar, ambiente.ts; FUN-1353).
+ */
 export const AMBIENTE = "2";
 
 /** procEmi 1 = aplicativo do empregador; verProc = o programa que gerou. */

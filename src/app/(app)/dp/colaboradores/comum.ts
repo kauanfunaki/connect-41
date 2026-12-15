@@ -37,6 +37,11 @@ export type ParametrosDaTela = {
   simDep?: string;
   simFilhos?: string;
   simInsal?: string;
+  /** Os benefícios do Simular custo (MEL-1349): o valor do mês de cada um marcado. */
+  simVa?: string;
+  simVr?: string;
+  simPlano?: string;
+  simVt?: string;
 };
 
 export const ENDERECO = "/dp/colaboradores";

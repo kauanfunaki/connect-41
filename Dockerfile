@@ -10,6 +10,20 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
+# --- Assinador do Connect (FUN-1353) ---
+# O programa do Windows que assina e envia ao eSocial com o certificado do
+# CertDigital (ferramentas/assinador). A pessoa do DP baixa o exe pelo Connect
+# (/api/dp/assinador) e ele se instala sozinho; por isso cada deploy compila o
+# exe da mesma versão do código. Só a pasta do Assinador entra aqui, para o
+# cache não quebrar a cada mudança no Connect. Sai um exe único, com o .NET
+# dentro (win-x64, self-contained), que o runner copia para /app/ferramentas.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS assinador
+WORKDIR /src
+COPY ferramentas/assinador ./ferramentas/assinador
+# EnableWindowsTargeting: o projeto é net10.0-windows e o SDK roda em Linux.
+RUN dotnet publish ferramentas/assinador/Assinador/Assinador.csproj -c Release -r win-x64 \
+    --self-contained true -p:PublishSingleFile=true -p:EnableWindowsTargeting=true -o /out
+
 # --- dependências ---
 FROM base AS deps
 COPY package.json package-lock.json* ./
@@ -64,6 +78,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules/mariadb ./scripts/no
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/denque ./scripts/node_modules/denque
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/iconv-lite ./scripts/node_modules/iconv-lite
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/safer-buffer ./scripts/node_modules/safer-buffer
+
+# O exe do Assinador do Connect para download (FUN-1353, src/app/api/dp/assinador).
+COPY --from=assinador --chown=nextjs:nodejs /out/AssinadorDoConnect.exe ./ferramentas/AssinadorDoConnect.exe
 
 # storage/ e public/uploads/ não existem no build (são estado de runtime,
 # criados sob demanda pelos uploads: avatares, logos, documentos) — precisam

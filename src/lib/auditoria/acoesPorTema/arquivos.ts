@@ -29,6 +29,7 @@ export const ACOES_DE_ARQUIVOS: Readonly<Record<string, DescricaoDaAcao>> = {
   "folha.download.xml_esocial": o("baixou o XML do evento do eSocial", semNome),
   "folha.download.lote_esocial": o("baixou o lote de conferência do eSocial", semNome),
   "folha.download.documento_colaborador": o("baixou o documento do colaborador", semNome),
+  "folha.download.assinador": o("baixou o Assinador do Connect", semNome),
 
   // ─── Recrutamento ──────────────────────────────────────────────────────────
   "vaga.download.curriculo": o("baixou o currículo do candidato", semNome),

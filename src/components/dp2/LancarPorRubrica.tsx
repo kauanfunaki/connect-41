@@ -17,6 +17,7 @@ import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { PREFIXO_DO_ITEM } from "@/lib/dp2/lancamentoPorRubrica";
 import { TD, TH, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 const MANTER = ["rubricaId"];
 
@@ -120,13 +121,12 @@ export function LancarPorRubrica({
             label={`Em grupo: ${rotuloDoCampo.toLowerCase()} para os marcados`}
             htmlFor="porRubrica-mesmo"
           >
-            <Input
+            <CampoDaQuantidade
               id="porRubrica-mesmo"
-              inputMode="decimal"
-              prefix={unidade ? undefined : "R$"}
+              unidade={unidade}
               placeholder={exemplo}
               value={mesmo}
-              onChange={(e) => setMesmo(e.target.value)}
+              onChange={setMesmo}
             />
           </CampoForm>
           <Button
@@ -190,16 +190,15 @@ export function LancarPorRubrica({
                     <label htmlFor={`porRubrica-${p.id}`}>{p.nome}</label>
                   </td>
                   <td className={TD}>
-                    <Input
+                    <CampoDaQuantidade
                       id={`porRubrica-${p.id}`}
                       name={`${PREFIXO_DO_ITEM}${p.id}`}
-                      inputMode="decimal"
+                      unidade={unidade}
                       compact
-                      prefix={unidade ? undefined : "R$"}
                       placeholder={exemplo}
                       value={valores[p.id] ?? ""}
-                      onChange={(e) =>
-                        setValores((v) => ({ ...v, [p.id]: e.target.value }))
+                      onChange={(texto) =>
+                        setValores((v) => ({ ...v, [p.id]: texto }))
                       }
                     />
                   </td>
@@ -210,5 +209,37 @@ export function LancarPorRubrica({
         </TabelaPadrao>
       </div>
     </FormularioDoDp2>
+  );
+}
+
+/**
+ * O campo do valor pela unidade da rubrica (MEL-1349, item 13), como na janela
+ * de lançamento: horas ficam no campo livre; dias em decimal de duas casas; o
+ * percentual com o "%"; sem unidade, dinheiro.
+ */
+function CampoDaQuantidade({
+  unidade,
+  value,
+  onChange,
+  ...rest
+}: {
+  id: string;
+  name?: string;
+  unidade: RubricaParaLancar["unidade"];
+  compact?: boolean;
+  placeholder: string;
+  value: string;
+  onChange: (texto: string) => void;
+}) {
+  if (unidade === "horas")
+    return <Input {...rest} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} />;
+  return (
+    <CampoComMascara
+      {...rest}
+      mascara={unidade === "dias" ? "decimal" : unidade === "%" ? "percentual" : "dinheiro"}
+      casas={unidade === "dias" ? 2 : undefined}
+      value={value}
+      onChange={onChange}
+    />
   );
 }

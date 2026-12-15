@@ -4,9 +4,8 @@ import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { TabelaPadrao, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { PrazoDaLinha, type SituacaoDoPrazo } from "@/components/shared/PrazoDaLinha";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
-import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { JanelaDeAcaoDoDp2 } from "@/components/dp2/JanelaDeAcaoDoDp2";
-import { MenuDeAcoesDaLinha } from "@/components/dp2/MenuDeAcoesDaLinha";
+import { MenuDeAcoesDaLinha, type ItemDaLinha } from "@/components/dp2/MenuDeAcoesDaLinha";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -20,6 +19,7 @@ import { PARENTESCOS } from "@/lib/dp2/dependentes";
 import { vencimentoDoDependente, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
 import { cadastrarDependenteAction, excluirDependenteAction } from "@/app/(app)/dp/acoes/dependentes";
 import { contarDependentesEmDiaAction, renovarDependentesAction } from "@/app/(app)/dp/actions";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 export type DependenteDaLista = {
   id: string;
@@ -61,7 +61,7 @@ const dataBr = (s: string) => s.split("-").reverse().join("/");
  * leitura e o contrato conta sozinho os em dia. Uma lista só, no casco, com os
  * vencimentos do salário-família e do IRRF como coluna de prazo (`PrazoDaLinha`):
  * acabou a seção "Dependentes: vencimentos" à parte. Cadastrar e renovar em
- * janelas; "Atualizar os contratos" refaz a conta de todos de uma vez.
+ * janelas; "Atualizar os contratos" (no "⋯" da barra) refaz a conta de todos de uma vez.
  */
 export function DependentesDoDp2({
   empresaId,
@@ -100,6 +100,51 @@ export function DependentesDoDp2({
   }));
   const renovaveis = dependentes.filter((d) => d.isSalarioFamilia || d.isIRDependent);
   const inicial = colaborador && colaboradores.some((c) => c.id === colaborador) ? colaborador : "";
+  // As ferramentas da lista no "⋯" da barra (MEL-1349, 15/12/2026): o
+  // "Atualizar os contratos" era um formulário solto na barra, com a margem de
+  // cima do botão do formulário, e ficava mais baixo que o Filtros. Na barra
+  // ficam o Filtros e o "+ Cadastrar dependente"; a contagem, à direita.
+  const ferramentas: ItemDaLinha[] = [
+    ...(renovaveis.length > 0
+      ? [
+          {
+            tipo: "janela" as const,
+            rotulo: "Renovar comprovantes…",
+            titulo: "Renovar comprovantes",
+            acao: renovarDependentesAction,
+            rotuloDoBotao: "Renovar os marcados",
+            ocultos: { companyId: empresaId },
+            campos: (
+              <div className="flex flex-col gap-4">
+                <p className="text-helper text-fg-muted">
+                  O salário-família pede o atestado de vacinação (até 6 anos, todo ano) ou a frequência escolar (todo semestre); o filho sai do IRRF aos 21 anos (24 se estudante).
+                </p>
+                <RadioGroup
+                  name="campo"
+                  legenda="Renovar"
+                  variante="linha"
+                  valorInicial="SALARIO_FAMILIA"
+                  opcoes={[
+                    { valor: "SALARIO_FAMILIA", rotulo: "Comprovante do salário-família" },
+                    { valor: "IRRF", rotulo: "Dependência no IRRF (estudante até 24 anos)" },
+                  ]}
+                />
+                <CampoForm label="Vale até" htmlFor="ren-vence" required>
+                  <CampoData id="ren-vence" name="vence" required />
+                </CampoForm>
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-1 text-label font-medium text-fg">Dependentes</legend>
+                  {renovaveis.map((d) => (
+                    <Checkbox key={d.id} id={`ren-${d.id}`} name="dependenteId" value={d.id} label={`${d.name} (de ${nomeDaPessoa.get(d.personId) ?? "—"})`} />
+                  ))}
+                </fieldset>
+              </div>
+            ),
+          },
+        ]
+      : []),
+    { tipo: "acao" as const, rotulo: "Atualizar os contratos", acao: contarDependentesEmDiaAction, campos: { companyId: empresaId } },
+  ];
 
   return (
     <CascoDaTabela
@@ -108,41 +153,6 @@ export function DependentesDoDp2({
       acoes={
         podeAgir ? (
           <>
-            {renovaveis.length > 0 && (
-              <JanelaDeAcaoDoDp2
-                acao={renovarDependentesAction}
-                titulo="Renovar comprovantes"
-                apoio="O salário-família pede o atestado de vacinação (até 6 anos, todo ano) ou a frequência escolar (todo semestre); o filho sai do IRRF aos 21 anos (24 se estudante)."
-                rotulo="Renovar os marcados"
-                botao={{ rotulo: "Renovar comprovantes…", variante: "secondary", tamanho: "sm" }}
-                ocultos={{ companyId: empresaId }}
-              >
-                <div className="flex flex-col gap-4">
-                  <RadioGroup
-                    name="campo"
-                    legenda="Renovar"
-                    variante="linha"
-                    valorInicial="SALARIO_FAMILIA"
-                    opcoes={[
-                      { valor: "SALARIO_FAMILIA", rotulo: "Comprovante do salário-família" },
-                      { valor: "IRRF", rotulo: "Dependência no IRRF (estudante até 24 anos)" },
-                    ]}
-                  />
-                  <CampoForm label="Vale até" htmlFor="ren-vence" required>
-                    <CampoData id="ren-vence" name="vence" required />
-                  </CampoForm>
-                  <fieldset className="flex flex-col gap-2">
-                    <legend className="mb-1 text-label font-medium text-fg">Dependentes</legend>
-                    {renovaveis.map((d) => (
-                      <Checkbox key={d.id} id={`ren-${d.id}`} name="dependenteId" value={d.id} label={`${d.name} (de ${nomeDaPessoa.get(d.personId) ?? "—"})`} />
-                    ))}
-                  </fieldset>
-                </div>
-              </JanelaDeAcaoDoDp2>
-            )}
-            <FormularioDoDp2 acao={contarDependentesEmDiaAction} rotulo="Atualizar os contratos" rotuloEnviando="Atualizando…" variante="ghost" tamanho="sm">
-              <input type="hidden" name="companyId" value={empresaId} />
-            </FormularioDoDp2>
             {colaboradores.length > 0 && (
               <JanelaDeAcaoDoDp2
                 acao={cadastrarDependenteAction}
@@ -173,7 +183,7 @@ export function DependentesDoDp2({
                       <CampoData id="dep-nascimento" name="nascimento" />
                     </CampoForm>
                     <CampoForm label="CPF" htmlFor="dep-cpf" dica="Obrigatório para o IRRF e o salário-família.">
-                      <Input id="dep-cpf" name="cpf" inputMode="numeric" maxLength={14} placeholder="000.000.000-00" />
+                      <CampoComMascara id="dep-cpf" name="cpf" mascara="cpf" />
                     </CampoForm>
                   </div>
                   <div className="flex flex-wrap gap-x-6 gap-y-2">
@@ -183,6 +193,7 @@ export function DependentesDoDp2({
                 </div>
               </JanelaDeAcaoDoDp2>
             )}
+            <MenuDeAcoesDaLinha rotulo="Mais ações dos dependentes" itens={ferramentas} />
           </>
         ) : undefined
       }

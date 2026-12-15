@@ -99,7 +99,7 @@ export async function resumoDoDpNaFicha(
     pode("dp2_ferias") && vinculo ? feriasEmAbertoDoDp(tenantId, { personIds: [pessoa.id] }) : Promise.resolve([]),
     pode("dp2_esocial") ? afastamentosDoDp(tenantId, { personIds: [pessoa.id] }) : Promise.resolve([]),
     pode("dp2_esocial") && vinculo && companyId ? avisosDasEmpresas(tenantId, [companyId], hojeIso) : Promise.resolve([]),
-    pode("dp2_esocial") ? prisma.dp2EventoEsocial.findFirst({ where: { tenantId, personId: pessoa.id, tipo: "S-2220", situacao: { notIn: ["REJEITADO", "EXCLUIDO"] } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }) : null,
+    pode("dp2_esocial") ? prisma.dp2EventoEsocial.findFirst({ where: { tenantId, personId: pessoa.id, tipo: "S-2220", situacao: { notIn: ["REJEITADO", "EXCLUIDO", "TESTE"] } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }) : null,
     pode("dp2_esocial")
       ? prisma.dp2EventoEsocial.findFirst({ where: { tenantId, personId: pessoa.id, tipo: { in: ["S-2200", "S-2300"] } }, orderBy: { createdAt: "desc" }, select: { tipo: true, situacao: true, pendencias: true, enviadoEm: true, updatedAt: true } })
       : null,

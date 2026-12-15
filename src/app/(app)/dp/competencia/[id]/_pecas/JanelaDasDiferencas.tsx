@@ -8,6 +8,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { Input } from "@/components/ui/Input";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/RadioGroup";
@@ -146,10 +147,10 @@ export function JanelaDasDiferencas({
           {tipo === "SALARIO" && (
             <>
               <CampoForm label="Percentual de reajuste" htmlFor="dif-percentual">
-                <Input id="dif-percentual" name="percentual" inputMode="decimal" placeholder="5,00" />
+                <CampoComMascara id="dif-percentual" name="percentual" mascara="percentual" maxDigitos={3} placeholder="5,00" />
               </CampoForm>
               <CampoForm label="Piso" htmlFor="dif-piso" dica="Quem ganhava abaixo do piso sobe para ele.">
-                <Input id="dif-piso" name="piso" inputMode="decimal" prefix="R$" placeholder="1.800,00" />
+                <CampoComMascara id="dif-piso" name="piso" mascara="dinheiro" placeholder="1.800,00" />
               </CampoForm>
             </>
           )}
@@ -165,13 +166,13 @@ export function JanelaDasDiferencas({
                 />
               </CampoForm>
               <CampoForm label="Quanto faltou" htmlFor="dif-percentual" dica="Percentual sobre o valor pago.">
-                <Input id="dif-percentual" name="percentual" inputMode="decimal" placeholder="5,00" />
+                <CampoComMascara id="dif-percentual" name="percentual" mascara="percentual" maxDigitos={3} placeholder="5,00" />
               </CampoForm>
             </>
           )}
           {familia && (
             <CampoForm label="Filhos com direito no período" htmlFor="dif-filhos">
-              <Input id="dif-filhos" name="filhos" inputMode="numeric" maxLength={2} required={passo === 2} />
+              <CampoComMascara id="dif-filhos" name="filhos" mascara="inteiro" maxDigitos={2} required={passo === 2} />
             </CampoForm>
           )}
           <CampoForm label="Colaborador" htmlFor="dif-pessoa" className="sm:col-span-2">

@@ -11,23 +11,48 @@ namespace Assinador;
 /// - cada evento é assinado (XMLDSig, como as consultas) e vai num lote de até 50, do mesmo grupo;
 /// - o eSocial devolve o protocolo; o resultado de cada evento (recibo ou ocorrências) vem depois, na consulta do lote.
 ///
-/// SÓ PRODUÇÃO RESTRITA (decisão do Victor em 07/12/2026: nada vai para a
-/// produção enquanto o envio estiver em teste). O endereço da produção nem
-/// existe aqui, e todo evento precisa trazer tpAmb 2. Quando a produção for
-/// liberada, entra aqui, com a escolha do ambiente vinda do Connect.
+/// AMBIENTE PELO PEDIDO (FUN-1353, decisão do Victor em 15/12/2026): o Connect
+/// diz o ambiente (`ambiente` "1" = produção, "2" = produção restrita); sem ele,
+/// vale "2", como antes (07/12/2026, funcionalidade-668), para o Connect antigo
+/// não mandar nada para a produção sem querer. Todo evento do lote precisa
+/// trazer o mesmo tpAmb do ambiente pedido.
 /// </summary>
 internal static class EnvioEsocial
 {
     public const string RestritaEnvio = "https://webservices.producaorestrita.esocial.gov.br/servicos/empregador/enviarloteeventos/WsEnviarLoteEventos.svc";
     public const string RestritaConsultaLote = "https://webservices.producaorestrita.esocial.gov.br/servicos/empregador/consultarloteeventos/WsConsultarLoteEventos.svc";
+    // Produção (Manual do Desenvolvedor do eSocial, endereços dos serviços): o envio e a consulta ficam em hosts diferentes.
+    public const string ProducaoEnvio = "https://webservices.envio.esocial.gov.br/servicos/empregador/enviarloteeventos/WsEnviarLoteEventos.svc";
+    public const string ProducaoConsultaLote = "https://webservices.consulta.esocial.gov.br/servicos/empregador/consultarloteeventos/WsConsultarLoteEventos.svc";
 
     private const string NsServicoEnvio = "http://www.esocial.gov.br/servicos/empregador/lote/eventos/envio/v1_1_0";
     private const string NsServicoConsulta = "http://www.esocial.gov.br/servicos/empregador/lote/eventos/envio/consulta/retornoProcessamento/v1_1_0";
     private const string NsLote = "http://www.esocial.gov.br/schema/lote/eventos/envio/v1_1_1";
     private const string NsConsultaLote = "http://www.esocial.gov.br/schema/lote/eventos/envio/consulta/retornoProcessamento/v1_0_0";
 
-    /// <summary>tpAmb 2 = produção restrita, o único ambiente que o Assinador aceita hoje.</summary>
-    public const string AmbienteAceito = "2";
+    /// <summary>tpAmb 1 = produção.</summary>
+    public const string AmbienteProducao = "1";
+
+    /// <summary>tpAmb 2 = produção restrita, o padrão quando o pedido não diz o ambiente.</summary>
+    public const string AmbientePadrao = "2";
+
+    /// <summary>O ambiente do pedido ("1" ou "2"); vazio vale "2". Outro valor é recusado.</summary>
+    internal static string Ambiente(string? pedido)
+    {
+        var a = pedido?.Trim();
+        if (string.IsNullOrEmpty(a)) return AmbientePadrao;
+        if (a is AmbienteProducao or AmbientePadrao) return a;
+        throw new ErroParaOConnect("Ambiente do eSocial inválido (1 = produção, 2 = produção restrita).");
+    }
+
+    /// <summary>O nome do ambiente na resposta ao Connect.</summary>
+    internal static string NomeDoAmbiente(string ambiente) => ambiente == AmbienteProducao ? "producao" : "producao-restrita";
+
+    private static string Descricao(string ambiente) => ambiente == AmbienteProducao ? "produção (tpAmb 1)" : "produção restrita (tpAmb 2)";
+
+    internal static string UrlDoEnvio(string ambiente) => ambiente == AmbienteProducao ? ProducaoEnvio : RestritaEnvio;
+
+    internal static string UrlDaConsultaDoLote(string ambiente) => ambiente == AmbienteProducao ? ProducaoConsultaLote : RestritaConsultaLote;
 
     public sealed record EventoParaEnviar(string Id, string Xml);
 
@@ -41,10 +66,10 @@ internal static class EnvioEsocial
     public sealed record RespostaDaConsultaDoLote(int CdResposta, string DescResposta, List<Ocorrencia> Ocorrencias, List<RetornoDoEvento> Eventos);
 
     /// <summary>
-    /// Confere o evento antes de assinar: XML do eSocial, com o Id pedido, tpAmb 2 e
-    /// do mesmo empregador do lote. Devolve o documento pronto para assinar.
+    /// Confere o evento antes de assinar: XML do eSocial, com o Id pedido, o tpAmb do
+    /// ambiente pedido e do mesmo empregador do lote. Devolve o documento pronto para assinar.
     /// </summary>
-    internal static XmlDocument Conferir(EventoParaEnviar e, string raiz)
+    internal static XmlDocument Conferir(EventoParaEnviar e, string raiz, string ambiente = AmbientePadrao)
     {
         var doc = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
         try
@@ -62,8 +87,8 @@ internal static class EnvioEsocial
         if (raizDoXml.GetElementsByTagName("Signature", "http://www.w3.org/2000/09/xmldsig#").Count > 0) throw new ErroParaOConnect($"O evento {e.Id} já veio assinado.");
 
         var ambientes = doc.GetElementsByTagName("tpAmb").Cast<XmlNode>().Select(n => n.InnerText.Trim()).ToList();
-        if (ambientes.Count == 0 || ambientes.Any(a => a != AmbienteAceito))
-            throw new ErroParaOConnect($"O evento {e.Id} não é da produção restrita (tpAmb 2). O Assinador só envia para o ambiente de testes do eSocial.");
+        if (ambientes.Count == 0 || ambientes.Any(a => a != ambiente))
+            throw new ErroParaOConnect($"O evento {e.Id} não é do ambiente pedido, {Descricao(ambiente)}: o tpAmb do evento tem de ser igual ao do envio. Nada foi enviado.");
 
         var ide = evento.ChildNodes.OfType<XmlElement>().FirstOrDefault(n => n.LocalName == "ideEmpregador");
         var nrInsc = ide?.ChildNodes.OfType<XmlElement>().FirstOrDefault(n => n.LocalName == "nrInsc")?.InnerText.Trim() ?? "";
@@ -83,8 +108,9 @@ internal static class EnvioEsocial
         $"<eSocial xmlns=\"{NsConsultaLote}\"><consultaLoteEventos><protocoloEnvio>{WebUtility.HtmlEncode(protocolo)}</protocoloEnvio></consultaLoteEventos></eSocial>";
 
     /// <summary>Assina os eventos e monta o lote (sem rede; exposto para teste).</summary>
-    internal static string MontarLote(X509Certificate2 cert, string cnpj, string grupo, IReadOnlyList<EventoParaEnviar> eventos)
+    internal static string MontarLote(X509Certificate2 cert, string cnpj, string grupo, IReadOnlyList<EventoParaEnviar> eventos, string ambiente = AmbientePadrao)
     {
+        ambiente = Ambiente(ambiente);
         if (grupo is not ("1" or "2" or "3")) throw new ErroParaOConnect("Grupo do lote inválido (1 = tabelas, 2 = não periódicos, 3 = periódicos).");
         if (eventos.Count == 0) throw new ErroParaOConnect("Nenhum evento para enviar.");
         if (eventos.Count > 50) throw new ErroParaOConnect("O eSocial recebe no máximo 50 eventos por lote.");
@@ -94,29 +120,31 @@ internal static class EnvioEsocial
         var tpInsc = transmissor.Length == 14 ? 1 : transmissor.Length == 11 ? 2 : throw new ErroParaOConnect("O certificado não traz CNPJ nem CPF.");
         var assinados = eventos.Select(e =>
         {
-            var doc = Conferir(e, raiz);
+            var doc = Conferir(e, raiz, ambiente);
             AssinaturaXml.Assinar(doc, cert);
             return doc.DocumentElement!.OuterXml;
         }).ToList();
         return XmlDoLote(grupo, raiz, tpInsc, transmissor, assinados, eventos.Select(e => e.Id));
     }
 
-    public static async Task<RespostaDoEnvio> Enviar(X509Certificate2 cert, string cnpj, string grupo, IReadOnlyList<EventoParaEnviar> eventos, CancellationToken ct)
+    public static async Task<RespostaDoEnvio> Enviar(X509Certificate2 cert, string cnpj, string grupo, IReadOnlyList<EventoParaEnviar> eventos, string ambiente, CancellationToken ct)
     {
-        var lote = MontarLote(cert, cnpj, grupo, eventos);
+        ambiente = Ambiente(ambiente);
+        var lote = MontarLote(cert, cnpj, grupo, eventos, ambiente);
         var corpo = ClienteEsocial.Envelope(NsServicoEnvio, "EnviarLoteEventos", "loteEventos", lote);
-        var resposta = await ClienteEsocial.Chamar(cert, ClienteEsocial.Raiz(cnpj), RestritaEnvio,
+        var resposta = await ClienteEsocial.Chamar(cert, ClienteEsocial.Raiz(cnpj), UrlDoEnvio(ambiente),
             $"{NsServicoEnvio}/ServicoEnviarLoteEventos/EnviarLoteEventos", corpo, ct, umPorVez: false);
         return LerEnvio(resposta);
     }
 
-    public static async Task<RespostaDaConsultaDoLote> Consultar(X509Certificate2 cert, string cnpj, string protocolo, CancellationToken ct)
+    public static async Task<RespostaDaConsultaDoLote> Consultar(X509Certificate2 cert, string cnpj, string protocolo, string ambiente, CancellationToken ct)
     {
+        ambiente = Ambiente(ambiente);
         protocolo = protocolo.Trim();
         if (protocolo.Length is 0 or > 40 || !protocolo.All(c => char.IsAsciiDigit(c) || c == '.'))
             throw new ErroParaOConnect("Protocolo do lote inválido.");
         var corpo = ClienteEsocial.Envelope(NsServicoConsulta, "ConsultarLoteEventos", "consulta", XmlDaConsultaDoLote(protocolo));
-        var resposta = await ClienteEsocial.Chamar(cert, ClienteEsocial.Raiz(cnpj), RestritaConsultaLote,
+        var resposta = await ClienteEsocial.Chamar(cert, ClienteEsocial.Raiz(cnpj), UrlDaConsultaDoLote(ambiente),
             $"{NsServicoConsulta}/ServicoConsultarLoteEventos/ConsultarLoteEventos", corpo, ct, umPorVez: false);
         return LerConsultaDoLote(resposta);
     }

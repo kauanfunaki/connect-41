@@ -30,6 +30,7 @@ import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } f
 import { aderirAoPlanoAction, criarPlanoDeSaudeAction, encerrarAdesaoAction, excluirAdesaoAction, excluirPlanoDeSaudeAction } from "@/app/(app)/dp/actions";
 import { Grade } from "./campos";
 import { ativoComContrato, hrefDaTela, opcoesDeColaborador, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 const nasc = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 
@@ -315,7 +316,9 @@ export async function AbaDependentes({ tela, pessoas, params, escondeSalario }: 
                 rotulo="Cadastrar o plano"
                 botao={{ rotulo: "Cadastrar plano", variante: "secondary", tamanho: "sm", icone: <Plus size={14} aria-hidden="true" /> }}
                 ocultos={empresaOculta}
-                maxWidth="max-w-2xl"
+                // MEL-1349 (15/12/2026): a janela larga, para as 10 faixas da
+                // ANS caberem em duas fileiras de 5 com o valor à vista.
+                maxWidth="max-w-4xl"
               >
                 <div className="flex flex-col gap-4">
                   <Grade>
@@ -332,23 +335,23 @@ export async function AbaDependentes({ tela, pessoas, params, escondeSalario }: 
                       </Select>
                     </CampoForm>
                     <CampoForm label="CNPJ da operadora" htmlFor="pl-cnpj" required>
-                      <Input id="pl-cnpj" name="cnpjOperadora" inputMode="numeric" maxLength={18} required />
+                      <CampoComMascara id="pl-cnpj" name="cnpjOperadora" mascara="cnpj" required />
                     </CampoForm>
                     <CampoForm label="Registro na ANS" htmlFor="pl-ans" dica="6 algarismos, na carteirinha ou no contrato.">
-                      <Input id="pl-ans" name="registroAns" inputMode="numeric" maxLength={6} />
+                      <CampoComMascara id="pl-ans" name="registroAns" mascara="digitos" maxDigitos={6} />
                     </CampoForm>
                     <CampoForm label="Parte do empregado: titular" htmlFor="pl-tit">
-                      <Input id="pl-tit" name="valorTitular" inputMode="decimal" prefix="R$" />
+                      <CampoComMascara id="pl-tit" name="valorTitular" mascara="dinheiro" />
                     </CampoForm>
                     <CampoForm label="Parte do empregado: por dependente" htmlFor="pl-dep">
-                      <Input id="pl-dep" name="valorDependente" inputMode="decimal" prefix="R$" />
+                      <CampoComMascara id="pl-dep" name="valorDependente" mascara="dinheiro" />
                     </CampoForm>
                   </Grade>
                   <BlocoRecolhivel titulo="Ou o valor por faixa etária da ANS" resumo="As 10 faixas, para o titular e cada dependente, pela idade no mês">
-                    <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-5">
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 pt-1 sm:grid-cols-3 lg:grid-cols-5">
                       {FAIXAS_ETARIAS.map((f, i) => (
                         <CampoForm key={f} label={`${f} anos`} htmlFor={`pl-faixa${i}`}>
-                          <Input id={`pl-faixa${i}`} name={`faixa${i}`} inputMode="decimal" prefix="R$" />
+                          <CampoComMascara id={`pl-faixa${i}`} name={`faixa${i}`} mascara="dinheiro" />
                         </CampoForm>
                       ))}
                     </div>

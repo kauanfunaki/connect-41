@@ -115,7 +115,7 @@ describe("gatilhos do DP", () => {
     ]);
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
     const consulta = prisma.dp2EventoEsocial.findMany.mock.calls[0][0];
-    expect(consulta.where).toMatchObject({ tipo: "S-2230", situacao: { notIn: ["REJEITADO", "EXCLUIDO"] } });
+    expect(consulta.where).toMatchObject({ tipo: "S-2230", situacao: { notIn: ["REJEITADO", "EXCLUIDO", "TESTE"] } });
     expect(criadas[0].title).toBe("Afastamento — Ana Souza · Padaria Exemplo");
     expect(criadas[0].description).toContain("02/12/2026");
     expect(criadas[0].description).not.toContain("doença");

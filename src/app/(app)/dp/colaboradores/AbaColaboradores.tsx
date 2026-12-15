@@ -19,6 +19,7 @@ import { Select } from "@/components/ui/Select";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { ListaDeColaboradores, type AcaoEmLote, type LinhaDoColaborador } from "@/components/dp2/ListaDeColaboradores";
 import { JanelaDeAcaoDoDp2 } from "@/components/dp2/JanelaDeAcaoDoDp2";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 import { nomeDaCategoria, CATEGORIAS_DE_SOCIO } from "@/components/dp2/regrasDoContrato";
 import { getPrisma } from "@/lib/prisma";
 import { formatCalendarDate } from "@/lib/format";
@@ -122,10 +123,10 @@ export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }
             {empresaOculta}
             <Grade>
               <CampoForm label="Percentual" htmlFor="lote-percentual">
-                <Input id="lote-percentual" name="percentual" inputMode="decimal" suffix="%" placeholder="0,00" />
+                <CampoComMascara id="lote-percentual" name="percentual" mascara="percentual" maxDigitos={3} placeholder="0,00" />
               </CampoForm>
               <CampoForm label="Piso da categoria" htmlFor="lote-piso" dica="Quem fica abaixo sobe para o piso. Horista: o piso mensal ÷ horas.">
-                <Input id="lote-piso" name="piso" inputMode="decimal" prefix="R$" placeholder="0,00" />
+                <CampoComMascara id="lote-piso" name="piso" mascara="dinheiro" placeholder="0,00" />
               </CampoForm>
               <CampoDeDataObrigatoria id="lote-reaj-data" rotulo="Vale a partir de" />
               <CampoForm label="Motivo" htmlFor="lote-reaj-motivo">
@@ -262,10 +263,10 @@ export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }
             {empresaOculta}
             <Grade>
               <CampoForm label="Percentual" htmlFor="lote-ha-percentual" dica="Ou o valor novo ao lado (um dos dois).">
-                <Input id="lote-ha-percentual" name="percentual" inputMode="decimal" suffix="%" placeholder="0,00" />
+                <CampoComMascara id="lote-ha-percentual" name="percentual" mascara="percentual" maxDigitos={3} placeholder="0,00" />
               </CampoForm>
               <CampoForm label="Valor novo da hora-aula" htmlFor="lote-ha-valor">
-                <Input id="lote-ha-valor" name="novoValor" inputMode="decimal" prefix="R$" placeholder="0,00" />
+                <CampoComMascara id="lote-ha-valor" name="novoValor" mascara="dinheiro" placeholder="0,00" />
               </CampoForm>
               <CampoDeDataObrigatoria id="lote-ha-data" rotulo="Vale a partir de" />
               <CampoForm label="Motivo" htmlFor="lote-ha-motivo">
@@ -336,7 +337,7 @@ export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }
           </CampoForm>
           <Grade>
             <CampoForm label="Pró-labore" htmlFor="pl-valor" required>
-              <Input id="pl-valor" name="valor" inputMode="decimal" prefix="R$" required />
+              <CampoComMascara id="pl-valor" name="valor" mascara="dinheiro" required />
             </CampoForm>
             <CampoDeDataObrigatoria id="pl-inicio" rotulo="Início" name="inicio" />
           </Grade>

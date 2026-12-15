@@ -12,6 +12,9 @@ import { TD, TH, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatCnpj, formatInstantDateTime } from "@/lib/format";
 import { certificadoDaEmpresa, consultarLote, enviarLote, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
+import { AvisoAssinadorDesatualizado, AvisoSemAssinador } from "@/components/dp2/BaixarAssinador";
+import { AvisoDoAmbiente, EscolhaDoAmbiente } from "@/components/dp2/AmbienteDoEsocial";
+import type { AmbienteDoEsocial } from "@/lib/dp2/esocial/ambiente";
 import { aplicarRetornoEsocialAction, prepararEnvioEsocialAction, registrarEnvioEsocialAction } from "@/app/(app)/dp/acoes/envioEsocial";
 
 type Grupo = "1" | "2" | "3";
@@ -28,7 +31,8 @@ const dataHora = (iso: string | null) => (iso ? formatInstantDateTime(new Date(i
 /**
  * Enviar os eventos prontos ao eSocial pelo Assinador do Connect e consultar o
  * retorno (07/12/2026, funcionalidade-668). MEDIDA TEMPORÁRIA, como o
- * Assinador, e só para a produção restrita: o Assinador recusa outro ambiente.
+ * Assinador. Desde 15/12/2026 (FUN-1353) no ambiente da empresa: sem ambiente
+ * escolhido, a janela pede a escolha antes de enviar.
  *
  * Desde 09/12/2026 (MEL-1280, escolha E1) é a ação principal do cabeçalho da
  * tela, "Enviar N prontos", que abre a janela com o certificado, o envio de
@@ -42,6 +46,7 @@ export function EnvioAoEsocial({
   prontos,
   s1000Aceito,
   lotes,
+  ambiente,
   pedida = false,
   fecharHref,
 }: {
@@ -50,6 +55,8 @@ export function EnvioAoEsocial({
   prontos: Record<Grupo, number>;
   s1000Aceito: boolean;
   lotes: LoteEsperando[];
+  /** O ambiente do eSocial da empresa; nulo = ainda não escolhido (FUN-1353). */
+  ambiente: AmbienteDoEsocial | null;
   /** A janela pedida pelo endereço (`?enviar=1`): abre junto com a tela. */
   pedida?: boolean;
   /** O endereço da tela sem o `enviar`, para fechar a janela pedida. */
@@ -69,7 +76,7 @@ export function EnvioAoEsocial({
         <Send size={14} /> {total > 0 ? `Enviar ${total} ${total === 1 ? "pronto" : "prontos"}` : "Enviar ao eSocial"}
       </Button>
       <Modal open={aberta || pedidaPeloEndereco} onClose={fechar} title="Enviar ao eSocial" maxWidth="max-w-2xl">
-        {(aberta || pedidaPeloEndereco) && <JanelaDoEnvio companyId={companyId} cnpj={cnpj} prontos={prontos} s1000Aceito={s1000Aceito} lotes={lotes} />}
+        {(aberta || pedidaPeloEndereco) && <JanelaDoEnvio companyId={companyId} cnpj={cnpj} prontos={prontos} s1000Aceito={s1000Aceito} lotes={lotes} ambiente={ambiente} />}
       </Modal>
     </>
   );
@@ -85,16 +92,19 @@ function JanelaDoEnvio({
   prontos,
   s1000Aceito,
   lotes,
+  ambiente,
 }: {
   companyId: string;
   cnpj: string | null;
   prontos: Record<Grupo, number>;
   s1000Aceito: boolean;
   lotes: LoteEsperando[];
+  ambiente: AmbienteDoEsocial | null;
 }) {
   const router = useRouter();
   const [certs, setCerts] = useState<CertificadoNoWindows[] | null>(null);
   const [semAssinador, setSemAssinador] = useState<string | null>(null);
+  const [versao, setVersao] = useState<string | null>(null);
   const [thumbprint, setThumbprint] = useState("");
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -107,6 +117,7 @@ function JanelaDoEnvio({
       return;
     }
     setSemAssinador(null);
+    setVersao(s.versao);
     const ligados = s.certificados.filter((c) => c.chaveAcessivel);
     setCerts(ligados);
     setThumbprint((t) => t || certificadoDaEmpresa(ligados, cnpj)?.thumbprint || "");
@@ -120,6 +131,7 @@ function JanelaDoEnvio({
         setSemAssinador(s.erro);
         return;
       }
+      setVersao(s.versao);
       const ligados = s.certificados.filter((c) => c.chaveAcessivel);
       setCerts(ligados);
       setThumbprint((t) => t || certificadoDaEmpresa(ligados, cnpj)?.thumbprint || "");
@@ -135,7 +147,7 @@ function JanelaDoEnvio({
     try {
       const lote = await prepararEnvioEsocialAction(companyId, grupo);
       if (!lote.ok) return setResultado({ ok: false, texto: lote.erro });
-      const r = await enviarLote({ cnpj: lote.cnpj, grupo, eventos: lote.eventos.map((e) => ({ id: e.id, xml: e.xml })), thumbprint });
+      const r = await enviarLote({ cnpj: lote.cnpj, grupo, ambiente: lote.ambiente, eventos: lote.eventos.map((e) => ({ id: e.id, xml: e.xml })), thumbprint });
       if (!r.ok) return setResultado({ ok: false, texto: r.erro });
       const reg = await registrarEnvioEsocialAction(
         companyId,
@@ -150,11 +162,11 @@ function JanelaDoEnvio({
   };
 
   const consultar = async (protocolo: string) => {
-    if (!cnpj) return;
+    if (!cnpj || !ambiente) return;
     setResultado(null);
     setOcupado(protocolo);
     try {
-      const r = await consultarLote({ cnpj, protocolo, thumbprint });
+      const r = await consultarLote({ cnpj, protocolo, ambiente, thumbprint });
       if (!r.ok) return setResultado({ ok: false, texto: r.erro });
       const reg = await aplicarRetornoEsocialAction(companyId, protocolo, { cdResposta: r.cdResposta, descResposta: r.descResposta, ocorrencias: r.ocorrencias, eventos: r.eventos });
       setResultado(reg.ok ? { ok: true, texto: reg.texto } : { ok: false, texto: reg.erro });
@@ -171,15 +183,17 @@ function JanelaDoEnvio({
       <p className="text-helper text-fg-muted">
         O Assinador do Connect, aberto neste computador, assina cada evento pronto com o certificado ligado no CertDigital e envia o lote. O resultado de cada evento (recibo ou motivo da rejeição) vem na consulta do retorno, alguns minutos depois.
       </p>
-      <Aviso tom="teste">Envio em teste: só para a produção restrita do eSocial (tpAmb 2), que não vale como entrega.</Aviso>
+      {ambiente ? (
+        <AvisoDoAmbiente ambiente={ambiente} />
+      ) : (
+        <>
+          <Aviso tom="atencao">Antes do primeiro envio, escolha o ambiente do eSocial desta empresa. Dá para trocar depois na Configuração do DP.</Aviso>
+          <EscolhaDoAmbiente companyId={companyId} atual={null} />
+        </>
+      )}
 
       {semAssinador ? (
-        <Aviso tom="atencao">
-          {semAssinador}{" "}
-          <Button variant="link" onClick={() => void procurar()}>
-            Procurar de novo
-          </Button>
-        </Aviso>
+        <AvisoSemAssinador aoProcurar={() => void procurar()} />
       ) : certs === null ? (
         <p className="text-helper text-fg-muted" role="status">
           Procurando o Assinador do Connect…
@@ -194,6 +208,8 @@ function JanelaDoEnvio({
         </Aviso>
       ) : (
         <>
+          {/* O Assinador anterior ao 1.3.0 só envia à produção restrita (FUN-1353). */}
+          <AvisoAssinadorDesatualizado versao={versao} />
           {/* Certificados ligados, mas não o da empresa (FUN-668): diz qual ligar. */}
           {cnpj && !certs.some((c) => certificadoDaEmpresa([c], cnpj)) && (
             <Aviso tom="atencao">
@@ -228,7 +244,7 @@ function JanelaDoEnvio({
             onClick={() => void enviar(grupo)}
             loading={ocupado === `enviar-${grupo}`}
             loadingLabel="Enviando…"
-            disabled={Boolean(ocupado) || semCertificado || !cnpj || prontos[grupo] === 0 || (grupo !== "1" && !s1000Aceito)}
+            disabled={Boolean(ocupado) || !ambiente || semCertificado || !cnpj || prontos[grupo] === 0 || (grupo !== "1" && !s1000Aceito)}
           >
             Enviar {nome.toLowerCase()} ({prontos[grupo]})
           </Button>
@@ -258,7 +274,7 @@ function JanelaDoEnvio({
                     {l.eventos} · {l.tipos.join(", ")}
                   </td>
                   <td className={TD}>
-                    <Button variant="ghost" size="xs" onClick={() => void consultar(l.protocolo)} loading={ocupado === l.protocolo} loadingLabel="Consultando…" disabled={Boolean(ocupado) || semCertificado}>
+                    <Button variant="ghost" size="xs" onClick={() => void consultar(l.protocolo)} loading={ocupado === l.protocolo} loadingLabel="Consultando…" disabled={Boolean(ocupado) || !ambiente || semCertificado}>
                       Consultar o retorno
                     </Button>
                   </td>

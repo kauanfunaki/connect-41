@@ -93,7 +93,7 @@ export async function gerarS2501(tenantId: string, personId: string, t: Omit<Tri
   // Os meses do S-2500 do mesmo processo e trabalhador (o mais recente que não foi rejeitado).
   const nr = t.nrProcTrab.replace(/\D/g, "");
   const s2500 = await getPrisma().dp2EventoEsocial.findFirst({
-    where: { tenantId, companyId: v.companyId, personId, tipo: "S-2500", referencia: { startsWith: `${nr} · ` }, situacao: { notIn: ["REJEITADO", "EXCLUIDO"] } },
+    where: { tenantId, companyId: v.companyId, personId, tipo: "S-2500", referencia: { startsWith: `${nr} · ` }, situacao: { notIn: ["REJEITADO", "EXCLUIDO", "TESTE"] } },
     orderBy: { createdAt: "desc" },
     select: { xml: true },
   });

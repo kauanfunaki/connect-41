@@ -8,6 +8,7 @@ import { CampoMes } from "@/components/ui/CampoMes";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { GradeEditavel, type ColunaDaGrade } from "@/components/ui/GradeEditavel";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
 
 export type TipoDaTabela = "INSS" | "IRRF" | "SALARIO_MINIMO" | "SALARIO_FAMILIA";
 
@@ -84,32 +85,32 @@ export function CamposDaTabela({ vigentes, tipoInicial = "INSS" }: { vigentes: V
           </div>
           <div className="grid gap-4 sm:grid-cols-3 mt-4">
             <CampoForm label="Dedução por dependente" htmlFor="deducaoDependente">
-              <Input id="deducaoDependente" name="deducaoDependente" inputMode="decimal" prefix="R$" defaultValue={irrf?.deducaoDependente ?? "189,59"} />
+              <CampoComMascara id="deducaoDependente" name="deducaoDependente" mascara="dinheiro" defaultValue={irrf?.deducaoDependente ?? "189,59"} />
             </CampoForm>
             <CampoForm label="Desconto simplificado" htmlFor="descontoSimplificado">
-              <Input id="descontoSimplificado" name="descontoSimplificado" inputMode="decimal" prefix="R$" defaultValue={irrf?.descontoSimplificado ?? "607,20"} />
+              <CampoComMascara id="descontoSimplificado" name="descontoSimplificado" mascara="dinheiro" defaultValue={irrf?.descontoSimplificado ?? "607,20"} />
             </CampoForm>
             <CampoForm label="Mínimo para reter" htmlFor="minimoRetencao">
-              <Input id="minimoRetencao" name="minimoRetencao" inputMode="decimal" prefix="R$" defaultValue={irrf?.minimoRetencao ?? "10,00"} />
+              <CampoComMascara id="minimoRetencao" name="minimoRetencao" mascara="dinheiro" defaultValue={irrf?.minimoRetencao ?? "10,00"} />
             </CampoForm>
           </div>
           {/* A redução da Lei 15.270 é rara de mudar: recolhida, com o resumo (X8). */}
           <BlocoRecolhivel className="mt-4" titulo="Redução da Lei 15.270" resumo={irrf?.reducao ? `zera até R$ ${irrf.reducao.isentoAte}` : "sem redução"}>
             <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
               <CampoForm label="Isento até" htmlFor="reducaoIsentoAte" dica="Vazio: a tabela não tem redução.">
-                <Input id="reducaoIsentoAte" name="reducaoIsentoAte" inputMode="decimal" defaultValue={irrf?.reducao?.isentoAte ?? ""} placeholder="5.000,00" />
+                <CampoComMascara id="reducaoIsentoAte" name="reducaoIsentoAte" mascara="dinheiro" defaultValue={irrf?.reducao?.isentoAte ?? ""} placeholder="5.000,00" />
               </CampoForm>
               <CampoForm label="Redução máxima" htmlFor="reducaoMaxima">
-                <Input id="reducaoMaxima" name="reducaoMaxima" inputMode="decimal" defaultValue={irrf?.reducao?.reducaoMaxima ?? ""} placeholder="312,89" />
+                <CampoComMascara id="reducaoMaxima" name="reducaoMaxima" mascara="dinheiro" defaultValue={irrf?.reducao?.reducaoMaxima ?? ""} placeholder="312,89" />
               </CampoForm>
               <CampoForm label="Reduz até" htmlFor="reducaoAte">
-                <Input id="reducaoAte" name="reducaoAte" inputMode="decimal" defaultValue={irrf?.reducao?.ate ?? ""} placeholder="7.350,00" />
+                <CampoComMascara id="reducaoAte" name="reducaoAte" mascara="dinheiro" defaultValue={irrf?.reducao?.ate ?? ""} placeholder="7.350,00" />
               </CampoForm>
               <CampoForm label="Constante" htmlFor="reducaoConstante" dica="Da conta da redução parcial: constante − fator × rendimentos.">
-                <Input id="reducaoConstante" name="reducaoConstante" inputMode="decimal" defaultValue={irrf?.reducao?.constante ?? ""} placeholder="978,62" />
+                <CampoComMascara id="reducaoConstante" name="reducaoConstante" mascara="dinheiro" defaultValue={irrf?.reducao?.constante ?? ""} placeholder="978,62" />
               </CampoForm>
               <CampoForm label="Fator" htmlFor="reducaoFator" dica="O multiplicador dos rendimentos na redução parcial.">
-                <Input id="reducaoFator" name="reducaoFator" inputMode="decimal" defaultValue={irrf?.reducao?.fator ?? ""} placeholder="0,133145" />
+                <CampoComMascara id="reducaoFator" name="reducaoFator" mascara="decimal" casas={6} maxDigitos={1} defaultValue={irrf?.reducao?.fator ?? ""} placeholder="0,133145" />
               </CampoForm>
             </div>
             <div className="mt-3">
@@ -121,17 +122,17 @@ export function CamposDaTabela({ vigentes, tipoInicial = "INSS" }: { vigentes: V
 
       {tipo === "SALARIO_MINIMO" && (
         <CampoForm label="Valor" htmlFor="valor" className="mt-4">
-          <Input id="valor" name="valor" inputMode="decimal" prefix="R$" defaultValue={vigentes.SALARIO_MINIMO?.valor ?? ""} />
+          <CampoComMascara id="valor" name="valor" mascara="dinheiro" defaultValue={vigentes.SALARIO_MINIMO?.valor ?? ""} />
         </CampoForm>
       )}
 
       {tipo === "SALARIO_FAMILIA" && (
         <div className="grid gap-4 sm:grid-cols-2 mt-4">
           <CampoForm label="Remuneração até" htmlFor="limite">
-            <Input id="limite" name="limite" inputMode="decimal" prefix="R$" defaultValue={vigentes.SALARIO_FAMILIA?.limite ?? ""} />
+            <CampoComMascara id="limite" name="limite" mascara="dinheiro" defaultValue={vigentes.SALARIO_FAMILIA?.limite ?? ""} />
           </CampoForm>
           <CampoForm label="Cota por filho" htmlFor="cota">
-            <Input id="cota" name="cota" inputMode="decimal" prefix="R$" defaultValue={vigentes.SALARIO_FAMILIA?.cota ?? ""} />
+            <CampoComMascara id="cota" name="cota" mascara="dinheiro" defaultValue={vigentes.SALARIO_FAMILIA?.cota ?? ""} />
           </CampoForm>
         </div>
       )}

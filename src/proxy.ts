@@ -19,6 +19,7 @@ import { identidadeNoEscritorio } from "@/lib/auth/trocaDeEscritorio";
 import { HEADER_SETOR_DE_ORIGEM } from "@/lib/auth/setorDeOrigem";
 import { ehHostDoSite } from "@/lib/site/host";
 import { ehChamadaDeAcao, respostaDaAcaoSemSessao } from "@/lib/auth/sessaoNaAcao";
+import { conferirLimiteDeGravacao, ehPedidoQueGrava, respostaDoLimiteDeGravacao } from "@/lib/seguranca/limiteDeGravacao";
 import { cspDasTelas, gerarNonce } from "@/lib/seguranca/csp";
 import { CABECALHO_DO_CAMINHO, caminhoComSlug } from "@/lib/tenants/slugAnterior";
 import {
@@ -258,6 +259,11 @@ async function seguirParaATela(
   accessToken: string,
 ): Promise<NextResponse> {
   const efetiva = applyIdentityHeaders(headers, payload, req);
+  // Limite de gravações por pessoa (BUG-1350): um laço na tela não derruba o servidor.
+  if (ehPedidoQueGrava(req.method, req.nextUrl.pathname, req.headers)) {
+    const espera = conferirLimiteDeGravacao(payload.sub);
+    if (espera !== null) return respostaDoLimiteDeGravacao(espera, req.nextUrl.pathname.startsWith("/api/")) as NextResponse;
+  }
   const tela = telaParaConferir(req.method, req.nextUrl.pathname);
   if (!tela) return NextResponse.next({ request: { headers } });
   const emManutencao = await telasEmManutencaoNoProxy(efetiva.tenantId, () => buscarTelasEmManutencao(req, accessToken));
