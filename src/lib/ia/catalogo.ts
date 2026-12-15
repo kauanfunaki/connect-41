@@ -328,10 +328,10 @@ export const AGENT_CATALOG: AgenteDef[] = [
     label: "Ceci · Ajuda do Connect (chat)",
     sectorCode: null,
     description:
-      "Responde no chat do canto da tela como usar o Connect — onde fica cada função e o que dizem os manuais do escritório. Atende quem está num setor ainda sem IA própria",
+      "Responde no chat do canto da tela como usar o Connect — onde fica cada função, o passo a passo dos artigos da Ajuda e o que dizem os manuais do escritório. Atende quem está num setor ainda sem IA própria",
     faixa: "rapido",
     escreve: false,
-    ferramentas: ["listar_minhas_telas", "buscar_nos_manuais", "encaminhar_pergunta", "sugerir_respostas", ...DO_TECH],
+    ferramentas: ["buscar_na_ajuda", "listar_minhas_telas", "buscar_nos_manuais", "encaminhar_pergunta", "sugerir_respostas", ...DO_TECH],
     // Pergunta de "onde fica" é curta e barata; o teto de chamadas é o que
     // segura um uso maior que o previsto no piloto.
     tetoMensalCentavos: 30_000,
