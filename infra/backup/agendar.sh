@@ -10,6 +10,8 @@
 #   agendar.sh lista    os snapshots do repositório
 #   agendar.sh arquivos só a cópia do bucket dos Arquivos (copiar-arquivos.sh)
 #   agendar.sh sped     só a cópia do bucket dos XMLs do SPED (copiar-sped.sh)
+#   agendar.sh sped-banco [tudo|teste|lista]  o backup do banco do SPED
+#                       (backup-sped-banco.sh), num repositório só dele
 # A hora é a do fuso TZ do serviço (America/Sao_Paulo no EasyPanel; sem a
 # variável, UTC).
 set -Eeuo pipefail
@@ -21,8 +23,9 @@ case "${1:-}" in
   lista) exec restic snapshots --host connect41 ;;
   arquivos) exec /opt/backup/copiar-arquivos.sh ;;
   sped) exec /opt/backup/copiar-sped.sh ;;
+  sped-banco) shift; exec /opt/backup/backup-sped-banco.sh "$@" ;;
   "") ;;
-  *) echo "uso: agendar.sh [backup|teste|lista|arquivos|sped]"; exit 2 ;;
+  *) echo "uso: agendar.sh [backup|teste|lista|arquivos|sped|sped-banco]"; exit 2 ;;
 esac
 
 [[ "$HORA_DO_BACKUP" =~ ^[0-2][0-9]:[0-5][0-9]$ ]] || { log "HORA_DO_BACKUP inválida: $HORA_DO_BACKUP (use HH:MM)"; exit 2; }
@@ -64,10 +67,21 @@ while true; do
     if [[ "$(date +%-d)" == "$DIA_DO_TESTE_DE_RESTAURACAO" ]]; then
       /opt/backup/restaurar-teste.sh || log "teste de restauração falhou (código $?)"
     fi
-    # A cópia do bucket do SPED leva horas: em segundo plano, depois do backup
-    # (tenha ele dado certo ou não). Ela mesma avisa a falha e evita duas juntas.
-    if [[ -n "${SPED_ORIGEM_BUCKET:-}" ]]; then
-      nice -n 10 /opt/backup/copiar-sped.sh || log "cópia do SPED falhou (código $?)" &
+    # O SPED leva horas: em segundo plano, depois do backup (tenha ele dado certo
+    # ou não), e um de cada vez — o banco primeiro, depois a cópia do bucket. Cada
+    # um avisa a própria falha e evita dois iguais juntos.
+    if [[ -n "${SPED_BANCO_MYSQL_HOST:-}${SPED_ORIGEM_BUCKET:-}" ]]; then
+      {
+        if [[ -n "${SPED_BANCO_MYSQL_HOST:-}" ]]; then
+          nice -n 10 /opt/backup/backup-sped-banco.sh || log "backup do banco do SPED falhou (código $?)"
+          if [[ "$(date +%-d)" == "$DIA_DO_TESTE_DE_RESTAURACAO" ]]; then
+            nice -n 10 /opt/backup/backup-sped-banco.sh teste || log "teste do banco do SPED falhou (código $?)"
+          fi
+        fi
+        if [[ -n "${SPED_ORIGEM_BUCKET:-}" ]]; then
+          nice -n 10 /opt/backup/copiar-sped.sh || log "cópia do SPED falhou (código $?)"
+        fi
+      } &
     fi
     alvo="$(proxima_rodada)"
     log "próxima rodada: $(date -d "@$alvo" '+%d/%m %H:%M')"
