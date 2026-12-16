@@ -18,6 +18,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { ContatoForm, type EmpresaDaEscolha } from "@/components/contatos/ContatoForm";
 import { EmpresaNaCelula } from "@/components/shared/EmpresaNaCelula";
 import { PAPEIS_DO_CONTATO, corDoPapel, rotuloDoPapel, type PapelDoContato } from "@/lib/contatos/papeis";
+import { eEmailDoBpo } from "@/lib/importAcessorias";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import type { ActionState } from "@/lib/actionState";
 
@@ -43,7 +44,7 @@ type Props = {
   definirAtivoContato: (id: string, ativo: boolean) => Promise<ActionState>;
   excluirContato: (id: string) => Promise<ActionState>;
   /** Marcar ou tirar um papel dos marcados (16/12/2026, FUN-1372). */
-  marcarPapelEmLote: (ids: string[], papel: string, marcar: boolean, companyId: string | null) => Promise<{ error: string } | { mudados: number }>;
+  marcarPapelEmLote: (ids: string[], papel: string, marcar: boolean, companyId: string | null, soOndeFalta: boolean) => Promise<{ error: string } | { mudados: number }>;
 };
 
 const TETO_DE_PAPEIS = 2;
@@ -82,6 +83,9 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
   const { requestConfirm, dialog } = useConfirm();
   const [marcados, setMarcados] = useSelecaoDasLinhas(linhas.map((c) => c.id));
   const [papelDoLote, setPapelDoLote] = useState<string>("recebe_guias");
+  // Nulo: ninguém mexeu na caixa, e ela segue a seleção — vem marcada quando há
+  // gente do BPO, que está em muitas empresas com contato do cliente (FUN-1388).
+  const [escolhaOndeFalta, setEscolhaOndeFalta] = useState<boolean | null>(null);
   const [gravando, startTransition] = useTransition();
   const toast = useToast();
   const marcar = (id: string, ligado: boolean) =>
@@ -91,13 +95,21 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
       else n.delete(id);
       return n;
     });
+  const selecionados = linhas.filter((c) => marcados.has(c.id));
+  const empresasDosMarcados = new Set(selecionados.flatMap((c) => c.empresas.map((e) => e.companyId))).size;
+  const podeSoOndeFalta = papelDoLote === "recebe_guias" && !empresaDoFiltro;
+  const soOndeFalta = podeSoOndeFalta && (escolhaOndeFalta ?? selecionados.some((c) => eEmailDoBpo(c.email)));
+  const limparMarcados = () => {
+    setMarcados(new Set());
+    setEscolhaOndeFalta(null);
+  };
   const aplicarPapel = (ligar: boolean) =>
     startTransition(async () => {
-      const r = await marcarPapelEmLote([...marcados], papelDoLote, ligar, empresaDoFiltro);
+      const r = await marcarPapelEmLote([...marcados], papelDoLote, ligar, empresaDoFiltro, soOndeFalta);
       if ("error" in r) return toast.error(r.error);
       const nome = rotuloDoPapel(papelDoLote);
-      toast.success(r.mudados === 0 ? "Nada mudou: já estava assim." : `“${nome}” ${ligar ? "marcado em" : "tirado de"} ${r.mudados} ${r.mudados === 1 ? "contato" : "contatos"}.`);
-      setMarcados(new Set());
+      toast.success(r.mudados === 0 ? (ligar && soOndeFalta ? "Nada mudou: as empresas deles já têm quem receba guias." : "Nada mudou: já estava assim.") : `“${nome}” ${ligar ? "marcado em" : "tirado de"} ${r.mudados} ${r.mudados === 1 ? "contato" : "contatos"}${ligar && soOndeFalta ? ", só nas empresas sem ninguém que receba guias" : ""}.`);
+      limparMarcados();
     });
 
   const hrefDeEditar = (id: string) => {
@@ -231,7 +243,7 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
         </table>
       </div>
 
-      <BulkActionBar count={marcados.size} onClear={() => setMarcados(new Set())} alcance={empresaDoFiltro ? "nesta página, só na empresa do filtro" : "nesta página, em todas as empresas deles"}>
+      <BulkActionBar count={marcados.size} onClear={limparMarcados} alcance={empresaDoFiltro ? "nesta página, só na empresa do filtro" : `nesta página, em todas as empresas deles (${empresasDosMarcados})`}>
         <Select aria-label="Papel" value={papelDoLote} onChange={(e) => setPapelDoLote(e.target.value)} disabled={gravando} className="w-44">
           {PAPEIS_DO_CONTATO.map((p) => (
             <option key={p.codigo} value={p.codigo}>
@@ -239,6 +251,9 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
             </option>
           ))}
         </Select>
+        {podeSoOndeFalta && (
+          <Checkbox label="Marcar só nas empresas sem ninguém que receba guias" checked={soOndeFalta} disabled={gravando} onChange={(e) => setEscolhaOndeFalta(e.target.checked)} />
+        )}
         <Button size="sm" loading={gravando} loadingLabel="Salvando…" onClick={() => aplicarPapel(true)}>
           Marcar papel
         </Button>

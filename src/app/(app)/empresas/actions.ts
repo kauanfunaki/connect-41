@@ -3,20 +3,19 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
-import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
+import { cadastrarEmpresa, erroDoCadastro, normalizarDocumento, type TxDoCadastro } from "@/lib/empresas/cadastro";
 import { endereco } from "@/lib/enderecoCurto";
 import { CompanyStatus, CompanyKind } from "@/generated/prisma/enums";
 import { getAuthContext, canManageSector, isFullWrite } from "@/lib/auth/context";
 import { canWriteEntity } from "@/lib/auth/policy";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
 import { pick, pickDate } from "@/lib/forms";
-import { isValidCNPJ, isValidCPF, digitsOnly } from "@/lib/validation/common";
+import { digitsOnly } from "@/lib/validation/common";
 import { logAudit } from "@/lib/audit";
 import { validarMatriz } from "@/lib/companyHierarchyDb";
-import { rotuloDoDocumento } from "@/lib/companyTaxId";
 import { camposDoRegime } from "@/lib/taxRegime";
-import { dadosSpedDoFormulario, erroDosDadosSped } from "@/lib/empresas/camposSped";
-import { erroDaNaturezaJuridica, naturezaJuridicaDoFormulario } from "@/lib/empresas/naturezaJuridica";
+import { dadosSpedDoFormulario } from "@/lib/empresas/camposSped";
+import { naturezaJuridicaDoFormulario } from "@/lib/empresas/naturezaJuridica";
 import { jornadaDoFormulario } from "@/lib/empresas/jornada";
 import { marcarResponsavel } from "@/lib/empresas/responsaveisDoServicoServidor";
 import { getSectorUsers } from "@/lib/sectorUsers";
@@ -34,9 +33,7 @@ export type EmpresaState = { error: string } | null;
  * Contatos ligado a esta empresa. Quem cadastra empresa (`canWriteEntity`)
  * também cadastra contato.
  */
-type Tx = Parameters<Parameters<typeof criarComNumero>[2]>[0];
-
-async function criarContatosDaEmpresa(tx: Tx, tenantId: string, companyId: string, contatos: ContatoNovoDaEmpresa[]) {
+async function criarContatosDaEmpresa(tx: TxDoCadastro, tenantId: string, companyId: string, contatos: ContatoNovoDaEmpresa[]) {
   const criados: { id: string; name: string }[] = [];
   for (const c of contatos) {
     criados.push(
@@ -127,67 +124,6 @@ function lerKind(form: FormData): CompanyKind {
     : CompanyKind.PESSOA_JURIDICA;
 }
 
-/**
- * Valida nome e o documento que corresponde ao tipo do cadastro.
- *
- * O unique `(tenantId, cnpj)` e o `(tenantId, cpf)` existem no banco desde
- * 02/09 e 03/09 — esta checagem não está no lugar deles, está antes: a
- * constraint devolveria P2002, e a tela precisa de uma frase que diga qual
- * campo repetiu.
- *
- * Cada tipo olha só o seu documento. O outro é zerado em `normalizarDocumento`
- * antes de gravar, para que um cadastro trocado de PJ para PF não deixe um CNPJ
- * órfão ocupando o índice único.
- */
-async function validateCompany(
-  data: ReturnType<typeof companyData>,
-  tenantId: string,
-  ignoreId?: string
-): Promise<string | null> {
-  const ehPF = data.kind === CompanyKind.PESSOA_FISICA;
-  if (!data.name) return ehPF ? "O nome é obrigatório." : "A razão social é obrigatória.";
-
-  // Nenhum é obrigatório; só o formato do que veio preenchido.
-  const erroSped = erroDosDadosSped(data);
-  if (erroSped) return erroSped;
-  const erroNatureza = erroDaNaturezaJuridica(data.naturezaJuridica);
-  if (erroNatureza) return erroNatureza;
-
-  const documento = ehPF ? data.cpf : data.cnpj;
-  const rotulo = rotuloDoDocumento(data.kind);
-
-  if (documento) {
-    const valido = ehPF ? isValidCPF(documento) : isValidCNPJ(documento);
-    if (!valido) return `${rotulo} inválido.`;
-
-    const prisma = getPrisma();
-    const dup = await prisma.company.findFirst({
-      where: {
-        tenantId,
-        ...(ehPF ? { cpf: documento } : { cnpj: documento }),
-        ...(ignoreId ? { id: { not: ignoreId } } : {}),
-      },
-      select: { id: true },
-    });
-    if (dup) return `Já existe um cadastro com este ${rotulo}.`;
-  }
-  return null;
-}
-
-/**
- * Zera o documento que não pertence ao tipo escolhido.
- *
- * Sem isto, trocar um cadastro de PJ para PF guardaria o CNPJ antigo numa linha
- * marcada como pessoa física: ela não seria casável por ele (ver
- * `documentoDaEmpresa`), mas continuaria ocupando o par único `(tenant, CNPJ)` e
- * impediria o cadastro legítimo daquele CNPJ por outra empresa.
- */
-function normalizarDocumento<T extends { kind: CompanyKind; cnpj: string | null; cpf: string | null }>(data: T): T {
-  return data.kind === CompanyKind.PESSOA_FISICA
-    ? { ...data, cnpj: null }
-    : { ...data, cpf: null };
-}
-
 export async function criarEmpresa(
   _prev: EmpresaState,
   form: FormData
@@ -198,43 +134,22 @@ export async function criarEmpresa(
 
   const erroDoForm = erroDoFormulario(form);
   if (erroDoForm) return { error: erroDoForm };
-  const data = normalizarDocumento(companyData(form));
-  const validationError = await validateCompany(data, ctx.tenantId);
-  if (validationError) return { error: validationError };
-
-  const matrizError = await validarMatriz(ctx.tenantId, null, data.parentCompanyId);
-  if (matrizError) return { error: matrizError };
   const lidos = contatosDoFormulario(form);
   if ("erro" in lidos) return { error: lidos.erro };
 
-  let id: string;
-  let number: number;
-  let contatosCriados: { id: string; name: string }[];
-
-  try {
-    // O número da empresa no escritório, o do endereço curto
-    // /empresas/empresa-301 (10/11/2026, pedido do Kauan). Os contatos do
-    // passo "Contato" entram na mesma transação: ou tudo, ou nada.
-    const tenantId = ctx.tenantId;
-    const company = await criarComNumero("empresa", tenantId, async (tx, numero) => {
-      const criada = await tx.company.create({ data: { tenantId, number: numero, ...data }, select: { id: true, number: true } });
-      return { ...criada, contatos: await criarContatosDaEmpresa(tx, tenantId, criada.id, lidos.contatos) };
-    });
-    ({ id, number, contatos: contatosCriados } = company);
-  } catch (err) {
-    console.error("[criarEmpresa]", err);
-    return { error: "Erro ao criar empresa. Tente novamente." };
-  }
-
-  await logAudit({
-    tenantId: ctx.tenantId,
+  // As conferências, o número do endereço curto e a Auditoria são os de
+  // `cadastrarEmpresa`, o mesmo de "Trazer do Acessórias" (16/12/2026). Os
+  // contatos do passo "Contato" entram na mesma transação: ou tudo, ou nada.
+  const tenantId = ctx.tenantId;
+  const criada = await cadastrarEmpresa({
+    tenantId,
     userId: ctx.userId,
-    action: "company.create",
-    entityType: "Company",
-    entityId: id,
-    metadata: { name: data.name },
+    data: companyData(form),
+    depois: (tx, companyId) => criarContatosDaEmpresa(tx, tenantId, companyId, lidos.contatos),
   });
-  await auditarContatosDaEmpresa(ctx.tenantId, ctx.userId, contatosCriados);
+  if ("error" in criada) return criada;
+  const { number } = criada;
+  await auditarContatosDaEmpresa(tenantId, ctx.userId, criada.extra ?? []);
 
   redirect(endereco("empresa", number));
 }
@@ -251,7 +166,7 @@ export async function atualizarEmpresa(
   const erroDoForm = erroDoFormulario(form);
   if (erroDoForm) return { error: erroDoForm };
   const data = normalizarDocumento(companyData(form));
-  const validationError = await validateCompany(data, ctx.tenantId, id);
+  const validationError = await erroDoCadastro(data, ctx.tenantId, id);
   if (validationError) return { error: validationError };
 
   const prisma = getPrisma();

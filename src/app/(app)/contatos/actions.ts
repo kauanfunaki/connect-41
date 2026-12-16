@@ -6,6 +6,7 @@ import { getAuthContext, canAct, podeExcluir, SO_ADMIN_EXCLUI, type AuthContext 
 import { logAudit } from "@/lib/audit";
 import { lerContato, type ContatoDoFormulario } from "@/lib/contatos/formulario";
 import { ePapelDoContato, gravarPapeis, lerPapeis, rotuloDoPapel } from "@/lib/contatos/papeis";
+import { destinatariosDaGuia } from "@/lib/guias/porEmail";
 import type { ActionState } from "@/lib/actionState";
 
 // Os contatos das empresas, no Geral › Cadastros › Contatos (06/12/2026,
@@ -92,6 +93,15 @@ export async function definirAtivoContato(id: string, ativo: boolean): Promise<A
   return null;
 }
 
+/** As empresas em que a guia já tem para quem ir, pela regra do envio. */
+async function empresasComQuemRecebe(tenantId: string, companyIds: string[]): Promise<Set<string>> {
+  const vinculos = await getPrisma().contactCompany.findMany({
+    where: { tenantId, companyId: { in: companyIds }, roles: { contains: "recebe_guias" }, contact: { tenantId, active: true } },
+    select: { companyId: true, roles: true, contact: { select: { id: true, name: true, email: true, active: true } } },
+  });
+  return new Set(vinculos.filter((v) => destinatariosDaGuia([v]).length > 0).map((v) => v.companyId));
+}
+
 /** Quantos contatos um lote mexe de uma vez — a lista tem 30 por página. */
 const CONTATOS_POR_LOTE = 200;
 
@@ -99,9 +109,11 @@ const CONTATOS_POR_LOTE = 200;
  * Marcar ou tirar um papel de vários contatos (16/12/2026, FUN-1372): os que
  * vieram do Acessórias chegam sem papel, e "Recebe guias" é a equipe quem diz.
  * Com o filtro de empresa, vale só nela; sem ele, em todas as empresas do
- * contato — a tela diz qual dos dois.
+ * contato — a tela diz qual dos dois. `soOndeFalta` (FUN-1388) pula a empresa
+ * que já tem quem receba guias: a pessoa do BPO está em muitas, e só recebe a
+ * guia da que não tem contato do cliente para isso.
  */
-export async function marcarPapelEmLote(ids: string[], papel: string, marcar: boolean, companyId: string | null): Promise<{ error: string } | { mudados: number }> {
+export async function marcarPapelEmLote(ids: string[], papel: string, marcar: boolean, companyId: string | null, soOndeFalta = false): Promise<{ error: string } | { mudados: number }> {
   const ctx = await getAuthContext();
   if (!podeEditarContatos(ctx)) return { error: "Você não tem permissão para editar contatos." };
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > CONTATOS_POR_LOTE || !ids.every((i) => typeof i === "string")) return { error: "Escolha os contatos na lista." };
@@ -110,9 +122,11 @@ export async function marcarPapelEmLote(ids: string[], papel: string, marcar: bo
   const prisma = getPrisma();
   const vinculos = await prisma.contactCompany.findMany({
     where: { tenantId: ctx.tenantId, contactId: { in: ids }, contact: { tenantId: ctx.tenantId }, ...(companyId ? { companyId } : {}) },
-    select: { id: true, contactId: true, roles: true },
+    select: { id: true, contactId: true, companyId: true, roles: true },
   });
+  const jaRecebem = marcar && soOndeFalta === true && papel === "recebe_guias" ? await empresasComQuemRecebe(ctx.tenantId, [...new Set(vinculos.map((v) => v.companyId))]) : new Set<string>();
   const mudam = vinculos
+    .filter((v) => !jaRecebem.has(v.companyId))
     .map((v) => ({ ...v, depois: gravarPapeis(marcar ? [...lerPapeis(v.roles), papel] : lerPapeis(v.roles).filter((p) => p !== papel)) }))
     .filter((v) => v.depois !== gravarPapeis(lerPapeis(v.roles)));
   if (mudam.length === 0) return { mudados: 0 };

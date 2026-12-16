@@ -10,6 +10,9 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { useToast } from "@/components/ui/Toast";
+import { Aviso } from "@/components/ui/Aviso";
+import { EmpresasForaDoConnect } from "@/components/contatos/EmpresasForaDoConnect";
+import type { EmpresasDaPrevia } from "@/lib/contatos/empresasDoAcessorias";
 import { ROTULO_DO_DESCARTE, type MotivoDoDescarte, type PlanoDosContatos } from "@/lib/contatos/acessorias";
 
 type Acao = () => Promise<{ error: string } | null>;
@@ -60,18 +63,47 @@ const dados = (c: { email: string | null; telefone: string | null }) => [c.email
 
 /**
  * A prévia do que vem do Acessórias (16/12/2026, FUN-1372): os totais, cada
- * grupo recolhido com a contagem na linha, e o "Trazer". A caixa dos nomes
- * genéricos refaz a prévia pelo endereço, para os números serem os do servidor.
+ * grupo recolhido com a contagem na linha, e o "Trazer". As caixas dos
+ * nomes genéricos e do BPO refazem a prévia pelo endereço, para os números serem os do servidor.
  */
-export function PreviaDosContatos({ empresas, plano, comGenericos, confirmar, descartar }: { empresas: number; plano: PlanoDosContatos; comGenericos: boolean; confirmar: Acao; descartar: Acao }) {
+export function PreviaDosContatos({
+  empresas,
+  plano,
+  empresasDaPrevia,
+  erro,
+  comGenericos,
+  comBpo,
+  confirmar,
+  cadastrar,
+  descartar,
+}: {
+  empresas: number;
+  plano: PlanoDosContatos;
+  /** As que só estão no Acessórias e as que esta prévia já cadastrou (FUN-1388). */
+  empresasDaPrevia: EmpresasDaPrevia;
+  /** Por que o último cadastro de empresas parou. */
+  erro: string | null;
+  comGenericos: boolean;
+  comBpo: boolean;
+  confirmar: Acao;
+  cadastrar: (cnpjs: string[]) => Promise<{ error: string } | null>;
+  descartar: Acao;
+}) {
   const router = useRouter();
   const { dialog, requestConfirm } = useConfirm();
   const [trocando, startTransition] = useTransition();
-  const [marcado, setMarcado] = useState(comGenericos);
+  const [caixas, setCaixas] = useState({ genericos: comGenericos, bpo: comBpo });
+  const trocar = (depois: typeof caixas) => {
+    setCaixas(depois);
+    const q = [depois.genericos && "genericos=1", depois.bpo && "bpo=1"].filter(Boolean).join("&");
+    startTransition(() => router.replace(q ? `/contatos/importar?${q}` : "/contatos/importar", { scroll: false }));
+  };
   const nadaAFazer = plano.criar.length === 0 && plano.ligar.length === 0 && plano.completar.length === 0;
 
   const motivos = new Map<MotivoDoDescarte, PlanoDosContatos["descartados"]>();
-  for (const d of plano.descartados) motivos.set(d.motivo, [...(motivos.get(d.motivo) ?? []), d]);
+  // Os de empresa que não está no Connect aparecem por empresa, no bloco delas.
+  for (const d of plano.descartados) if (d.motivo !== "fora_do_connect") motivos.set(d.motivo, [...(motivos.get(d.motivo) ?? []), d]);
+  const paraCadastrar = empresasDaPrevia.fora.filter((e) => !e.existente && e.contatos > 0).length;
   const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : varios}`;
 
   return (
@@ -103,7 +135,7 @@ export function PreviaDosContatos({ empresas, plano, comGenericos, confirmar, de
                 requestConfirm(
                   {
                     title: "Trazer os contatos?",
-                    description: `${n(plano.criar.length, "contato novo", "contatos novos")}, ${n(plano.ligar.length, "ligação", "ligações")} com empresas e ${n(plano.completar.length, "contato completado", "contatos completados")}. Eles entram sem papel: “Recebe guias” você marca depois, em Contatos.`,
+                    description: `${n(plano.criar.length, "contato novo", "contatos novos")}, ${n(plano.ligar.length, "ligação", "ligações")} com empresas e ${n(plano.completar.length, "contato completado", "contatos completados")}. Eles entram sem papel: “Recebe guias” você marca depois, em Contatos.${paraCadastrar > 0 ? ` ${n(paraCadastrar, "empresa com contato ainda não está", "empresas com contatos ainda não estão")} no Connect, e os contatos dela${paraCadastrar === 1 ? "" : "s"} não entram agora.` : ""}`,
                     confirmLabel: "Trazer",
                   },
                   confirmar
@@ -115,15 +147,37 @@ export function PreviaDosContatos({ empresas, plano, comGenericos, confirmar, de
           </div>
         }
       >
+        {erro && <Aviso tom="atencao">O cadastro das empresas parou: {erro} As que faltam continuam na lista.</Aviso>}
+        {empresasDaPrevia.cadastradas.length > 0 && (
+          <BlocoRecolhivel titulo="Empresas cadastradas agora" resumo={String(empresasDaPrevia.cadastradas.length)}>
+            <ul className="flex flex-col divide-y divide-border">
+              {empresasDaPrevia.cadastradas.map((e) => (
+                <li key={e.href} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                  <Button variant="link" href={e.href} className="min-w-0 break-words text-left">
+                    {e.nome}
+                  </Button>
+                  <span className="min-w-0 break-words text-helper text-fg-muted sm:text-right">{e.nota ? `Confira: ${e.nota}` : "Cadastro completo"}</span>
+                </li>
+              ))}
+            </ul>
+          </BlocoRecolhivel>
+        )}
+        {empresasDaPrevia.fora.length > 0 && <EmpresasForaDoConnect empresas={empresasDaPrevia.fora} cadastrar={cadastrar} />}
         {plano.genericosComEmail > 0 && (
           <Checkbox
             label={`Trazer também os de nome só de função ou sem sobrenome que têm e-mail (${plano.genericosComEmail})`}
-            checked={marcado}
+            checked={caixas.genericos}
             disabled={trocando}
-            onChange={(e) => {
-              setMarcado(e.target.checked);
-              startTransition(() => router.replace(e.target.checked ? "/contatos/importar?genericos=1" : "/contatos/importar", { scroll: false }));
-            }}
+            onChange={(e) => trocar({ ...caixas, genericos: e.target.checked })}
+          />
+        )}
+        {plano.doBpo > 0 && (
+          <Checkbox
+            label={`Trazer também os contatos do BPO (${n(plano.doBpo, "pessoa", "pessoas")})`}
+            helper="Para a empresa sem contato do cliente, é quem recebe a guia. Cada pessoa entra uma vez, ligada às empresas dela. Depois, busque “41bpo” em Contatos para marcar “Recebe guias”."
+            checked={caixas.bpo}
+            disabled={trocando}
+            onChange={(e) => trocar({ ...caixas, bpo: e.target.checked })}
           />
         )}
         {nadaAFazer && <p className="text-body text-fg-secondary">Os contatos do Acessórias que servem já estão no Connect.</p>}

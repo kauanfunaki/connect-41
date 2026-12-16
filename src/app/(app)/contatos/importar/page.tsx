@@ -10,8 +10,8 @@ import { ComecarImportacao, PreviaDosContatos } from "@/components/contatos/Prev
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { formatInstantDateTime } from "@/lib/format";
 import { conexaoDoEscritorio } from "@/lib/honorarios/servidor/acessoriasClient";
-import { importacaoRodando, previaDaImportacao, ultimaImportacao } from "@/lib/contatos/acessoriasServidor";
-import { comecarImportacaoDeContatos, confirmarImportacaoDeContatos, descartarImportacaoDeContatos } from "./actions";
+import { empresasNaFila, importacaoRodando, previaDaImportacao, ultimaImportacao } from "@/lib/contatos/acessoriasServidor";
+import { cadastrarEmpresasDoAcessorias, comecarImportacaoDeContatos, confirmarImportacaoDeContatos, descartarImportacaoDeContatos } from "./actions";
 
 /**
  * "Trazer do Acessórias" (16/12/2026, FUN-1372, pedido do Kauan): os contatos
@@ -19,12 +19,13 @@ import { comecarImportacaoDeContatos, confirmarImportacaoDeContatos, descartarIm
  * corre em segundo plano (ver `acessoriasServidor.ts`); a tela acompanha, mostra
  * a prévia e só grava depois do "Trazer". Só o administrador abre.
  */
-export default async function ImportarContatosPage({ searchParams }: { searchParams: Promise<{ genericos?: string }> }) {
+export default async function ImportarContatosPage({ searchParams }: { searchParams: Promise<{ genericos?: string; bpo?: string }> }) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || ctx.subscriptionReadOnly || !isFullWrite(ctx.role)) notFound();
   const [params, conexao, ultima] = await Promise.all([searchParams, conexaoDoEscritorio(ctx.tenantId), ultimaImportacao(ctx.tenantId)]);
   const comGenericos = params.genericos === "1";
-  const previa = ultima?.status === "PREVIA" ? await previaDaImportacao(ultima, comGenericos) : null;
+  const comBpo = params.bpo === "1";
+  const previa = ultima?.status === "PREVIA" ? await previaDaImportacao(ultima, { comGenericos, comBpo }) : null;
   const rodando = !!ultima && importacaoRodando(ultima.status);
 
   return (
@@ -35,6 +36,7 @@ export default async function ImportarContatosPage({ searchParams }: { searchPar
       {rodando ? (
         <ImportacaoRodando
           gravando={ultima.status === "GRAVANDO"}
+          naFila={ultima.status === "CADASTRANDO" ? empresasNaFila(ultima.lidos) : null}
           empresas={ultima.empresas}
           criados={ultima.criados}
           erro={ultima.erro}
@@ -42,11 +44,15 @@ export default async function ImportarContatosPage({ searchParams }: { searchPar
         />
       ) : previa && ultima ? (
         <PreviaDosContatos
-          key={`${ultima.id}-${comGenericos}`}
+          empresasDaPrevia={previa.empresas}
+          erro={ultima.erro}
+          cadastrar={cadastrarEmpresasDoAcessorias.bind(null, ultima.id)}
+          key={`${ultima.id}-${comGenericos}-${comBpo}`}
           empresas={ultima.empresas}
-          plano={previa}
+          plano={previa.plano}
           comGenericos={comGenericos}
-          confirmar={confirmarImportacaoDeContatos.bind(null, ultima.id, comGenericos)}
+          comBpo={comBpo}
+          confirmar={confirmarImportacaoDeContatos.bind(null, ultima.id, comGenericos, comBpo)}
           descartar={descartarImportacaoDeContatos.bind(null, ultima.id)}
         />
       ) : (

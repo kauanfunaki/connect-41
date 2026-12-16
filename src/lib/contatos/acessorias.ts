@@ -9,12 +9,29 @@
  * por ele misturaria gente. O papel não vem da API e não é adivinhado: entra
  * vazio, e a equipe marca "Recebe guias" em lote, em Contatos.
  */
-import { motivoDaRecusaDoContato } from "@/lib/importAcessorias";
+import { eEmailDoBpo, motivoDaRecusaDoContato } from "@/lib/importAcessorias";
 import { emailValido, telefoneGravado } from "@/lib/validation/contato";
 import { LIMITES_DO_CONTATO } from "./formulario";
 
-export type ContatoLido = { nome: string; email: string | null; telefone: string | null };
-export type EmpresaLida = { cnpj: string; nome: string; contatos: ContatoLido[] };
+export type ContatoLido = {
+  nome: string;
+  email: string | null;
+  telefone: string | null;
+  /** Do BPO, com a caixa marcada na confirmação: a gravação, que corre depois, inclui. */
+  incluir?: true;
+};
+/**
+ * O cadastro da empresa no Connect pedido na prévia (16/12/2026, FUN-1388). Fica
+ * na própria empresa lida: a passada que cai no meio retoma pelos "pedido".
+ */
+export type CadastroPedido = {
+  estado: "pedido" | "feito" | "erro";
+  /** Quem pediu: é o nome que vai na Auditoria, e pode não ser quem começou a leitura. */
+  por?: string;
+  /** Por que não entrou, ou o que falta conferir na que entrou. */
+  nota?: string;
+};
+export type EmpresaLida = { cnpj: string; nome: string; contatos: ContatoLido[]; cadastro?: CadastroPedido };
 
 const texto = (v: unknown): string => (typeof v === "string" || typeof v === "number" ? String(v).trim().replace(/\s+/g, " ") : "");
 
@@ -62,10 +79,11 @@ export function lerEmpresasLidas(v: unknown): EmpresaLida[] {
 export type ContatoNoConnect = { id: string; nome: string; email: string | null; telefone: string | null; empresas: string[] };
 export type EmpresaNoConnect = { id: string; nome: string };
 
-export type MotivoDoDescarte = "fora_do_connect" | "da_casa" | "sem_nome" | "nome_generico" | "sem_dados";
+export type MotivoDoDescarte = "fora_do_connect" | "bpo" | "da_casa" | "sem_nome" | "nome_generico" | "sem_dados";
 
 export const ROTULO_DO_DESCARTE: Record<MotivoDoDescarte, string> = {
   fora_do_connect: "Empresa que não está no Connect",
+  bpo: "E-mail do BPO",
   da_casa: "E-mail do escritório",
   sem_nome: "Sem nome",
   nome_generico: "Nome só de função ou sem sobrenome",
@@ -81,6 +99,8 @@ export type PlanoDosContatos = {
   descartados: { nome: string; email: string | null; empresa: string; motivo: MotivoDoDescarte }[];
   /** Dos de nome genérico, quantos têm e-mail: são os que "trazer também" inclui. */
   genericosComEmail: number;
+  /** As pessoas do BPO nas empresas do Connect, uma por e-mail: são as que a outra caixa inclui. */
+  doBpo: number;
 };
 
 const nomeIgual = (a: string, b: string) => normal(a) === normal(b);
@@ -89,11 +109,33 @@ const digitos = (s: string | null) => (s ?? "").replace(/\D/g, "");
 
 type Registro = { id: string | null; nome: string; email: string | null; telefone: string | null; empresas: Set<string>; novas: EmpresaNoConnect[]; email2: string | null; telefone2: string | null };
 
+/**
+ * O nome de cada pessoa do BPO, pelo e-mail. A mesma aparece em várias empresas,
+ * ora com o nome, ora como "BPO": vale o primeiro nome de gente; sem nenhum, o
+ * que houver; sem nada, o próprio e-mail.
+ */
+function nomesDoBpo(lidas: readonly EmpresaLida[]): Map<string, string> {
+  const nomes = new Map<string, string>();
+  for (const c of lidas.flatMap((e) => e.contatos)) {
+    if (!c.email || !eEmailDoBpo(c.email)) continue;
+    const atual = nomes.get(c.email);
+    // Sem o e-mail, a regra diz só se o nome é de gente.
+    const ehDeGente = (nome: string) => motivoDaRecusaDoContato(nome, null) === null;
+    if (atual === undefined || atual === c.email || (!ehDeGente(atual) && ehDeGente(c.nome))) nomes.set(c.email, c.nome || atual || c.email);
+  }
+  return nomes;
+}
+
+/** Marca os contatos do BPO para entrarem na gravação. */
+export function comOsDoBpo(lidas: readonly EmpresaLida[]): EmpresaLida[] {
+  return lidas.map((e) => ({ ...e, contatos: e.contatos.map((c) => (eEmailDoBpo(c.email) ? { ...c, incluir: true as const } : c)) }));
+}
+
 export function planejarContatos(
   lidas: readonly EmpresaLida[],
   empresasPorCnpj: ReadonlyMap<string, EmpresaNoConnect>,
   existentes: readonly ContatoNoConnect[],
-  opcoes: { comGenericos: boolean }
+  opcoes: { comGenericos: boolean; comBpo?: boolean }
 ): PlanoDosContatos {
   const registros: Registro[] = [];
   const porEmail = new Map<string, Registro[]>();
@@ -116,18 +158,27 @@ export function planejarContatos(
   }
 
   const descartados: PlanoDosContatos["descartados"] = [];
+  const bpo = nomesDoBpo(lidas);
+  const pessoasDoBpo = new Set<string>();
   let genericosComEmail = 0;
   let iguais = 0;
 
   for (const e of lidas) {
     const empresa = empresasPorCnpj.get(e.cnpj);
-    for (const c of e.contatos) {
+    for (const lido of e.contatos) {
+      const doBpo = eEmailDoBpo(lido.email);
+      const c = doBpo ? { ...lido, nome: bpo.get(lido.email!) ?? lido.nome } : lido;
       const descartar = (motivo: MotivoDoDescarte) => descartados.push({ nome: c.nome, email: c.email, empresa: empresa?.nome ?? e.nome, motivo });
       if (!empresa) {
         descartar("fora_do_connect");
         continue;
       }
-      const recusa = motivoDaRecusaDoContato(c.nome, c.email);
+      if (doBpo) pessoasDoBpo.add(c.email!);
+      if (doBpo && !opcoes.comBpo && !c.incluir) {
+        descartar("bpo");
+        continue;
+      }
+      const recusa = doBpo ? null : motivoDaRecusaDoContato(c.nome, c.email);
       if (recusa === "nome_generico" && c.email) genericosComEmail++;
       if (recusa && !(recusa === "nome_generico" && c.email && opcoes.comGenericos)) {
         descartar(recusa);
@@ -187,5 +238,6 @@ export function planejarContatos(
     iguais,
     descartados,
     genericosComEmail,
+    doBpo: pessoasDoBpo.size,
   };
 }

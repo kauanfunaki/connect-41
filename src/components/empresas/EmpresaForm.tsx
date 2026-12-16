@@ -14,8 +14,9 @@ import { Stepper, type StepStatus } from "@/components/ui/Stepper";
 import { ReviewBlock } from "@/components/ui/ReviewBlock";
 import { formatCnpj, formatCpf, formatPhone, formatCep } from "@/lib/format";
 import { OPCOES_DE_REGIME } from "@/lib/taxRegime";
-import { ATIVIDADES, DICAS_SPED, PERFIS, atividadePeloCnae, formatarCnae } from "@/lib/empresas/camposSped";
-import { NATUREZA_JURIDICA_MAX, naturezaJuridicaDaConsulta } from "@/lib/empresas/naturezaJuridica";
+import { ATIVIDADES, DICAS_SPED, PERFIS } from "@/lib/empresas/camposSped";
+import { NATUREZA_JURIDICA_MAX } from "@/lib/empresas/naturezaJuridica";
+import { camposDaConsultaDoCnpj } from "@/lib/empresas/consultaDoCnpj";
 import type { Opcao } from "@/components/shared/SearchableSelect";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { Aviso } from "@/components/ui/Aviso";
@@ -255,46 +256,16 @@ export function EmpresaForm({
         setValues((prev) => ({ ...prev, [name]: value }));
       };
 
-      set("name",      d.razao_social);
-      set("tradeName", d.nome_fantasia);
-      set("zipCode",   d.cep?.replace(/\D/g, "").replace(/^(\d{5})(\d{3})$/, "$1-$2"));
-      set("addressStreet",     d.logradouro);
-      set("addressNumber",     d.numero);
-      set("addressComplement", d.complemento);
-      set("neighborhood",      d.bairro);
-      set("city",              d.municipio);
-      set("stateCode",         d.uf);
-      set("email", d.email);
-
-      // Telefone: BrasilAPI retorna como "41 99999999"
-      if (d.ddd_telefone_1) {
-        const fone = d.ddd_telefone_1.replace(/\D/g, "");
-        if (fone.length >= 8) {
-          set("phone", `(${fone.slice(0, 2)}) ${fone.slice(2)}`);
-        }
-      }
-
-      // O que a mesma resposta já trazia e não era usado (06/11/2026): só
-      // preenche campo vazio, para não apagar o que a pessoa já digitou.
-      const seVazio = (name: string, value: string | null | undefined) => {
+      // Os campos são os de `camposDaConsultaDoCnpj`, a mesma leitura de
+      // "Trazer do Acessórias" (16/12/2026): nome e endereço trocam o que está
+      // na tela; o resto só preenche campo vazio, para não apagar o digitado.
+      const { troca, completa } = camposDaConsultaDoCnpj(d);
+      for (const [name, value] of Object.entries(troca)) set(name, value ?? undefined);
+      for (const [name, value] of Object.entries(completa)) {
         const el = form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
-        if (el && el.value.trim()) return;
+        if (el && el.value.trim()) continue;
         set(name, value ?? undefined);
-      };
-      seVazio("codMunicipioIbge", d.codigo_municipio_ibge ? String(d.codigo_municipio_ibge) : undefined);
-      seVazio("cnaePrincipal", d.cnae_fiscal ? formatarCnae(d.cnae_fiscal) : undefined);
-      seVazio(
-        "cnaeSecundarios",
-        Array.isArray(d.cnaes_secundarios)
-          ? d.cnaes_secundarios
-              .map((c: { codigo?: number | string }) => (c?.codigo ? formatarCnae(c.codigo) : ""))
-              .filter((c: string) => c && c !== "0")
-              .join(", ")
-          : undefined
-      );
-      seVazio("naturezaJuridica", naturezaJuridicaDaConsulta(d));
-      seVazio("foundationDate", d.data_inicio_atividade);
-      seVazio("spedIndAtividade", atividadePeloCnae(d.cnae_fiscal));
+      }
 
       // Regime tributário: a BrasilAPI só informa flags genéricos (MEI/Simples),
       // que não determinam a variante detalhada usada aqui (com/sem funcionário,
