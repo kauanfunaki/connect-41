@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atividade, caminhoDoEvento, diaEmSaoPaulo, ehIngestaoOps, eventoSchema, filtrosSchema, identificadorDoNome, periodoDoDia, lerRepositorio, slugSchema, watcherSchema } from "./regras";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { getModuleDef, getModuleRoute } from "@/lib/module-catalog";
 import { linkDaNotificacao } from "@/lib/notificacaoLink";
 
@@ -42,6 +44,31 @@ describe("Ops Center", () => {
     expect(ehIngestaoOps("GET", "/api/ops/watchers/robo-societario/tarefas")).toBe(false);
     for (const rota of ["/api/ops", "/api/ops/watchers", "/api/ops/events-extra", "/api/ops/watchers/meu_bot/token", "/api/ops/watchers/meu_bot/instability", "/api/ops/watchers/meu_bot/arquivos/x"]) expect(ehIngestaoOps("POST", rota)).toBe(false);
     expect(ehIngestaoOps("GET", "/api/ops/events")).toBe(false);
+  });
+  // 16/12/2026: sem isto, o proxy respondia "Token inválido ou expirado" à chave certa.
+  it("abre a pergunta das empresas (POST) e o limite (GET) para o robô da pasta de rede", () => {
+    const arquivos = "/api/ops/watchers/pasta-de-rede/arquivos";
+    expect(ehIngestaoOps("POST", `${arquivos}/empresas`)).toBe(true);
+    expect(ehIngestaoOps("GET", arquivos)).toBe(true);
+    expect(ehIngestaoOps("GET", `${arquivos}/empresas`)).toBe(false);
+    expect(ehIngestaoOps("POST", `${arquivos}/empresas/x`)).toBe(false);
+    expect(ehIngestaoOps("DELETE", arquivos)).toBe(false);
+  });
+  it("toda rota que confere a chave do robô passa pelo proxy, e só ela", () => {
+    const raiz = path.join(process.cwd(), "src/app/api/ops/watchers");
+    const rotas = readdirSync(raiz, { recursive: true }).map(String).filter((f) => path.basename(f) === "route.ts");
+    const conferidas: string[] = [];
+    for (const rota of rotas) {
+      const codigo = readFileSync(path.join(raiz, rota), "utf8");
+      const daChave = /\bautenticarWatcher\(|\bregistrarHeartbeat\(|\bheartbeat\w*\(/i.test(codigo);
+      const caminho = path.posix.dirname(rota.split(path.sep).join("/")).replace("[slug]", "meu_bot").replace("[id]", "0b6f3c1e-8d2a-4c6b-9f1e-2a3b4c5d6e7f").replace("[n]", "1");
+      const endereco = caminho === "." ? "/api/ops/watchers" : `/api/ops/watchers/${caminho}`;
+      for (const [, metodo] of codigo.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)\b/g)) {
+        expect(ehIngestaoOps(metodo, endereco), `${metodo} ${endereco}`).toBe(daChave);
+        if (daChave) conferidas.push(`${metodo} ${endereco}`);
+      }
+    }
+    expect(conferidas.length).toBeGreaterThanOrEqual(10);
   });
   // 06/11/2026: o agente do motor do SPED baixa o pacote e devolve o TXT em partes.
   it("abre só o pacote (GET) e as partes (PUT) da tarefa para a chave da máquina", () => {
