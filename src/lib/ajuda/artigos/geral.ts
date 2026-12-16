@@ -254,7 +254,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         passos: [
           "Em Contatos, clique em “Trazer do Acessórias” (só o Administrador e o Super Admin veem) e em “Montar a prévia”. A leitura leva alguns minutos e continua mesmo se você sair da página.",
           "Na prévia, abra cada grupo para ver os contatos novos, os que ganham mais uma empresa, os que ganham o e-mail ou o telefone que faltava e os que ficam de fora, com o motivo.",
+          "Se houver “Empresas que não estão no Connect”, abra o bloco, marque as que quer e clique em “Cadastrar no Connect”. Os dados vêm do Acessórias e, no que faltar, da Receita. A que já tem ficha inativa ou cancelada aparece com o link dela, e não é reativada. No fim, a prévia volta com os contatos dessas empresas.",
           "Para incluir os de nome só de função (como “Financeiro”) ou sem sobrenome que têm e-mail, marque a caixa no alto da prévia.",
+          "Para incluir as pessoas do BPO, marque “Trazer também os contatos do BPO”. Cada uma entra uma vez, ligada às empresas que atende, e sem papel. Os outros e-mails do escritório continuam de fora.",
           "Clique em “Trazer” e confirme. Nada do que a equipe já preencheu é trocado, e rodar de novo não repete contato. A prévia vale por 7 dias.",
         ],
       },
@@ -264,6 +266,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Marque os contatos na primeira coluna da lista; a caixa do cabeçalho marca a página inteira.",
           "Na barra que aparece embaixo, escolha o papel, como “Recebe guias”, e clique em “Marcar papel” ou “Tirar papel”.",
           "Com o filtro de empresa ligado, vale só para aquela empresa. Sem ele, vale para todas as empresas dos contatos marcados.",
+          "Para a pessoa do BPO receber a guia só da empresa sem contato do cliente: marque antes os contatos dos clientes; depois busque “41bpo”, marque as pessoas e deixe ligada a caixa “Marcar só nas empresas sem ninguém que receba guias”.",
         ],
       },
       {
