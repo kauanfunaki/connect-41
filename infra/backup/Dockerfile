@@ -8,6 +8,8 @@
 #     container e confere as contagens (teste de restauração);
 #   - todo dia, se ligada: cópia do bucket dos Arquivos (R2) para o bucket de
 #     cópia, com o rclone, guardando o que sai em apagados/<data>;
+#   - todo dia, se ligada: a mesma cópia para o bucket dos XMLs do SPED, depois
+#     do backup e em segundo plano;
 #   - avisa por um "ping" (Healthchecks/Uptime Kuma) quando dá certo, quando
 #     falha e, pelo silêncio, quando o serviço parou.
 #
@@ -28,7 +30,7 @@ COPY --from=restic /usr/bin/restic /usr/local/bin/restic
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 # curl é para o ping de aviso; a imagem slim às vezes já traz o curl-minimal.
 RUN command -v curl >/dev/null || (microdnf install -y curl-minimal && microdnf clean all)
-COPY backup.sh restaurar-teste.sh agendar.sh comum.sh copiar-arquivos.sh /opt/backup/
+COPY backup.sh restaurar-teste.sh agendar.sh comum.sh copiar-arquivos.sh copiar-sped.sh /opt/backup/
 RUN chmod 0755 /opt/backup/*.sh
 
 # Nada de segredo na imagem: tudo vem do ambiente do serviço no EasyPanel.

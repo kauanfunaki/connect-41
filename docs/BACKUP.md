@@ -308,6 +308,51 @@ rclone copy ":s3:connect41-arquivos-copia/atual/drive/<tenant>/<arquivo>" . --s3
 
 O caminho é o `storageKey` do `DriveFile` sem o `s3:`, com `drive/` na frente. Para devolver ao bucket dos Arquivos, suba o arquivo de volta para o mesmo caminho com a chave da app.
 
+## Cópia do bucket dos XMLs do SPED (MEL-890)
+
+O motor do SPED (repositório `sped_generator`, `docs/XML-VAULT-NO-BUCKET.md`) leva os XMLs do MySQL dele para o bucket R2 `sped-xml-vault`, em pacotes de até 64 MB (cerca de 138 GB no total). Depois do `--esvaziar`, o XML só existe ali. **Nenhum mês é esvaziado antes de esta cópia estar ligada e com a última rodada ok.**
+
+É a mesma cópia do bucket dos Arquivos (`copiar_um_bucket`, em `copiar-arquivos.sh`), chamada por `infra/backup/copiar-sped.sh`:
+
+- `sped-xml-vault-copia/atual/`: o espelho; `sped-xml-vault-copia/apagados/<AAAA-MM-DD>/`: o que saiu ou foi trocado. **Os apagados não são limpos** (`SPED_RETER_APAGADOS_DIAS=0`): pacote não deveria sair, e o que sair pode ser a única cópia.
+- **Só vai o que falta.** A comparação é pelo tamanho e pelo MD5, que o R2 já devolve na lista do bucket: um pacote igual não é baixado nem relido. Comparar só o tamanho custaria o mesmo e deixaria passar um pacote trocado por outro do mesmo tamanho.
+- **Depois do backup e em segundo plano.** A primeira cópia leva horas. O agendador a começa quando o backup termina, tenha ele dado certo ou não, com a rede limitada a `SPED_LIMITE_DE_BANDA` (padrão `30M`, MB por segundo). Com 138 GB já no bucket, seria perto de 1h20 no limite, se a rede der conta.
+- **Uma por vez.** Com uma em andamento, a outra sai sem fazer nada. Passando de 20 horas, avisa. Interrompida por um redeploy, a próxima continua do que falta.
+- **Uma falha não derruba a outra.** A falha do SPED avisa à parte, e o backup do banco e a cópia dos Arquivos seguem. O contrário também vale.
+- **Travas:** origem vazia ou ilegível não mexe no espelho, e acima de `SPED_MAX_APAGAR` (padrão 20) saídas numa rodada o rclone para e avisa.
+
+### Ligar
+
+1. Na Cloudflare:
+   - bucket `sped-xml-vault-copia`: Standard, privado, sem domínio, sem r2.dev e sem regra de ciclo de vida;
+   - token `sped-xml-vault-copia-leitura`: **Object Read only**, só no `sped-xml-vault`;
+   - token `sped-xml-vault-copia-escrita`: **Object Read & Write**, só no `sped-xml-vault-copia`.
+   Os dois com o filtro de IP `185.139.1.146`, a máquina do serviço de backup. O token `sped-xml-vault-motor` não serve aqui: quem o tiver não pode alcançar a cópia.
+2. No serviço de backup do EasyPanel, as variáveis abaixo e o deploy (a imagem precisa ser montada de novo: entrou um script):
+   ```
+   SPED_ORIGEM_BUCKET=sped-xml-vault
+   SPED_ORIGEM_ACCESS_KEY_ID=<token de leitura>
+   SPED_ORIGEM_SECRET_ACCESS_KEY=<token de leitura>
+   SPED_COPIA_BUCKET=sped-xml-vault-copia
+   SPED_COPIA_ACCESS_KEY_ID=<token de escrita>
+   SPED_COPIA_SECRET_ACCESS_KEY=<token de escrita>
+   ```
+   O endereço é o do `ARQUIVOS_S3_ENDPOINT`; `SPED_S3_ENDPOINT` só se for outra conta.
+3. No console do serviço: `/opt/backup/agendar.sh sped`. Termina com "cópia do SPED ok: espelho: N arquivos…". Se o console fechar no meio de uma cópia longa, rode de novo: ela continua.
+4. Opcional, recomendado: um check próprio no Healthchecks (diário, com 24 h de tolerância) na variável `SPED_PING_URL`. Sem ele, só a falha avisa, pelo `PING_URL` do backup, e ninguém fica sabendo se a cópia parar de rodar.
+
+A última cópia que terminou aparece em Configurações › Plataforma › Backup › Como está configurado, com a hora. O serviço a manda no relatório do backup seguinte (campo `sped`), então o resultado da madrugada chega à tela no dia seguinte, ou na próxima "Fazer cópia agora".
+
+Sem `SPED_ORIGEM_BUCKET`, a cópia fica desligada e nada muda.
+
+### O que esta cópia não cobre
+
+**Os pacotes não abrem sozinhos.** O lugar de cada XML dentro do pacote (`xml_pacotes`, `xml_no_bucket`) e os dicionários de compressão (`dicionarios_compressao`) estão no MySQL do SPED, que **este serviço não copia**. Em 16/12/2026, não há registro de um backup rotineiro desse banco: o log binário foi desligado em agosto, e a questão E3 do `QUESTOES-FISCAIS.md` do motor (a frequência do dump) segue sem resposta. O backup semanal da VPS, se valer para a máquina dele, só restaura a máquina inteira e pode ter até 7 dias. Antes do primeiro `--esvaziar`, essas três tabelas precisam de um dump diário fora da máquina do banco.
+
+### Restaurar um pacote
+
+Como no bucket dos Arquivos, com uma chave que leia o `sped-xml-vault-copia`: o caminho é `atual/` mais o `objeto` de `xml_pacotes` (por exemplo `atual/cte_documentos/2501/<CNPJ>/0001.pack`). Suba de volta ao `sped-xml-vault`, no mesmo caminho sem o `atual/`, e rode o `--conferir` do mês.
+
 ## Restaurar de verdade (incidente)
 
 1. Parar o serviço do Connect, para não haver escrita no banco que vai ser
@@ -325,6 +370,9 @@ Dump comprimido na casa das centenas de MB, volumes em poucos GB: com a
 retenção acima, fica perto dos 10 GB grátis do R2 e, acima disso,
 US$ 0,015/GB-mês, com download grátis. O backup diário da VPS na Hostinger é
 um adicional pago (a página de ajuda cita US$ 6/mês) e não substitui este.
+
+A cópia do bucket do SPED soma o tamanho do `sped-xml-vault`: com 138 GB, perto
+de US$ 2 por mês, além do mesmo valor do bucket original.
 
 ## Perguntas em aberto
 

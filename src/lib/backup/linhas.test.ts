@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duracaoLegivel, lerDetalhes, linhasDasCopias, linhasDosTestes, situacaoDaCopiaDoBucket, type CopiaGravada, type RodadaGravada } from "./linhas";
+import { duracaoLegivel, lerDetalhes, linhasDasCopias, linhasDosTestes, situacaoDaCopiaDoBucket, situacaoDaCopiaDoSped, type CopiaGravada, type RodadaGravada } from "./linhas";
 
 // As linhas das abas Cópias e Testes (09/12/2026, FUN-1296).
 
@@ -96,6 +96,20 @@ describe("a cópia do bucket dos Arquivos (MIG-1120)", () => {
     expect(situacaoDaCopiaDoBucket({ ...ligada, ok: false }, "o rclone sync parou")).toEqual({ rotulo: "Falhou", tom: "perigo", frase: "o rclone sync parou" });
     expect(situacaoDaCopiaDoBucket({ ...ligada, ok: false })).toMatchObject({ frase: expect.stringContaining("log do serviço") });
     expect(situacaoDaCopiaDoBucket({ ...ligada, ok: null })).toMatchObject({ rotulo: "Não rodou", tom: "atencao" });
+  });
+
+  it("a do bucket do SPED: lê dos detalhes e diz de quando é o resultado", () => {
+    const sped = { ...ligada, bucket: "sped-xml-vault-copia", em: "2026-12-16T06:40:00.000Z", motivo: null };
+    expect(lerDetalhes({ sped }).sped).toEqual(sped);
+    expect(lerDetalhes({ sped: null }).sped).toBeNull();
+    expect("sped" in lerDetalhes({})).toBe(false);
+    expect(lerDetalhes({ sped: { ok: true, em: "ontem", motivo: 3 } }).sped).toMatchObject({ em: null, motivo: null });
+    expect(situacaoDaCopiaDoSped(sped)).toMatchObject({ rotulo: "Ligada", tom: "sucesso" });
+    expect(situacaoDaCopiaDoSped(sped).frase).toMatch(/^12\.345 arquivos, 3,0 GB · 4 para apagados hoje · em 16\/12\/2026.*03:40.* · para sped-xml-vault-copia$/);
+    expect(situacaoDaCopiaDoSped({ ...sped, ok: false, motivo: "o rclone sync parou" })).toMatchObject({ rotulo: "Falhou", tom: "perigo", frase: expect.stringMatching(/^o rclone sync parou · em 16\/12/) });
+    expect(situacaoDaCopiaDoSped({ ...sped, ok: null, em: null })).toMatchObject({ rotulo: "Sem resultado", tom: "atencao" });
+    expect(situacaoDaCopiaDoSped(null)).toMatchObject({ rotulo: "Desligada", frase: expect.stringContaining("SPED_ORIGEM_BUCKET") });
+    expect(situacaoDaCopiaDoSped(undefined)).toMatchObject({ rotulo: "Sem relatório" });
   });
 
   it("a rodada que guardou as cópias e falhou depois (na cópia do bucket) mostra a falha com o motivo", () => {

@@ -9,6 +9,7 @@
 #   agendar.sh teste    um teste de restauração agora
 #   agendar.sh lista    os snapshots do repositório
 #   agendar.sh arquivos só a cópia do bucket dos Arquivos (copiar-arquivos.sh)
+#   agendar.sh sped     só a cópia do bucket dos XMLs do SPED (copiar-sped.sh)
 # A hora é a do fuso TZ do serviço (America/Sao_Paulo no EasyPanel; sem a
 # variável, UTC).
 set -Eeuo pipefail
@@ -19,8 +20,9 @@ case "${1:-}" in
   teste) exec /opt/backup/restaurar-teste.sh ;;
   lista) exec restic snapshots --host connect41 ;;
   arquivos) exec /opt/backup/copiar-arquivos.sh ;;
+  sped) exec /opt/backup/copiar-sped.sh ;;
   "") ;;
-  *) echo "uso: agendar.sh [backup|teste|lista|arquivos]"; exit 2 ;;
+  *) echo "uso: agendar.sh [backup|teste|lista|arquivos|sped]"; exit 2 ;;
 esac
 
 [[ "$HORA_DO_BACKUP" =~ ^[0-2][0-9]:[0-5][0-9]$ ]] || { log "HORA_DO_BACKUP inválida: $HORA_DO_BACKUP (use HH:MM)"; exit 2; }
@@ -61,6 +63,11 @@ while true; do
     /opt/backup/backup.sh || log "backup falhou (código $?)"
     if [[ "$(date +%-d)" == "$DIA_DO_TESTE_DE_RESTAURACAO" ]]; then
       /opt/backup/restaurar-teste.sh || log "teste de restauração falhou (código $?)"
+    fi
+    # A cópia do bucket do SPED leva horas: em segundo plano, depois do backup
+    # (tenha ele dado certo ou não). Ela mesma avisa a falha e evita duas juntas.
+    if [[ -n "${SPED_ORIGEM_BUCKET:-}" ]]; then
+      nice -n 10 /opt/backup/copiar-sped.sh || log "cópia do SPED falhou (código $?)" &
     fi
     alvo="$(proxima_rodada)"
     log "próxima rodada: $(date -d "@$alvo" '+%d/%m %H:%M')"

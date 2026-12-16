@@ -130,6 +130,20 @@ const copiaDoBucketSchema = z.object({
 
 export type CopiaDoBucket = { ok: boolean | null; arquivos: number | null; bytes: number | null; apagadosHoje: number | null; bucket: string | null };
 
+/**
+ * A cópia do bucket dos XMLs do SPED (MEL-890, infra/backup/copiar-sped.sh). Ela
+ * roda depois do backup e leva horas, então o relatório traz o resultado da
+ * última que terminou, com a hora (`em`, em segundos) e o motivo dela. `ok` null:
+ * ligada, sem nenhuma terminada ainda.
+ */
+const copiaDoSpedSchema = copiaDoBucketSchema.extend({
+  em: z.number().int().positive().max(8_640_000_000_000).nullish(),
+  motivo: z.string().max(10_000).nullish(),
+});
+
+/** `em` em texto (ISO), porque mora no JSON `detalhes`. */
+export type CopiaDoSped = CopiaDoBucket & { em: string | null; motivo: string | null };
+
 export const relatorioSchema = z.object({
   versao: z.literal(1),
   tipo: z.enum(["backup", "teste"]),
@@ -149,6 +163,7 @@ export const relatorioSchema = z.object({
   configuracao: configuracaoSchema.nullish(),
   teste: testeSchema.nullish(),
   arquivos: copiaDoBucketSchema.nullish(),
+  sped: copiaDoSpedSchema.nullish(),
 });
 
 export type RelatorioRecebido = z.infer<typeof relatorioSchema>;
@@ -198,12 +213,24 @@ export type RelatorioLido = {
     duracaoSeg: number;
     /** A cópia do bucket dos Arquivos; `null` desligada, `undefined` quando o serviço ainda não relata. */
     arquivos?: CopiaDoBucket | null;
+    /** A última cópia do bucket do SPED; `null` desligada, `undefined` no serviço de antes dela. */
+    sped?: CopiaDoSped | null;
   };
   /** A lista de cópias que o repositório tem agora; `null` quando o relatório não trouxe. */
   copias: CopiaLida[] | null;
 };
 
 export type LeituraDoRelatorio = { ok: true; relatorio: RelatorioLido } | { ok: false; erro: string };
+
+function copiaDoBucketLida(a: z.infer<typeof copiaDoBucketSchema>): CopiaDoBucket {
+  return {
+    ok: a.ok,
+    arquivos: a.arquivos ?? null,
+    bytes: a.bytes ?? null,
+    apagadosHoje: a.apagadosHoje ?? null,
+    bucket: a.bucket ? textoLimpo(a.bucket, 100) || null : null,
+  };
+}
 
 /**
  * Lê o corpo (já em JSON) e devolve o que o Connect guarda. Recusa o que não
@@ -260,13 +287,16 @@ export function lerRelatorio(corpo: unknown): LeituraDoRelatorio {
         ...(d.arquivos === undefined
           ? {}
           : {
-              arquivos: d.arquivos
+              arquivos: d.arquivos ? copiaDoBucketLida(d.arquivos) : null,
+            }),
+        ...(d.sped === undefined
+          ? {}
+          : {
+              sped: d.sped
                 ? {
-                    ok: d.arquivos.ok,
-                    arquivos: d.arquivos.arquivos ?? null,
-                    bytes: d.arquivos.bytes ?? null,
-                    apagadosHoje: d.arquivos.apagadosHoje ?? null,
-                    bucket: d.arquivos.bucket ? textoLimpo(d.arquivos.bucket, 100) || null : null,
+                    ...copiaDoBucketLida(d.sped),
+                    em: d.sped.em ? new Date(d.sped.em * 1000).toISOString() : null,
+                    motivo: d.sped.motivo ? textoLimpo(d.sped.motivo, TAMANHO_DO_MOTIVO) || null : null,
                   }
                 : null,
             }),

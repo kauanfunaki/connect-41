@@ -172,6 +172,28 @@ describe("a leitura do relatório", () => {
     expect(lerRelatorio(relatorioDoBackup({ arquivos: { ok: "sim" } })).ok).toBe(false);
   });
 
+  it("a última cópia do bucket do SPED, como o copiar-sped.sh manda: com a hora, o motivo, desligada e sem o campo", () => {
+    const lido = (sped?: unknown) => {
+      const r = lerRelatorio(relatorioDoBackup(sped === undefined ? {} : { sped }));
+      if (!r.ok) throw new Error(r.erro);
+      return r.relatorio.detalhes;
+    };
+    expect(lido(JSON.parse('{"ok":true,"arquivos":3,"bytes":600000,"apagadosHoje":0,"bucket":"sped-xml-vault-copia","em":1797428357,"motivo":null}')).sped).toEqual({
+      ok: true,
+      arquivos: 3,
+      bytes: 600_000,
+      apagadosHoje: 0,
+      bucket: "sped-xml-vault-copia",
+      em: new Date(1_797_428_357_000).toISOString(),
+      motivo: null,
+    });
+    expect(lido({ ok: false, bucket: "sped-xml-vault-copia", em: 1_797_428_357, motivo: "cópia do SPED: não consegui listar o bucket sped-xml-vault " }).sped).toMatchObject({ ok: false, motivo: "cópia do SPED: não consegui listar o bucket sped-xml-vault" });
+    expect(lido({ ok: null, arquivos: null, bytes: null, apagadosHoje: null, bucket: "sped-xml-vault-copia" }).sped).toMatchObject({ ok: null, em: null, motivo: null });
+    expect(lido(null).sped).toBeNull();
+    expect("sped" in lido()).toBe(false);
+    expect(lerRelatorio(relatorioDoBackup({ sped: { ok: true, em: "ontem" } })).ok).toBe(false);
+  });
+
   it("texto limpo: sem controle, cortado com reticências", () => {
     expect(textoLimpo("a\tb\u0000c", 10)).toBe("a b c");
     expect(textoLimpo("abcdef", 4)).toBe("abc…");
