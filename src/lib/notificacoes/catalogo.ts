@@ -154,8 +154,13 @@ export const CATALOGO: Record<string, TipoNoCatalogo> = {
   LICENCA_VARREDURA: a("processo", "info", "Varredura de licenças"),
   // A rotina das certidões achou uma positiva (28/10/2026).
   CERTIDAO_POSITIVA: a("documento", "danger", "Certidão positiva"),
-  // A IE mudou de situação no CICAD (robô do Societário, 30/10/2026).
+  // A IE mudou de situação: no CICAD (robô do Societário, 30/10/2026) ou no
+  // arquivo diário da Receita do PR (16/12/2026, MEL-1371).
   IE_SITUACAO_MUDOU: a("alerta", "danger", "Inscrição estadual mudou"),
+  // O resumo da primeira conferência, ou de muitas mudanças num dia só (MEL-1371).
+  IE_RESUMO: a("alerta", "warning", "Inscrições estaduais"),
+  // O arquivo do dia não mereceu confiança, e nada foi gravado (MEL-1371).
+  IE_ARQUIVO_RECUSADO: a("alerta", "warning", "Inscrições estaduais não conferidas"),
   // O robô do Societário parou e chamou quem pediu (30/10/2026).
   ROBO_PRECISA_DE_VOCE: p("processo", "warning", "O robô precisa de você"),
   // O robô parou no "Não sou um robô" e espera alguém marcar pelo Connect (06/11/2026).

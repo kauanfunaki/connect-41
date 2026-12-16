@@ -729,6 +729,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "societario.cobranca_de_protocolo": e("mudou o prazo para cobrar o órgão do protocolo parado"),
   // Quem recebe o resumo "Para a diretoria" (02/12/2026, funcionalidade-989).
   "societario.diretoria_do_resumo": e("mudou quem recebe o resumo para a diretoria"),
+  // A inscrição estadual pelo arquivo da Receita do PR (16/12/2026, MEL-1371).
+  "societario.ie_rotina": e("ligou ou desligou a conferência diária das inscrições estaduais"),
+  "societario.ie_conferida": e("pediu a conferência das inscrições estaduais"),
+  "company.ie_sugestao": e("usou a inscrição estadual sugerida pela Receita do PR na empresa"),
   "societario.certidao_emitida": o("pediu uma certidão da empresa pela InfoSimples"),
   "societario.certidao_vista": e("marcou a certidão positiva como vista"),
   "empresa.socio.importado_da_receita": c("importou da Receita os sócios da empresa"),

@@ -9,6 +9,7 @@ const m = await vi.hoisted(async () => {
     robotTask: tabela({ status: "PENDENTE", attempts: 0, machineSlug: null, claimedAt: null, finishedAt: null, result: null, reason: null, fileId: null, licenseId: null, requestedById: null }),
     company: tabela({ displayName: null, cnpj: null, stateRegistrationStatus: null, stateRegistrationCheckedAt: null, stateRegistrationChangedAt: null }),
     opsWatcher: tabela({}),
+    tenantSocietarioConfig: tabela({}),
     notifySector: vi.fn(),
     registrarUso: vi.fn(async () => true),
   };
@@ -16,7 +17,7 @@ const m = await vi.hoisted(async () => {
 
 vi.mock("@/lib/certificados/registro", () => ({ registrarUsoDoCertificado: m.registrarUso }));
 
-vi.mock("@/lib/prisma", () => ({ getPrisma: () => ({ robotTask: m.robotTask, company: m.company, opsWatcher: m.opsWatcher }) }));
+vi.mock("@/lib/prisma", () => ({ getPrisma: () => ({ robotTask: m.robotTask, company: m.company, opsWatcher: m.opsWatcher, tenantSocietarioConfig: m.tenantSocietarioConfig }) }));
 vi.mock("@/lib/notifications", () => ({ notifySector: m.notifySector, notifyUser: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true }));
@@ -48,7 +49,7 @@ const empresa = (id: string, extra: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
-  [m.robotTask, m.company, m.opsWatcher].forEach((t) => t.zerar());
+  [m.robotTask, m.company, m.opsWatcher, m.tenantSocietarioConfig].forEach((t) => t.zerar());
   vi.clearAllMocks();
 });
 
@@ -56,6 +57,13 @@ describe("a vigilância da IE na fila", () => {
   it("sem a capacidade na máquina, nenhuma tarefa nasce", async () => {
     m.company.linhas.push(empresa("a"));
     expect(await pegarProxima(MAQUINA, ["imprimir_alvara"])).toEqual({ tarefa: null });
+    expect(m.robotTask.linhas).toHaveLength(0);
+  });
+
+  it("com o arquivo diário da Receita ligado, o robô não lê mais o CICAD", async () => {
+    m.company.linhas.push(empresa("a"));
+    m.tenantSocietarioConfig.linhas.push({ id: "c", tenantId: TENANT, ieDoArquivoPr: true });
+    expect(await pegarProxima(MAQUINA, ["vigiar_ie"])).toEqual({ tarefa: null });
     expect(m.robotTask.linhas).toHaveLength(0);
   });
 

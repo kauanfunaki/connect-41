@@ -5,14 +5,36 @@ import { resumoDoCadastro, resumoDoContato, resumoDoCrm, resumoDoFiscal } from "
 import { formatCalendarDate, formatInstantDate, formatDocumento, formatPhone, formatCep } from "@/lib/format";
 import { rotuloDoDocumento } from "@/lib/companyTaxId";
 import { descreverJornada } from "@/lib/empresas/jornada";
-import { Selo, type TomDoSelo } from "@/components/ui/Selo";
-import { ehSituacaoDaIE, ROTULO_DA_SITUACAO_DA_IE, type SituacaoDaIE } from "@/lib/societario/inscricaoEstadual";
+import { Selo } from "@/components/ui/Selo";
+import { ehSituacaoDaIE, ROTULO_DA_SITUACAO_DA_IE } from "@/lib/societario/inscricaoEstadual";
+import { leituraVale, textoDaLeitura, TOM_DA_IE, type LeituraGravada } from "@/lib/societario/ieDoPr/tela";
 
-// A situação da IE que o robô do Societário leu no CICAD (30/10/2026).
-const TOM_DA_IE: Record<SituacaoDaIE, TomDoSelo> = { ATIVA: "sucesso", SUSPENSA: "atencao", BAIXADA: "perigo", CANCELADA: "perigo", INATIVA: "perigo" };
-
-/** A IE com a situação lida, quando o robô já leu; sem leitura, só o número. */
-function InscricaoEstadual({ company }: { company: Pick<Props["company"], "stateRegistration" | "stateRegistrationStatus" | "stateRegistrationCheckedAt"> }) {
+/**
+ * A IE com a situação lida; sem leitura, só o número. A situação vem do arquivo
+ * diário da Receita do PR (16/12/2026, MEL-1371) ou, onde ele está desligado, do
+ * CICAD que o robô do Societário leu (30/10/2026): vale a leitura mais nova.
+ */
+function InscricaoEstadual({
+  company,
+  leitura,
+}: {
+  company: Pick<Props["company"], "stateRegistration" | "stateRegistrationStatus" | "stateRegistrationCheckedAt">;
+  leitura: LeituraGravada | null;
+}) {
+  const lidaPorUltimo = company.stateRegistrationCheckedAt;
+  if (leitura && leituraVale(leitura, company.stateRegistration) && (!lidaPorUltimo || leitura.lidaEm >= lidaPorUltimo)) {
+    const t = textoDaLeitura(leitura, company.stateRegistrationStatus);
+    return (
+      <InfoRow label="Inscrição estadual">
+        <span className="flex flex-wrap items-center gap-2">
+          {company.stateRegistration && <span className="tnum">{company.stateRegistration}</span>}
+          <Selo tom={t.tom}>{t.selo}</Selo>
+        </span>
+        {t.frase && <span className="block text-helper text-fg-secondary">{t.frase}</span>}
+        <span className="block text-helper text-fg-muted">Arquivo da Receita do PR de {formatInstantDate(leitura.arquivoDe)}</span>
+      </InfoRow>
+    );
+  }
   const situacao = ehSituacaoDaIE(company.stateRegistrationStatus) ? company.stateRegistrationStatus : null;
   if (!situacao || !company.stateRegistration) return <InfoRow label="Inscrição estadual" value={company.stateRegistration} mono />;
   return (
@@ -63,6 +85,8 @@ type Props = {
     createdAt: Date;
     updatedAt: Date;
   };
+  /** O que o arquivo da Receita do PR disse da inscrição; nulo sem leitura. */
+  leituraDaIE?: LeituraGravada | null;
 };
 
 // Duas colunas quando o cartão tem largura para elas (a medida é a do cartão,
@@ -78,13 +102,13 @@ const DATA_LONGA = { day: "2-digit", month: "long", year: "numeric" } as const;
  * cartões de antes. Em abas de 07/12 (MEL-1203) a 09/12/2026; desde então em
  * blocos recolhíveis com o resumo na linha (MEL-1283, opção B).
  */
-export function CompanyOverviewSection({ company }: Props) {
+export function CompanyOverviewSection({ company, leituraDaIE = null }: Props) {
   const ehPF = company.kind === "PESSOA_FISICA";
   const logradouro = [company.addressStreet, company.addressNumber].filter(Boolean).join(", ");
   const temEndereco = !!(logradouro || company.addressComplement || company.neighborhood || company.city || company.stateCode || company.zipCode);
   const temFiscal =
     !!company.municipalRegistration ||
-    (!ehPF && !!(company.stateRegistration || company.nire || company.cnaePrincipal || company.cnaeSecundarios || company.naturezaJuridica));
+    (!ehPF && !!(company.stateRegistration || leituraDaIE || company.nire || company.cnaePrincipal || company.cnaeSecundarios || company.naturezaJuridica));
 
   const cadastro = (
     <div className={GRADE}>
@@ -136,7 +160,7 @@ export function CompanyOverviewSection({ company }: Props) {
   // senão a ficha de uma pessoa física mostraria quatro linhas com "—".
   const fiscal = temFiscal ? (
     <div className={GRADE}>
-      {!ehPF && <InscricaoEstadual company={company} />}
+      {!ehPF && <InscricaoEstadual company={company} leitura={leituraDaIE} />}
       <InfoRow label="Inscrição municipal" value={company.municipalRegistration} mono />
       {!ehPF && (
         <>

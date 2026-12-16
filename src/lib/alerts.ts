@@ -1175,6 +1175,15 @@ export function startAlertScheduler(): void {
         if (r.abertas > 0 || r.calculadas > 0 || r.falhas > 0) console.log("[dp2] rotina automática", r);
       })
       .catch((err) => console.error("[dp2] falha na rotina automática", err));
+    // A situação da inscrição estadual pelo arquivo da Receita do PR (16/12/2026,
+    // MEL-1371): uma rodada boa por dia, a partir das 7h. Sem escritório com ela
+    // ligada, uma consulta.
+    import("@/lib/societario/ieDoPr/servidor")
+      .then(({ rodarRotinaDaIE }) => rodarRotinaDaIE())
+      .then((r) => {
+        if (r.rodadas > 0) console.log("[ie-do-pr] rodada do dia", r);
+      })
+      .catch((err) => console.error("[ie-do-pr] falha na rotina", err instanceof Error ? err.message : err));
     // As obrigações por regime (22/10/2026): as próximas competências da
     // carteira nascem, e a empresa que mudou de regime perde as futuras que
     // deixou de ter. Sem modelo cadastrado, uma consulta.

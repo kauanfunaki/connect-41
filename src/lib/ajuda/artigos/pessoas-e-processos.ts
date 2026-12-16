@@ -447,9 +447,22 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
           "Se revogou por engano, use o botão “⋯” e escolha “Reativar”.",
         ],
       },
+      {
+        titulo: "Conferir as inscrições estaduais do Paraná",
+        passos: [
+          "Clique em “Inscrição estadual”, no alto da tela. Na primeira vez, a coordenação do setor clica em “Ligar a conferência diária”: o Connect lê o arquivo do dia na hora.",
+          "A lista abre no que pede atenção. Clique nos cartões “Fora de ativa”, “Não encontradas”, “Conferir cadastro”, “Sem inscrição” ou “Ativas” para recortar.",
+          "Em “Conferir cadastro”, abra a empresa e corrija a inscrição ou o CNPJ: a inscrição gravada é de outro CNPJ na Receita, ou não é um número do Paraná.",
+          "Quando a Receita tem uma inscrição ativa para o CNPJ, a linha mostra “Usar” com o número. Clique e confirme para gravar no cadastro.",
+          "Para ler o arquivo fora da hora, a coordenação clica em “Atualizar agora”.",
+        ],
+      },
     ],
     dicas: [
       "As licenças entram na fila de renovação 60 dias antes de vencer.",
+      "A conferência das inscrições estaduais roda todo dia a partir das 7h, com o arquivo que a Receita do Paraná publica de madrugada, e avisa o Societário quando alguma muda. A situação aparece também na ficha da empresa, em “Fiscal”. Só vale para empresas do Paraná.",
+      "“Não encontrada” não quer dizer irregular: o arquivo da Receita não lista a inscrição baixada a pedido do contribuinte. Confira na Receita antes de tratar.",
+      "Se o arquivo vier estranho, ou se muitos clientes mudarem de uma vez, nada é gravado: a tela mostra o motivo e a coordenação decide.",
       "No e-mail diário, as licenças entram a 90, 60 e 30 dias do vencimento e quando vencem (até 30 dias depois); as certidões, quando o módulo de Certidões está ligado.",
       "Revogar não apaga a licença: o histórico continua na empresa.",
     ],

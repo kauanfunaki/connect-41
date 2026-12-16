@@ -52,6 +52,8 @@ export function linkDaNotificacao(n: NotificacaoParaLink, numero?: { tela: TelaC
   if (n.type === "SERPRO_VENCIMENTO") return "/admin/integracoes";
   // Certidão positiva: a tela das certidões, no recorte do que falta ver.
   if (n.type === "CERTIDAO_POSITIVA") return "/certidoes?recorte=positivas";
+  // As inscrições estaduais do arquivo da Receita do PR (16/12/2026, MEL-1371): a tela de quem pede atenção.
+  if (n.type === "IE_RESUMO" || n.type === "IE_ARQUIVO_RECUSADO") return "/licencas/inscricao-estadual";
   // Várias conversas do WhatsApp passadas de uma vez (02/10/2026): o aviso é um
   // só, sem conversa própria, e abre a lista das que estão com a pessoa.
   if (n.type === "WHATSAPP_HANDOFF" && !n.entityId) return "/whatsapp?ver=minhas";

@@ -26,6 +26,8 @@ export const ROTINAS_DO_SISTEMA = {
   servicoDeBackup: "Serviço de backup",
   // A guia que vai sozinha ao cliente, por e-mail (16/12/2026, FUN-1373).
   guiasPorEmail: "Guias por e-mail",
+  // A situação da inscrição estadual pelo arquivo diário da Receita do PR (16/12/2026, MEL-1371).
+  ieDoArquivoDoPr: "Arquivo da Receita do PR",
 } as const;
 
 export type RotinaDoSistema = keyof typeof ROTINAS_DO_SISTEMA;

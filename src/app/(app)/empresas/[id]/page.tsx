@@ -27,6 +27,7 @@ import { CompanyFiliaisSection } from "@/components/empresas/CompanyFiliaisSecti
 import { nomeExibicao, razaoSocialSecundaria } from "@/lib/companyName";
 import type { CompanyStatus } from "@/generated/prisma/enums";
 import { CompanyOverviewSection } from "@/components/empresas/CompanyOverviewSection";
+import { leituraDaFicha } from "@/lib/societario/ieDoPr/painel";
 import { ServicesSection } from "@/components/empresas/ServicesSection";
 import { ORDEM_DOS_RESPONSAVEIS } from "@/lib/empresas/responsaveisDoServicoServidor";
 import { CompanyPeopleSection } from "@/components/empresas/CompanyPeopleSection";
@@ -174,9 +175,11 @@ export default async function EmpresaPage({
   // ou tem permissão no setor (regra do Kauan). Para os outros a ficha nem lê
   // as pessoas. Na empresa do escritório o quadro é a equipe (MEL-1141), com o
   // mesmo recorte da tela dos Colaboradores.
-  const [contatos, colaboradores] = await Promise.all([
+  const [contatos, colaboradores, leituraDaIE] = await Promise.all([
     contatosDaEmpresa(ctx.tenantId, company.id),
     veColaboradoresNaFicha(ctx).then((ve) => (ve ? colaboradoresNaFicha(ctx, company.id, new Date()) : null)),
+    // A inscrição estadual no arquivo da Receita do PR (16/12/2026, MEL-1371).
+    leituraDaFicha(ctx.tenantId, company.id),
   ]);
   const podeCriarContato = !ctx.subscriptionReadOnly && canAct(ctx.role);
 
@@ -314,7 +317,7 @@ export default async function EmpresaPage({
               addAction={adicionarServico}
               marcarAction={marcarResponsavelDoServico}
             />
-            <CompanyOverviewSection company={company} />
+            <CompanyOverviewSection company={company} leituraDaIE={leituraDaIE} />
           </div>
           </div>
         }

@@ -1827,6 +1827,7 @@ model Tenant {
   aparencia                 TenantAparencia?
   enviosConfig              TenantEnviosConfig?
   societarioConfig          TenantSocietarioConfig?
+  ieRodadas                 IeRodada[]
   contabilCoreConfig        TenantContabilCoreConfig?
   quadrosBloqueados         SectorQuadrosBloqueados[]
   userAgendaConfigs         UserAgendaConfig[]
@@ -2897,9 +2898,10 @@ model Company {
   stateCode             String?       @db.VarChar(2)
   // Inscrições fiscais
   stateRegistration     String?       @db.VarChar(40)
-  /// A situação da IE no CICAD da Receita do PR (robô do Societário,
-  /// 30/10/2026): ATIVA, SUSPENSA, BAIXADA ou CANCELADA. Nula enquanto o robô
-  /// não leu. Quando foi lida e desde quando está assim. Ver
+  /// A situação da IE na Receita do PR (30/10/2026), lida no CICAD pelo robô do
+  /// Societário ou no arquivo público do dia (16/12/2026, MEL-1371; a leitura
+  /// inteira em `IeLeitura`). Nula enquanto ninguém leu. Quando foi lida e
+  /// desde quando está assim. Os valores estão em
   /// `src/lib/societario/inscricaoEstadual.ts`.
   stateRegistrationStatus    String?   @db.VarChar(12)
   stateRegistrationCheckedAt DateTime?
@@ -3077,6 +3079,7 @@ model Company {
   serproDctfwebEmpresa     SerproDctfwebEmpresa?
   serproDctfweb            SerproDctfweb[]
   certidoes                Certidao[]
+  leituraDaIE              IeLeitura?
   bankReconciliationRules  BankReconciliationRule[]
   financeRecurrences       FinanceRecurrence[]
   financeEntryPayments     FinanceEntryPayment[]
@@ -9699,11 +9702,71 @@ model TenantSocietarioConfig {
   /// Quem recebe o resumo diário "Para a diretoria" (02/12/2026, funcionalidade-989):
   /// a lista de ids de usuário, configurável na Gestão. Nulo ou vazio = ninguém.
   diretoriaIds            Json?
+  /// A situação da inscrição estadual pelo arquivo diário da Receita do PR
+  /// (16/12/2026, MEL-1371). Desligada até a coordenação ligar; ligada, o robô
+  /// deixa de ler o CICAD (`vigiar_ie`). Ver src/lib/societario/ieDoPr.
+  ieDoArquivoPr           Boolean  @default(false)
   updatedAt               DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@map("tenant_societario_configs")
+}
+
+/// O que o arquivo da Receita do PR disse da inscrição estadual de cada empresa
+/// (16/12/2026, MEL-1371), na última rodada boa. Uma linha por empresa,
+/// refeita a cada rodada; o histórico da situação fica na auditoria e em
+/// `Company.stateRegistrationChangedAt`.
+model IeLeitura {
+  companyId  String   @id
+  tenantId   String
+  /// A inscrição do cadastro na hora da leitura, só os dígitos; nula se a
+  /// empresa não tem. Se o cadastro mudou depois, esta leitura não vale mais.
+  inscricao  String?  @db.VarChar(40)
+  /// ENCONTRADA, AUSENTE, OUTRO_CNPJ, FORA_DO_PADRAO, SEM_CNPJ ou SEM_INSCRICAO.
+  resultado  String   @db.VarChar(16)
+  /// O código da situação e o "AAAAMM", como no arquivo.
+  codigo     String?  @db.VarChar(8)
+  mes        String?  @db.VarChar(6)
+  /// Outra inscrição, ativa, do mesmo CNPJ. Quem grava no cadastro é uma pessoa.
+  sugestao   String?  @db.VarChar(10)
+  /// A data do arquivo da Receita.
+  arquivoDe  DateTime
+  lidaEm     DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, resultado])
+  @@map("ie_leituras")
+}
+
+/// Cada rodada do arquivo da Receita do PR (MEL-1371): as contagens, que a
+/// rodada seguinte compara, e o motivo da que foi recusada.
+model IeRodada {
+  id                String    @id @default(uuid())
+  tenantId          String
+  /// "AUTO:2026-12-16:1" ou "MANUAL:<meia hora>": duas passadas não rodam juntas.
+  chave             String    @db.VarChar(40)
+  /// RODANDO, CONCLUIDA, ABORTADA (o conteúdo não mereceu confiança) ou FALHOU (rede).
+  status            String    @default("RODANDO") @db.VarChar(12)
+  motivo            String?   @db.VarChar(300)
+  /// A recusa foi pelo efeito na carteira: a coordenação pode conferir e aplicar.
+  podeAplicar       Boolean   @default(false)
+  arquivoDe         DateTime?
+  linhasAtivos      Int?
+  linhasCancelados  Int?
+  empresas          Int       @default(0)
+  mudaram           Int       @default(0)
+  /// Quem pediu "Atualizar agora"; nulo quando foi a rotina.
+  requestedById     String?
+  createdAt         DateTime  @default(now())
+  finishedAt        DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, chave])
+  @@index([tenantId, createdAt])
+  @@map("ie_rodadas")
 }
 
 /// Comentário do cartão de processo marcado "Avisar a diretoria" (02/12/2026,

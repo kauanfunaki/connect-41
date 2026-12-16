@@ -29,6 +29,7 @@ import {
 import { decidirAlvara, nomeDoPdfDoAlvara, pedidoDoAlvara, resultadoDoAlvaraSchema } from "./alvara";
 import { FALHAS_PARA_PARAR, pedidoDaIE, resultadoDaIESchema, vigilanciaPodeSeguir } from "./inscricaoEstadual";
 import { empresasParaVigiarIE, registrarSituacaoDaIE } from "@/lib/societario/inscricaoEstadualServidor";
+import { ieDoArquivoLigada } from "@/lib/societario/ieDoPr/servidor";
 import { INTERVALO_DA_VIGILANCIA_DIAS } from "@/lib/societario/inscricaoEstadual";
 import { lerProtocolosDoSima, pedidoDoSima, resultadoDoSimaSchema, rodadaDoSimaPodeComecar, type ProtocoloDoSima } from "./sima";
 import { SIGLA as SIGLA_DO_SIMA } from "@/lib/societario/orgaos/sima";
@@ -137,6 +138,8 @@ export async function pegarProxima(w: CredencialAutenticadaOps, capacidades: rea
  */
 async function criarVigilanciaDaIE(tenantId: string, agora: Date) {
   const prisma = getPrisma();
+  // Com o arquivo diário da Receita ligado, o robô não abre mais o CICAD (MEL-1371).
+  if (await ieDoArquivoLigada(tenantId)) return;
   const aberta = await prisma.robotTask.findFirst({ where: { tenantId, kind: "vigiar_ie", status: { in: ["PENDENTE", "EM_EXECUCAO"] } }, select: { id: true } });
   if (aberta) return;
   const ultimas = await prisma.robotTask.findMany({
