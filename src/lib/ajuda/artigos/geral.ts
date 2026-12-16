@@ -1094,7 +1094,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         passos: [
           "Na lista de propostas, clique em “Registrar retorno” na linha do cliente.",
           "Escolha a “Situação”: “Em aberto”, “Ganha” ou “Perdida”.",
-          "Informe o “Preço oferecido”, o “Preço do concorrente” e o “Motivo”.",
+          "Informe o “Preço oferecido”, o “Preço do concorrente” e, em “Motivo e observações”, o que o cliente disse.",
+          "Se ele fechou, escolha a empresa dele em “Cliente no Connect”: sem ela, a proposta não entra no Diagnóstico da carteira.",
           "Clique em “Salvar”. Os cartões “Ganhas”, “Taxa de fechamento” e “Oferecido ÷ alvo” se atualizam.",
         ],
       },
@@ -1114,7 +1115,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "Enquanto os custos dos setores não forem informados em “Parâmetros”, o preço da simulação não serve para proposta.",
       "Na simulação, cada resposta do cliente liga uma atividade dos setores, e o honorário sai do tempo que ela custa. O percentual de cada situação que dá mais trabalho é o que o setor disse que ela acrescenta ao tempo dele; os minutos por atividade já vêm ajustados pela capacidade da equipe, e a complexidade entra depois, no total do setor. O “?” de “Piso” e “Tabela” diz o que cada um significa com os parâmetros atuais.",
       "Em “Parâmetros”, o custo mensal da equipe é salários, encargos e benefícios de quem atende cliente. A capacidade, o fator e o tempo de cada atividade vêm dos questionários dos setores e mudam quando eles são refeitos, não por ali; o fator encolhe os tempos declarados até a carteira caber nas horas da equipe.",
-      "O “Diagnóstico da carteira” compara o que cada cliente paga com o que custou de verdade, pelas horas apontadas no período. Precisa de proposta ganha ligada a uma empresa e de horas apontadas nos cards e processos dela.",
+      "O “Diagnóstico da carteira” compara o que cada cliente paga com o que custou de verdade, pelas horas apontadas no período. Precisa de proposta ganha ligada a uma empresa (o campo “Cliente no Connect”, em “Registrar retorno”) e de horas apontadas nos cards e processos dela.",
     ],
   },
 
