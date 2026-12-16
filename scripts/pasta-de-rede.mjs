@@ -43,7 +43,8 @@
 //
 // Recusa por tamanho (12/12/2026): a cada volta o robô lê o limite do Connect
 // (GET na rota dos arquivos) e tenta de novo, uma vez, o que foi recusado com
-// outro limite — o de 10 MB de antes do bucket (`tentarDeNovoPeloLimite`).
+// outro limite — o de 10 MB de antes do bucket. O mesmo vale para a recusa por
+// formato, quando a lista de formatos do Connect muda (16/12/2026; `tentarDeNovo`).
 
 import { createHash } from "node:crypto";
 import { access, mkdir, open, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
@@ -54,7 +55,7 @@ import {
   nomeTemSenha,
   pastaDaRaizSemCliente,
   resumirPrevia,
-  tentarDeNovoPeloLimite,
+  tentarDeNovo,
 } from "../src/lib/drive/cargaDaRede.mjs";
 
 const args = new Set(process.argv.slice(2).map((a) => a.split("=")[0]));
@@ -164,20 +165,25 @@ async function heartbeat(config) {
 }
 
 /**
- * O limite por arquivo do Connect agora (GET na rota dos arquivos), ou `null`
- * quando o Connect é anterior a 12/12/2026 ou não respondeu.
+ * O limite por arquivo e a versão da lista de formatos do Connect agora (GET na
+ * rota dos arquivos). Cada um é `null` quando o Connect é anterior a ele
+ * (12/12 e 16/12/2026) ou não respondeu.
  */
-async function limiteDoServidor(config) {
+async function regrasDoServidor(config) {
+  const semResposta = { limiteDoServidor: null, formatosDoServidor: null };
   try {
     const r = await fetch(`${config.baseUrl}/api/ops/watchers/${encodeURIComponent(config.slug)}/arquivos`, {
       headers: { authorization: `Bearer ${config.token}` },
       signal: AbortSignal.timeout(8_000),
     });
-    if (!r.ok) return null;
+    if (!r.ok) return semResposta;
     const dados = await r.json().catch(() => ({}));
-    return Number(dados.limiteBytes) > 0 ? Number(dados.limiteBytes) : null;
+    return {
+      limiteDoServidor: Number(dados.limiteBytes) > 0 ? Number(dados.limiteBytes) : null,
+      formatosDoServidor: typeof dados.formatos === "string" && dados.formatos ? dados.formatos : null,
+    };
   } catch {
-    return null;
+    return semResposta;
   }
 }
 
@@ -215,7 +221,7 @@ async function enviar(config, { cnpj, empresaId, escritorio, caminho, absoluto, 
 
 async function volta(config) {
   await heartbeat(config);
-  const limites = { limiteDoRobo: config.tamanhoMaximo, limiteDoServidor: await limiteDoServidor(config) };
+  const limites = { limiteDoRobo: config.tamanhoMaximo, ...(await regrasDoServidor(config)) };
   const state = await readState();
   const vistosAgora = {};
   const contagem = { enviados: 0, duplicados: 0, recusados: 0, falhas: 0, esperando: 0 };
@@ -253,7 +259,7 @@ async function volta(config) {
       vistosAgora[chave] = marca;
       // A recusa pelo tamanho vale para o limite daquela vez: com o limite novo
       // (100 MB com o bucket, 11/12/2026), o arquivo que ficou de fora vai de novo.
-      const ja = tentarDeNovoPeloLimite(state.arquivos[chave], limites) ? undefined : state.arquivos[chave];
+      const ja = tentarDeNovo(state.arquivos[chave], limites) ? undefined : state.arquivos[chave];
       if (ja?.marca === marca && (ja.enviado || ja.recusado)) continue;
       // Parado desde a volta anterior? Senão pode estar sendo copiado.
       if (state.vistos[chave] !== marca) {
@@ -272,7 +278,7 @@ async function volta(config) {
         contagem[r === "ok" ? "enviados" : "duplicados"]++;
         if (r === "ok") log(`enviado: ${chave}`);
       } else if (r.recusado) {
-        state.arquivos[chave] = { marca, sha256, recusado: r.recusado, limite: config.tamanhoMaximo, em };
+        state.arquivos[chave] = { marca, sha256, recusado: r.recusado, limite: config.tamanhoMaximo, formatos: limites.formatosDoServidor, em };
         contagem.recusados++;
         log(`recusado: ${chave} — ${r.recusado}`);
       } else {
@@ -449,7 +455,7 @@ async function cargaDeUmArquivo(config, volta, { chave, absoluto, info, caminho,
   const marca = `${info.size}:${info.mtimeMs}`;
   vistosAgora[chave] = marca;
   // A recusa pelo tamanho com outro limite do Connect (10 MB antes do bucket) vai de novo.
-  const ja = tentarDeNovoPeloLimite(state.arquivos[chave], limites) ? undefined : state.arquivos[chave];
+  const ja = tentarDeNovo(state.arquivos[chave], limites) ? undefined : state.arquivos[chave];
   if (ja?.marca === marca && (ja.enviado || ja.recusado)) return;
   if (state.vistos[chave] !== marca) {
     contagem.esperando++;
@@ -467,7 +473,7 @@ async function cargaDeUmArquivo(config, volta, { chave, absoluto, info, caminho,
     contagem[r === "ok" ? "enviados" : "duplicados"]++;
     if (r === "ok") log(`enviado: ${paraLog}`);
   } else if (r.recusado) {
-    state.arquivos[chave] = { marca, sha256, recusado: r.recusado, limite: config.tamanhoMaximo, em };
+    state.arquivos[chave] = { marca, sha256, recusado: r.recusado, limite: config.tamanhoMaximo, formatos: limites.formatosDoServidor, em };
     contagem.recusados++;
     log(`recusado: ${paraLog} — ${r.recusado}`);
   } else {
@@ -483,7 +489,7 @@ async function voltaDaCarga(config) {
     state: await readState(),
     vistosAgora: {},
     contagem: { enviados: 0, duplicados: 0, recusados: 0, falhas: 0, esperando: 0, fora: 0 },
-    limites: { limiteDoRobo: config.tamanhoMaximo, limiteDoServidor: await limiteDoServidor(config) },
+    limites: { limiteDoRobo: config.tamanhoMaximo, ...(await regrasDoServidor(config)) },
   };
   const { state, vistosAgora, contagem } = volta;
   const limite = config.tamanhoMaximo;

@@ -95,6 +95,76 @@ describe("tipoNoDrive", () => {
   });
 });
 
+// Extratos de banco recusados na carga da pasta de rede (16/12/2026, BUG-1392).
+// Aqui, só conteúdo inventado no formato que o banco gera.
+describe("extrato em .xls que é uma tabela HTML", () => {
+  const XLS = { mime: "application/vnd.ms-excel", ext: "xls", previa: false };
+  const tabela = (extra = "") =>
+    texto(`<html>\n<head><style>td {mso-number-format:General;}</style>${extra}</head><body><table><tr><td>01/02</td><td>10,00</td></tr></table></body></html>`);
+
+  it("entra como .xls, só para baixar", () => {
+    expect(tipoNoDrive("extrato.xls", tabela())).toEqual(XLS);
+    expect(tipoNoDrive("EXTRATO.pdf.XLS", tabela('<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">'))).toEqual(XLS);
+    expect(tipoNoDrive("x.xls", texto("\uFEFF\n<!DOCTYPE html><table><tr><td>1</td></tr></table>"))).toEqual(XLS);
+    // Acento em Latin-1, que não é UTF-8 válido.
+    expect(tipoNoDrive("x.xls", new Uint8Array([...texto("<html><table><tr><td>Aplica"), 0xe7, 0xe3, ...texto("o</td></tr></table></html>")]))).toEqual(XLS);
+  });
+
+  it("com qualquer coisa ativa, continua recusado", () => {
+    for (const ativo of [
+      "<script>alert(1)</script>",
+      "<SCRIPT src=x></SCRIPT>",
+      '<iframe src="x"></iframe>',
+      '<frameset><frame src="sheet001.htm"></frameset>',
+      "<object data=x></object>",
+      '<form action="x"></form>',
+      "<svg/onload=alert(1)>",
+      '<link rel="stylesheet" href="x">',
+      '<meta http-equiv="refresh" content="0;url=x">',
+      '<a href="javascript:alert(1)">x</a>',
+      '<img src="x" onerror="alert(1)">',
+      '<img src="x"onerror=alert(1)>',
+    ]) {
+      expect(tipoNoDrive("extrato.xls", tabela(ativo)), ativo).toBeNull();
+    }
+  });
+
+  it("só vale com o nome .xls, com tabela e até 5 MB", () => {
+    for (const nome of ["extrato.txt", "extrato.html", "extrato.xlsx", "extrato.doc", "extrato.pdf", "extrato"]) {
+      expect(tipoNoDrive(nome, tabela()), nome).toBeNull();
+    }
+    expect(tipoNoDrive("x.xls", texto("<html><body>oi</body></html>"))).toBeNull();
+    const grande = new Uint8Array(5 * 1024 * 1024 + 1).fill(0x20);
+    grande.set(tabela());
+    expect(tipoNoDrive("x.xls", grande)).toBeNull();
+  });
+});
+
+describe("CSV com caracteres nulos soltos", () => {
+  const CSV = { mime: "text/csv", ext: "csv", previa: false };
+  // O "•" que chega quebrado: 0x22 seguido de nulo.
+  const PIX = 'Pix - CLIENTE EXEMPLO - b\0"b\0"b\0".000.000-b\0"b\0" - BANCO EXEMPLO - agencia 1, conta 2';
+  const extrato = texto("Data,Valor,Identificador,Descrição\n" + `01/02/2026,10.00,abc-123,${PIX}. Transferência recebida pelo Pix.\n`.repeat(20));
+
+  it("entra como .csv", () => {
+    expect(extrato.includes(0)).toBe(true);
+    expect(tipoNoDrive("NUBANK.csv", extrato)).toEqual(CSV);
+    expect(validarArquivoDoDrive("NUBANK.csv", extrato)).toMatchObject({ ok: true, tamanho: extrato.length });
+  });
+
+  it("só vale com o nome .csv", () => {
+    for (const nome of ["NUBANK.txt", "NUBANK.ofx", "NUBANK"]) expect(tipoNoDrive(nome, extrato), nome).toBeNull();
+  });
+
+  it("recusa binário, página e cabeçalho sujo com nome de .csv", () => {
+    expect(tipoNoDrive("x.csv", bytes(0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00))).toBeNull();
+    expect(tipoNoDrive("x.csv", texto("<html>a,b\n\0"))).toBeNull();
+    expect(tipoNoDrive("x.csv", texto("Da\0ta,Valor\n1,2\n"))).toBeNull();
+    expect(tipoNoDrive("x.csv", texto("sem separador\n1\0 2\n"))).toBeNull();
+    expect(tipoNoDrive("x.csv", texto("a,b\n" + "1\0".repeat(200)))).toBeNull();
+  });
+});
+
 // Tipos novos de 11/12/2026 (MIG-1120, passo D): só para baixar, sem prévia.
 const EXE = bytes(0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00);
 const ELF = bytes(0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01, 0x01, 0x00);

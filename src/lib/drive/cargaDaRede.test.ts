@@ -6,6 +6,8 @@ import {
   decidirArquivoDoCliente,
   decidirArquivoDoEscritorio,
   limiteDaRecusa,
+  tentarDeNovo,
+  tentarDeNovoPeloFormato,
   tentarDeNovoPeloLimite,
   destinoDaPrimeiraPasta,
   nomeComparavel,
@@ -202,6 +204,34 @@ describe("decidirArquivoDoEscritorio (pastas do escritório, MIG-1120, passo E)"
   it("marca o nome com senha e recusa destino vazio", () => {
     expect(decidirArquivoDoEscritorio({ destino: "RH", partes: ["acessos senha.txt"], tamanho: 1 })).toMatchObject({ entra: true, temSenha: true });
     expect(decidirArquivoDoEscritorio({ destino: " ", partes: ["a.pdf"], tamanho: 1 })).toMatchObject({ entra: false });
+  });
+});
+
+describe("recusa por formato: tentar de novo quando a lista muda", () => {
+  const recusa = { recusado: "extrato.xls: formato não aceito. Envie PDF, imagem…", sha256: "a".repeat(64), limite: 100 };
+
+  it("recusa antiga, sem a versão guardada: vai de novo", () => {
+    expect(tentarDeNovoPeloFormato(recusa, { formatosDoServidor: "2" })).toBe(true);
+    expect(tentarDeNovoPeloFormato({ ...recusa, formatos: "1" }, { formatosDoServidor: "2" })).toBe(true);
+  });
+
+  it("recusado de novo com a mesma versão: para de tentar", () => {
+    expect(tentarDeNovoPeloFormato({ ...recusa, formatos: "2" }, { formatosDoServidor: "2" })).toBe(false);
+  });
+
+  it("Connect antigo, outra recusa ou arquivo já enviado: não tenta", () => {
+    expect(tentarDeNovoPeloFormato(recusa, { formatosDoServidor: null })).toBe(false);
+    expect(tentarDeNovoPeloFormato({ ...recusa, recusado: "empresa fora do piloto" }, { formatosDoServidor: "2" })).toBe(false);
+    expect(tentarDeNovoPeloFormato({ ...recusa, sha256: undefined }, { formatosDoServidor: "2" })).toBe(false);
+    expect(tentarDeNovoPeloFormato({ enviado: "x" } as never, { formatosDoServidor: "2" })).toBe(false);
+    expect(tentarDeNovoPeloFormato(undefined, { formatosDoServidor: "2" })).toBe(false);
+  });
+
+  it("`tentarDeNovo` junta tamanho e formato", () => {
+    const regras = { limiteDoRobo: 100, limiteDoServidor: 100 * 1024 * 1024, formatosDoServidor: "2" };
+    expect(tentarDeNovo(recusa, regras)).toBe(true);
+    expect(tentarDeNovo({ ...recusa, recusado: "Arquivo acima do limite de 10 MB." }, regras)).toBe(true);
+    expect(tentarDeNovo({ ...recusa, formatos: "2" }, regras)).toBe(false);
   });
 });
 

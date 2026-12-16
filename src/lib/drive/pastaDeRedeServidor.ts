@@ -19,7 +19,7 @@ import { getPrisma } from "@/lib/prisma";
 import { isModuleEnabled } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { ErroOps, receberEvento, type CredencialAutenticadaOps } from "@/lib/ops/servidor";
-import { rotuloDoLimite } from "./tipoDoArquivo";
+import { rotuloDoLimite, VERSAO_DOS_FORMATOS } from "./tipoDoArquivo";
 import { tamanhoMaximoNoDrive } from "./limiteServidor";
 import { MODULO_ARQUIVOS, PREFIXO_DO_MODELO, type PastaDoDrive } from "./regras";
 import { garantirPastasDaEmpresa, guardarArquivo, pastasDoEscopo } from "./servidor";
@@ -168,11 +168,12 @@ export async function lerEnvioDaRede(request: Request): Promise<Envio> {
 /**
  * O limite por arquivo que vale agora (GET na rota do robô). O robô relê a
  * cada volta e tenta de novo o que o Connect recusou por tamanho com outro
- * limite — o de 10 MB, antes de os Arquivos irem para o bucket.
+ * limite — o de 10 MB, antes de os Arquivos irem para o bucket. `formatos` é a
+ * versão da lista de formatos aceitos, e serve para o mesmo com a recusa por formato.
  */
-export function limiteDaRede(): { limiteBytes: number; limite: string } {
+export function limiteDaRede(): { limiteBytes: number; limite: string; formatos: string } {
   const limiteBytes = tamanhoMaximoNoDrive();
-  return { limiteBytes, limite: rotuloDoLimite(limiteBytes) };
+  return { limiteBytes, limite: rotuloDoLimite(limiteBytes), formatos: VERSAO_DOS_FORMATOS };
 }
 
 /**

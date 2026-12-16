@@ -372,5 +372,6 @@ describe("limiteDaRede", () => {
     const r = limiteDaRede();
     expect(r.limiteBytes).toBeGreaterThan(0);
     expect(r.limite).toMatch(/^\d+ MB$/);
+    expect(r.formatos).toBeTruthy();
   });
 });
