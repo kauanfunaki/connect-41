@@ -1,6 +1,6 @@
 import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { notFound } from "next/navigation";
-import { AlertTriangle, CheckCircle2, FileText, Send } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, FileText, MailCheck, MailWarning, Send, UserX } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
@@ -9,17 +9,27 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { GuiaPaga } from "@/components/autorizacoes/GuiaPaga";
+import { FilaDasGuias, type LinhaDaFila } from "@/components/autorizacoes/FilaDasGuias";
+import { EnvioAutomatico } from "@/components/autorizacoes/EnvioAutomatico";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { Aviso } from "@/components/ui/Aviso";
+import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
 import { acessoAsAutorizacoes } from "@/lib/autorizacoes/servidor";
 import { guiasDoMes } from "@/lib/guias/servidor";
+import { filaDeEnvio, PARTES_DA_FILA, type FilaDeEnvio, type GuiaNaFila, type ParteDaFila } from "@/lib/guias/filaDeEnvio";
+import { empresasNoAutomatico } from "@/lib/guias/porEmailServidor";
+import { CAMPOS_DA_EMPRESA_NO_SELETOR, opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
+import { temSmtpConfigurado } from "@/lib/email/sendMail";
+import { nomeExibicao } from "@/lib/companyName";
 import { ROTULO_DA_SITUACAO, type SituacaoDaGuia } from "@/lib/guias/situacao";
 import { paginaDaUrl } from "@/lib/financeiro/paginaDeContas";
 import { Pagination } from "@/components/shared/Pagination";
 import { rotaDeEnviarOArquivo, rotaDoEnvio } from "@/lib/envios/regras";
 import { hojeIso, dataBR } from "@/lib/datas/calendario";
 import { moeda } from "@/lib/financeiro/formato";
-import { formatarCompetencia } from "@/lib/format";
+import { formatarCompetencia, formatInstantDate, formatInstantDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +39,9 @@ const TOM: Record<SituacaoDaGuia, TomDoSelo> = { VENCIDA: "perigo", EMITIDA: "at
  * As guias do mês (Guias pelo Connect, 28/10/2026): as guias emitidas pelo
  * Connect que vencem no mês, com a situação de cada uma — emitida, enviada,
  * aberta pelo cliente, paga ou vencida — e o que fazer com ela.
+ *
+ * As outras abas são a fila do envio por e-mail (16/12/2026, FUN-1373): a
+ * enviar, sem destinatário, a conferir e enviadas. A aba vai no `?aba=`.
  */
 export default async function GuiasDoMesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const ctx = await getAuthContext();
@@ -37,6 +50,13 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
 
   const params = await searchParams;
   const hoje = hojeIso();
+  const escopo = await scopedCompanyWhere(ctx);
+  const aba: ParteDaFila | "mes" = PARTES_DA_FILA.find((x) => x === params.aba) ?? "mes";
+  // No mês, a fila é lida só para as contagens das abas.
+  const fila = await filaDeEnvio({ tenantId: acesso.tenantId, escopo, parte: aba === "mes" ? "enviar" : aba, pagina: aba === "mes" ? 1 : paginaDaUrl(params.pagina) });
+  const abas = <AbasDasGuias ativa={aba} contagem={fila.contagem} />;
+  if (aba !== "mes") return <EnvioPorEmail tenantId={acesso.tenantId} escopo={escopo} podeEnviar={acesso.podeEditar} parte={aba} fila={fila} abas={abas} />;
+
   const mes = params.mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.mes) ? params.mes : hoje.slice(0, 7);
   // Paginada no servidor (27/11/2026, melhoria-571): a página já vem na ordem
   // da tela (as vencidas primeiro), e os cartões contam o mês inteiro.
@@ -47,7 +67,7 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
     totalDePaginas,
     contagem: conta,
     aPagarCentavos: aPagar,
-  } = await guiasDoMes(acesso.tenantId, mes, hoje, await scopedCompanyWhere(ctx), paginaDaUrl(params.pagina));
+  } = await guiasDoMes(acesso.tenantId, mes, hoje, escopo, paginaDaUrl(params.pagina));
   const hrefDaPagina = (p: number) => `/autorizacoes/guias?mes=${mes}${p > 1 ? `&pagina=${p}` : ""}`;
 
   return (
@@ -60,6 +80,7 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
           <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />
         }
       />
+      {abas}
 
       <FaixaDeTotais
         className="mb-6"
@@ -117,6 +138,8 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
                         <a href={rotaDoEnvio(g.envioId)} className="text-ui text-brand underline">
                           Ver envio
                         </a>
+                      ) : g.porEmailEm ? (
+                        <span className="text-micro text-fg-muted">por e-mail em {formatInstantDate(g.porEmailEm)}</span>
                       ) : (
                         g.arquivoId &&
                         acesso.podeEditar &&
@@ -140,10 +163,127 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
       <NotaDeFonte>
         Entram as guias emitidas pelo Connect a partir de 28/10/2026 (DAS, DAS do MEI, DCTFWeb, DARF e parcela), no mês do vencimento; a
         DCTFWeb e a parcela, que o Serpro não devolve com vencimento, entram no mês da competência. &quot;Enviada&quot; é o envio ao cliente
-        publicado, e &quot;aberta&quot;, quando alguém do cliente abriu pelo portal ou pelo link do e-mail. Vencida é a que passou do último dia
+        publicado ou o e-mail com o PDF anexo, e
+        &quot;aberta&quot;, quando alguém do cliente abriu pelo portal ou pelo link do e-mail (o PDF anexo não avisa que foi aberto). Vencida é a que passou do último dia
         em que o banco aceita a guia. O pagamento é marcado à mão: o Connect ainda não lê o pagamento no extrato. O ICMS e o ISS, que o Serpro
         não gera, entram quando a guia do portal do estado ou da prefeitura é registrada em Documentos fiscais › Guias de ICMS e ISS; o FGTS, quando
         a GFD é anexada na competência do DP.
+      </NotaDeFonte>
+    </PageContainer>
+  );
+}
+
+const ABAS: Record<ParteDaFila, { rotulo: string; icone: React.ReactNode }> = {
+  enviar: { rotulo: "A enviar", icone: <Send size={16} /> },
+  "sem-destinatario": { rotulo: "Sem destinatário", icone: <UserX size={16} /> },
+  conferir: { rotulo: "A conferir", icone: <MailWarning size={16} /> },
+  enviadas: { rotulo: "Enviadas", icone: <MailCheck size={16} /> },
+};
+
+function AbasDasGuias({ ativa, contagem }: { ativa: ParteDaFila | "mes"; contagem: FilaDeEnvio["contagem"] }) {
+  return (
+    <AbasDeLink
+      ativa={ativa}
+      aria-label="Guias do mês e envio por e-mail"
+      abas={[
+        { chave: "mes", rotulo: "Do mês", href: "/autorizacoes/guias", icone: <CalendarDays size={16} /> },
+        ...PARTES_DA_FILA.map((p) => ({ chave: p, href: `/autorizacoes/guias?aba=${p}`, contagem: p === "enviadas" ? undefined : contagem[p], ...ABAS[p] })),
+      ]}
+    />
+  );
+}
+
+const VAZIO: Record<ParteDaFila, { titulo: string; texto: string }> = {
+  enviar: { titulo: "Nada a enviar", texto: "A guia nova entra aqui quando tem o PDF, não venceu e a empresa tem um contato “Recebe guias” com e-mail." },
+  "sem-destinatario": { titulo: "Todas as guias têm para quem ir", texto: "Aqui ficam as guias das empresas sem contato marcado como “Recebe guias”." },
+  conferir: { titulo: "Nada a conferir", texto: "Aqui ficam os envios que falharam ou ficaram sem resposta do servidor de e-mail." },
+  enviadas: { titulo: "Nenhuma guia enviada por e-mail ainda", texto: "As que saírem ficam aqui, com para quem foi, quando e por quem." },
+};
+
+/** Data e hora do escritório: "16/12 14:30". */
+const quando = (d: Date) => formatInstantDateTime(d, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+function linhaDaFila(g: GuiaNaFila): LinhaDaFila {
+  return {
+    id: g.id,
+    companyId: g.companyId,
+    empresa: g.empresa,
+    descricao: g.descricao,
+    competencia: g.competencia,
+    vencimento: g.vencimento ? dataBR(g.vencimento) : g.validoAte ? `até ${dataBR(g.validoAte)}` : "—",
+    valor: g.valorCentavos === null ? "—" : moeda(g.valorCentavos),
+    arquivoId: g.arquivoId,
+    para: g.destinatarios.map(({ nome, email }) => ({ nome, email })),
+    saiEm: g.saiEm ? quando(g.saiEm) : null,
+    envio: g.envio && {
+      id: g.envio.id,
+      situacao: g.envio.situacao,
+      motivo: g.envio.motivo,
+      quando: `${quando(g.envio.quando)}${g.envio.por ? ` por ${g.envio.por}` : g.envio.automatico ? ", automático" : ""}`,
+      destinatarios: g.envio.destinatarios.map(({ nome, email, situacao, motivo }) => ({ nome, email, situacao, motivo })),
+    },
+  };
+}
+
+/** A fila do envio por e-mail (16/12/2026, FUN-1373). */
+async function EnvioPorEmail({
+  tenantId,
+  escopo,
+  podeEnviar,
+  parte,
+  fila,
+  abas,
+}: {
+  tenantId: string;
+  escopo: Awaited<ReturnType<typeof scopedCompanyWhere>>;
+  podeEnviar: boolean;
+  parte: ParteDaFila;
+  fila: FilaDeEnvio;
+  abas: React.ReactNode;
+}) {
+  const [comSmtp, ligadas, empresas] = await Promise.all([
+    temSmtpConfigurado(tenantId),
+    podeEnviar ? empresasNoAutomatico(tenantId, escopo) : [],
+    podeEnviar
+      ? getPrisma().company.findMany({ where: { AND: [escopo, { tenantId, status: "ACTIVE", guiasPorEmailDesde: null }] }, select: CAMPOS_DA_EMPRESA_NO_SELETOR })
+      : [],
+  ]);
+  return (
+    <PageContainer>
+      <Breadcrumb items={[{ label: "Autorizações de acesso", href: "/autorizacoes" }, { label: "Guias do mês" }]} />
+      <PageHeader
+        title="Guias do mês"
+        action={
+          podeEnviar ? (
+            <EnvioAutomatico
+              ligadas={ligadas.map((e) => ({ id: e.id, nome: e.nome, desde: formatInstantDate(e.desde), contatos: e.contatos }))}
+              opcoes={opcoesDeEmpresa(empresas.map((e) => ({ ...e, nome: nomeExibicao(e) })))}
+            />
+          ) : undefined
+        }
+      />
+      {abas}
+      {!comSmtp && (
+        <Aviso tom="atencao" className="mb-4">
+          O escritório ainda não tem servidor de e-mail: nenhuma guia sai daqui. O administrador configura o E-mail (SMTP) em
+          Configurações › Integrações.
+        </Aviso>
+      )}
+      {fila.linhas.length === 0 ? (
+        <EmptyState icon={ABAS[parte].icone} title={VAZIO[parte].titulo} description={VAZIO[parte].texto} />
+      ) : (
+        <FilaDasGuias key={parte} linhas={fila.linhas.map(linhaDaFila)} parte={parte} total={fila.contagem[parte]} podeEnviar={podeEnviar && comSmtp} />
+      )}
+      <Pagination
+        page={fila.pagina}
+        totalPages={fila.totalDePaginas}
+        total={fila.contagem[parte]}
+        rotulo="guias"
+        buildHref={(p) => `/autorizacoes/guias?aba=${parte}${p > 1 ? `&pagina=${p}` : ""}`}
+      />
+      <NotaDeFonte>
+        Entram as guias dos últimos 60 dias que estão no Connect (Serpro, DP e as registradas à mão), em aberto, dentro do prazo, com o PDF nos Arquivos
+        e ainda sem envio pelo portal. A guia emitida de novo (DAS, DCTFWeb, parcela e FGTS da mesma competência) entra no lugar da anterior.
       </NotaDeFonte>
     </PageContainer>
   );

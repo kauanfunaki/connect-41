@@ -126,6 +126,7 @@ export async function guiasDoPortalDaEmpresa(tenantId: string, companyId: string
         valor: true,
         linhaDigitavel: true,
         pagaEm: true,
+        enviadaPorEmailEm: true,
         driveFileId: true,
         clientDocumentId: true,
         emitidaPorId: true,
@@ -156,6 +157,7 @@ export async function guiasDoPortalDaEmpresa(tenantId: string, companyId: string
           validoAte: g.validoAte,
           pagaEm: g.pagaEm,
           envio: g.clientDocument ? { publicado: g.clientDocument.status === "PUBLISHED", abertoPeloCliente: g.clientDocument.recipients.length > 0 } : null,
+          porEmail: !!g.enviadaPorEmailEm,
         },
         hoje
       ),
@@ -176,10 +178,21 @@ export async function excluirGuiaDoPortal(tenantId: string, userId: string, guia
   const prisma = getPrisma();
   const guia = await prisma.guia.findFirst({
     where: { id: guiaId, tenantId, origem: ORIGEM_DO_PORTAL, company: escopoDaEmpresa },
-    select: { id: true, companyId: true, descricao: true, driveFileId: true, clientDocumentId: true, pagaEm: true },
+    select: {
+      id: true,
+      companyId: true,
+      descricao: true,
+      driveFileId: true,
+      clientDocumentId: true,
+      pagaEm: true,
+      enviadaPorEmailEm: true,
+      // A tentativa em curso ou sem resposta pode ter chegado ao cliente.
+      enviosPorEmail: { where: { situacao: { in: ["ENVIANDO", "CONFERIR"] } }, select: { id: true }, take: 1 },
+    },
   });
   if (!guia) return { ok: false, erro: "Guia não encontrada." };
-  if (guia.clientDocumentId) return { ok: false, erro: "Esta guia já foi enviada ao cliente: ela fica no histórico." };
+  if (guia.enviosPorEmail.length > 0) return { ok: false, erro: "Esta guia tem um envio por e-mail em aberto: confira em Guias do mês › Envio por e-mail." };
+  if (guia.clientDocumentId || guia.enviadaPorEmailEm) return { ok: false, erro: "Esta guia já foi enviada ao cliente: ela fica no histórico." };
   if (guia.pagaEm) return { ok: false, erro: "Esta guia está marcada como paga: desmarque antes de excluir." };
   await prisma.$transaction([
     prisma.guia.delete({ where: { id: guia.id } }),

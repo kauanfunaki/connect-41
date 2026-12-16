@@ -1251,6 +1251,26 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Em “Mais ações” › “Consumo do Serpro” você vê as chamadas cobradas do mês, o custo estimado e o teto.",
         ],
       },
+      {
+        titulo: "Enviar as guias por e-mail",
+        passos: [
+          "Antes, em “Contatos”, marque o papel “Recebe guias” em quem recebe as guias de cada empresa, com o e-mail.",
+          "Em “Mais ações” › “Guias do mês”, abra a aba “A enviar”. Cada linha mostra a guia, o valor, o vencimento e para quem vai. “Ver o PDF” abre o arquivo.",
+          "Clique em “Enviar” na linha, ou marque várias e clique em “Conferir e enviar”. Confira a lista e confirme: cada contato recebe um e-mail com o PDF anexo, sem precisar entrar no portal.",
+          "Em “Sem destinatário” ficam as guias das empresas sem contato que receba. “Contatos da empresa” leva ao cadastro.",
+          "Em “A conferir” ficam os envios que não saíram ou ficaram sem resposta do servidor de e-mail. Com “Sem resposta”, pergunte ao cliente antes: “Já chegou” marca como enviada, e “Enviar de novo” manda outro e-mail.",
+          "Em “Enviadas” estão para quem foi, quando e por quem. No “⋯” da linha dá para “Enviar de novo” ou “Enviar a quem falta”.",
+        ],
+      },
+      {
+        titulo: "Deixar as guias de uma empresa saírem sozinhas",
+        passos: [
+          "Em “Guias do mês”, na aba “A enviar”, clique em “Envio automático”, escolha a empresa e clique em “Ligar”. Todas começam desligadas.",
+          "A partir daí, a guia nova da empresa vai aos contatos 15 minutos depois de entrar no Connect. O envio roda a cada 15 minutos, então pode levar até meia hora. As guias de antes continuam esperando uma pessoa.",
+          "Até ela sair, “Cancelar envio”, no “⋯” da linha em “A enviar”, segura aquela guia.",
+          "O que não sai avisa o setor no sino e fica em “A conferir”: o Connect não tenta de novo sozinho.",
+        ],
+      },
     ],
     dicas: [
       "Cada conferência no Serpro é uma consulta cobrada. Quando o mês chega no teto, o Connect para de chamar até o mês virar.",
@@ -1264,6 +1284,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Em “Mais ações” › “Caixa Postal” ficam as mensagens da Receita de todos os clientes; a lista se atualiza sozinha quando o Serpro avisa de mensagem nova. Só a coordenação do Fiscal abre uma mensagem, porque abrir dá ciência da intimação e o prazo começa a contar. As já abertas, todos do setor podem ler.",
       "“Consumo do Serpro” mostra as chamadas cobradas do mês e o custo estimado pela tabela da Loja do Serpro. A fatura que vale é a do Serpro.",
       "Em “Mais ações” › “Guias do mês” ficam as guias que vencem no mês, emitidas pelo Connect ou registradas pelo PDF (ICMS, ISS e FGTS), e onde cada uma está: emitida, enviada, aberta pelo cliente, paga ou vencida.",
+      "A guia paga, vencida, sem o PDF ou trocada por outra mais nova não sai por e-mail. Se o PDF citar um CNPJ que não é da empresa, a tela pede que você confira antes.",
+      "O DAS, a DCTFWeb, a parcela e o FGTS emitidos de novo na mesma competência avisam no e-mail que substituem a guia anterior. Nos outros tipos, avise o cliente se a anterior não vale mais.",
     ],
   },
 

@@ -40,3 +40,12 @@ describe("situação da guia", () => {
     expect(contarPorSituacao(["PAGA", "VENCIDA", "PAGA"])).toEqual({ EMITIDA: 0, ENVIADA: 0, ABERTA: 0, PAGA: 2, VENCIDA: 1 });
   });
 });
+
+describe("a guia que foi por e-mail (FUN-1373)", () => {
+  it("conta como enviada, e vencida ou paga continua valendo mais", () => {
+    const g = { vencimento: "2026-12-20", validoAte: null, pagaEm: null, envio: null, porEmail: true };
+    expect(situacaoDaGuia(g, "2026-12-16")).toBe("ENVIADA");
+    expect(situacaoDaGuia(g, "2026-12-21")).toBe("VENCIDA");
+    expect(situacaoDaGuia({ ...g, pagaEm: new Date() }, "2026-12-16")).toBe("PAGA");
+  });
+});

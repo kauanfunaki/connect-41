@@ -2,6 +2,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { getPrisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
 import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
+import { lerFalhaDoSmtp, type ResultadoNoDestinatario } from "@/lib/guias/porEmail";
 import { cabecalhoDoEmail, corDoBotao, fileteDoEmail, marcaDoEmail, rodapeDoEmail, type MarcaDoEmail } from "./marcaDoEmail";
 
 export type SmtpTestConfig = {
@@ -694,6 +695,101 @@ export async function sendTaxaAoClienteEmail(input: SendTaxaAoClienteEmailInput)
   } catch (err) {
     console.error("[sendTaxaAoClienteEmail]", err);
     return { ok: false, error: "Falha ao enviar e-mail. Verifique a configuração de SMTP." };
+  }
+}
+
+export type SendGuiaAoClienteEmailInput = {
+  tenantId: string;
+  para: { nome: string; email: string };
+  empresaNome: string;
+  descricao: string;
+  valorCentavos: number | null;
+  /** "AAAA-MM-DD". */
+  vencimento: string | null;
+  validoAte: string | null;
+  /** Esta guia foi emitida no lugar de outra que o cliente já recebeu. */
+  substitui: boolean;
+  anexo: { nome: string; conteudo: Buffer };
+};
+
+/** O assunto e o corpo da guia por e-mail. Exportado para o teste. */
+export function corpoDaGuiaPorEmail(input: Omit<SendGuiaAoClienteEmailInput, "tenantId" | "anexo">, marca: MarcaDoEmail | null): { assunto: string; html: string } {
+  const data = (v: string) => v.split("-").reverse().join("/");
+  const linhas: [string, string][] = [];
+  if (input.valorCentavos !== null) linhas.push(["Valor", new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(input.valorCentavos / 100)]);
+  if (input.vencimento) linhas.push(["Vencimento", data(input.vencimento)]);
+  if (input.validoAte && input.validoAte !== input.vencimento) linhas.push(["Pode ser paga até", data(input.validoAte)]);
+  const texto = `style="font-size:14px; line-height:1.6; margin:0 0 16px; font-family:Arial,Helvetica,sans-serif;"`;
+
+  const html = emailShell(
+    `
+    <p class="email-text" ${texto}>
+      Olá, ${escapeHtml(input.para.nome)}! Segue em anexo a guia <strong>${escapeHtml(input.descricao)}</strong> de
+      <strong>${escapeHtml(input.empresaNome)}</strong>.
+    </p>
+    ${
+      input.substitui
+        ? `<p class="email-text-strong" ${texto}><strong>Esta guia substitui a que enviamos antes.</strong> Se a anterior ainda não foi paga, pague só esta. Se já foi, fale com o escritório antes de pagar de novo.</p>`
+        : ""
+    }
+    ${
+      linhas.length > 0
+        ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="doc-card" style="margin:0 0 20px; border:1px solid; border-radius:10px;">
+      <tr>
+        <td style="padding:16px 18px;">
+          ${linhas
+            .map(
+              ([rotulo, valor], i) => `<p class="email-text-muted" style="margin:0 0 4px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; font-family:Arial,Helvetica,sans-serif;">${rotulo}</p>
+          <p class="email-text-strong" style="margin:0${i === linhas.length - 1 ? "" : " 0 12px"}; font-size:15px; font-weight:700; font-family:Arial,Helvetica,sans-serif;">${valor}</p>`
+            )
+            .join("\n          ")}
+        </td>
+      </tr>
+    </table>`
+        : ""
+    }
+    <p class="email-text-muted" style="font-size:12px; margin:0; font-family:Arial,Helvetica,sans-serif;">
+      Em caso de dúvida sobre a guia, entre em contato com o escritório.
+    </p>
+  `,
+    "Guia para pagamento",
+    marca
+  );
+  const assunto = `${input.substitui ? "Guia atualizada" : "Guia para pagamento"}: ${input.descricao} — ${input.empresaNome}`.replace(/[\r\n]+/g, " ");
+  return { assunto, html };
+}
+
+/**
+ * A guia ao contato "Recebe guias" da empresa, com o PDF anexo (16/12/2026,
+ * FUN-1373). Um e-mail por contato: um não vê o endereço do outro, e a resposta
+ * do servidor é a de cada um. Nunca lança: a falha volta lida por
+ * `lerFalhaDoSmtp`, que separa "não saiu" de "não dá para saber".
+ */
+export async function sendGuiaAoClienteEmail(input: SendGuiaAoClienteEmailInput): Promise<ResultadoNoDestinatario> {
+  let transport: Awaited<ReturnType<typeof getTenantTransport>>;
+  let mensagem: { assunto: string; html: string };
+  try {
+    transport = await getTenantTransport(input.tenantId);
+    if (!transport) return { situacao: "FALHOU", motivo: "O escritório não tem servidor de e-mail configurado." };
+    mensagem = corpoDaGuiaPorEmail(input, await marcaDoEmail(input.tenantId));
+  } catch (err) {
+    console.error("[sendGuiaAoClienteEmail] preparo", err);
+    return { situacao: "FALHOU", motivo: "Não deu para preparar o e-mail." };
+  }
+  const { transporter, config } = transport;
+  try {
+    const info = await enviarComRegistro(transporter, "sendGuiaAoClienteEmail", {
+      from: `"${config.fromName}" <${config.fromEmail}>`,
+      to: input.para.email,
+      subject: mensagem.assunto,
+      html: mensagem.html,
+      attachments: [{ filename: input.anexo.nome, content: input.anexo.conteudo, contentType: "application/pdf" }],
+    });
+    const recusado = ((info.rejected ?? []) as unknown[]).length > 0;
+    return recusado ? { situacao: "RECUSADO", motivo: "O servidor recusou o endereço." } : { situacao: "ENVIADO", motivo: null };
+  } catch (err) {
+    console.error("[sendGuiaAoClienteEmail]", err);
+    return lerFalhaDoSmtp(err);
   }
 }
 

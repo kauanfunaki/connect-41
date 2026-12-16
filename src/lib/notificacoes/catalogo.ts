@@ -126,6 +126,7 @@ export const CATALOGO: Record<string, TipoNoCatalogo> = {
   DP2_AVISO: a("prazo", "warning", "Vencimento no DP"),
   AUTORIZACAO_VALIDAR: a("prazo", "warning", "Autorização de acesso a validar"),
   AUTORIZACAO_VENCENDO: a("documento", "warning", "Autorização de acesso a vencer"),
+  GUIA_POR_EMAIL_CONFERIR: a("documento", "warning", "Guia por e-mail a conferir"),
   SERPRO_CONFERENCIA: a("documento", "info", "Conferência no Serpro"),
   // Fase 1 do Integra Contador (20/10/2026).
   SERPRO_CAIXA_POSTAL: a("mensagem", "warning", "Caixa Postal da Receita"),

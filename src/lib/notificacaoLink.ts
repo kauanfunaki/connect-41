@@ -46,6 +46,8 @@ export function linkDaNotificacao(n: NotificacaoParaLink, numero?: { tela: TelaC
   if (n.type === "GESTAO_PARADO" || n.type === "GESTAO_PRAZO" || n.type === "GESTAO_ALERTA") return "/gestao/alertas";
   // Fim (ou parada) da conferência das autorizações no Serpro: abre a lista.
   if (n.type === "SERPRO_CONFERENCIA") return "/autorizacoes";
+  // Guia por e-mail que falhou ou ficou sem resposta (16/12/2026, FUN-1373): a parte "A conferir" da fila.
+  if (n.type === "GUIA_POR_EMAIL_CONFERIR") return "/autorizacoes/guias?aba=conferir";
   // Certificado ou termo da conexão do Serpro vencendo: abre as Integrações.
   if (n.type === "SERPRO_VENCIMENTO") return "/admin/integracoes";
   // Certidão positiva: a tela das certidões, no recorte do que falta ver.

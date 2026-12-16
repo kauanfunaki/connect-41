@@ -5,7 +5,8 @@
 // - VENCIDA: não paga e passou o último dia em que o banco aceita a guia —
 //   o `validoAte` da guia recalculada, senão o vencimento;
 // - ABERTA: o cliente abriu o envio que levou a guia (portal ou link do e-mail);
-// - ENVIADA: o envio foi publicado e ninguém do cliente abriu ainda;
+// - ENVIADA: o envio foi publicado e ninguém do cliente abriu ainda, ou a guia
+//   foi por e-mail com o PDF anexo (16/12/2026), que não tem como dizer se abriu;
 // - EMITIDA: está nos Arquivos, sem envio publicado.
 //
 // Vencida vem antes de aberta e enviada: guia vencida e não paga é o que o
@@ -28,6 +29,8 @@ export type GuiaParaSituacao = {
   validoAte: string | null;
   pagaEm: Date | null;
   envio: { publicado: boolean; abertoPeloCliente: boolean } | null;
+  /** Foi por e-mail, com o PDF anexo (FUN-1373). */
+  porEmail?: boolean;
 };
 
 /** `hoje` em "AAAA-MM-DD" (São Paulo). */
@@ -36,7 +39,7 @@ export function situacaoDaGuia(g: GuiaParaSituacao, hoje: string): SituacaoDaGui
   const limite = g.validoAte ?? g.vencimento;
   if (limite && limite < hoje) return "VENCIDA";
   if (g.envio?.publicado && g.envio.abertoPeloCliente) return "ABERTA";
-  if (g.envio?.publicado) return "ENVIADA";
+  if (g.envio?.publicado || g.porEmail) return "ENVIADA";
   return "EMITIDA";
 }
 

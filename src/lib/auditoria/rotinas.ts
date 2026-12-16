@@ -24,6 +24,8 @@ export const ROTINAS_DO_SISTEMA = {
   // O serviço de backup (09/12/2026, FUN-1296): o relatório de cada rodada e o
   // pedido da tela que ele pegou, pela chave dele, sem pessoa.
   servicoDeBackup: "Serviço de backup",
+  // A guia que vai sozinha ao cliente, por e-mail (16/12/2026, FUN-1373).
+  guiasPorEmail: "Guias por e-mail",
 } as const;
 
 export type RotinaDoSistema = keyof typeof ROTINAS_DO_SISTEMA;

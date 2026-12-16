@@ -264,6 +264,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "autorizacoes.serpro_ccmei": o("emitiu no Serpro o certificado de MEI da empresa"),
   "autorizacoes.guia_paga": e("marcou a guia como paga"),
   "autorizacoes.guia_reaberta": e("desmarcou a guia como paga"),
+  "autorizacoes.guia_por_email": o("enviou a guia ao cliente por e-mail"),
+  "autorizacoes.guia_por_email_cancelada": o("cancelou o envio automático da guia"),
+  "autorizacoes.guia_por_email_confirmada": o("confirmou que a guia por e-mail chegou"),
+  "autorizacoes.guias_automaticas": o("ligou ou desligou o envio automático das guias da empresa"),
   "autorizacoes.serpro_caixa_postal": o("abriu uma mensagem da Caixa Postal da Receita, dando ciência"),
 
   // ── BPO ────────────────────────────────────────────────────────────────────
