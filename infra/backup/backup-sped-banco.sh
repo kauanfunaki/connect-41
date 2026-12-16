@@ -128,7 +128,10 @@ if ! consultar "SELECT 1" >/dev/null 2>"$TMP/erro"; then
   desistir "não conectou no MySQL ($MYSQL_HOST:$MYSQL_PORT): ${erro//"$MYSQL_PASSWORD"/***}"
 fi
 
-if ! restic cat config >/dev/null 2>"$TMP/erro"; then
+# A trava de uma rodada que morreu (redeploy no meio da limpeza) barraria todas as
+# seguintes. O unlock só tira as de processo morto ou com mais de 30 minutos.
+restic unlock --quiet >/dev/null 2>&1 || true
+if ! restic --no-lock cat config >/dev/null 2>"$TMP/erro"; then
   # Só cria se o repositório não existe: chave ou senha errada não é repositório novo.
   if grep -qiE "does not exist|no such file|unable to open config file|NoSuchKey" "$TMP/erro"; then
     log "banco do SPED: repositório restic ainda não existe — criando"
@@ -137,7 +140,6 @@ if ! restic cat config >/dev/null 2>"$TMP/erro"; then
     desistir "não abriu o repositório: $(head -c 300 "$TMP/erro" | tr '\n' ' ')"
   fi
 fi
-restic unlock --quiet || true # só as travas de processo morto
 
 # Guarda uma parte. O restic só cria a cópia se o comando saiu com 0.
 #   guardar <caminho> <tags separadas por espaço> <argumentos do _fluxo…>
