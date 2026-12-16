@@ -6,6 +6,7 @@ import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
+import { ondeNoSetor, setoresDasLinhas } from "@/lib/apoio/compartilhamento";
 import { lerListaDeEtapas } from "./etapas";
 import { dataDoBanco } from "./regras";
 import { ehArquivoGuardado } from "./arquivos";
@@ -79,19 +80,22 @@ export type Repositorio = {
 };
 
 /**
- * As pastas do setor com os fluxos (só o título, para a árvore) e o fluxo
+ * As pastas do setor, e as de outros compartilhadas com ele, com os fluxos (só
+ * o título, para a árvore) e o fluxo
  * aberto inteiro. Só o aberto vem com a lista de etapas: um setor com
  * dezenas de fluxos não carrega todos a cada clique.
  */
 export async function lerRepositorio(tenantId: string, setor: string, pedido: { fluxo?: string; versao?: string }): Promise<Repositorio> {
   const prisma = getPrisma();
   const pastas = await prisma.flowFolder.findMany({
-    where: { tenantId, sectorCode: setor },
+    where: { tenantId, ...ondeNoSetor(setor) },
     orderBy: [{ order: "asc" }, { createdAt: "asc" }],
     select: {
       id: true,
       title: true,
       icon: true,
+      sectorCode: true,
+      compartilhamentos: { select: { sectorCode: true } },
       flows: { orderBy: [{ order: "asc" }, { createdAt: "asc" }], select: { id: true, title: true, version: true } },
     },
   });
@@ -108,7 +112,9 @@ export async function lerRepositorio(tenantId: string, setor: string, pedido: { 
         ).map((p) => [p.entityId!, p.payload])
       : [],
   );
-  const arvore: PastaDaArvore[] = pastas.map((p) => ({ id: p.id, titulo: p.title, icone: p.icon, fluxos: p.flows.map((f) => ({ id: f.id, titulo: f.title, versao: f.version, ...(rascunhos.has(f.id) ? { daCeci: true } : {}) })) }));
+  // As do setor primeiro; as que vieram de outro, no fim.
+  const emOrdem = [...pastas.filter((p) => p.sectorCode === setor), ...pastas.filter((p) => p.sectorCode !== setor)];
+  const arvore: PastaDaArvore[] = emOrdem.map((p) => ({ id: p.id, titulo: p.title, icone: p.icon, setor: p.sectorCode, compartilhadaCom: setoresDasLinhas(p.compartilhamentos), fluxos: p.flows.map((f) => ({ id: f.id, titulo: f.title, versao: f.version, ...(rascunhos.has(f.id) ? { daCeci: true } : {}) })) }));
 
   // O fluxo pedido no endereço, se é deste setor; senão o primeiro, como os manuais abrem a primeira página.
   const todos = arvore.flatMap((p) => p.fluxos);

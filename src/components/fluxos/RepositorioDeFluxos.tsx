@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, Folder, PanelLeftClose, PanelLeftOpen, Trash2, Workflow, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, Folder, PanelLeftClose, PanelLeftOpen, Share2, Trash2, Workflow, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
@@ -19,6 +19,9 @@ import { EditorDoFluxo } from "./EditorDoFluxo";
 import { NovaPastaDeFluxos, NovoFluxo } from "./NovosNoRepositorio";
 import type { EntradaDaGeracao } from "@/app/(app)/apoio/fluxos/ceci-actions";
 import { CabecalhoDoApoio } from "@/components/apoio/CabecalhoDoApoio";
+import { IconButton } from "@/components/ui/IconButton";
+import { CompartilharComSetores, SeloDoCompartilhamento } from "@/components/apoio/CompartilharComSetores";
+import type { OpcaoDeSetor as SetorParaMarcar } from "@/components/ui/SeletorDeSetores";
 
 type Props = {
   setor: string;
@@ -34,6 +37,9 @@ type Props = {
   editarDeInicio: boolean;
   podeEditar: boolean;
   podeExcluir: boolean;
+  /** Compartilhar as pastas com outros setores (16/12/2026, FUN-1369): quem coordena o setor da tela. */
+  podeCompartilhar: boolean;
+  outrosSetores: SetorParaMarcar[];
   /** O fluxo aberto: quem exclui no setor, ou o autor em versão 0 (decisão 31, 02/12/2026). */
   podeExcluirAberto: boolean;
   /** "Gerar com a Ceci" no Novo fluxo (02/12/2026, funcionalidade-983): com a Ceci · Fluxos ligada. */
@@ -82,6 +88,8 @@ export function RepositorioDeFluxos({
   editarDeInicio,
   podeEditar,
   podeExcluir,
+  podeCompartilhar,
+  outrosSetores,
   podeExcluirAberto,
   ceci = null,
   pessoas,
@@ -94,7 +102,13 @@ export function RepositorioDeFluxos({
   const router = useRouter();
   const { dialog, requestConfirm } = useConfirm();
   const [, startTransition] = useTransition();
-  const [editando, setEditando] = useState<string | null>(editarDeInicio && aberto && podeEditar ? aberto.id : null);
+  // Pasta de outro setor, compartilhada com este (16/12/2026, FUN-1369): só leitura.
+  const setorDoAberto = aberto ? (pastas.find((p) => p.id === aberto.pastaId)?.setor ?? setor) : setor;
+  const podeEditarAberto = podeEditar && setorDoAberto === setor;
+  const daqui = pastas.filter((p) => p.setor === setor);
+  const [compartilhandoId, setCompartilhandoId] = useState<string | null>(null);
+  const compartilhando = daqui.find((p) => p.id === compartilhandoId) ?? null;
+  const [editando, setEditando] = useState<string | null>(editarDeInicio && aberto && podeEditarAberto ? aberto.id : null);
   const [sujo, setSujo] = useState(false);
   const [busca, setBusca] = useState("");
   const [renomeando, setRenomeando] = useState<string | null>(null);
@@ -126,7 +140,7 @@ export function RepositorioDeFluxos({
 
   // A área de trabalho continua montada de um fluxo para outro (só o endereço
   // muda): o fluxo recém-criado, que chega com `?editar=1`, abre na edição.
-  const pedidoDeEdicao = editarDeInicio && aberto && podeEditar ? aberto.id : null;
+  const pedidoDeEdicao = editarDeInicio && aberto && podeEditarAberto ? aberto.id : null;
   const [ultimoPedido, setUltimoPedido] = useState(pedidoDeEdicao);
   if (pedidoDeEdicao !== ultimoPedido) {
     setUltimoPedido(pedidoDeEdicao);
@@ -212,7 +226,8 @@ export function RepositorioDeFluxos({
     );
   }
 
-  const listaDePastas = pastas.map((p) => ({ id: p.id, titulo: p.titulo }));
+  const listaDePastas = daqui.map((p) => ({ id: p.id, titulo: p.titulo }));
+  const pastaInicial = podeEditarAberto ? aberto?.pastaId : undefined;
   const aoCriarFluxo = (id: string) => irPara(endereco(id, null, true));
 
   return (
@@ -223,7 +238,7 @@ export function RepositorioDeFluxos({
           setorRotulo={setorRotulo}
           comSeletor={comSeletor}
           fileira={fileira}
-          acao={podeEditar && pastas.length > 0 ? <NovoFluxo noCabecalho pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} /> : undefined}
+          acao={podeEditar && daqui.length > 0 ? <NovoFluxo noCabecalho pastas={listaDePastas} pastaInicial={pastaInicial} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} /> : undefined}
         />
       </div>
 
@@ -241,6 +256,7 @@ export function RepositorioDeFluxos({
           <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
             {arvore.map((p) => {
               const aberta = termo ? true : expandidas.has(p.id);
+              const editaPasta = podeEditar && p.setor === setor;
               return (
                 <div key={p.id}>
                   <div className="group flex items-center gap-1">
@@ -248,7 +264,7 @@ export function RepositorioDeFluxos({
                       {aberta ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                     </Button>
                     <div className="relative flex-shrink-0">
-                      {podeEditar ? (
+                      {editaPasta ? (
                         <Popover
                           width={240}
                           aria-label="Ícone da pasta"
@@ -282,18 +298,30 @@ export function RepositorioDeFluxos({
                       <button
                         type="button"
                         onClick={() => {
-                          if (podeEditar) {
+                          if (editaPasta) {
                             setRenomeando(p.id);
                             setNomeNovo(p.titulo);
                           } else alternar(p.id);
                         }}
                         className="min-w-0 flex-1 truncate py-1 text-left text-ui font-medium text-fg max-md:min-h-11"
-                        title={podeEditar ? "Clique para renomear" : p.titulo}
+                        title={editaPasta ? "Clique para renomear" : p.titulo}
                       >
                         {p.titulo}
                       </button>
                     )}
-                    {podeExcluir && (
+                    <SeloDoCompartilhamento de={p.setor !== setor ? rotuloDoSetor(p.setor) : null} com={p.setor === setor ? p.compartilhadaCom.map(rotuloDoSetor) : []} />
+                    {podeCompartilhar && p.setor === setor && (
+                      <IconButton
+                        size="sm"
+                        onClick={() => setCompartilhandoId(p.id)}
+                        className="max-md:size-11 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
+                        title="Compartilhar com outros setores"
+                        aria-label={`Compartilhar a pasta ${p.titulo} com outros setores`}
+                      >
+                        <Share2 size={12} />
+                      </IconButton>
+                    )}
+                    {podeExcluir && p.setor === setor && (
                       <button
                         type="button"
                         onClick={() => excluirPasta(p)}
@@ -337,7 +365,7 @@ export function RepositorioDeFluxos({
           {podeEditar && (
             <div className={`mt-2 flex flex-shrink-0 gap-2 border-t border-border pt-2 ${pastas.length === 0 ? "max-md:mt-0 max-md:border-t-0 max-md:pt-0" : ""}`}>
               <NovaPastaDeFluxos action={acoes.criarPasta} />
-              {pastas.length > 0 && <NovoFluxo pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} />}
+              {daqui.length > 0 && <NovoFluxo pastas={listaDePastas} pastaInicial={pastaInicial} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} />}
             </div>
           )}
         </nav>
@@ -372,9 +400,9 @@ export function RepositorioDeFluxos({
                   key={`${aberto.id}-${versaoAberta?.versao ?? "vigente"}`}
                   fluxo={aberto}
                   versaoAberta={versaoAberta}
-                  setorRotulo={setorRotulo}
+                  setorRotulo={setorDoAberto === setor ? setorRotulo : rotuloDoSetor(setorDoAberto)}
                   rotuloDoSetor={rotuloDoSetor}
-                  podeEditar={podeEditar}
+                  podeEditar={podeEditarAberto}
                   podeExcluir={podeExcluirAberto}
                   enderecoDaVersao={(v) => endereco(aberto.id, v)}
                   apresentarHref={apresentarFluxo({ fluxo: aberto.id, versao: versaoAberta?.versao, setor: comSetorNoEndereco ? setor : null })}
@@ -403,6 +431,12 @@ export function RepositorioDeFluxos({
           </div>
         </div>
       </div>
+      <CompartilharComSetores
+        tipo="fluxos"
+        alvo={compartilhando && { id: compartilhando.id, titulo: compartilhando.titulo, compartilhadoCom: compartilhando.compartilhadaCom }}
+        setores={outrosSetores}
+        aoFechar={() => setCompartilhandoId(null)}
+      />
       {dialog}
     </div>
   );

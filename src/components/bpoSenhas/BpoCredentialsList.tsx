@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { Button } from "@/components/ui/Button";
-import { Eye, EyeOff, Copy, Pencil, Trash2, Plus, KeyRound, Lock, Users, UserX } from "lucide-react";
+import { Eye, EyeOff, Copy, Pencil, Trash2, Plus, KeyRound, Lock, Share2, Users, UserX } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, TextoDaCelula, CORTE_NUMA_LINHA } from "@/components/shared/ListaResponsiva";
@@ -26,6 +26,8 @@ import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { FormFooter } from "@/components/ui/FormFooter";
 import type { QuemVe, VisibilidadeDaSenha } from "@/lib/apoio/regrasDasSenhas";
+import { CompartilharComSetores, SeloDoCompartilhamento } from "@/components/apoio/CompartilharComSetores";
+import type { OpcaoDeSetor } from "@/components/ui/SeletorDeSetores";
 
 type Pessoa = { id: string; name: string };
 
@@ -51,9 +53,13 @@ export type CredentialRow = {
   /** Quem do setor não vê ("menos…"). Só chega para quem coordena; vazio para os demais. */
   restritos: Pessoa[];
   /** O que esta pessoa pode fazer nesta linha — decidido no servidor, e conferido de novo em cada action. */
-  pode: { revelar: boolean; editar: boolean; excluir: boolean };
+  pode: { revelar: boolean; editar: boolean; excluir: boolean; compartilhar: boolean };
   /** As escolhas de "Quem pode ver a senha" ao editar. */
   opcoesDeQuemVe: QuemVe[];
+  /** O setor dono, quando a senha veio de outro setor (16/12/2026, FUN-1369). */
+  deSetor: string | null;
+  /** Os outros setores que também veem, na tela do setor dono. */
+  compartilhadaCom: string[];
 };
 
 type CompanyOption = EmpresaParaEscolher & { name: string };
@@ -67,6 +73,9 @@ type Props = {
   setorRotulo: string;
   /** Quem pode ser marcado em "menos…" — já sem a própria pessoa (10/11/2026). */
   pessoas: Pessoa[];
+  /** Para o "Compartilhar" (16/12/2026, FUN-1369): os outros setores ativos, e os nomes de todos. */
+  outrosSetores: OpcaoDeSetor[];
+  rotulosDosSetores: Record<string, string>;
   createAction: (prev: BpoCredencialState, form: FormData) => Promise<BpoCredencialState>;
   updateAction: (id: string, prev: BpoCredencialState, form: FormData) => Promise<BpoCredencialState>;
   /** Cada linha diz se pode excluir (`pode.excluir`): o administrador, e o dono da pessoal. */
@@ -350,8 +359,8 @@ function EditCredentialModal({
  * Desde 10/11/2026 cada um aparece pela regra da linha: a pessoal de outra
  * pessoa, para o administrador, só tem o Excluir.
  */
-function AcoesDaCredencial({ onEditar, onExcluir }: { onEditar?: () => void; onExcluir?: () => void }) {
-  if (!onEditar && !onExcluir) return null;
+function AcoesDaCredencial({ onEditar, onExcluir, onCompartilhar }: { onEditar?: () => void; onExcluir?: () => void; onCompartilhar?: () => void }) {
+  if (!onEditar && !onExcluir && !onCompartilhar) return null;
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       {onEditar && (
@@ -360,20 +369,36 @@ function AcoesDaCredencial({ onEditar, onExcluir }: { onEditar?: () => void; onE
         </Button>
       )}
       {/* O gatilho do `MenuDeMaisAcoes` (08/10/2026): estava copiado à mão.
-          Só com o Excluir, que é do administrador (13/10/2026). */}
-      {onExcluir && (
-      <MenuDeMaisAcoes rotulo="Mais ações" aria-label="Mais ações da credencial" width={180}>
+          O Excluir é do administrador (13/10/2026); o Compartilhar, de quem
+          coordena o setor (16/12/2026, FUN-1369). */}
+      {(onExcluir || onCompartilhar) && (
+      <MenuDeMaisAcoes rotulo="Mais ações" aria-label="Mais ações da credencial" width={200}>
         {({ close }) => (
-          <ItemDoMenu
-            icone={<Trash2 />}
-            danger
-            onClick={() => {
-              close();
-              onExcluir();
-            }}
-          >
-            Excluir
-          </ItemDoMenu>
+          <>
+            {onCompartilhar && (
+              <ItemDoMenu
+                icone={<Share2 />}
+                onClick={() => {
+                  close();
+                  onCompartilhar();
+                }}
+              >
+                Compartilhar
+              </ItemDoMenu>
+            )}
+            {onExcluir && (
+              <ItemDoMenu
+                icone={<Trash2 />}
+                danger
+                onClick={() => {
+                  close();
+                  onExcluir();
+                }}
+              >
+                Excluir
+              </ItemDoMenu>
+            )}
+          </>
         )}
       </MenuDeMaisAcoes>
       )}
@@ -469,12 +494,17 @@ function PasswordCell({ credentialId, revealAction }: { credentialId: string; re
   );
 }
 
-export function BpoCredentialsList({ credentials, companies, canManage, setorRotulo, pessoas, updateAction, deleteAction, revealAction }: Omit<Props, "createAction">) {
+export function BpoCredentialsList({ credentials, companies, canManage, setorRotulo, pessoas, outrosSetores, rotulosDosSetores, updateAction, deleteAction, revealAction }: Omit<Props, "createAction">) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [compartilhandoId, setCompartilhandoId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const toast = useToast();
   const { dialog, requestConfirm } = useConfirm();
   const editingRow = credentials.find((c) => c.id === editingId) ?? null;
+  const compartilhando = credentials.find((c) => c.id === compartilhandoId) ?? null;
+  const seloDoCompartilhamento = (row: CredentialRow) => (
+    <SeloDoCompartilhamento de={row.deSetor} com={row.compartilhadaCom.map((s) => rotulosDosSetores[s] ?? s)} />
+  );
 
   // Filtro só no cliente — lista inteira já vem carregada da página (sem
   // paginação/busca no servidor, mesmo espírito de listas pequenas do BPO).
@@ -484,7 +514,7 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
         [c.title, c.companyName, c.username].some((field) => field?.toLowerCase().includes(normalizedSearch))
       )
     : credentials;
-  const temAcoes = credentials.some((c) => c.pode.editar || c.pode.excluir);
+  const temAcoes = credentials.some((c) => c.pode.editar || c.pode.excluir || c.pode.compartilhar);
 
   function handleDelete(row: CredentialRow) {
     requestConfirm(
@@ -508,6 +538,7 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
       <AcoesDaCredencial
         onEditar={row.pode.editar ? () => setEditingId(row.id) : undefined}
         onExcluir={row.pode.excluir ? () => handleDelete(row) : undefined}
+        onCompartilhar={row.pode.compartilhar ? () => setCompartilhandoId(row.id) : undefined}
       />
     );
   }
@@ -561,6 +592,7 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
               <TopoDoCartao nome={row.title} />
               <div className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
                 <SeloDeQuemVe row={row} />
+                {seloDoCompartilhamento(row)}
               </div>
               {!row.soExistencia && (
                 <InfoDoCartao>
@@ -580,7 +612,7 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
                 <span className="text-micro text-fg-muted">
                   {row.createdByName} · {row.createdAtLabel}
                 </span>
-                {(row.pode.editar || row.pode.excluir) && <span className="ml-auto">{acoesDaLinha(row)}</span>}
+                {(row.pode.editar || row.pode.excluir || row.pode.compartilhar) && <span className="ml-auto">{acoesDaLinha(row)}</span>}
               </PeDoCartao>
             </Cartao>
           ))}
@@ -592,7 +624,7 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
             // A pessoal dos outros não diz a empresa: fica no "(vazio)" do funil.
             valores: {
               empresa: row.soExistencia ? null : (row.companyName ?? "Geral"),
-              quemVe: VALOR_DO_FUNIL[quemVeDaLinha(row)],
+              quemVe: row.deSetor ? "De outro setor" : VALOR_DO_FUNIL[quemVeDaLinha(row)],
               criador: row.createdByName,
             },
           }))}
@@ -644,7 +676,10 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
                       {row.pode.revelar ? <PasswordCell credentialId={row.id} revealAction={revealAction} /> : <SemRevelar />}
                     </td>
                     <td className="px-4 py-3 text-fg-secondary">
-                      <SeloDeQuemVe row={row} comTextoDoSetor />
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        {!row.deSetor && <SeloDeQuemVe row={row} comTextoDoSetor />}
+                        {seloDoCompartilhamento(row)}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-fg-secondary">
                       {row.createdByName}
@@ -671,6 +706,12 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
           onClose={() => setEditingId(null)}
         />
       )}
+      <CompartilharComSetores
+        tipo="senha"
+        alvo={compartilhando && { id: compartilhando.id, titulo: compartilhando.title, compartilhadoCom: compartilhando.compartilhadaCom }}
+        setores={outrosSetores}
+        aoFechar={() => setCompartilhandoId(null)}
+      />
       {dialog}
     </>
   );

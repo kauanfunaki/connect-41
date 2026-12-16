@@ -15,6 +15,8 @@ import {
   excluirPaginaManual,
 } from "./actions";
 import { isModuleEnabled } from "@/lib/modules";
+import { getSectorMaps, sectorLabel } from "@/lib/sectors";
+import { ondeNoSetor, podeCompartilharDoSetor, setoresDasLinhas } from "@/lib/apoio/compartilhamento";
 import { abasDoApoioDaPessoa, setorDaTelaDoApoio } from "@/lib/apoio/servidor";
 import { FileiraDoApoio, temSeletorDeSetor } from "@/components/apoio/CabecalhoDoApoio";
 
@@ -41,11 +43,16 @@ export default async function ManuaisPage({ searchParams }: { searchParams: Prom
   const setorRotulo = apoio.rotulo;
 
   const prisma = getPrisma();
-  const documents = await prisma.manualDocument.findMany({
-    where: { tenantId: ctx.tenantId, sectorCode: apoio.setor },
+  const { labels, options } = await getSectorMaps(ctx.tenantId);
+  const lidos = await prisma.manualDocument.findMany({
+    // Os do setor e os de outros compartilhados com ele (16/12/2026, FUN-1369).
+    where: { tenantId: ctx.tenantId, ...ondeNoSetor(apoio.setor) },
     orderBy: { createdAt: "asc" },
-    include: { pages: { orderBy: { order: "asc" }, include: { createdBy: { select: { name: true } } } } },
+    include: { compartilhamentos: { select: { sectorCode: true } }, pages: { orderBy: { order: "asc" }, include: { createdBy: { select: { name: true } } } } },
   });
+
+  const doSetor = (d: (typeof lidos)[number]) => d.sectorCode === apoio.setor;
+  const documents = [...lidos.filter(doSetor), ...lidos.filter((d) => !doSetor(d))];
 
   // Altura fechada, sem rolagem de página: o cabeçalho fica fixo e o workspace
   // ocupa exatamente o que sobra. Antes o card tinha altura própria (78vh) que,
@@ -67,11 +74,16 @@ export default async function ManuaisPage({ searchParams }: { searchParams: Prom
           rodapeDaArvore={canAct ? <NovoDocumento action={criarDocumentoManual.bind(null, apoio.setor)} /> : undefined}
           canAct={canAct}
           canDelete={canDelete}
+          podeCompartilhar={podeCompartilharDoSetor(ctx, apoio.setor)}
+          outrosSetores={options.filter((o) => o.value !== apoio.setor).map((o) => ({ value: o.value, label: o.label, cor: o.color }))}
+          rotulosDosSetores={labels}
           setorRotulo={setorRotulo}
           documents={documents.map((d) => ({
             id: d.id,
             title: d.title,
             icon: d.icon,
+            deSetor: doSetor(d) ? null : sectorLabel(labels, d.sectorCode),
+            compartilhadoCom: doSetor(d) ? setoresDasLinhas(d.compartilhamentos) : [],
             pages: d.pages.map((p) => ({
               id: p.id,
               title: p.title,

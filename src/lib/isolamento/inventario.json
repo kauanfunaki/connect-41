@@ -143,6 +143,7 @@
   "src/app/(app)/agenda/registros-actions.ts#editarRegistroDaAgenda": "generico",
   "src/app/(app)/agenda/registros-actions.ts#excluirRegistroDaAgenda": "generico",
   "src/app/(app)/ajuda/[chave]/page.tsx#default": "generico",
+  "src/app/(app)/apoio/compartilhar-actions.ts#compartilharNoApoio": "generico",
   "src/app/(app)/apoio/fluxos/actions.ts#criarFluxo": "generico",
   "src/app/(app)/apoio/fluxos/actions.ts#criarPastaDeFluxos": "generico",
   "src/app/(app)/apoio/fluxos/actions.ts#excluirAnexoDoFluxo": "generico",

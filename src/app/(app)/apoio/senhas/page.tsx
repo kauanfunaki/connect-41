@@ -7,6 +7,8 @@ import { BpoCredentialsList, NewCredentialModal, type CredentialRow } from "@/co
 import { CabecalhoDoApoio, FileiraDoApoio, temSeletorDeSetor } from "@/components/apoio/CabecalhoDoApoio";
 import { criarCredencial, atualizarCredencial, excluirCredencial, revelarCredencial } from "./actions";
 import { isModuleEnabled } from "@/lib/modules";
+import { getSectorMaps, sectorLabel } from "@/lib/sectors";
+import { setoresDasLinhas } from "@/lib/apoio/compartilhamento";
 import { abasDoApoioDaPessoa, setorDaTelaDoApoio } from "@/lib/apoio/servidor";
 import { pessoasQuePodemSerMarcadas } from "@/lib/apoio/senhasServidor";
 import { abrirCampo } from "@/lib/apoio/camposCifrados";
@@ -16,6 +18,7 @@ import {
   ondeDasSoExistencia,
   opcoesAoCriar,
   opcoesAoEditar,
+  podeCompartilharCredencial,
   podeEditarCredencial,
   podeExcluirCredencial,
   podeRestringirCredencial,
@@ -49,7 +52,7 @@ export default async function SenhasPage({ searchParams }: { searchParams: Promi
   const ondeSoExistencia = ondeDasSoExistencia(ctx, setor);
 
   const prisma = getPrisma();
-  const [completas, deOutros, companies, elegiveis] = await Promise.all([
+  const [completas, deOutros, companies, elegiveis, { labels, options }] = await Promise.all([
     prisma.bpoCredential.findMany({
       where: ondeDasCompletas(ctx, setor),
       orderBy: { createdAt: "desc" },
@@ -67,6 +70,7 @@ export default async function SenhasPage({ searchParams }: { searchParams: Promi
         company: { select: { name: true } },
         createdBy: { select: { name: true } },
         restrictions: { select: { userId: true, user: { select: { name: true } } } },
+        compartilhamentos: { select: { sectorCode: true } },
       },
     }),
     ondeSoExistencia
@@ -83,6 +87,7 @@ export default async function SenhasPage({ searchParams }: { searchParams: Promi
     }),
     // Quem pode ser marcado em "menos…": só carrega para quem coordena.
     canManage ? pessoasQuePodemSerMarcadas(ctx.tenantId, setor) : Promise.resolve([]),
+    getSectorMaps(ctx.tenantId),
   ]);
 
   // Quem marca não se marca. As marcas que já não valem (a pessoa saiu do
@@ -96,6 +101,9 @@ export default async function SenhasPage({ searchParams }: { searchParams: Promi
     const regra = daLinhaDoBanco(c);
     // A consulta já filtrou; a regra confere de novo linha a linha.
     if (visaoNaLista(ctx, regra) !== "completa") continue;
+    // A de outro setor (16/12/2026, FUN-1369) é só leitura aqui, mesmo para quem
+    // coordena os dois: edita-se e compartilha-se na tela do setor dono.
+    const deFora = c.sectorCode !== setor;
     linhas.push({
       quando: c.createdAt,
       linha: {
@@ -113,15 +121,18 @@ export default async function SenhasPage({ searchParams }: { searchParams: Promi
         visibilidade: c.visibility,
         soExistencia: false,
         // Os nomes de quem não vê só chegam para quem coordena.
-        restritos: podeRestringirCredencial(ctx, regra)
+        restritos: !deFora && podeRestringirCredencial(ctx, regra)
           ? c.restrictions.filter((r) => idsElegiveis.has(r.userId)).map((r) => ({ id: r.userId, name: r.user.name }))
           : [],
         pode: {
           revelar: podeRevelarCredencial(ctx, regra),
-          editar: podeEditarCredencial(ctx, regra),
-          excluir: podeExcluirCredencial(ctx, regra),
+          editar: !deFora && podeEditarCredencial(ctx, regra),
+          excluir: !deFora && podeExcluirCredencial(ctx, regra),
+          compartilhar: !deFora && podeCompartilharCredencial(ctx, regra),
         },
-        opcoesDeQuemVe: opcoesAoEditar(ctx, regra),
+        opcoesDeQuemVe: deFora ? [] : opcoesAoEditar(ctx, regra),
+        deSetor: deFora ? sectorLabel(labels, c.sectorCode) : null,
+        compartilhadaCom: deFora ? [] : setoresDasLinhas(c.compartilhamentos),
       },
     });
   }
@@ -144,8 +155,10 @@ export default async function SenhasPage({ searchParams }: { searchParams: Promi
         visibilidade: "PESSOAL",
         soExistencia: true,
         restritos: [],
-        pode: { revelar: false, editar: false, excluir: podeExcluirCredencial(ctx, regra) },
+        pode: { revelar: false, editar: false, excluir: podeExcluirCredencial(ctx, regra), compartilhar: false },
         opcoesDeQuemVe: [],
+        deSetor: null,
+        compartilhadaCom: [],
       },
     });
   }
@@ -182,6 +195,8 @@ export default async function SenhasPage({ searchParams }: { searchParams: Promi
         // O vazio cita quem coordena o setor da tela (05/10/2026).
         setorRotulo={apoio.rotulo}
         pessoas={pessoas}
+        rotulosDosSetores={labels}
+        outrosSetores={options.filter((o) => o.value !== setor).map((o) => ({ value: o.value, label: o.label, cor: o.color }))}
         updateAction={atualizarCredencial}
         // Quem exclui cada linha vem de `pode.excluir`: o administrador
         // (13/10/2026), e o dono da pessoal (10/11/2026).

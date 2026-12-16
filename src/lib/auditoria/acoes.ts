@@ -515,6 +515,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "bpoCredential.delete": x("excluiu do repositório a senha"),
   // Cada vez que alguém revela uma senha do cofre (10/11/2026): só o título nos detalhes, nunca a senha.
   "bpoCredential.reveal": o("revelou do repositório a senha"),
+  // Senha, pasta de fluxos ou manual aberto a outros setores (16/12/2026, FUN-1369).
+  "apoio.compartilhar": e("mudou com que setores compartilha"),
   "integration.omie.financeiro": o("trouxe do Omie o financeiro da empresa"),
   "integration.omie.virada": o("virou do Omie para o Connect o financeiro da empresa"),
   "integration.omie.virada_desfeita": o("desfez a virada do Omie da empresa"),
@@ -1320,6 +1322,7 @@ const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]>
   ["financeCategory.", "bpo"],
   ["dre.", "bpo"],
   ["bpoCredential.", "bpo"],
+  ["apoio.", "bpo"],
   ["integration.omie.financeiro", "bpo"],
   ["integration.omie.virada", "bpo"],
   ["integration.omie.nfse_", "bpo"],

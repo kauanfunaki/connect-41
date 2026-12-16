@@ -1842,6 +1842,7 @@ model Tenant {
   bpoCredentials            BpoCredential[]
   bpoCredentialViews        BpoCredentialView[]
   bpoCredentialRestrictions BpoCredentialRestriction[]
+  apoioCompartilhamentos    ApoioCompartilhamento[]
   fiscalDocuments           FiscalDocument[]
   spedSyncStates            SpedSyncState[]
   portalUsers               PortalUser[]
@@ -3702,6 +3703,8 @@ model ManualDocument {
   tenant    Tenant       @relation(fields: [tenantId], references: [id])
   createdBy User         @relation(fields: [createdById], references: [id])
   pages     ManualPage[]
+  /// Os outros setores que também leem (16/12/2026, FUN-1369).
+  compartilhamentos ApoioCompartilhamento[]
 
   @@index([tenantId, sectorCode])
   @@map("manual_documents")
@@ -9776,6 +9779,8 @@ model BpoCredential {
   views     BpoCredentialView[]
   /// As pessoas do setor que não veem esta credencial (10/11/2026).
   restrictions BpoCredentialRestriction[]
+  /// Os outros setores que também veem (16/12/2026, FUN-1369).
+  compartilhamentos ApoioCompartilhamento[]
 
   @@index([tenantId, companyId])
   @@index([tenantId, sectorCode])
@@ -9994,6 +9999,32 @@ model BpoCredentialView {
 // Admin não entram (gerenciam tudo), nem quem cadastrou. Só vale para
 // credencial SETOR — a pessoal já é só do dono. Sair do escritório leva as
 // marcas da pessoa junto (Cascade): não há o que passar a outra pessoa.
+/// Um item do Apoio (senha, pasta de fluxos ou manual) que outro setor também
+/// vê, sem editar (16/12/2026, FUN-1369). O dono continua sendo o setor do
+/// item. Uma das três ligações vem preenchida. Quem compartilhou fica na
+/// Auditoria. As regras moram em src/lib/apoio/compartilhamento.ts.
+model ApoioCompartilhamento {
+  id               String   @id @default(uuid())
+  tenantId         String
+  /// O setor que recebe. Código de `Sector`, sem FK, como nos itens.
+  sectorCode       String   @db.VarChar(40)
+  credentialId     String?
+  flowFolderId     String?
+  manualDocumentId String?
+  createdAt        DateTime @default(now())
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id])
+  credential     BpoCredential?  @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  flowFolder     FlowFolder?     @relation(fields: [flowFolderId], references: [id], onDelete: Cascade)
+  manualDocument ManualDocument? @relation(fields: [manualDocumentId], references: [id], onDelete: Cascade)
+
+  @@unique([credentialId, sectorCode])
+  @@unique([flowFolderId, sectorCode])
+  @@unique([manualDocumentId, sectorCode])
+  @@index([tenantId, sectorCode])
+  @@map("apoio_compartilhamentos")
+}
+
 model BpoCredentialRestriction {
   id           String   @id @default(uuid())
   tenantId     String
@@ -15615,6 +15646,8 @@ model FlowFolder {
 
   tenant Tenant    @relation(fields: [tenantId], references: [id])
   flows  FlowDoc[]
+  /// Os outros setores que também leem (16/12/2026, FUN-1369).
+  compartilhamentos ApoioCompartilhamento[]
 
   @@index([tenantId, sectorCode])
   @@map("flow_folders")

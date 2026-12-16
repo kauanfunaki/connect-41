@@ -24,13 +24,15 @@ export default async function ApresentarFluxoPage({ searchParams }: { searchPara
   const apoio = await setorDaTelaDoApoio(ctx, pedido.setor, "ver");
   if (!apoio || !podeVerOsFluxos(ctx, apoio.setor)) notFound();
 
-  const [{ aberto, versaoAberta }, { labels }] = await Promise.all([
+  const [{ pastas, aberto, versaoAberta }, { labels }] = await Promise.all([
+    // Traz também as pastas compartilhadas com o setor (16/12/2026, FUN-1369).
     lerRepositorio(ctx.tenantId, apoio.setor, { fluxo: pedido.fluxo, versao: pedido.versao }),
     getSectorMaps(ctx.tenantId),
   ]);
   // `lerRepositorio` cai no primeiro fluxo do setor quando o pedido não é dele.
   if (!aberto || aberto.id !== pedido.fluxo) notFound();
   const versao = versaoAberta?.versao ?? aberto.versao;
+  const donoDaPasta = pastas.find((p) => p.id === aberto.pastaId)?.setor ?? apoio.setor;
   const setorNoEndereco = !apoio.noSetor && apoio.setores.length > 1 ? apoio.setor : null;
 
   return (
@@ -39,7 +41,7 @@ export default async function ApresentarFluxoPage({ searchParams }: { searchPara
       <script nonce={(await headers()).get("x-nonce") ?? undefined} dangerouslySetInnerHTML={{ __html: SCRIPT_DO_ESCURO }} />
       <ApresentacaoDoFluxo
         titulo={versaoAberta?.titulo ?? aberto.titulo}
-        subtitulo={`${apoio.rotulo} · ${versao > 0 ? `versão ${versao}` : "sem versão salva"}`}
+        subtitulo={`${labels[donoDaPasta] ?? apoio.rotulo} · ${versao > 0 ? `versão ${versao}` : "sem versão salva"}`}
         etapas={versaoAberta?.etapas ?? aberto.etapas}
         rotulosDosSetores={labels}
         voltarHref={fluxoNoApoio({ fluxo: aberto.id, versao: versaoAberta?.versao, setor: setorNoEndereco })}

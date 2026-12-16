@@ -16,6 +16,7 @@ import { getTenantModuleStates } from "@/lib/modules";
 import { getModuleDef, getModuleRoute } from "@/lib/module-catalog";
 import { linkDaTela } from "@/lib/ia/legivel";
 import { buscarNaAjuda } from "@/lib/ajuda/busca";
+import { ondeNosSetores } from "@/lib/apoio/compartilhamento";
 
 const SEM_PARAMETROS = { type: "object", properties: {}, additionalProperties: false } as const;
 
@@ -174,7 +175,8 @@ export const FERRAMENTAS_DE_AJUDA: Record<string, FerramentaRegistrada> = {
       if (setores.length === 0) return { paginas: [], aviso: "Nenhum setor no seu acesso." };
       if (!termo) {
         const manuais = await getPrisma().manualDocument.findMany({
-          where: { tenantId: ctx.tenantId, sectorCode: { in: setores } },
+          // E os compartilhados com um deles (16/12/2026, FUN-1369).
+          where: { tenantId: ctx.tenantId, ...ondeNosSetores(setores) },
           orderBy: { title: "asc" },
           take: 50,
           select: { title: true, sectorCode: true, pages: { select: { title: true }, orderBy: { order: "asc" }, take: 20 } },
@@ -188,7 +190,7 @@ export const FERRAMENTAS_DE_AJUDA: Record<string, FerramentaRegistrada> = {
       const candidatas = await getPrisma().manualPage.findMany({
         where: {
           tenantId: ctx.tenantId,
-          document: { sectorCode: { in: setores } },
+          document: ondeNosSetores(setores),
           OR: palavras.flatMap((p) => [{ title: { contains: p } }, { content: { contains: p } }]),
         },
         select: {

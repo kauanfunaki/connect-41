@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
-import { ChevronDown, ChevronRight, Expand, FileText, Folder, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Expand, FileText, Folder, ImagePlus, Plus, Share2, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -14,6 +14,8 @@ import type { ManualPageState } from "@/app/(app)/apoio/manuais/actions";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { CabecalhoDoApoio } from "@/components/apoio/CabecalhoDoApoio";
+import { CompartilharComSetores, SeloDoCompartilhamento } from "@/components/apoio/CompartilharComSetores";
+import type { OpcaoDeSetor } from "@/components/ui/SeletorDeSetores";
 import { apresentarManual } from "@/lib/apresentacao";
 
 export type ManualPageData = {
@@ -26,11 +28,24 @@ export type ManualPageData = {
   createdByName: string;
   updatedAt: string; // ISO
 };
-export type ManualDocumentData = { id: string; title: string; icon: string | null; pages: ManualPageData[] };
+export type ManualDocumentData = {
+  id: string;
+  title: string;
+  icon: string | null;
+  /** O setor dono, quando o manual veio de outro (16/12/2026, FUN-1369): só leitura aqui. */
+  deSetor: string | null;
+  /** Os outros setores que também leem, na tela do dono. */
+  compartilhadoCom: string[];
+  pages: ManualPageData[];
+};
 
 type Props = {
   canAct: boolean;
   canDelete: boolean;
+  /** Compartilhar os manuais do setor com outros (16/12/2026, FUN-1369). */
+  podeCompartilhar: boolean;
+  outrosSetores: OpcaoDeSetor[];
+  rotulosDosSetores: Record<string, string>;
   /** O setor que opera o módulo neste escritório — nem sempre o BPO (05/10/2026). */
   setorRotulo: string;
   documents: ManualDocumentData[];
@@ -420,7 +435,7 @@ function PageCanvas({
 // diferente do modelo anterior de uma lista única de páginas onde só dava
 // pra adicionar mais conteúdo, nunca começar um segundo documento.
 export function ManualWorkspace({
-  canAct, canDelete, setorRotulo, documents, renameDocumentAction, deleteDocumentAction, updateDocumentIconAction,
+  canAct, canDelete, podeCompartilhar, outrosSetores, rotulosDosSetores, setorRotulo, documents, renameDocumentAction, deleteDocumentAction, updateDocumentIconAction,
   createPageAction, updatePageAction, deletePageAction, updatePageIconAction, rodapeDaArvore, fileira, comSeletor,
   paginaInicial = null, setorNoEndereco = null,
 }: Props) {
@@ -435,6 +450,9 @@ export function ManualWorkspace({
   const [renameValue, setRenameValue] = useState("");
   // Busca na árvore, a mesma dos Fluxos (02/12/2026, melhoria-942).
   const [busca, setBusca] = useState("");
+  const [compartilhandoId, setCompartilhandoId] = useState<string | null>(null);
+  const daqui = documents.filter((d) => !d.deSetor);
+  const compartilhando = daqui.find((d) => d.id === compartilhandoId) ?? null;
   const [, startTransition] = useTransition();
   const { dialog, requestConfirm } = useConfirm();
 
@@ -539,7 +557,7 @@ export function ManualWorkspace({
   // com a aba do Apoio. A página entra na pasta da página aberta — ou na
   // primeira, sem página aberta —, pelo mesmo campo do título na árvore.
   function novaPagina() {
-    const pasta = activeDoc ?? documents[0];
+    const pasta = activeDoc && !activeDoc.deSetor ? activeDoc : daqui[0];
     if (!pasta) return;
     setBusca("");
     setExpanded((prev) => new Set([...prev, pasta.id]));
@@ -554,7 +572,7 @@ export function ManualWorkspace({
         comSeletor={comSeletor}
         fileira={fileira}
         acao={
-          canAct && documents.length > 0 ? (
+          canAct && daqui.length > 0 ? (
             <Button type="button" onClick={novaPagina}>
               <Plus size={14} /> Nova página
             </Button>
@@ -601,6 +619,8 @@ export function ManualWorkspace({
             <div className="flex-1 min-h-0 overflow-y-auto space-y-0.5">
               {arvore.map((doc) => {
                 const isExpanded = termo ? true : expanded.has(doc.id);
+                const edita = canAct && !doc.deSetor;
+                const exclui = canDelete && !doc.deSetor;
                 return (
                   <div key={doc.id}>
                     <div className="group flex items-center gap-1">
@@ -614,7 +634,7 @@ export function ManualWorkspace({
                       </Button>
                       {/* Alvo de 28px (08/10/2026): o botão do ícone tinha 18. */}
                       <div className="relative flex-shrink-0">
-                        {canAct ? (
+                        {edita ? (
                           <Popover
                             width={240}
                             aria-label="Ícone do documento"
@@ -655,7 +675,7 @@ export function ManualWorkspace({
                         <button
                           type="button"
                           onClick={() => {
-                            if (canAct) {
+                            if (edita) {
                               setRenamingDocId(doc.id);
                               setRenameValue(doc.title);
                             } else {
@@ -663,7 +683,7 @@ export function ManualWorkspace({
                             }
                           }}
                           className="flex-1 min-w-0 text-left text-ui font-medium text-fg truncate py-1"
-                          title={canAct ? "Clique para renomear" : doc.title} aria-label={canAct ? "Clique para renomear" : doc.title}
+                          title={edita ? "Clique para renomear" : doc.title} aria-label={edita ? "Clique para renomear" : doc.title}
                         >
                           {doc.title}
                         </button>
@@ -671,7 +691,19 @@ export function ManualWorkspace({
                       {/* Excluir aparece no hover, mas também no foco do teclado e sempre
                           abaixo de `md`, onde não há hover — e com alvo de 28px
                           (08/10/2026). Só no hover, teclado e toque não o achavam. */}
-                      {canDelete && (
+                      <SeloDoCompartilhamento de={doc.deSetor} com={doc.compartilhadoCom.map((s) => rotulosDosSetores[s] ?? s)} />
+                      {podeCompartilhar && !doc.deSetor && (
+                        <IconButton
+                          size="sm"
+                          onClick={() => setCompartilhandoId(doc.id)}
+                          className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-[color,background-color,opacity]!"
+                          title="Compartilhar com outros setores"
+                          aria-label={`Compartilhar ${doc.title} com outros setores`}
+                        >
+                          <Share2 size={12} />
+                        </IconButton>
+                      )}
+                      {exclui && (
                         <IconButton
                           size="sm"
                           onClick={() => handleDeleteDocument(doc)}
@@ -691,7 +723,7 @@ export function ManualWorkspace({
                                 quem edita escolhe na mesma paleta; sem ícone, a folha. Fica
                                 fora do botão da página — botão dentro de botão não vale. */}
                             <div className="relative flex-shrink-0">
-                              {canAct ? (
+                              {edita ? (
                                 <Popover
                                   width={240}
                                   aria-label="Ícone da página"
@@ -725,7 +757,7 @@ export function ManualWorkspace({
                             >
                               <span className="truncate">{p.title}</span>
                             </button>
-                            {canDelete && (
+                            {exclui && (
                               <IconButton
                                 size="sm"
                                 onClick={() => handleDeletePage(p)}
@@ -741,7 +773,7 @@ export function ManualWorkspace({
                         {/* O campo do título nasce na pasta da página aberta, pelo "+ Página"
                             do pé da coluna ou pelo "Nova página" do cabeçalho (melhoria-951):
                             o "+ Página" deixou de ocupar uma linha em cada pasta. */}
-                        {canAct && !termo && creatingPageFor === doc.id && (
+                        {edita && !termo && creatingPageFor === doc.id && (
                             <Input
                               autoFocus
                               value={newPageTitle}
@@ -767,10 +799,10 @@ export function ManualWorkspace({
             {/* "+ Pasta" e "+ Página" lado a lado no pé da coluna (02/12/2026,
                 melhoria-951, escolha P2-B: C) — a pasta estava aqui desde o lote C
                 de 03/11/2026. A página entra na pasta da página aberta. */}
-            {(rodapeDaArvore || (canAct && documents.length > 0)) && (
+            {(rodapeDaArvore || (canAct && daqui.length > 0)) && (
               <div className={`flex flex-shrink-0 gap-2 border-t border-border pt-2 mt-2 ${documents.length === 0 ? "max-md:mt-0 max-md:border-t-0 max-md:pt-0" : ""}`}>
                 {rodapeDaArvore}
-                {canAct && documents.length > 0 && (
+                {canAct && daqui.length > 0 && (
                   <Button variant="ghost" size="sm" className="flex-1 justify-center max-md:h-11" onClick={novaPagina}>
                     <Plus size={14} /> Página
                   </Button>
@@ -786,8 +818,8 @@ export function ManualWorkspace({
               <PageCanvas
                 key={activePage.id}
                 page={activePage}
-                canAct={canAct}
-                canDelete={canDelete}
+                canAct={canAct && !activeDoc?.deSetor}
+                canDelete={canDelete && !activeDoc?.deSetor}
                 updatePageAction={updatePageAction}
                 apresentarHref={apresentarManual({ pagina: activePage.id, setor: setorNoEndereco })}
               />
@@ -810,6 +842,12 @@ export function ManualWorkspace({
               </div>
             )}
           </div>
+          <CompartilharComSetores
+            tipo="manual"
+            alvo={compartilhando && { id: compartilhando.id, titulo: compartilhando.title, compartilhadoCom: compartilhando.compartilhadoCom }}
+            setores={outrosSetores}
+            aoFechar={() => setCompartilhandoId(null)}
+          />
           {dialog}
         </div>
       </div>

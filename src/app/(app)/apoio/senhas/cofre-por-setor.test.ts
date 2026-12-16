@@ -37,6 +37,8 @@ vi.mock("@/lib/auth/context", async () => {
 });
 vi.mock("@/lib/prisma", () => ({
   getPrisma: () => ({
+    // Virou pessoal: os outros setores saem (16/12/2026, FUN-1369).
+    apoioCompartilhamento: { deleteMany: async () => ({ count: 0 }) },
     bpoCredential: {
       findFirst: async () => m.credencial,
       create: async ({ data }: { data: Record<string, unknown> }) => {
