@@ -1,4 +1,4 @@
-import { AlertTriangle, Bot, CalendarClock, ShieldCheck, ListChecks } from "lucide-react";
+import { AlertTriangle, Bot, CalendarClock, Landmark, ShieldCheck, ListChecks } from "lucide-react";
 import { ImportarLicencas } from "@/components/societario/ImportarLicencas";
 import { AvisoPorEmail } from "@/components/societario/AvisoPorEmail";
 import { lerConfiguracaoDoAviso, MODULO_DAS_CERTIDOES } from "@/lib/societario/avisoDeVencimentoServidor";
@@ -111,6 +111,10 @@ export default async function LicencasPage({
                 <Bot size={14} /> Tarefas automáticas
               </Button>
             )}
+            {/* A situação da inscrição estadual pelo arquivo da Receita do PR (16/12/2026, MEL-1371). */}
+            <Button href="/licencas/inscricao-estadual" variant="secondary" size="sm">
+              <Landmark size={14} /> Inscrição estadual
+            </Button>
             {/* Importar de planilha (lote B de 03/11/2026), com o modelo do Connect. */}
             {/* O e-mail diário de vencimentos (12/11/2026), o que o Radar Societário mandava. */}
             {podeAgir && (

@@ -201,6 +201,8 @@ const EMPRESA: Ligacao[] = [
   { modelo: "SerproDctfwebEmpresa", campo: "company", fk: "companyId", tratamento: "cascata" },
   { modelo: "SerproDctfweb", campo: "company", fk: "companyId", tratamento: "cascata" },
   { modelo: "Certidao", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["certidão consultada", "certidões consultadas"] },
+  // O que o arquivo da Receita do PR disse da inscrição (16/12/2026, MEL-1371): refeito todo dia.
+  { modelo: "IeLeitura", campo: "company", fk: "companyId", tratamento: "cascata" },
   { modelo: "BankReconciliationRule", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["regra de conciliação", "regras de conciliação"] },
   { modelo: "FinanceRecurrence", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["série de repetição", "séries de repetição"] },
   // A marca de cada obrigação por regime gerada (22/10/2026). A atividade em si
@@ -656,6 +658,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "FiscalReinfFechamento", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou o fechamento da Reinf; a tela mostra o nome, não o id" },
   { modelo: "Certidao", coluna: "pedidaPorId", tratamento: "manter", motivo: "quem pediu a certidão; a tela não expõe o id" },
   { modelo: "Certidao", coluna: "vistaPorId", tratamento: "manter", motivo: "quem viu a positiva; a tela não expõe o id" },
+  { modelo: "IeRodada", coluna: "requestedById", tratamento: "manter", motivo: "quem pediu a conferência das inscrições; a tela não expõe o id" },
   { modelo: "BankReconciliationRule", coluna: "createdById", tratamento: "manter", motivo: "quem criou a regra; a tela não expõe o id" },
   { modelo: "FinanceRecurrence", coluna: "createdById", tratamento: "manter", motivo: "quem lançou a série; as contas que o agendador cria levam esse nome" },
   { modelo: "BankRuleApplication", coluna: "createdById", tratamento: "manter", motivo: "registro de quem lançou pela regra" },

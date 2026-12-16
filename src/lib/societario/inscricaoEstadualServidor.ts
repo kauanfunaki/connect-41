@@ -8,6 +8,7 @@
 import { getPrisma } from "@/lib/prisma";
 import { notifySector } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
+import type { RotinaDoSistema } from "@/lib/auditoria/rotinas";
 import { nomeExibicao } from "@/lib/companyName";
 import {
   avisoDaMudancaDaIE,
@@ -49,8 +50,50 @@ export type ResultadoDaLeituraDaIE =
   | { tipo: "mudou"; de: SituacaoDaIE | null; para: SituacaoDaIE; avisou: boolean };
 
 /**
+ * Grava a situação nova, com a trilha, e avisa o Societário quando a mudança
+ * vale um aviso. O mesmo para a leitura do robô e para o arquivo da Receita
+ * (./ieDoPr), que passa `avisar: false` quando manda um resumo só.
+ */
+export async function gravarMudancaDaIE(p: {
+  tenantId: string;
+  empresa: { id: string; name: string; displayName: string | null };
+  anterior: SituacaoDaIE | null;
+  nova: SituacaoDaIE;
+  lidaEm: Date;
+  rotina: RotinaDoSistema;
+  /** O que a fonte disse, como disse: o texto do CICAD ou o código do arquivo. */
+  texto: string;
+  avisar?: boolean;
+}): Promise<{ avisou: boolean }> {
+  await getPrisma().company.updateMany({
+    where: { id: p.empresa.id, tenantId: p.tenantId },
+    data: { stateRegistrationStatus: p.nova, stateRegistrationCheckedAt: p.lidaEm, stateRegistrationChangedAt: p.lidaEm },
+  });
+  await logAudit({
+    tenantId: p.tenantId,
+    rotina: p.rotina, // sem pessoa: a trilha mostra o nome da rotina
+    action: "company.ie_situacao",
+    entityType: "Company",
+    entityId: p.empresa.id,
+    metadata: { de: p.anterior, para: p.nova, texto: p.texto.slice(0, 120) },
+  });
+
+  const aviso = p.avisar === false ? null : avisoDaMudancaDaIE(p.anterior, p.nova, nomeExibicao(p.empresa));
+  if (aviso) {
+    await notifySector(SETOR, {
+      tenantId: p.tenantId,
+      type: "IE_SITUACAO_MUDOU",
+      message: aviso.mensagem,
+      entityType: "COMPANY",
+      entityId: p.empresa.id,
+    });
+  }
+  return { avisou: aviso !== null };
+}
+
+/**
  * Grava o que o robô leu no campo "Situação Atual". Texto que não é nenhuma
- * das quatro situações não muda nada: volta para o robô registrar a falha e a
+ * das situações conhecidas não muda nada: volta para o robô registrar a falha e a
  * captura da tela. A mesma situação só marca a hora da leitura.
  */
 export async function registrarSituacaoDaIE(p: { tenantId: string; companyId: string; texto: string; lidaEm: Date }): Promise<ResultadoDaLeituraDaIE> {
@@ -70,28 +113,6 @@ export async function registrarSituacaoDaIE(p: { tenantId: string; companyId: st
     return { tipo: "igual", situacao: nova };
   }
 
-  await prisma.company.updateMany({
-    where: { id: empresa.id, tenantId: p.tenantId },
-    data: { stateRegistrationStatus: nova, stateRegistrationCheckedAt: p.lidaEm, stateRegistrationChangedAt: p.lidaEm },
-  });
-  await logAudit({
-    tenantId: p.tenantId,
-    rotina: "roboDoSocietario", // sem pessoa: a trilha mostra o nome da rotina
-    action: "company.ie_situacao",
-    entityType: "Company",
-    entityId: empresa.id,
-    metadata: { de: anterior, para: nova, texto: p.texto.slice(0, 120) },
-  });
-
-  const aviso = avisoDaMudancaDaIE(anterior, nova, nomeExibicao(empresa));
-  if (aviso) {
-    await notifySector(SETOR, {
-      tenantId: p.tenantId,
-      type: "IE_SITUACAO_MUDOU",
-      message: aviso.mensagem,
-      entityType: "COMPANY",
-      entityId: empresa.id,
-    });
-  }
-  return { tipo: "mudou", de: anterior, para: nova, avisou: aviso !== null };
+  const { avisou } = await gravarMudancaDaIE({ tenantId: p.tenantId, empresa, anterior, nova, lidaEm: p.lidaEm, rotina: "roboDoSocietario", texto: p.texto });
+  return { tipo: "mudou", de: anterior, para: nova, avisou };
 }

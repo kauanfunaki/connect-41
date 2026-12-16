@@ -156,6 +156,8 @@ Um órgão novo entra em três lugares, com o mesmo nome de tipo:
 
 ## A vigilância da inscrição estadual (vigiar_ie)
 
+> **Desde 16/12/2026 (MEL-1371) o caminho é o arquivo público da Receita do PR**, sem certificado e sem a máquina: ver [INSCRICAO-ESTADUAL.md](./INSCRICAO-ESTADUAL.md). Com a conferência diária ligada em Licenças › Inscrição estadual, o Connect não cria mais tarefa `vigiar_ie`, e as que estavam na fila são canceladas. O que segue vale para o escritório com ela desligada.
+
 O Connect já sabe o que fazer com a leitura: grava a situação da IE na empresa, mostra o selo na ficha e avisa o Societário quando ela muda (`src/lib/societario/inscricaoEstadual.ts`). A tarefa não é pedida por ninguém: nasce quando a máquina pede trabalho com `vigiar_ie` nas capacidades, uma empresa por vez:
 
 - entram as empresas ativas com IE do PR, as nunca lidas primeiro, e cada uma volta depois de 7 dias;
