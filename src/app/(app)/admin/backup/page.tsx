@@ -23,7 +23,7 @@ import { AcoesDoBackup } from "@/components/admin/backup/AcoesDoBackup";
 import { CancelarPedidoDeBackup, PassoFeitoHoje } from "@/components/admin/backup/BotoesDoBackup";
 import { RegistrarBackupManual } from "@/components/admin/backup/RegistrarBackupManual";
 import { ChaveDoServico } from "@/components/admin/backup/ChaveDoServico";
-import { CopiaDoBucket } from "@/components/admin/backup/CopiaDoBucket";
+import { CopiaDoBucket, CopiaDoSped } from "@/components/admin/backup/CopiaDoBucket";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatarNumero, formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import { lerPainelDoBackup, type PedidoDaTela } from "@/lib/backup/painelServidor";
@@ -472,11 +472,16 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                     <span className="text-ui text-fg-muted">O serviço ainda não relatou.</span>
                   ),
                 },
+                {
+                  rotulo: "Cópia do bucket do SPED",
+                  largo: true,
+                  valor: ultimoBackup ? <CopiaDoSped sped={ultimoBackup.detalhes.sped} /> : <span className="text-ui text-fg-muted">O serviço ainda não relatou.</span>,
+                },
               ]}
             />
             <Aviso tom="info" icone={<Lock size={14} />}>
               {configuracao ? "Valores do último relatório do serviço." : "Ainda sem relatório: estes são os valores de fábrica."} Mudar qualquer valor: nas variáveis do serviço de backup no EasyPanel
-              (HORA_DO_BACKUP, DIA_DO_TESTE_DE_RESTAURACAO, RETER_DIARIOS, RETER_SEMANAIS, RETER_MENSAIS, VOLUMES, ARQUIVOS_ORIGEM_BUCKET e as demais ARQUIVOS_*). Senhas e chaves nunca aparecem aqui.
+              (HORA_DO_BACKUP, DIA_DO_TESTE_DE_RESTAURACAO, RETER_DIARIOS, RETER_SEMANAIS, RETER_MENSAIS, VOLUMES, ARQUIVOS_ORIGEM_BUCKET e as demais ARQUIVOS_*, SPED_ORIGEM_BUCKET e as demais SPED_*). Senhas e chaves nunca aparecem aqui.
             </Aviso>
           </SecaoDaTela>
 

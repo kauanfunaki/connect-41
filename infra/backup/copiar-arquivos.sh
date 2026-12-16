@@ -24,21 +24,27 @@
 #   RETER_APAGADOS_DIAS=365
 #   ARQUIVOS_MAX_APAGAR=5000             trava: acima disso por rodada, o rclone para
 #
+# A cópia em si (copiar_um_bucket) serve também ao bucket dos XMLs do SPED, em
+# copiar-sped.sh, com as variáveis SPED_*.
+#
 # Uso: o backup.sh chama `copiar_os_arquivos` depois dos volumes. Para rodar só
 # esta parte (a primeira cópia, por exemplo): /opt/backup/agendar.sh arquivos
 
 copia_dos_arquivos_ligada() { [[ -n "${ARQUIVOS_ORIGEM_BUCKET:-}" ]]; }
 
 # Os dois "remotes" do rclone, só pelo ambiente deste processo: nenhum arquivo
-# de configuração com chave fica no disco.
+# de configuração com chave fica no disco. As variáveis são as do prefixo:
+# ARQUIVOS (aqui) ou SPED (copiar-sped.sh).
 configurar_o_rclone() {
+  local p="$1" endpoint id segredo
+  endpoint="${p}_S3_ENDPOINT"
   export RCLONE_CONFIG_ORIGEM_TYPE=s3 RCLONE_CONFIG_COPIA_TYPE=s3
   export RCLONE_CONFIG_ORIGEM_PROVIDER=Cloudflare RCLONE_CONFIG_COPIA_PROVIDER=Cloudflare
-  export RCLONE_CONFIG_ORIGEM_ENDPOINT="$ARQUIVOS_S3_ENDPOINT" RCLONE_CONFIG_COPIA_ENDPOINT="$ARQUIVOS_S3_ENDPOINT"
-  export RCLONE_CONFIG_ORIGEM_ACCESS_KEY_ID="$ARQUIVOS_ORIGEM_ACCESS_KEY_ID"
-  export RCLONE_CONFIG_ORIGEM_SECRET_ACCESS_KEY="$ARQUIVOS_ORIGEM_SECRET_ACCESS_KEY"
-  export RCLONE_CONFIG_COPIA_ACCESS_KEY_ID="$ARQUIVOS_COPIA_ACCESS_KEY_ID"
-  export RCLONE_CONFIG_COPIA_SECRET_ACCESS_KEY="$ARQUIVOS_COPIA_SECRET_ACCESS_KEY"
+  export RCLONE_CONFIG_ORIGEM_ENDPOINT="${!endpoint}" RCLONE_CONFIG_COPIA_ENDPOINT="${!endpoint}"
+  id="${p}_ORIGEM_ACCESS_KEY_ID"; segredo="${p}_ORIGEM_SECRET_ACCESS_KEY"
+  export RCLONE_CONFIG_ORIGEM_ACCESS_KEY_ID="${!id}" RCLONE_CONFIG_ORIGEM_SECRET_ACCESS_KEY="${!segredo}"
+  id="${p}_COPIA_ACCESS_KEY_ID"; segredo="${p}_COPIA_SECRET_ACCESS_KEY"
+  export RCLONE_CONFIG_COPIA_ACCESS_KEY_ID="${!id}" RCLONE_CONFIG_COPIA_SECRET_ACCESS_KEY="${!segredo}"
   # As chaves valem só para objetos: sem isto, o rclone tenta criar o bucket e
   # leva 403.
   export RCLONE_CONFIG_ORIGEM_NO_CHECK_BUCKET=true RCLONE_CONFIG_COPIA_NO_CHECK_BUCKET=true
@@ -51,65 +57,82 @@ configurar_o_rclone() {
 # que o backup.sh põe no relatório ao Connect.
 #   copiar_os_arquivos [arquivo-json]
 copiar_os_arquivos() {
+  local reter="${RETER_APAGADOS_DIAS:-365}"
+  [[ "$reter" =~ ^[0-9]+$ && "$reter" -ge 30 ]] || reter=365
+  copiar_um_bucket ARQUIVOS "dos Arquivos" "${ARQUIVOS_MAX_APAGAR:-5000}" "$reter" "${1:-}" \
+    --transfers 4 --checkers 8 --stats 0 --log-level ERROR
+}
+
+# O espelho de um bucket em outro, com o que sai guardado em apagados/<data>.
+#   copiar_um_bucket <prefixo> <nome> <máximo de saídas> <dias dos apagados> <arquivo-json ou ""> [opções do rclone sync...]
+# Dias = 0: os apagados nunca são limpos. LOG_DO_RCLONE (um descritor aberto)
+# separa as linhas do rclone da frase do motivo; sem ela, as duas vão no stderr.
+copiar_um_bucket() {
+  local p="$1" nome="$2" maximo="$3" reter="$4" arquivo_json="$5"
+  shift 5
   local faltando=() v
-  for v in ARQUIVOS_S3_ENDPOINT ARQUIVOS_ORIGEM_ACCESS_KEY_ID ARQUIVOS_ORIGEM_SECRET_ACCESS_KEY \
-    ARQUIVOS_COPIA_BUCKET ARQUIVOS_COPIA_ACCESS_KEY_ID ARQUIVOS_COPIA_SECRET_ACCESS_KEY; do
+  for v in S3_ENDPOINT ORIGEM_ACCESS_KEY_ID ORIGEM_SECRET_ACCESS_KEY \
+    COPIA_BUCKET COPIA_ACCESS_KEY_ID COPIA_SECRET_ACCESS_KEY; do
+    v="${p}_$v"
     [[ -n "${!v:-}" ]] || faltando+=("$v")
   done
   if ((${#faltando[@]})); then
-    echo "cópia dos Arquivos: faltam ${faltando[*]}" >&2
+    echo "cópia $nome: faltam ${faltando[*]}" >&2
     return 2
   fi
-  if [[ "$ARQUIVOS_ORIGEM_BUCKET" == "$ARQUIVOS_COPIA_BUCKET" ]]; then
-    echo "cópia dos Arquivos: o bucket de cópia não pode ser o próprio bucket dos Arquivos" >&2
+  local origem="${p}_ORIGEM_BUCKET" copia="${p}_COPIA_BUCKET"
+  origem="${!origem}" copia="${!copia}"
+  if [[ "$origem" == "$copia" ]]; then
+    echo "cópia $nome: o bucket de cópia não pode ser o próprio bucket $nome" >&2
     return 2
   fi
-  configurar_o_rclone
+  configurar_o_rclone "$p"
 
-  local hoje reter destino apagados saida=0
+  local hoje destino apagados saida=0
   hoje="$(date +%F)"
-  reter="${RETER_APAGADOS_DIAS:-365}"
-  [[ "$reter" =~ ^[0-9]+$ && "$reter" -ge 30 ]] || reter=365
-  destino="copia:$ARQUIVOS_COPIA_BUCKET/atual"
-  apagados="copia:$ARQUIVOS_COPIA_BUCKET/apagados"
+  destino="copia:$copia/atual"
+  apagados="copia:$copia/apagados"
 
   # Origem vazia ou ilegível não pode virar "apagar tudo": a lista tem de vir
   # sem erro e, se o espelho já tem arquivos, a origem também tem de ter.
   local na_origem no_espelho
-  na_origem="$(rclone lsf -R --files-only --fast-list "origem:$ARQUIVOS_ORIGEM_BUCKET" 2>/dev/null | wc -l)" \
-    || { echo "cópia dos Arquivos: não consegui listar o bucket $ARQUIVOS_ORIGEM_BUCKET" >&2; return 1; }
+  na_origem="$(rclone lsf -R --files-only --fast-list "origem:$origem" 2>/dev/null | wc -l)" \
+    || { echo "cópia $nome: não consegui listar o bucket $origem" >&2; return 1; }
   no_espelho="$(rclone lsf -R --files-only --fast-list "$destino" 2>/dev/null | wc -l)" || no_espelho=0
   if (( na_origem == 0 && no_espelho > 0 )); then
-    echo "cópia dos Arquivos: o bucket $ARQUIVOS_ORIGEM_BUCKET veio vazio e o espelho tem $no_espelho arquivos; nada foi mexido" >&2
+    echo "cópia $nome: o bucket $origem veio vazio e o espelho tem $no_espelho arquivos; nada foi mexido" >&2
     return 1
   fi
 
   # sync com --backup-dir: o que sairia do espelho (apagado ou trocado na
   # origem) é movido para apagados/<hoje>, nunca apagado.
   # --checksum compara pelo MD5 (o ETag do R2 nos envios de parte única, que é
-  # como o Connect grava) e pelo tamanho, sem ler a data de cada objeto.
-  rclone sync "origem:$ARQUIVOS_ORIGEM_BUCKET" "$destino" \
+  # como o Connect e o motor do SPED gravam) e pelo tamanho. Os dois vêm na
+  # lista do bucket: nenhum arquivo igual é lido, e nem a data de cada um.
+  rclone sync "origem:$origem" "$destino" \
     --backup-dir "$apagados/$hoje" \
-    --checksum --fast-list --transfers 4 --checkers 8 \
-    --max-delete "${ARQUIVOS_MAX_APAGAR:-5000}" \
+    --checksum --fast-list \
+    --max-delete "$maximo" \
     --retries 3 --low-level-retries 10 \
-    --stats 0 --log-level ERROR || saida=$?
+    "$@" 2>&"${LOG_DO_RCLONE:-2}" || saida=$?
   if ((saida)); then
-    echo "cópia dos Arquivos: o rclone sync parou (código $saida; ver log do serviço)" >&2
+    echo "cópia $nome: o rclone sync parou (código $saida; ver log do serviço)" >&2
     return 1
   fi
 
   # Retenção dos apagados: pela data no nome da pasta (a data do objeto movido
   # é a do envio original, não a da exclusão).
   local limite pasta dia
-  limite="$(date -d "$hoje - $reter days" +%F)"
-  while IFS= read -r pasta; do
-    dia="${pasta%/}"
-    [[ "$dia" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
-    if [[ "$dia" < "$limite" ]]; then
-      rclone purge "$apagados/$dia" --log-level ERROR || echo "cópia dos Arquivos: não consegui limpar apagados/$dia" >&2
-    fi
-  done < <(rclone lsf --dirs-only "$apagados" 2>/dev/null || true)
+  if ((reter > 0)); then
+    limite="$(date -d "$hoje - $reter days" +%F)"
+    while IFS= read -r pasta; do
+      dia="${pasta%/}"
+      [[ "$dia" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
+      if [[ "$dia" < "$limite" ]]; then
+        rclone purge "$apagados/$dia" --log-level ERROR || echo "cópia $nome: não consegui limpar apagados/$dia" >&2
+      fi
+    done < <(rclone lsf --dirs-only "$apagados" 2>/dev/null || true)
+  fi
 
   local tamanho n_apagados n_arquivos n_bytes
   tamanho="$(rclone size --fast-list --json "$destino" 2>/dev/null || true)"
@@ -117,10 +140,10 @@ copiar_os_arquivos() {
   n_arquivos="$(printf '%s' "$tamanho" | grep -o '"count":[0-9]*' | head -n1 | cut -d: -f2)" || true
   n_bytes="$(printf '%s' "$tamanho" | grep -o '"bytes":[0-9]*' | head -n1 | cut -d: -f2)" || true
   printf 'espelho: %s arquivos, %s bytes; para apagados/%s hoje: %s\n' "$n_arquivos" "$n_bytes" "$hoje" "$n_apagados"
-  # Os mesmos números para o relatório ao Connect (a tela de backup), quando o
-  # backup.sh pede: o número que o rclone não deu sai null.
-  if [[ -n "${1:-}" ]]; then
-    json_dos_arquivos true "$n_arquivos" "$n_bytes" "$n_apagados" >"$1"
+  # Os mesmos números para o relatório ao Connect (a tela de backup), quando
+  # quem chama pede: o número que o rclone não deu sai null.
+  if [[ -n "$arquivo_json" ]]; then
+    json_da_copia "$copia" true "$n_arquivos" "$n_bytes" "$n_apagados" >"$arquivo_json"
   fi
 }
 
@@ -128,14 +151,18 @@ copiar_os_arquivos() {
 #   json_dos_arquivos <ok: true|false|null> [arquivos] [bytes] [apagados hoje]
 # ok=false: a cópia falhou nesta rodada (o motivo vai no "motivo" da rodada);
 # ok=null: ligada, mas a rodada parou antes de chegar nela.
-json_dos_arquivos() {
-  local ok="$1" n
+json_dos_arquivos() { json_da_copia "${ARQUIVOS_COPIA_BUCKET:-}" "$@"; }
+
+# O mesmo, para qualquer bucket de cópia:
+#   json_da_copia <bucket> <ok> [arquivos] [bytes] [apagados hoje]
+json_da_copia() {
+  local bucket="$1" ok="$2" n
   local -a numeros=()
-  for n in "${2:-}" "${3:-}" "${4:-}"; do
+  for n in "${3:-}" "${4:-}" "${5:-}"; do
     [[ "$n" =~ ^[0-9]+$ ]] && numeros+=("$n") || numeros+=(null)
   done
   printf '{"ok":%s,"arquivos":%s,"bytes":%s,"apagadosHoje":%s,"bucket":%s}\n' \
-    "$ok" "${numeros[0]}" "${numeros[1]}" "${numeros[2]}" "$(json_texto "${ARQUIVOS_COPIA_BUCKET:-}")"
+    "$ok" "${numeros[0]}" "${numeros[1]}" "${numeros[2]}" "$(json_texto "$bucket")"
 }
 
 # Rodado direto (agendar.sh arquivos): só a cópia, com log e aviso de falha.

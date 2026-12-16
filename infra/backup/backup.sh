@@ -20,6 +20,7 @@
 set -Eeuo pipefail
 source /opt/backup/comum.sh
 source /opt/backup/copiar-arquivos.sh
+source /opt/backup/copiar-sped.sh
 
 exigir RESTIC_REPOSITORY
 [[ -n "${RESTIC_PASSWORD:-}${RESTIC_PASSWORD_FILE:-}" ]] || { log "defina RESTIC_PASSWORD"; exit 2; }
@@ -56,6 +57,8 @@ relatorio_do_backup() {
     printf ',"resumos":{"mysql":%s,"volumes":%s}' "$(json_do_arquivo "$TMP/resumo-mysql.json")" "$(json_do_arquivo "$TMP/resumo-volumes.json")"
     printf ',"volumes":[%s],"snapshots":%s,"estatisticas":%s' "$volumes" "$snapshots" "$estatisticas"
     printf ',"arquivos":%s' "$(json_da_copia_dos_arquivos)"
+    # A do SPED roda depois desta rodada: vai o resultado da última que terminou.
+    printf ',"sped":%s' "$(json_da_copia_do_sped)"
     printf ',"configuracao":%s}\n' "$(json_da_configuracao)"
   } >"$arq"
   relatar "$arq"

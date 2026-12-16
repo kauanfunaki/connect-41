@@ -7,7 +7,8 @@
 
 import { motivosDaRetencao, pastasQueFaltam, RETENCAO_PADRAO, type MotivoDaRetencao, type Retencao } from "./regras";
 import { formatarBytes } from "@/lib/fileSize";
-import type { CopiaDoBucket, RelatorioLido } from "./relatorio";
+import { formatInstantDateTime } from "@/lib/format";
+import type { CopiaDoBucket, CopiaDoSped, RelatorioLido } from "./relatorio";
 
 export type DetalhesDaRodada = RelatorioLido["detalhes"];
 
@@ -21,6 +22,7 @@ export function lerDetalhes(json: unknown): DetalhesDaRodada {
     teste: d.teste && typeof d.teste === "object" ? d.teste : null,
     duracaoSeg: typeof d.duracaoSeg === "number" ? d.duracaoSeg : 0,
     ...("arquivos" in d ? { arquivos: lerCopiaDoBucket(d.arquivos) } : {}),
+    ...("sped" in d ? { sped: lerCopiaDoSped(d.sped) } : {}),
   };
 }
 
@@ -36,6 +38,18 @@ function lerCopiaDoBucket(json: unknown): CopiaDoBucket | null {
     bytes: numeroOuNull(a.bytes),
     apagadosHoje: numeroOuNull(a.apagadosHoje),
     bucket: typeof a.bucket === "string" && a.bucket ? a.bucket : null,
+  };
+}
+
+/** A cópia do bucket do SPED gravada nos detalhes; o que não tiver a forma vira "desligada" (null). */
+function lerCopiaDoSped(json: unknown): CopiaDoSped | null {
+  const lida = lerCopiaDoBucket(json);
+  if (!lida) return null;
+  const s = json as Record<string, unknown>;
+  return {
+    ...lida,
+    em: typeof s.em === "string" && !Number.isNaN(Date.parse(s.em)) ? s.em : null,
+    motivo: typeof s.motivo === "string" && s.motivo ? s.motivo : null,
   };
 }
 
@@ -60,12 +74,32 @@ export function situacaoDaCopiaDoBucket(arquivos: CopiaDoBucket | null | undefin
   const para = arquivos.bucket ? `para ${arquivos.bucket}` : "";
   if (arquivos.ok === false) return { rotulo: "Falhou", tom: "perigo", frase: motivoDaRodada ?? "O serviço não disse o motivo. Veja o log do serviço no EasyPanel." };
   if (arquivos.ok === null) return { rotulo: "Não rodou", tom: "atencao", frase: ["A rodada parou antes de chegar na cópia do bucket.", para && `Destino: ${arquivos.bucket}.`].filter(Boolean).join(" ") };
+  return { rotulo: "Ligada", tom: "sucesso", frase: [numerosDoEspelho(arquivos), para || null].filter(Boolean).join(" · ") };
+}
+
+/** "12.345 arquivos, 3,2 GB · 4 para apagados hoje"; o número que não veio fica de fora. */
+function numerosDoEspelho(arquivos: CopiaDoBucket): string | null {
   const partes = [
     arquivos.arquivos === null ? null : `${inteiro(arquivos.arquivos)} ${arquivos.arquivos === 1 ? "arquivo" : "arquivos"}`,
     arquivos.bytes === null ? null : formatarBytes(arquivos.bytes),
   ].filter(Boolean);
   const apagados = arquivos.apagadosHoje === null ? null : `${inteiro(arquivos.apagadosHoje)} para apagados hoje`;
-  return { rotulo: "Ligada", tom: "sucesso", frase: [partes.join(", ") || null, apagados, para || null].filter(Boolean).join(" · ") };
+  return [partes.join(", ") || null, apagados].filter(Boolean).join(" · ") || null;
+}
+
+/**
+ * A cópia do bucket dos XMLs do SPED (16/12/2026, MEL-890) numa frase. Ela roda
+ * em segundo plano, depois do backup: a frase diz de quando é o resultado, que é
+ * o da última que terminou.
+ */
+export function situacaoDaCopiaDoSped(sped: CopiaDoSped | null | undefined): SituacaoDaCopiaDoBucket {
+  if (sped === undefined) return { rotulo: "Sem relatório", tom: "neutro", frase: "O serviço de backup ainda não manda o resultado desta cópia. Atualize a imagem do serviço." };
+  if (sped === null) return { rotulo: "Desligada", tom: "neutro", frase: "Sem SPED_ORIGEM_BUCKET no serviço de backup: o bucket dos XMLs do SPED não é copiado." };
+  const em = sped.em ? `em ${formatInstantDateTime(new Date(sped.em))}` : null;
+  const para = sped.bucket ? `para ${sped.bucket}` : null;
+  if (sped.ok === false) return { rotulo: "Falhou", tom: "perigo", frase: [sped.motivo ?? "O serviço não disse o motivo. Veja o log do serviço no EasyPanel.", em].filter(Boolean).join(" · ") };
+  if (sped.ok === null) return { rotulo: "Sem resultado", tom: "atencao", frase: ["Nenhuma cópia terminou ainda. A primeira leva horas.", sped.bucket && `Destino: ${sped.bucket}.`].filter(Boolean).join(" ") };
+  return { rotulo: "Ligada", tom: "sucesso", frase: [numerosDoEspelho(sped), em, para].filter(Boolean).join(" · ") };
 }
 
 export type CopiaGravada = {
