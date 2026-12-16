@@ -31,6 +31,7 @@ export const TELAS: Tela[] = [
   { id: "solicitacoes", nome: "Solicitações", perfil: "alfa-admin", caminho: () => "/solicitacoes" },
   { id: "processos", nome: "Processos do Societário", perfil: "alfa-admin", caminho: () => "/processos" },
   { id: "licencas", nome: "Licenças", perfil: "alfa-admin", caminho: () => "/licencas" },
+  { id: "inscricao-estadual", nome: "Inscrição estadual", perfil: "alfa-admin", caminho: () => "/licencas/inscricao-estadual" },
   { id: "vagas", nome: "Vagas", perfil: "alfa-admin", caminho: () => "/vagas" },
   { id: "candidatos", nome: "Candidatos", perfil: "alfa-admin", caminho: () => "/candidatos" },
   { id: "gestao", nome: "Gestão", perfil: "alfa-admin", caminho: () => "/gestao" },
