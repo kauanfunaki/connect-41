@@ -109,13 +109,17 @@ export function caminhoDoEvento(evento: { filename: string; filenameRenamed: str
 // `tarefas/<id>/assistencia` e `…/assistencia/fim` (POST) e `tarefas/<id>/tela`
 // (PUT), 06/11/2026: o robô parado no captcha pede ajuda, manda a tela e avisa
 // quando terminou (src/lib/robo/assistenciaServidor.ts).
+//
+// `arquivos/empresas` (POST) e `arquivos` (GET), 16/12/2026 (BUG-1368): o robô
+// da pasta de rede pergunta a empresa de cada pasta e o limite por arquivo. Rota
+// nova com `autenticarWatcher` entra aqui; o teste varre as rotas e cobra.
 const WATCHER = String.raw`^\/api\/ops\/watchers\/[a-z0-9]+(?:[-_][a-z0-9]+)*`;
-const INGESTAO_POST = new RegExp(String.raw`${WATCHER}\/(?:heartbeat|arquivos|tarefas|tarefas\/[0-9a-f-]{36}|tarefas\/[0-9a-f-]{36}\/assistencia|tarefas\/[0-9a-f-]{36}\/assistencia\/fim)$`);
-const PACOTE_GET = new RegExp(String.raw`${WATCHER}\/tarefas\/[0-9a-f-]{36}\/pacote$`);
+const INGESTAO_POST = new RegExp(String.raw`${WATCHER}\/(?:heartbeat|arquivos|arquivos\/empresas|tarefas|tarefas\/[0-9a-f-]{36}|tarefas\/[0-9a-f-]{36}\/assistencia|tarefas\/[0-9a-f-]{36}\/assistencia\/fim)$`);
+const LEITURA_GET = new RegExp(String.raw`${WATCHER}\/(?:arquivos|tarefas\/[0-9a-f-]{36}\/pacote)$`);
 const PARTE_PUT = new RegExp(String.raw`${WATCHER}\/tarefas\/[0-9a-f-]{36}\/(?:partes\/\d{1,5}|tela)$`);
 export function ehIngestaoOps(method: string, pathname: string) {
   if (method === "POST") return pathname === "/api/ops/events" || INGESTAO_POST.test(pathname);
-  if (method === "GET") return PACOTE_GET.test(pathname);
+  if (method === "GET") return LEITURA_GET.test(pathname);
   if (method === "PUT") return PARTE_PUT.test(pathname);
   return false;
 }
