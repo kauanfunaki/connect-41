@@ -278,3 +278,28 @@ export function tentarDeNovoPeloLimite(registro, { limiteDoRobo, limiteDoServido
   if (registro.sha256 && limiteDoServidor) return daRecusa !== limiteDoServidor;
   return registro.limite !== limiteDoRobo;
 }
+
+// ─── Recusa por formato (16/12/2026) ─────────────────────────────────────────
+
+/**
+ * Tenta de novo um arquivo que o Connect recusou por formato? Só quando a
+ * lista de formatos mudou desde a recusa: o Connect diz a versão dela no GET da
+ * rota (`formatosDoServidor`), e a recusa guarda a versão daquela vez. Connect
+ * antigo, que não diz a versão: a recusa vale.
+ * @param {{ recusado?: string, sha256?: string, formatos?: string | null } | undefined} registro
+ * @param {{ formatosDoServidor?: string | null }} servidor
+ */
+export function tentarDeNovoPeloFormato(registro, { formatosDoServidor = null }) {
+  if (!registro?.recusado || !registro.sha256 || !formatosDoServidor) return false;
+  if (!/formato não aceito/i.test(registro.recusado)) return false;
+  return registro.formatos !== formatosDoServidor;
+}
+
+/**
+ * A recusa guardada ainda vale nesta volta? Junta as duas regras acima.
+ * @param {{ recusado?: string, sha256?: string, limite?: number, formatos?: string | null } | undefined} registro
+ * @param {{ limiteDoRobo: number, limiteDoServidor?: number | null, formatosDoServidor?: string | null }} regras
+ */
+export function tentarDeNovo(registro, regras) {
+  return tentarDeNovoPeloLimite(registro, regras) || tentarDeNovoPeloFormato(registro, regras);
+}

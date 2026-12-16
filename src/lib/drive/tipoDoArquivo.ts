@@ -8,7 +8,8 @@
 // PDF, imagem e XML.
 //
 // Ficam de fora de propósito: HTML, SVG e tudo que o navegador executaria se
-// alguém abrisse direto, além de executável e instalador. O download sai sempre
+// alguém abrisse direto, além de executável e instalador. A única exceção é o
+// extrato de banco em .xls que é só uma tabela HTML (`ehTabelaDoExcelEmHtml`). O download sai sempre
 // como anexo e com `nosniff`; a prévia (inline) só vale para PDF e imagem.
 
 import { sanearNomeDoArquivo, tipoPelosBytes } from "@/lib/financeiro/pendencias/anexo";
@@ -35,6 +36,14 @@ export const TAMANHO_MAXIMO_NO_BUCKET = 100 * MB;
 export function rotuloDoLimite(bytes: number): string {
   return `${Math.floor(bytes / MB)} MB`;
 }
+
+/**
+ * A versão da lista de formatos aceitos. Mude quando um formato que era
+ * recusado passar a entrar: o robô da pasta de rede lê este valor e tenta de
+ * novo, uma vez, o que foi recusado por formato com outra versão
+ * (`tentarDeNovoPeloFormato`, em ./cargaDaRede.mjs).
+ */
+export const VERSAO_DOS_FORMATOS = "2026-12-16";
 
 export type TipoNoDrive = { mime: string; ext: string; previa: boolean };
 
@@ -149,6 +158,55 @@ function pareceAtivo(bytes: Uint8Array): boolean {
   return semNulos[inicioDoConteudo(semNulos)] === 0x3c;
 }
 
+/** O extrato em HTML é lido inteiro para conferir; acima disto, não entra. */
+const MAXIMO_DA_TABELA_EM_HTML = 5 * MB;
+
+/**
+ * O que não existe num extrato e que o navegador executaria, buscaria ou
+ * enviaria: script, quadro, formulário, objeto, SVG, ligação externa,
+ * redirecionamento, endereço `javascript:` e evento (`onclick=`).
+ */
+const ATIVO_NO_HTML = [
+  /<\s*\/?\s*(?:script|i?frame|frameset|object|embed|applet|form|svg|math|base|link|portal|template)\b/i,
+  /http-equiv\s*=\s*["']?\s*refresh/i,
+  /(?:java|vb)script\s*:/i,
+  /[\s"'/]on[a-z]+\s*=/i,
+];
+
+/**
+ * Extrato de banco em .xls que é uma tabela HTML por dentro (16/12/2026,
+ * BUG-1392): o Itaú gera assim a conta garantida e a aplicação, e o Excel abre.
+ * Só com o nome `.xls`, só com tabela de verdade, e nunca com algo ativo.
+ * Continua só para baixar, como `.xls`: nunca é servido como página.
+ */
+function ehTabelaDoExcelEmHtml(ext: string, bytes: Uint8Array): boolean {
+  if (ext !== "xls" || bytes.length > MAXIMO_DA_TABELA_EM_HTML || bytes.includes(0)) return false;
+  if (bytes[inicioDoConteudo(bytes)] !== 0x3c) return false;
+  // Latin-1: um caractere por byte, qualquer que seja a codificação do arquivo.
+  const html = new TextDecoder("latin1").decode(bytes);
+  if (!/^(?:ï»¿)?\s*<(?:!doctype\s+html|html)\b/i.test(html)) return false;
+  if (!/<table\b/i.test(html) || !/<td\b/i.test(html)) return false;
+  return !ATIVO_NO_HTML.some((r) => r.test(html));
+}
+
+/**
+ * CSV com caracteres nulos soltos (16/12/2026, BUG-1392): o Nubank exporta
+ * assim o "•" que esconde o CPF no Pix. Entra quando a primeira linha é um
+ * cabeçalho limpo, com separador, e o resto tem no máximo 5% de controles —
+ * um binário não passa em nenhum dos dois.
+ */
+function ehCsvComNulos(ext: string, bytes: Uint8Array): boolean {
+  if (ext !== "csv" || pareceAtivo(bytes)) return false;
+  const amostra = bytes.subarray(0, 4096);
+  const fim = amostra.indexOf(0x0a);
+  if (fim < 1) return false;
+  const cabecalho = amostra.subarray(0, fim);
+  if (!ehTexto(cabecalho) || ![0x2c, 0x3b, 0x09].some((s) => cabecalho.includes(s))) return false;
+  let controles = 0;
+  for (const b of amostra) if (b < 0x20 && !CONTROLE_DE_TEXTO.has(b)) controles++;
+  return controles <= amostra.length / 20;
+}
+
 /** Até onde os leitores de PDF procuram o `%PDF-`. */
 const ALCANCE_DO_CABECALHO_PDF = 1024;
 const CABECALHO_PDF = [0x25, 0x50, 0x44, 0x46, 0x2d];
@@ -204,6 +262,8 @@ export function tipoNoDrive(nome: string, bytes: Uint8Array): TipoNoDrive | null
     const e = ext in TEXTO ? ext : "txt";
     return { mime: TEXTO[e], ext: e, previa: false };
   }
+  if (ehCsvComNulos(ext, bytes)) return { mime: TEXTO.csv, ext: "csv", previa: false };
+  if (ehTabelaDoExcelEmHtml(ext, bytes)) return { mime: DENTRO_DE_OLE.xls, ext: "xls", previa: false };
   return null;
 }
 

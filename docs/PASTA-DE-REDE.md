@@ -169,13 +169,15 @@ As pastas da Contabilidade não seguem o modelo dos Arquivos e não têm o CNPJ 
 
 **Recusa por tamanho** (12/12/2026). Antes dos Arquivos no R2, o Connect recusava o que passava de 10 MB. A cada volta, nos dois modos, o robô lê o limite que vale no Connect (`GET /api/ops/watchers/<slug>/arquivos`). O que foi recusado com outro limite vai de novo, uma vez. Se for recusado com o limite novo, para de tentar até o arquivo ou o limite mudar.
 
+**Recusa por formato** (16/12/2026). O mesmo `GET` diz a versão da lista de formatos aceitos (`VERSAO_DOS_FORMATOS`, em `src/lib/drive/tipoDoArquivo.ts`). O que foi recusado por formato com outra versão vai de novo, uma vez, sem mexer no arquivo de estado. Quem fizer um formato novo entrar muda essa versão no mesmo PR.
+
 ## Como funciona por dentro
 
 - O robô está em `scripts/pasta-de-rede.mjs`.
 - Ele chama `POST /api/ops/watchers/<slug>/arquivos`, com `Authorization: Bearer <chave>` e multipart com os campos `cnpj` (ou `empresaId`, no modo carga), `caminho` (relativo à pasta da empresa), `sha256` e `arquivo`. A resposta é `{ ok, arquivoId, duplicado }`.
 - Nas pastas do escritório, os campos são `escopo=escritorio` e `setores` (códigos separados por vírgula), sem empresa. O `caminho` começa pelo nome da pasta de destino.
-- `GET` na mesma rota devolve `{ limiteBytes, limite }`: o limite por arquivo que vale agora.
+- `GET` na mesma rota devolve `{ limiteBytes, limite, formatos }`: o limite por arquivo e a versão da lista de formatos que valem agora.
 - A regra fica em `src/lib/drive/pastaDeRede.ts`, e o que toca o banco fica em `src/lib/drive/pastaDeRedeServidor.ts`.
 - Respostas de erro:
   - 401 (chave), 409 (o mesmo arquivo já está sendo recebido) e 5xx: o robô tenta de novo na volta seguinte;
-  - os outros 4xx são recusa do conteúdo: o robô só tenta de novo quando o arquivo muda.
+  - os outros 4xx são recusa do conteúdo: o robô só tenta de novo quando o arquivo muda (ou, na recusa por tamanho e por formato, quando a regra do Connect muda).
