@@ -67,14 +67,13 @@ import {
   garantirRubricas,
   gravarRubricasFixas,
   periodosDaPessoa,
-  tabelasDoEscritorio,
   vinculoDoMotor,
 } from "@/lib/dp2/servidor";
 import { folhasDoDecimo, folhasDoGozo, gravarFeriasDaPessoa } from "@/lib/dp2/feriasServidor";
 import type { Prisma } from "@/generated/prisma/client";
 import { camposDoFormulario, lerLancamentoPorRubrica } from "@/lib/dp2/lancamentoPorRubrica";
 import { TIPOS_DE_RUBRICA, ehPapel, regraDeLancamento } from "@/lib/dp2/rubricas";
-import { lerDadosDaTabela, tabelasDaCompetencia, TIPOS_DE_TABELA, type TipoDeTabela } from "@/lib/dp2/tabelas";
+import { lerDadosDaTabela, TIPOS_DE_TABELA, type TipoDeTabela } from "@/lib/dp2/tabelas";
 import { lerComparativo } from "@/lib/dp2/comparativo";
 import { lerNumero, lerInteiro } from "@/lib/dp2/entrada";
 import { PersonEmploymentStatus, PersonType } from "@/generated/prisma/client";

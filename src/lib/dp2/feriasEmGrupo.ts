@@ -62,7 +62,7 @@ export function avisosDasColetivas(e: { inicio: string; hoje: string; iniciosNoA
   return avisos;
 }
 
-export type PeriodoDoGrupo = { tipo: "COMPLETO" | "PROPORCIONAL"; periodo: PeriodoAquisitivo; fim: string };
+export type PeriodoDoGrupo = { tipo: "COMPLETO" | "PROPORCIONAL"; periodo: PeriodoAquisitivo; fim: string; aviso?: string | null };
 
 /**
  * O período aquisitivo em que o gozo do grupo entra para uma pessoa, ou o
@@ -72,9 +72,11 @@ export function periodoNoGrupo(e: { tipo: TipoDoGrupo; inicio: string; admissao:
   if (!e.admissao) return { motivo: "Sem data de admissão no cadastro." };
   if (iso(e.admissao) >= e.inicio) return { motivo: "Admissão no início do gozo ou depois dele." };
   const emDobro = e.periodos.find((p) => p.situacao === "EM_DOBRO");
-  if (emDobro) return { motivo: `O período de ${br(emDobro.inicio)} passou do concessivo: é devido em dobro (CLT art. 137), que o DP ainda não calcula.` };
   const completo = e.periodos.find((p) => p.situacao === "A_GOZAR");
-  if (completo) return { tipo: "COMPLETO", periodo: completo, fim: completo.fim };
+  // Como na janela individual: o período dentro do prazo serve, e o atrasado vira aviso. Pode
+  // ser férias gozadas antes do Connect, que ninguém gravou aqui.
+  if (completo) return { tipo: "COMPLETO", periodo: completo, fim: completo.fim, aviso: emDobro ? `Há um período mais antigo sem férias gravadas (${br(emDobro.inicio)}), já em dobro: confira se foi gozado antes do Connect.` : null };
+  if (emDobro) return { motivo: `O período de ${br(emDobro.inicio)} passou do concessivo: é devido em dobro (CLT art. 137), que o DP ainda não calcula.` };
   const atual = e.periodos.find((p) => p.situacao === "EM_AQUISICAO");
   if (e.tipo === "COLETIVAS" && atual && atual.inicio === iso(e.admissao)) return { tipo: "PROPORCIONAL", periodo: atual, fim: maisDias(e.inicio, -1) };
   return {
@@ -95,6 +97,7 @@ export type LinhaDoGrupo = {
   saldoDepois: number;
   /** Nas coletivas, os dias parados além do direito: a folha paga como salário. */
   diasComoSalario: number;
+  aviso: string | null;
 };
 
 /** Os dias de férias da pessoa no grupo, pelo período e pelas faltas dele. */
@@ -117,5 +120,5 @@ export function linhaDoGrupo(e: { tipo: TipoDoGrupo; inicio: string; dias: numbe
   if (e.alvo.tipo === "COMPLETO" && fimDoGozo > periodo.concessivoFim) {
     return { motivo: `O gozo passa do fim do concessivo (${br(periodo.concessivoFim)}): os dias depois dele são devidos em dobro (CLT art. 137), que o DP ainda não calcula.` };
   }
-  return { aquisitivoInicio: periodo.inicio, aquisitivoFim: fim, dias, proporcional, saldoDepois: saldo - dias, diasComoSalario: e.tipo === "COLETIVAS" ? e.dias - dias : 0 };
+  return { aquisitivoInicio: periodo.inicio, aquisitivoFim: fim, dias, proporcional, saldoDepois: saldo - dias, diasComoSalario: e.tipo === "COLETIVAS" ? e.dias - dias : 0, aviso: e.alvo.aviso ?? null };
 }

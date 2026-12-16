@@ -148,7 +148,12 @@ describe("férias coletivas (CLT arts. 139 a 141)", () => {
     if ("motivo" in alvo) throw new Error(alvo.motivo);
     expect(linhaDoGrupo({ tipo: "COLETIVAS", inicio, dias: 15, alvo, faltas: 0 })).toHaveProperty("motivo");
     expect(linhaDoGrupo({ tipo: "COLETIVAS", inicio, dias: 11, alvo, faltas: 0 })).toMatchObject({ dias: 11 });
-    expect(alvoDe(d("2024-01-01"))).toHaveProperty("motivo");
+    // Admissão em 01/01/2024: o 1º período (concessivo até 31/12/2025) está em dobro, e o 2º ainda serve, com aviso.
+    const comAtraso = alvoDe(d("2024-01-01"));
+    expect(comAtraso).toMatchObject({ tipo: "COMPLETO", periodo: { inicio: "2025-01-01" } });
+    expect((comAtraso as { aviso: string }).aviso).toContain("01/01/2024");
+    const segundoGozado = { aquisitivoInicio: "2025-01-01", aquisitivoFim: "2025-12-31", diasGozo: 30, diasAbono: 0, faltas: 0, terco: 0, tercoAbono: 0 };
+    expect(alvoDe(d("2024-01-01"), [segundoGozado])).toHaveProperty("motivo");
   });
   it("o recibo das proporcionais paga os dias e aceita menos de 5", () => {
     const r = calcularFerias({ inicio: d(inicio), diasDeGozo: 3, diasDeAbono: 0, faltas: 0, vinculo, mediaVariaveis: 0, tabelas: tabelas("2026-12"), direitoProporcional: { dias: 3, memoria: "1/12" } });

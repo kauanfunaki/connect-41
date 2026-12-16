@@ -24,7 +24,7 @@ import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDa
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { Pagination } from "@/components/shared/Pagination";
-import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
 import { MaisAcoesDaLinha, type ItemDaLinha } from "@/components/dp2/MaisAcoesDaLinha";
 import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
@@ -317,7 +317,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
     const jaTem = new Set(gravadas.map((g) => g.personId));
     const candidatas = pessoas.filter((p) => !jaTem.has(p.id) && !p.dismissalDate);
     const departamentos = [...new Set(candidatas.map((p) => p.dp2Vinculo?.departamento).filter((d): d is string => !!d))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-    const previa: { id: string; nome: string; vencidos: number; faltas: number; adiantado: number; liquido: number | null; motivo: string | null }[] = [];
+    const previa: { id: string; nome: string; vencidos: number; faltas: number; adiantado: number; liquido: number | null; avisos: string[]; motivo: string | null }[] = [];
     if (desligamento) {
       for (const p of candidatas.filter((x) => !departamento || x.dp2Vinculo?.departamento === departamento)) {
         const d = await deduzidosDaRescisao(tela.tenantId, empresaId, p, desligamento);
@@ -325,7 +325,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         const base = { id: p.id, nome: p.name, vencidos: d.vencidos, faltas: d.faltas, adiantado };
         const admissaoDepois = p.admissionDate !== null && p.admissionDate.toISOString().slice(0, 10) > desligamento;
         const r = admissaoDepois ? ({ ok: false, erro: "Admissão depois do desligamento." } as const) : await calcularRescisaoDaPessoa(tela.tenantId, p, { desligamento, motivo, aviso, vencidos: d.vencidos, faltas: d.faltas, saldoFgts: null, adiantado });
-        previa.push(r.ok ? { ...base, liquido: r.calculo.liquido, motivo: null } : { ...base, liquido: null, motivo: r.erro });
+        previa.push(r.ok ? { ...base, liquido: r.calculo.liquido, avisos: r.calculo.alertas, motivo: null } : { ...base, liquido: null, avisos: [], motivo: r.erro });
       }
     }
     grupo = (
@@ -373,7 +373,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                         <td className={TD_NUM}>{l.faltas}</td>
                         <td className={TD_NUM}>{l.adiantado > 0 ? brl(l.adiantado) : "—"}</td>
                         <td className={TD_NUM}>{l.liquido === null ? "—" : brl(l.liquido)}</td>
-                        <td className={`${TD} text-helper text-fg-muted max-w-md`}>{l.motivo ?? ""}</td>
+                        <td className={`${TD} text-helper text-fg-muted max-w-md`}>{l.motivo ?? l.avisos.join(" ")}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -621,8 +621,8 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                     </Selo>
                   </td>
                   {tela.podeAgir && (
-                    <td className={TD}>
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className={`${TD} ${COLUNA_PELO_CONTEUDO}`}>
+                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
                         {gera && (
                           <FormularioDoDp2 acao={gerarDesligamentoAction} rotulo={situacao ? "Gerar de novo" : "Gerar o evento"} rotuloEnviando="Gerando…" variante="secondary" tamanho="xs" className="relative z-10">
                             <input type="hidden" name="rescisaoId" value={g.id} />

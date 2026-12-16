@@ -532,6 +532,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
                         <td className={`${TD} text-helper text-fg-muted max-w-md`}>
                           {l.motivo ??
                             [
+                              l.linha?.aviso ?? null,
                               l.linha?.proporcional ? "Menos de 12 meses: férias proporcionais, e o período aquisitivo recomeça no início do gozo (CLT art. 140)." : null,
                               l.linha && l.linha.diasComoSalario > 0 ? `${l.linha.diasComoSalario} dia(s) parado(s) além do direito: a folha paga como salário.` : null,
                             ]

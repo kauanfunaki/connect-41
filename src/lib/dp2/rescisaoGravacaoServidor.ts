@@ -6,7 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { dadosDoDesligamento } from "@/lib/dp/ciclo";
 import { getPrisma } from "@/lib/prisma";
 import { regimeDaCategoria } from "./categorias";
-import { calcularRescisaoDaPessoa, dadosDaRescisao, type EntradaDaTela } from "./rescisaoServidor";
+import { calcularRescisaoDaPessoa, dadosDaRescisao, feriasDepoisDoDesligamento, type EntradaDaTela } from "./rescisaoServidor";
 import type { colaboradoresDaEmpresa } from "./servidor";
 
 type Pessoa = Awaited<ReturnType<typeof colaboradoresDaEmpresa>>[number];
@@ -41,6 +41,8 @@ export async function gravarRescisaoDaPessoa(
   if (e.dataAviso && e.dataAviso > e.desligamento) return nao("O aviso prévio não pode ser dado depois do último dia trabalhado.");
   const folha = await folhaDoDesligamento(a.tenantId, companyId, data);
   if (folha?.situacao === "FECHADA") return nao(`A folha de ${String(folha.mes).padStart(2, "0")}/${folha.ano} está fechada: reabra para gravar a rescisão nesse mês.`);
+  const ferias = await feriasDepoisDoDesligamento(a.tenantId, pessoa.id, e.desligamento);
+  if (ferias && ferias > e.desligamento) return nao(`${pessoa.name} tem férias gravadas para ${br(ferias)}, depois do desligamento: exclua essas férias antes, para o saldo entrar na rescisão.`);
   const r = await calcularRescisaoDaPessoa(a.tenantId, pessoa, e);
   if (!r.ok) return r;
   const id = await prisma.$transaction(async (tx) => {

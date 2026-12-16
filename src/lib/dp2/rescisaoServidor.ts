@@ -98,8 +98,18 @@ export async function calcularRescisaoDaPessoa(
   if (lancamentos.length > 0) {
     calculo.alertas.unshift(`Há lançamentos na folha de ${competencia.split("-").reverse().join("/")} (${[...new Set(lancamentos.map((l) => l.rubrica.nome))].join(", ")}) que não entram nesta rescisão: some por fora antes de pagar.`);
   }
+  const depois = await feriasDepoisDoDesligamento(tenantId, pessoa.id, e.desligamento);
+  if (depois) calculo.alertas.unshift(`Há férias gravadas que terminam depois do desligamento (início em ${depois.split("-").reverse().join("/")}): elas baixam o saldo pago aqui. Exclua as que não serão gozadas e refaça o recibo.`);
   if (periodos.emDobro) calculo.alertas.unshift("Há férias vencidas que passaram do concessivo: são devidas em dobro também na rescisão (CLT arts. 137 e 146), e o DP ainda paga o valor simples. Calcule a dobra por fora antes de pagar.");
   return { ok: true, calculo, media };
+}
+
+/** O início das férias gravadas cujo gozo passa do desligamento, ou nulo. O gozo tem até 30 dias. */
+export async function feriasDepoisDoDesligamento(tenantId: string, personId: string, desligamento: string): Promise<string | null> {
+  const fim = new Date(`${desligamento}T00:00:00.000Z`);
+  const gravadas = await getPrisma().dp2Ferias.findMany({ where: { tenantId, personId, inicioGozo: { gte: new Date(fim.getTime() - 30 * 86_400_000) } }, select: { inicioGozo: true, diasGozo: true }, orderBy: { inicioGozo: "desc" } });
+  const passa = gravadas.find((g) => g.inicioGozo.getTime() + (g.diasGozo - 1) * 86_400_000 > fim.getTime());
+  return passa ? passa.inicioGozo.toISOString().slice(0, 10) : null;
 }
 
 /**
