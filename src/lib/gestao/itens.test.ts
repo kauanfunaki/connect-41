@@ -56,6 +56,7 @@ vi.mock("@/lib/modules", () => ({
   setorDoModulo: async (_t: string, codigo: string) => (codigo === "bpo_pendencias" ? "bpo" : "societario"),
 }));
 
+import { contarPrazos } from "@/lib/home/meuDiaDaHome";
 import { comTitulos, itensDaGestao } from "./itens";
 
 const AGORA = new Date("2026-11-13T12:00:00Z");
@@ -116,6 +117,24 @@ describe("a leitura leve da Gestão (melhoria-662)", () => {
     // A pendência sem setor é do setor do módulo.
     expect(itens.get("r1")!.item).toMatchObject({ setor: "bpo", estado: "ESPERANDO_CLIENTE", responsaveis: ["u3"] });
     expect(itens.get("h1")!.item.href).toContain("9");
+  });
+
+  // BUG-1305: a pendência guarda só o dia (ao meio-dia UTC, `lerDataDoCampo`), e
+  // saía atrasada no próprio dia do prazo.
+  it("a pendência que vence hoje ainda está no prazo; a de ontem, vencida", async () => {
+    const [r1] = banco.pendencias;
+    banco.pendencias = [
+      { ...r1, id: "hoje", dueDate: new Date("2026-11-13T12:00:00Z") },
+      { ...r1, id: "hoje-sp", dueDate: new Date("2026-11-13T03:00:00Z") },
+      { ...r1, id: "ontem", dueDate: new Date("2026-11-12T12:00:00Z") },
+    ];
+    const deTarde = new Date("2026-11-13T20:00:00Z");
+    const itens = porId(await itensDaGestao("t1", "todos", deTarde));
+    expect(itens.get("hoje")!.c.prazo).toEqual({ situacao: "VENCENDO", dias: 0 });
+    expect(itens.get("hoje-sp")!.c.prazo).toEqual({ situacao: "VENCENDO", dias: 0 });
+    expect(itens.get("ontem")!.c.prazo).toEqual({ situacao: "VENCIDO", dias: 1 });
+    // As fichas do Início contam pela mesma régua.
+    expect(contarPrazos([...itens.values()].filter((x) => x.item.origem === "PENDENCIA").map((x) => x.item), deTarde)).toEqual({ atrasadas: 1, hoje: 2 });
   });
 
   // O prazo de verdade da transferência (02/12/2026, melhoria-959): era sempre nulo.

@@ -21,6 +21,7 @@ import { assuntoDaTransferencia } from "@/lib/handoffs";
 import { enderecoDaTarefa, enderecoDe } from "@/lib/enderecoCurto";
 import {
   classificar,
+  comoDiaDoCalendario,
   limitesDoSetor,
   podeVerSetor,
   type Classificacao,
@@ -243,7 +244,8 @@ async function pendencias(tenantId: string, agora: Date, filtro: FiltroDeItens):
       // Aberta é o cliente devendo resposta; respondida é a equipe devendo ação.
       estado: r.status === "RESOLVIDA" ? "CONCLUIDO" : r.status === "ABERTA" ? "ESPERANDO_CLIENTE" : "ANDAMENTO",
       ultimaMovimentacao: r.updatedAt,
-      prazo: r.dueDate,
+      // Só a data: vence no fim do dia, como em /pendencias (`situacaoDoPrazo`).
+      prazo: comoDiaDoCalendario(r.dueDate),
       concluidoEm: r.resolvedAt,
       href: enderecoDe("pendencia", r),
       empresaId: r.companyId,
