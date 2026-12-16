@@ -181,8 +181,12 @@ describe("os filtros da lista", () => {
   it("a pessoa do setor: as do setor em que não está marcada, mais as pessoais dela", () => {
     expect(ondeDasCompletas(PESSOAS.colega, "bpo")).toEqual({
       tenantId: "t1",
-      sectorCode: "bpo",
-      OR: [{ visibility: "SETOR", restrictions: { none: { userId: "colega" } } }, { visibility: "PESSOAL", createdById: "colega" }],
+      OR: [
+        { sectorCode: "bpo", visibility: "SETOR", restrictions: { none: { userId: "colega" } } },
+        { sectorCode: "bpo", visibility: "PESSOAL", createdById: "colega" },
+        // As compartilhadas com o setor (16/12/2026, FUN-1369): nunca as pessoais, e a marca continua valendo.
+        { compartilhamentos: { some: { sectorCode: "bpo" } }, visibility: "SETOR", restrictions: { none: { userId: "colega" } } },
+      ],
     });
     expect(ondeDasSoExistencia(PESSOAS.colega, "bpo")).toBeNull();
     expect(ondeDasSoExistencia(PESSOAS.coord, "bpo")).toBeNull();
@@ -191,8 +195,11 @@ describe("os filtros da lista", () => {
   it("o administrador: todas as do setor, as pessoais dele inteiras e as dos outros só como existência", () => {
     expect(ondeDasCompletas(PESSOAS.admin, "bpo")).toEqual({
       tenantId: "t1",
-      sectorCode: "bpo",
-      OR: [{ visibility: "SETOR" }, { visibility: "PESSOAL", createdById: "admin" }],
+      OR: [
+        { sectorCode: "bpo", visibility: "SETOR" },
+        { sectorCode: "bpo", visibility: "PESSOAL", createdById: "admin" },
+        { compartilhamentos: { some: { sectorCode: "bpo" } }, visibility: "SETOR" },
+      ],
     });
     expect(ondeDasSoExistencia(PESSOAS.super, "bpo")).toEqual({
       tenantId: "t1",
@@ -210,7 +217,7 @@ describe("os filtros da lista", () => {
 
 describe("a linha do banco", () => {
   it("sem visibilidade é do setor; as marcas viram a lista de ids", () => {
-    expect(daLinhaDoBanco({ sectorCode: "bpo", createdById: "coord", restrictions: [{ userId: "marcado" }] })).toEqual(restrita);
-    expect(daLinhaDoBanco({ sectorCode: "bpo", visibility: "PESSOAL", createdById: "dono" })).toEqual(pessoal);
+    expect(daLinhaDoBanco({ sectorCode: "bpo", createdById: "coord", restrictions: [{ userId: "marcado" }] })).toEqual({ ...restrita, compartilhadaCom: [] });
+    expect(daLinhaDoBanco({ sectorCode: "bpo", visibility: "PESSOAL", createdById: "dono" })).toEqual({ ...pessoal, compartilhadaCom: [] });
   });
 });

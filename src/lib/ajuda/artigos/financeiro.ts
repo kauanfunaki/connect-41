@@ -842,6 +842,15 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Compartilhar com outro setor",
+        passos: [
+          "Na linha da credencial, abra o “⋯” e escolha “Compartilhar”.",
+          "Marque os setores que também veem e clique em “Salvar”. Para tirar um setor, desmarque: ele deixa de ver na hora.",
+          "No outro setor, a credencial aparece na lista com o selo “De” e o nome do setor dono. Quem trabalha lá revela e copia a senha, com o acesso registrado, e não edita nem exclui.",
+          "Só a coordenação do setor dono compartilha, e a mudança fica na Auditoria. Senha pessoal não se compartilha: se a do setor virar pessoal, os outros setores deixam de ver.",
+        ],
+      },
+      {
         titulo: "Editar ou excluir uma credencial",
         passos: [
           "Na linha da credencial, clique em “Editar”.",
@@ -885,6 +894,15 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Para mudar um bloco de lugar, arraste o puxador (⋮⋮) à esquerda dele: uma linha mostra onde ele vai cair, e Esc cancela. Ou clique no puxador e escolha “Mover para cima” ou “Mover para baixo”. No teclado: Alt+↑ ou Alt+↓.",
           "O texto grava sozinho; o canto de cima mostra “Salvando…” e depois “Salvo”.",
           "Para ilustrar, clique em “Adicionar capa” e escolha uma imagem.",
+        ],
+      },
+      {
+        titulo: "Compartilhar com outro setor",
+        passos: [
+          "Passe o mouse sobre a pasta e clique no ícone de compartilhar.",
+          "Marque os setores que também veem e clique em “Salvar”. Para tirar um setor, desmarque: ele deixa de ver na hora.",
+          "No outro setor, a pasta aparece no fim da lista com o selo “De” e o nome do setor dono. Todas as páginas dela abrem só para leitura, e a Ceci também as acha para quem é de lá.",
+          "Só a coordenação do setor dono compartilha, e a mudança fica na Auditoria.",
         ],
       },
       {
@@ -951,6 +969,15 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Compartilhar com outro setor",
+        passos: [
+          "Passe o mouse sobre a pasta e clique no ícone de compartilhar.",
+          "Marque os setores que também veem e clique em “Salvar”. Para tirar um setor, desmarque: ele deixa de ver na hora.",
+          "No outro setor, a pasta aparece no fim da lista com o selo “De” e o nome do setor dono. Os fluxos abrem só para leitura, com os arquivos e a apresentação.",
+          "Só a coordenação do setor dono compartilha, e a mudança fica na Auditoria.",
+        ],
+      },
+      {
         titulo: "Anexar arquivos",
         passos: [
           "Em “Arquivos”, clique em “Anexar arquivo” e escolha um PDF, uma imagem (PNG, JPG, WEBP) ou um .drawio, de até 10 MB.",
@@ -959,7 +986,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Cada setor vê só os seus fluxos. Em “Todos os setores”, quem alcança mais de um escolhe o setor pelas abas do topo.",
+      "Cada setor vê os seus fluxos e as pastas que outro setor compartilhou com ele. Em “Todos os setores”, quem alcança mais de um escolhe o setor pelas abas do topo.",
       "Etapa que nenhum caminho alcança a partir do Início aparece tracejada, no pé do desenho, com um aviso.",
       "Excluir pasta, fluxo ou arquivo é só do Administrador ou do Super Admin e não pode ser desfeito. Excluir uma pasta remove os fluxos dela, com as versões e os arquivos.",
     ],

@@ -20,10 +20,14 @@
 //   marcados (gerenciam tudo), nem quem cadastrou, nem quem está marcando.
 // - Qualquer pessoa que usa o Repositório do setor cadastra uma pessoal; a do
 //   setor continua com a coordenação.
+// - Compartilhada com outros setores (16/12/2026, FUN-1369): quem age num deles
+//   vê e revela, e só. A pessoal não se compartilha, e quem está marcado em
+//   "menos…" continua sem ver, por qualquer setor que chegue.
 
 import type { Prisma } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth/context";
 import { canActOnSector, canManageSector, isFullWrite, podeExcluir } from "@/lib/auth/papeis";
+import { alcancaOItem, podeCompartilharDoSetor, setoresDasLinhas } from "./compartilhamento";
 
 export type VisibilidadeDaSenha = "SETOR" | "PESSOAL";
 
@@ -44,6 +48,8 @@ export type CredencialDaRegra = {
   createdById: string;
   /** Os ids das pessoas marcadas em "todos do setor, menos…". */
   restritos: readonly string[];
+  /** Os outros setores que também veem (16/12/2026, FUN-1369). */
+  compartilhadaCom?: readonly string[];
 };
 
 /** Como a linha aparece na lista: inteira, ou só "existe" (admin × pessoal dos outros). */
@@ -58,12 +64,14 @@ export function daLinhaDoBanco(c: {
   visibility?: VisibilidadeDaSenha | null;
   createdById: string;
   restrictions?: readonly { userId: string }[] | null;
+  compartilhamentos?: readonly { sectorCode: string }[] | null;
 }): CredencialDaRegra {
   return {
     sectorCode: c.sectorCode,
     visibility: c.visibility ?? "SETOR",
     createdById: c.createdById,
     restritos: (c.restrictions ?? []).map((r) => r.userId),
+    compartilhadaCom: setoresDasLinhas(c.compartilhamentos),
   };
 }
 
@@ -83,8 +91,11 @@ export function estaRestrito(ctx: Quem, c: CredencialDaRegra): boolean {
 /** Como a credencial aparece na lista para esta pessoa — `null`: não aparece. */
 export function visaoNaLista(ctx: Quem, c: CredencialDaRegra): VisaoDaLinha | null {
   // Fora do setor da credencial, nada (cofre por setor, 05/11/2026). Também
-  // barra o somente leitura e a assinatura vencida, como antes.
-  if (!canActOnSector(ctx, c.sectorCode)) return null;
+  // barra o somente leitura e a assinatura vencida, como antes. A do setor
+  // chega também a quem age num setor com que ela foi compartilhada; a
+  // pessoal, nunca — nem se sobrar um compartilhamento de quando era do setor.
+  const compartilhadoCom = c.visibility === "SETOR" ? (c.compartilhadaCom ?? []) : [];
+  if (!alcancaOItem(ctx, { sectorCode: c.sectorCode, compartilhadoCom }, "agir")) return null;
   if (c.visibility === "PESSOAL") {
     if (eDono(ctx, c)) return "completa";
     return isFullWrite(ctx.role) ? "existencia" : null;
@@ -118,6 +129,11 @@ export function podeExcluirCredencial(ctx: Quem, c: CredencialDaRegra): boolean 
 /** Marcar quem não vê: quem coordena o setor, numa credencial do setor que ele vê. */
 export function podeRestringirCredencial(ctx: Quem, c: CredencialDaRegra): boolean {
   return c.visibility === "SETOR" && visaoNaLista(ctx, c) === "completa" && canManageSector(ctx, c.sectorCode);
+}
+
+/** Compartilhar com outros setores: quem coordena o dono, numa credencial do setor que ele vê. */
+export function podeCompartilharCredencial(ctx: Quem, c: CredencialDaRegra): boolean {
+  return c.visibility === "SETOR" && visaoNaLista(ctx, c) === "completa" && podeCompartilharDoSetor(ctx, c.sectorCode);
 }
 
 export function visibilidadeDe(quemVe: QuemVe): VisibilidadeDaSenha {
@@ -203,7 +219,8 @@ export function restricoesValidas(
 /**
  * O filtro das credenciais que a pessoa vê INTEIRAS no setor: as do setor em
  * que ela não está marcada, mais as pessoais dela. O administrador vê todas
- * as do setor (marca não vale para ele) e as pessoais dele.
+ * as do setor (marca não vale para ele) e as pessoais dele. Entram também as
+ * de outros setores compartilhadas com este (16/12/2026, FUN-1369).
  */
 export function ondeDasCompletas(ctx: Quem & { tenantId: string }, setor: string): Prisma.BpoCredentialWhereInput {
   if (!canActOnSector(ctx, setor)) return { tenantId: ctx.tenantId, id: { in: [] } };
@@ -212,8 +229,11 @@ export function ondeDasCompletas(ctx: Quem & { tenantId: string }, setor: string
     : { visibility: "SETOR", restrictions: { none: { userId: ctx.userId } } };
   return {
     tenantId: ctx.tenantId,
-    sectorCode: setor,
-    OR: [doSetor, { visibility: "PESSOAL", createdById: ctx.userId }],
+    OR: [
+      { sectorCode: setor, ...doSetor },
+      { sectorCode: setor, visibility: "PESSOAL", createdById: ctx.userId },
+      { compartilhamentos: { some: { sectorCode: setor } }, ...doSetor },
+    ],
   };
 }
 

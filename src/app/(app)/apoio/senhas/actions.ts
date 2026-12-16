@@ -47,6 +47,7 @@ const SELECAO_DA_REGRA = {
   visibility: true,
   createdById: true,
   restrictions: { select: { userId: true } },
+  compartilhamentos: { select: { sectorCode: true } },
 } as const;
 
 function credencialData(form: FormData) {
@@ -209,6 +210,8 @@ export async function atualizarCredencial(
               ? [prisma.bpoCredentialRestriction.createMany({ data: marcas.map((userId) => ({ tenantId, credentialId: id, userId })), skipDuplicates: true })]
               : []),
           ]),
+      // A pessoal não se compartilha (16/12/2026, FUN-1369): virou pessoal, os outros setores saem.
+      ...(visibility === "PESSOAL" ? [prisma.apoioCompartilhamento.deleteMany({ where: { tenantId, credentialId: id } })] : []),
     ]);
   } catch (err) {
     console.error("[atualizarCredencial]", err);
@@ -278,11 +281,13 @@ export async function revelarCredencial(id: string): Promise<{ error: string } |
       createdById: true,
       // Só a marca de quem pede: é a única que decide aqui.
       restrictions: { where: { userId: ctx.userId }, select: { userId: true } },
+      compartilhamentos: { select: { sectorCode: true } },
     },
   });
   if (!credential) return { error: "Credencial não encontrada." };
   // A senha de um setor não se revela a quem é de outro (cofre por setor,
-  // 05/11/2026), a pessoal só ao dono, e a do setor não a quem está marcado.
+  // 05/11/2026), a não ser que ela tenha sido compartilhada com ele; a pessoal
+  // só ao dono, e a do setor não a quem está marcado.
   if (!podeRevelarCredencial(ctx, daLinhaDoBanco(credential))) return { error: "Sem permissão para ver esta credencial." };
 
   let password: string;

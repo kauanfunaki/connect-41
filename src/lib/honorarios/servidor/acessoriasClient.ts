@@ -168,6 +168,31 @@ export async function listarPagina(c: ConexaoAcessorias, pagina: number): Promis
     if (!NAO_ENCONTRADA.test(erro)) logger.warn(`[acessorias] ListAll página ${pagina}: ${erro}`);
     return [];
   }
+  return fichasDaLista(dados);
+}
+
+/** Só o ListAll aceita as empresas ativas com os contatos dentro (documentação da API, 16/12/2026). */
+const LISTA_COM_CONTATOS = "/companies/ListAll/?contacts&ativa=S";
+
+/**
+ * Uma página das empresas ativas com os contatos (16/12/2026, FUN-1372). Lista
+ * vazia = acabou. Diferente da `listarPagina`, qualquer erro no corpo vira
+ * exceção: tomado como fim da lista, a importação pararia no meio sem avisar.
+ */
+export async function listarPaginaComContatos(c: ConexaoAcessorias, pagina: number): Promise<FichaAcessorias[]> {
+  const { status, dados } = await chamar(c, "GET", `${LISTA_COM_CONTATOS}&Pagina=${pagina}`);
+  if (status === 404) return [];
+  if (status >= 400) throw new ErroAcessorias(mensagemDe(dados, status), status);
+  const erro = erroNoCorpo(dados);
+  if (erro) {
+    if (NAO_ENCONTRADA.test(erro)) return [];
+    throw new ErroAcessorias(erro, status);
+  }
+  return fichasDaLista(dados);
+}
+
+/** As fichas de uma resposta de lista: um array, um objeto com o array dentro, ou um objeto de fichas. */
+function fichasDaLista(dados: unknown): FichaAcessorias[] {
   const lista = Array.isArray(dados)
     ? dados
     : dados && typeof dados === "object"

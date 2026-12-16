@@ -175,6 +175,44 @@ export async function moverPastaDoModelo(id: string, direcao: "subir" | "descer"
 
 export type ResultadoDaRede = { ok: true } | { erro: string };
 
+/** Teto de um lote: bem acima da carteira, só para barrar uma lista absurda. */
+const EMPRESAS_POR_LOTE = 5000;
+
+/**
+ * Liga a pasta de rede de várias empresas de uma vez (16/12/2026, MIG-1120): a
+ * carga anda em lotes de centenas. Só empresa ativa, com CNPJ e ainda
+ * desligada entra; o resto da lista cai calado. Desligar continua uma a uma.
+ */
+export async function ligarPastaDeRedeEmLote(companyIds: string[]): Promise<{ ligadas: string[] } | { erro: string }> {
+  const ctx = await administrador();
+  if (!ctx) return { erro: "Só o Administrador ou o Super Admin liga ou desliga a pasta de rede." };
+  if (!Array.isArray(companyIds) || companyIds.length === 0 || companyIds.length > EMPRESAS_POR_LOTE || !companyIds.every((c) => typeof c === "string")) {
+    return { erro: "Escolha ao menos uma empresa." };
+  }
+  const prisma = getPrisma();
+  let empresas: { id: string; name: string; displayName: string | null }[];
+  try {
+    const onde = { tenantId: ctx.tenantId, id: { in: companyIds }, status: "ACTIVE" as const, cnpj: { not: null }, pastaDeRedeNoDrive: false };
+    empresas = await prisma.company.findMany({ where: onde, select: { id: true, name: true, displayName: true } });
+    if (empresas.length > 0) await prisma.company.updateMany({ where: { ...onde, id: { in: empresas.map((e) => e.id) } }, data: { pastaDeRedeNoDrive: true } });
+  } catch (err) {
+    if ((err as { code?: unknown })?.code === "P2022") return { erro: FALTA_ATUALIZAR_O_BANCO_DA_REDE };
+    console.error("[arquivos/modelo] pasta de rede em lote", err);
+    return { erro: "Não foi possível salvar agora. Tente de novo em instantes." };
+  }
+  if (empresas.length > 0) {
+    await logAudit({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "drive.rede_ligada_em_lote",
+      entityType: "Company",
+      metadata: { quantas: empresas.length, empresas: empresas.map((e) => nomeExibicao(e)) },
+    });
+  }
+  revalidatePath("/arquivos/modelo");
+  return { ligadas: empresas.map((e) => e.id) };
+}
+
 /**
  * Liga ou desliga a pasta de rede de uma empresa (21/10/2026): com ela ligada,
  * o que o robô do escritório acha na pasta da empresa na rede entra nos

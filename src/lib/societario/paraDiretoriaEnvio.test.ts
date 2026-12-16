@@ -27,7 +27,7 @@ beforeEach(() => {
   prisma.tenantSocietarioConfig.findUnique.mockResolvedValue({ diretoriaIds: ["u-socio", "u-socia"] });
   // diretoriaDoResumo (com nome) e depois os e-mails.
   prisma.user.findMany.mockImplementation(({ select }: { select: Record<string, boolean> }) =>
-    Promise.resolve(select.email ? [{ email: "socio@exemplo.test" }, { email: "socia@exemplo.test" }] : [{ id: "u-socio", name: "Sócio" }, { id: "u-socia", name: "Sócia" }]),
+    Promise.resolve(select.email ? [{ id: "u-socio", email: "socio@exemplo.test" }, { id: "u-socia", email: "socia@exemplo.test" }] : [{ id: "u-socio", name: "Sócio" }, { id: "u-socia", name: "Sócia" }]),
   );
   prisma.alertDispatch.findFirst.mockResolvedValue(null);
   prisma.alertDispatch.create.mockResolvedValue({});
@@ -35,7 +35,7 @@ beforeEach(() => {
   prisma.activity.findMany.mockResolvedValue([{ id: "c1", content: "A Junta pediu exigência; o prazo muda.", createdAt: new Date("2026-12-02T15:00:00Z"), user: { name: "Ana" } }]);
   prisma.pipelineItem.findMany.mockResolvedValue([{ id: "p1", number: 7, title: "Constituição", pipelineId: "q1" }]);
   prisma.process.findMany.mockResolvedValue([]);
-  email.sendResumoDaDiretoriaEmail.mockResolvedValue({ enviados: 2, falhas: 0, semSmtp: false });
+  email.sendResumoDaDiretoriaEmail.mockResolvedValue({ enviados: 1, falhas: 0, semSmtp: false });
 });
 
 describe("resumo para a diretoria por e-mail", () => {
@@ -43,10 +43,37 @@ describe("resumo para a diretoria por e-mail", () => {
     expect(await enviarResumoDaDiretoria("t1", hoje, FIM_DA_TARDE)).toBe(1);
     expect(prisma.alertDispatch.create).toHaveBeenCalledWith({ data: { tenantId: "t1", alertKey: "DIRETORIA_RESUMO:DIA:2026-12-02", sentOn: hoje } });
     const envio = email.sendResumoDaDiretoriaEmail.mock.calls[0][0];
-    expect(envio.para).toEqual(["socio@exemplo.test", "socia@exemplo.test"]);
+    expect(email.sendResumoDaDiretoriaEmail.mock.calls.map((c) => c[0].para)).toEqual([["socio@exemplo.test"], ["socia@exemplo.test"]]);
     expect(envio.assunto).toContain("02/12/2026");
     expect(envio.corpoHtml).toContain("A Junta pediu exigência");
-    expect(prisma.avisoParaDiretoria.updateMany).toHaveBeenCalledWith({ where: { tenantId: "t1", id: { in: ["av1"] }, resumidoEm: null }, data: { resumidoEm: FIM_DA_TARDE } });
+    // Só fica resumido quando a última pessoa recebeu.
+    expect(prisma.avisoParaDiretoria.updateMany.mock.calls.map((c) => c[0])).toEqual([
+      { where: { tenantId: "t1", id: "av1" }, data: { resumidoPara: ["u-socio"] } },
+      { where: { tenantId: "t1", id: "av1" }, data: { resumidoPara: ["u-socio", "u-socia"], resumidoEm: FIM_DA_TARDE } },
+    ]);
+  });
+
+  it("cada pessoa recebe só o que é para ela (MEL-1370)", async () => {
+    prisma.avisoParaDiretoria.findMany.mockResolvedValue([{ id: "av1", activityId: "c1", pipelineItemId: "p1", processId: null, resumidoEm: null, destinatarios: ["u-socia"], resumidoPara: null }]);
+    expect(await enviarResumoDaDiretoria("t1", hoje, FIM_DA_TARDE)).toBe(1);
+    expect(email.sendResumoDaDiretoriaEmail.mock.calls.map((c) => c[0].para)).toEqual([["socia@exemplo.test"]]);
+    expect(prisma.avisoParaDiretoria.updateMany).toHaveBeenCalledWith({ where: { tenantId: "t1", id: "av1" }, data: { resumidoPara: ["u-socia"], resumidoEm: FIM_DA_TARDE } });
+  });
+
+  it("o e-mail de uma falhou: só o dela fica para depois, e a outra não recebe de novo", async () => {
+    email.sendResumoDaDiretoriaEmail.mockResolvedValueOnce({ enviados: 1, falhas: 0, semSmtp: false }).mockResolvedValueOnce({ enviados: 0, falhas: 1, semSmtp: false });
+    expect(await enviarResumoDaDiretoria("t1", hoje, FIM_DA_TARDE)).toBe(1);
+    expect(prisma.avisoParaDiretoria.updateMany.mock.calls.map((c) => c[0].data)).toEqual([{ resumidoPara: ["u-socio"] }]);
+    expect(prisma.alertDispatch.deleteMany).not.toHaveBeenCalled();
+
+    // O dia seguinte: o aviso volta com quem já recebeu gravado.
+    vi.clearAllMocks();
+    email.sendResumoDaDiretoriaEmail.mockResolvedValue({ enviados: 1, falhas: 0, semSmtp: false });
+    prisma.avisoParaDiretoria.findMany.mockResolvedValue([{ id: "av1", activityId: "c1", pipelineItemId: "p1", processId: null, resumidoEm: null, destinatarios: null, resumidoPara: ["u-socio"] }]);
+    expect(await enviarResumoDaDiretoria("t1", new Date("2026-12-03T00:00:00Z"), new Date("2026-12-03T20:30:00Z"))).toBe(1);
+    expect(email.sendResumoDaDiretoriaEmail.mock.calls.map((c) => c[0].para)).toEqual([["socia@exemplo.test"]]);
+    expect(prisma.avisoParaDiretoria.updateMany.mock.calls[0][0].data).toMatchObject({ resumidoPara: ["u-socio", "u-socia"] });
+    expect(prisma.avisoParaDiretoria.updateMany.mock.calls[0][0].data.resumidoEm).toBeInstanceOf(Date);
   });
 
   it("antes das 17h e no fim de semana não manda nada", async () => {

@@ -47,7 +47,7 @@ describe("para a diretoria", () => {
     ];
     expect(agruparPorProcesso(avisos).map((g) => g.numero)).toEqual([7, 12]);
     const r = montarResumoDaDiretoria(avisos, "02/12/2026", "https://app.exemplo/")!;
-    expect(r.assunto).toBe("Societário para a diretoria · 02/12/2026 · 2 processos");
+    expect(r.assunto).toBe("Para a diretoria · 02/12/2026 · 3 comentários");
     expect(r.processos).toBe(2);
     expect(r.avisos).toBe(3);
     expect(r.texto).toContain("Processo nº 7 — Baixa · Loja Exemplo");

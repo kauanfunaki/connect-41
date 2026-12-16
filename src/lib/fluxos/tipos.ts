@@ -6,7 +6,8 @@ import type { Etapa } from "./etapas";
 
 /** `daCeci`: rascunho gerado pela Ceci, ainda em versão 0 (02/12/2026, funcionalidade-983). */
 export type FluxoNaArvore = { id: string; titulo: string; versao: number; daCeci?: boolean };
-export type PastaDaArvore = { id: string; titulo: string; icone: string | null; fluxos: FluxoNaArvore[] };
+/** `setor`: o dono da pasta — outro que não o da tela quando ela veio compartilhada (16/12/2026, FUN-1369). */
+export type PastaDaArvore = { id: string; titulo: string; icone: string | null; setor: string; compartilhadaCom: string[]; fluxos: FluxoNaArvore[] };
 
 export type AnexoDoFluxo = {
   id: string;

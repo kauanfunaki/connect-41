@@ -12,7 +12,7 @@ import { modeloDoEscritorio } from "@/lib/drive/servidor";
 import { empresasDaPastaDeRede } from "@/lib/drive/pastaDeRedeServidor";
 import { FALTA_ATUALIZAR_O_BANCO_DA_REDE } from "@/lib/drive/pastaDeRede";
 import { abrirArquivos } from "../acesso";
-import { definirPastaDeRedeDaEmpresa } from "./actions";
+import { definirPastaDeRedeDaEmpresa, ligarPastaDeRedeEmLote } from "./actions";
 
 /**
  * O modelo de pastas dos Arquivos (09/10/2026): o que toda empresa ganha ao abrir os Arquivos dela.
@@ -63,7 +63,7 @@ export default async function ModeloDePastasPage() {
         {daRede === null ? (
           <Aviso tom="atencao">{FALTA_ATUALIZAR_O_BANCO_DA_REDE}</Aviso>
         ) : (
-          <PastaDeRedeAdmin empresas={daRede} definirAction={definirPastaDeRedeDaEmpresa} somenteLeitura={ctx.subscriptionReadOnly} />
+          <PastaDeRedeAdmin empresas={daRede} definirAction={definirPastaDeRedeDaEmpresa} ligarEmLoteAction={ligarPastaDeRedeEmLote} somenteLeitura={ctx.subscriptionReadOnly} />
         )}
       </section>
     </PageContainer>

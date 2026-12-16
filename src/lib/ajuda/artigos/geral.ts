@@ -250,6 +250,23 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como trazer os contatos do Acessórias",
+        passos: [
+          "Em Contatos, clique em “Trazer do Acessórias” (só o Administrador e o Super Admin veem) e em “Montar a prévia”. A leitura leva alguns minutos e continua mesmo se você sair da página.",
+          "Na prévia, abra cada grupo para ver os contatos novos, os que ganham mais uma empresa, os que ganham o e-mail ou o telefone que faltava e os que ficam de fora, com o motivo.",
+          "Para incluir os de nome só de função (como “Financeiro”) ou sem sobrenome que têm e-mail, marque a caixa no alto da prévia.",
+          "Clique em “Trazer” e confirme. Nada do que a equipe já preencheu é trocado, e rodar de novo não repete contato. A prévia vale por 7 dias.",
+        ],
+      },
+      {
+        titulo: "Como marcar o papel de vários contatos",
+        passos: [
+          "Marque os contatos na primeira coluna da lista; a caixa do cabeçalho marca a página inteira.",
+          "Na barra que aparece embaixo, escolha o papel, como “Recebe guias”, e clique em “Marcar papel” ou “Tirar papel”.",
+          "Com o filtro de empresa ligado, vale só para aquela empresa. Sem ele, vale para todas as empresas dos contatos marcados.",
+        ],
+      },
+      {
         titulo: "Como cadastrar contatos junto com a empresa",
         passos: [
           "No cadastro da empresa (nova ou em edição), vá ao passo “Contato”.",
@@ -567,7 +584,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No Quadro de tarefas, o que o sistema criou sozinho fica em “Automáticos”, no topo, com o selo “Automático”. Embaixo, em “Criados pela equipe”, ficam os espaços que vocês criaram.",
           "O espaço automático pode ser renomeado e mexido à mão, como qualquer outro: colunas, etiquetas, cartões. Ele não se exclui; para parar de receber cartões, desligue a abertura automática.",
           "Os processos societários são o primeiro automático: o espaço “Processos”, com a lista “Processos societários” e uma coluna por situação do processo.",
-          "No comentário do cartão de processo, marque “Avisar a diretoria” quando for algo que os sócios precisam saber, como uma intercorrência que mexe no prazo. Só os marcados vão para a aba “Para a diretoria”, na Gestão, e para o resumo do dia.",
+          "No comentário de qualquer tarefa do quadro, marque “Avisar a diretoria” quando for algo que os sócios precisam saber, como uma intercorrência que mexe no prazo. Embaixo, deixe marcadas só as pessoas que devem receber; começa com todas. O comentário mostra para quem vai. Só os marcados vão para a aba “Para a diretoria”, na Gestão, e para o resumo do dia.",
           "No cartão de processo, o selo “Automático · Processo nº” diz de onde ele veio. A coluna, o responsável, a prioridade e o prazo seguem o processo: arrastar o cartão para outra coluna não vale, e o aviso pede para registrar no processo. Clique em “Abrir processo” para ir até ele.",
         ],
       },
@@ -697,7 +714,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       // Vieram do artigo de Configurações com a tela, em 02/12/2026 (MEL-945).
       "Modelo de pastas (botão no topo dos Arquivos, para Administrador e Super Admin): são as pastas que toda empresa ganha nos Arquivos. Mudar nome ou setor vale na hora para todas; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
       "“Nasce compartilhada com o cliente”, no modelo de pastas, vale para as empresas que ganharem a pasta daqui em diante; em cada empresa a equipe pode mudar.",
-      "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali.",
+      "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali: uma por uma em “Ligar no piloto”, ou em “Ligar várias”, que aceita a busca, a escolha de várias e “Todas as ativas”, e pede confirmação. Desligar é no interruptor de cada empresa.",
     ],
   },
 
@@ -935,12 +952,12 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
-        titulo: "Para a diretoria: o que o Societário marcou para os sócios",
+        titulo: "Para a diretoria: os comentários marcados para os sócios",
         passos: [
-          "Na aba “Para a diretoria”, veja os comentários dos cartões de processo marcados “Avisar a diretoria”, por processo, nos últimos 30 dias. “Novo” é o que ainda não entrou num resumo.",
-          "Clique em “Abrir” para ir ao processo, ou em “Ver no cartão” para ler o comentário no Quadro.",
-          "Em “Prévia do resumo de hoje”, veja a mensagem que os sócios recebem com o que é novo.",
-          "O administrador escolhe em “Quem recebe” as pessoas que recebem o resumo do dia. O resumo sai por e-mail em dia útil, a partir das 17h, pelo e-mail do escritório; dia sem comentário marcado não manda nada.",
+          "Na aba “Para a diretoria”, veja os comentários das tarefas do quadro marcados “Avisar a diretoria”, por tarefa ou processo, nos últimos 30 dias, com o nome de quem foi escolhido para receber. “Novo” é o que ainda não chegou a todos eles.",
+          "Clique em “Abrir” para ir à tarefa ou ao processo, ou em “Ver no cartão” para ler o comentário no Quadro.",
+          "Em “Prévia do resumo de hoje”, veja tudo o que é novo. Cada pessoa recebe só os comentários marcados para ela.",
+          "O administrador escolhe em “Quem recebe” as pessoas que podem receber o resumo do dia; são elas que aparecem para marcar no comentário. O resumo sai por e-mail em dia útil, a partir das 17h, pelo e-mail do escritório; dia sem comentário marcado não manda nada.",
         ],
       },
     ],

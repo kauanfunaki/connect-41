@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { formatInstantDateTime } from "@/lib/format";
 import type { EmpresaDaRede } from "@/lib/drive/pastaDeRedeServidor";
+import { LigarVariasNaRede } from "./LigarVariasNaRede";
 
 type Resultado = { ok: true } | { erro: string };
 
@@ -15,6 +16,8 @@ type Props = {
   empresas: EmpresaDaRede[];
   /** `definirPastaDeRedeDaEmpresa`, que confere de novo o papel e o escritório. */
   definirAction: (companyId: string, ligada: boolean) => Promise<Resultado>;
+  /** `ligarPastaDeRedeEmLote` (16/12/2026, MIG-1120): várias de uma vez. */
+  ligarEmLoteAction: (companyIds: string[]) => Promise<{ ligadas: string[] } | { erro: string }>;
   somenteLeitura?: boolean;
 };
 
@@ -25,7 +28,7 @@ const quando = (iso: string) => formatInstantDateTime(new Date(iso), { day: "2-d
  * Modelo de pastas (era Administração › Arquivos até 02/12/2026). As ligadas ficam na lista, com um interruptor; as outras se
  * escolhem na busca — são centenas, e o piloto é de poucas por vez.
  */
-export function PastaDeRedeAdmin({ empresas, definirAction, somenteLeitura = false }: Props) {
+export function PastaDeRedeAdmin({ empresas, definirAction, ligarEmLoteAction, somenteLeitura = false }: Props) {
   const toast = useToast();
   const [pendente, startTransition] = useTransition();
   const [trocadas, setTrocadas] = useState<Record<string, boolean>>({});
@@ -77,6 +80,14 @@ export function PastaDeRedeAdmin({ empresas, definirAction, somenteLeitura = fal
           <Button onClick={ligarEscolhida} disabled={!escolhida || pendente}>
             Ligar no piloto
           </Button>
+          <LigarVariasNaRede
+            desligadas={empresas.filter((e) => !ligadaAgora(e))}
+            ligarAction={ligarEmLoteAction}
+            aoLigar={(ids) => {
+              setTrocadas((atual) => ({ ...atual, ...Object.fromEntries(ids.map((id) => [id, true])) }));
+              toast.success(`Pasta de rede ligada para ${ids.length} ${ids.length === 1 ? "empresa" : "empresas"}.`);
+            }}
+          />
         </div>
       )}
 

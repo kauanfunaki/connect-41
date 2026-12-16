@@ -166,6 +166,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contact.create": c("cadastrou o contato"),
   "contact.update": e("editou o contato"),
   "contact.delete": x("excluiu o contato"),
+  // Trazer do Acessórias e o papel em lote (16/12/2026, FUN-1372).
+  "contact.importar_inicio": o("começou a trazer os contatos do Acessórias"),
+  "contact.importar": c("trouxe contatos do Acessórias"),
+  "contact.papel_em_lote": e("mudou o papel de vários contatos"),
   "companyservice.create": c("adicionou um setor contratado"),
   "companyservice.assign": e("trocou o responsável de um setor contratado"),
   // Mais de um responsável por setor contratado (09/12/2026, MEL-1283): cada marca é uma linha.
@@ -519,6 +523,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "bpoCredential.delete": x("excluiu do repositório a senha"),
   // Cada vez que alguém revela uma senha do cofre (10/11/2026): só o título nos detalhes, nunca a senha.
   "bpoCredential.reveal": o("revelou do repositório a senha"),
+  // Senha, pasta de fluxos ou manual aberto a outros setores (16/12/2026, FUN-1369).
+  "apoio.compartilhar": e("mudou com que setores compartilha"),
   "integration.omie.financeiro": o("trouxe do Omie o financeiro da empresa"),
   "integration.omie.virada": o("virou do Omie para o Connect o financeiro da empresa"),
   "integration.omie.virada_desfeita": o("desfez a virada do Omie da empresa"),
@@ -970,6 +976,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "drive.template_enable": e("reativou no modelo de pastas a pasta"),
   "drive.template_disable": e("desativou no modelo de pastas a pasta"),
   // A pasta de rede ligada aos Arquivos, por empresa (21/10/2026).
+  "drive.rede_ligada_em_lote": e("ligou a pasta de rede nos Arquivos para várias empresas"),
   "drive.rede_ligada": e("ligou a pasta de rede nos Arquivos para a empresa", { chaveDoNome: "empresa" }),
   "drive.rede_desligada": e("desligou a pasta de rede nos Arquivos para a empresa", { chaveDoNome: "empresa" }),
   "tenant.update": e("editou os dados do escritório"),
@@ -1193,6 +1200,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   OmieNfseRascunho: "rascunho de NFS-e",
   Person: "pessoa",
   Contact: "contato",
+  ContactImport: "importação de contatos",
   Pipeline: "tarefa",
   PipelineItem: "atividade",
   AberturaAutomatica: "abertura automática de tarefas",
@@ -1324,6 +1332,7 @@ const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]>
   ["financeCategory.", "bpo"],
   ["dre.", "bpo"],
   ["bpoCredential.", "bpo"],
+  ["apoio.", "bpo"],
   ["integration.omie.financeiro", "bpo"],
   ["integration.omie.virada", "bpo"],
   ["integration.omie.nfse_", "bpo"],

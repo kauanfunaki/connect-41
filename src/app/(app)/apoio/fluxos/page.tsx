@@ -12,6 +12,7 @@ import { estadoDosAgentes } from "@/lib/ia/data";
 import { getPrisma } from "@/lib/prisma";
 import { gerarRascunhoDeFluxo } from "./ceci-actions";
 import { lerRepositorio, pessoasDoSetor } from "@/lib/fluxos/servidor";
+import { podeCompartilharDoSetor } from "@/lib/apoio/compartilhamento";
 import { telasParaEscolher } from "@/lib/fluxos/telas";
 import {
   criarFluxo,
@@ -43,7 +44,9 @@ export default async function FluxosPage({ searchParams }: { searchParams: Promi
     getSectorMaps(ctx.tenantId),
   ]);
   const podeEditar = podeEditarOsFluxos(ctx, setor);
-  const pessoas = podeEditar && aberto ? await pessoasDoSetor(ctx.tenantId, setor, aberto.donoId) : [];
+  // O fluxo de uma pasta compartilhada por outro setor (16/12/2026, FUN-1369) é só leitura aqui.
+  const abertoDaqui = !!aberto && pastas.find((p) => p.id === aberto.pastaId)?.setor === setor;
+  const pessoas = podeEditar && aberto && abertoDaqui ? await pessoasDoSetor(ctx.tenantId, setor, aberto.donoId) : [];
   // "Gerar com a Ceci" (02/12/2026, funcionalidade-983): para quem edita, com a
   // Ceci · Fluxos ligada e a chave do escritório; os manuais são só do setor.
   const ceciDosFluxos = podeEditar ? (await estadoDosAgentes(ctx.tenantId, [AGENTE_DOS_FLUXOS])).get(AGENTE_DOS_FLUXOS) : undefined;
@@ -56,7 +59,7 @@ export default async function FluxosPage({ searchParams }: { searchParams: Promi
           gerar: gerarRascunhoDeFluxo,
         }
       : null;
-  const telas = podeEditar && aberto ? telasParaEscolher(ligados, aberto.etapas.map((e) => e.tela).filter((t): t is string => !!t)).map((t) => ({ href: t.href, rotulo: t.rotulo })) : [];
+  const telas = podeEditar && aberto && abertoDaqui ? telasParaEscolher(ligados, aberto.etapas.map((e) => e.tela).filter((t): t is string => !!t)).map((t) => ({ href: t.href, rotulo: t.rotulo })) : [];
 
   // Altura fechada, sem rolagem de página: o cabeçalho fica fixo e a área de
   // trabalho ocupa o que sobra, com as rolagens por dentro (como os manuais).
@@ -73,10 +76,12 @@ export default async function FluxosPage({ searchParams }: { searchParams: Promi
         editarDeInicio={pedido.editar === "1"}
         podeEditar={podeEditar}
         podeExcluir={podeExcluirDosFluxos(ctx, setor)}
-        podeExcluirAberto={!!aberto && podeExcluirEsteFluxo(ctx, setor, { versao: aberto.versao, criadoPorId: aberto.criadoPorId })}
+        podeCompartilhar={podeCompartilharDoSetor(ctx, setor)}
+        podeExcluirAberto={!!aberto && abertoDaqui && podeExcluirEsteFluxo(ctx, setor, { versao: aberto.versao, criadoPorId: aberto.criadoPorId })}
         ceci={ceci}
         pessoas={pessoas}
         setores={options.map((o) => ({ codigo: o.value, rotulo: o.label }))}
+        outrosSetores={options.filter((o) => o.value !== setor).map((o) => ({ value: o.value, label: o.label, cor: o.color }))}
         telas={telas}
         comSeletor={temSeletorDeSetor(apoio)}
         fileira={<FileiraDoApoio abas={abas} ativa="fluxos" apoio={apoio} />}

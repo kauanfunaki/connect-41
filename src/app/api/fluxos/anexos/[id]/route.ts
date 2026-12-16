@@ -4,7 +4,8 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
 import { disposicaoDoAnexo } from "@/lib/fluxos/arquivos";
-import { MODULO_FLUXOS, podeVerOsFluxos } from "@/lib/fluxos/regras";
+import { MODULO_FLUXOS } from "@/lib/fluxos/regras";
+import { alcancaOItem, setoresDasLinhas } from "@/lib/apoio/compartilhamento";
 import { caminhoDoAnexo } from "@/lib/fluxos/servidor";
 
 export const runtime = "nodejs";
@@ -28,10 +29,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const anexo = await getPrisma().flowAttachment.findFirst({
     where: { id, flowDoc: { tenantId: ctx.tenantId } },
-    select: { fileName: true, mime: true, storagePath: true, flowDoc: { select: { folder: { select: { sectorCode: true } } } } },
+    select: { fileName: true, mime: true, storagePath: true, flowDoc: { select: { folder: { select: { sectorCode: true, compartilhamentos: { select: { sectorCode: true } } } } } } },
   });
   if (!anexo) return NextResponse.json({ error: "Arquivo não encontrado." }, { status: 404 });
-  if (!podeVerOsFluxos(ctx, anexo.flowDoc.folder.sectorCode)) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
+  // O setor da pasta, ou um com que ela foi compartilhada (16/12/2026, FUN-1369).
+  const pasta = anexo.flowDoc.folder;
+  if (!alcancaOItem(ctx, { sectorCode: pasta.sectorCode, compartilhadoCom: setoresDasLinhas(pasta.compartilhamentos) }, "ver")) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
 
   const caminho = caminhoDoAnexo(ctx.tenantId, anexo.storagePath);
   if (!caminho) return NextResponse.json({ error: "Arquivo não encontrado." }, { status: 404 });

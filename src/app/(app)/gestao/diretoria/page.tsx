@@ -27,8 +27,8 @@ const DIAS_NA_VISAO = 30;
 
 /**
  * "Para a diretoria" na Gestão (02/12/2026, funcionalidade-989, CHA-22 do
- * Societário): os comentários que o Societário marcou "Avisar a diretoria" nos
- * cartões de processo, por processo, nos últimos 30 dias — o que os sócios
+ * Societário): os comentários marcados "Avisar a diretoria" nas tarefas do
+ * quadro (só nos processos até 16/12/2026, MEL-1370), por tarefa, nos últimos 30 dias — o que os sócios
  * precisam saber, sem receber tudo. Embaixo, a prévia do resumo do dia, com o
  * que ainda não entrou em resumo, e quem recebe.
  *
@@ -54,13 +54,18 @@ export default async function ParaDiretoriaPage() {
   const grupos = agruparPorProcesso(avisos).reverse();
   const pendentes = avisos.filter((a) => !a.resumidoEm);
   const hoje = formatInstantDate(new Date());
+  // Os nomes de quem foi escolhido em cada comentário (16/12/2026, MEL-1370).
+  const escolhidos = [...new Set(avisos.flatMap((a) => a.destinatarios ?? []))];
+  const nomes = new Map(
+    (escolhidos.length > 0 ? await getPrisma().user.findMany({ where: { tenantId: ctx.tenantId, id: { in: escolhidos } }, select: { id: true, name: true } }) : []).map((p) => [p.id, p.name]),
+  );
   const resumo = montarResumoDaDiretoria(pendentes, hoje, process.env.APP_PUBLIC_URL ?? "");
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-fs-3 text-fg-secondary">
-          O que o Societário marcou “Avisar a diretoria” nos cartões de processo, nos últimos {DIAS_NA_VISAO} dias.
+          Os comentários do quadro marcados “Avisar a diretoria”, nos últimos {DIAS_NA_VISAO} dias.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-fs-2 text-fg-muted">
@@ -80,7 +85,7 @@ export default async function ParaDiretoriaPage() {
           <EmptyState
             icon={<Megaphone />}
             title="Nada para a diretoria"
-            description="Quando alguém do Societário marcar “Avisar a diretoria” num comentário do cartão de processo, ele aparece aqui."
+            description="Quando alguém marcar “Avisar a diretoria” no comentário de uma tarefa do quadro, ele aparece aqui."
           />
         </Card>
       ) : (
@@ -102,6 +107,7 @@ export default async function ParaDiretoriaPage() {
                     <span className="flex flex-wrap items-center gap-2 text-fs-2 text-fg-muted">
                       <b className="font-medium text-fg-secondary">{a.autor}</b> · {formatInstantDateTime(a.quando)}
                       {!a.resumidoEm && <Selo tom="marca">Novo</Selo>}
+                      {a.destinatarios && <span>Para {a.destinatarios.map((id) => nomes.get(id)).filter(Boolean).join(", ") || "quem saiu da lista"}</span>}
                       <Link href={a.hrefDoCartao} className="text-brand hover:underline">
                         Ver no cartão
                       </Link>
@@ -117,12 +123,12 @@ export default async function ParaDiretoriaPage() {
 
       <BlocoRecolhivel
         titulo="Prévia do resumo de hoje"
-        resumo={resumo ? `${resumo.avisos} ${resumo.avisos === 1 ? "comentário" : "comentários"} em ${resumo.processos} ${resumo.processos === 1 ? "processo" : "processos"}` : "Nada novo"}
+        resumo={resumo ? `${resumo.avisos} ${resumo.avisos === 1 ? "comentário" : "comentários"} em ${resumo.processos} ${resumo.processos === 1 ? "tarefa" : "tarefas"}` : "Nada novo"}
         className="bg-surface"
       >
         {comSmtp ? (
           <Aviso className="mb-3">
-            O resumo sai por e-mail em dia útil, a partir das {HORA_DO_RESUMO}h, para quem recebe, com o que ainda não entrou num resumo. Esta é a mensagem de hoje.
+            O resumo sai por e-mail em dia útil, a partir das {HORA_DO_RESUMO}h. Cada pessoa recebe só os comentários marcados para ela; a prévia mostra todos.
           </Aviso>
         ) : (
           <Aviso tom="atencao" className="mb-3">
