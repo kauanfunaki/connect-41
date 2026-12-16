@@ -15,10 +15,12 @@
 // Puro, sem banco.
 
 import { descontosNaRescisao, type SaldoNaRescisao } from "./consignado";
-import { r2 } from "@/lib/rescisao/constantes";
+import { diasDeFeriasPorFaltas, FGTS_MULTA_PCT, INSALUBRIDADE_PCT, PERICULOSIDADE_PCT, r2, salarioMinimoDoAno } from "@/lib/rescisao/constantes";
+import { avosDecimoNaRescisao, avosFeriasProporcionais, dataProjetada, diasDeAvisoPrevio, diasTrabalhadosNoMes } from "@/lib/rescisao/avos";
 import { calcularRescisao, type PeriodoFerias, type VerbaCalculada } from "@/lib/rescisao/calculo";
 import { CONFIG_PADRAO } from "@/lib/rescisao/config";
-import type { MotivoCanonico } from "@/lib/rescisao/motivos";
+import { MATRIZ, type MotivoCanonico } from "@/lib/rescisao/motivos";
+import { dividirPelosAvos, type ParcelaDoTrct } from "./trct";
 import { calcularInss, calcularIrrf, type ResultadoInss, type ResultadoIrrf } from "./impostos";
 import { reais, pct } from "./formato";
 import { FGTS_ALIQUOTA, FGTS_ALIQUOTA_APRENDIZ, salarioMensalCheio, type VinculoDoMotor } from "./mensal";
@@ -34,6 +36,14 @@ export type EntradaDaRescisao = {
   mediaVariaveis: number;
   /** Quantos períodos aquisitivos completos estão vencidos e não gozados. */
   periodosVencidos: number;
+  /**
+   * Os períodos vencidos como as férias gravadas os deixaram: de quando a
+   * quando e quantos dias de saldo (17/12/2026, FUN-1277). Sem eles, cada
+   * vencido conta inteiro, a partir da admissão.
+   */
+  vencidos?: readonly { inicio: Date; fim: Date; dias: number }[];
+  /** O início do período em curso, quando as férias coletivas o mudaram (CLT art. 140). */
+  inicioDoPeriodoEmCurso?: Date | null;
   faltas: number;
   saldoFgts: number | null;
   decimoAdiantado: number;
@@ -56,6 +66,8 @@ export type LinhaDaRescisao = {
   memoria: string;
   /** Por que não entrou, quando não entrou. */
   motivo: string | null;
+  /** Os campos do TRCT em que a linha sai, quando ela se divide (FUN-1277). */
+  trct?: ParcelaDoTrct[];
   /** O contrato do consignado (funcionalidade-750): o descFolha do S-2299. */
   descFolha?: { instFinanc: string; nrDoc: string };
 };
@@ -113,10 +125,82 @@ function valorDe(v: VerbaCalculada | undefined): number {
   return v && v.situacao === "CALCULADO" && v.valor !== null ? v.valor : 0;
 }
 
+const br = (d: Date) => d.toISOString().slice(0, 10).split("-").reverse().join("/");
+
+/**
+ * Separa as linhas nos campos do TRCT (FUN-1277): o termo discrimina a natureza
+ * de cada parcela (CLT art. 477, § 2º). Não muda valor nenhum: cada divisão
+ * fecha com a linha de origem.
+ */
+function separarParaOTrct(linhas: LinhaDaRescisao[], e: EntradaDaRescisao, inicioAtual: Date, vencidas: readonly PeriodoFerias[]): void {
+  const v = e.vinculo;
+  const linha = (chave: string) => linhas.find((l) => l.chave === chave && l.tipo === "PROVENTO" && l.valor > 0);
+  const diasDoAviso = diasDeAvisoPrevio(e.admissao, e.desligamento);
+  const projeta = e.avisoIndenizado && MATRIZ[e.motivo].aviso_previo.tratamento === "A_RECEBER";
+  const fim = projeta ? dataProjetada(e.desligamento, diasDoAviso) : e.desligamento;
+
+  const saldo = linha("saldo_salario");
+  if (saldo) {
+    const dias = diasTrabalhadosNoMes(e.desligamento, e.admissao);
+    const parte = (mensal: number) => r2((mensal / 30) * dias);
+    const cheio = salarioMensalCheio(v);
+    const insalubridade = parte((salarioMinimoDoAno(e.desligamento.getUTCFullYear()) ?? 0) * INSALUBRIDADE_PCT[v.insalubridade]);
+    const periculosidade = v.periculosidade ? parte(cheio * PERICULOSIDADE_PCT) : 0;
+    const media = parte(Math.max(0, e.mediaVariaveis));
+    saldo.trct = [
+      { campo: "50", rubrica: `Saldo de ${dias} dias de salário`, valor: r2(saldo.valor - insalubridade - periculosidade - media) },
+      { campo: "53", rubrica: "Adicional de insalubridade", valor: insalubridade },
+      { campo: "54", rubrica: "Adicional de periculosidade", valor: periculosidade },
+      { campo: "95.1", rubrica: "Média de variáveis no saldo", valor: media },
+    ].filter((p) => p.valor > 0);
+  }
+
+  const decimo = linha("decimo_terceiro");
+  if (decimo) {
+    const sem = avosDecimoNaRescisao(e.admissao, e.desligamento, e.desligamento).doAno;
+    const com = avosDecimoNaRescisao(e.admissao, e.desligamento, fim);
+    const total = com.doAno + com.doAnoSeguinte;
+    const p = dividirPelosAvos(decimo.valor, sem, total);
+    decimo.trct = [
+      { campo: "63", rubrica: `13º salário proporcional ${Math.min(sem, total)}/12 avos`, valor: p.semAviso },
+      { campo: "70", rubrica: `13º salário (aviso prévio indenizado) ${total - sem}/12 avos`, valor: p.doAviso },
+    ].filter((x) => x.valor > 0);
+  }
+
+  const proporcionais = linha("ferias_proporcionais");
+  if (proporcionais) {
+    const sem = avosFeriasProporcionais(inicioAtual, e.desligamento);
+    const com = avosFeriasProporcionais(inicioAtual, fim);
+    const p = dividirPelosAvos(proporcionais.valor, sem, com);
+    proporcionais.trct = [
+      { campo: "65", rubrica: `Férias proporcionais ${Math.min(sem, com)}/12 avos`, valor: p.semAviso },
+      { campo: "71", rubrica: `Férias (aviso prévio indenizado) ${com - sem}/12 avos`, valor: p.doAviso },
+    ].filter((x) => x.valor > 0);
+  }
+
+  const asVencidas = linha("ferias_vencidas");
+  if (asVencidas && vencidas.length) {
+    const dias = vencidas.map((p) => p.dias ?? diasDeFeriasPorFaltas(Math.max(0, e.faltas)));
+    const totalDeDias = dias.reduce((s, d) => s + d, 0);
+    let resta = asVencidas.valor;
+    asVencidas.trct = vencidas.map((p, i) => {
+      const valor = i === vencidas.length - 1 ? r2(resta) : r2((asVencidas.valor * dias[i]) / (totalDeDias || 1));
+      resta = r2(resta - valor);
+      return { campo: `66.${i + 1}`, rubrica: `Férias vencidas ${br(p.inicio)} a ${br(p.fim)}`, valor };
+    });
+  }
+
+  const aviso = linha("aviso_previo");
+  if (aviso) aviso.trct = [{ campo: "69", rubrica: `Aviso prévio indenizado ${diasDoAviso} dias${e.motivo === "ACORDO_MUTUO" ? ", metade" : ""}`, valor: aviso.valor }];
+}
+
 export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
   const v = e.vinculo;
   const intermitente = v.categoria === "111";
-  const inicioAtual = inicioDoPeriodoAtual(e.admissao, e.desligamento);
+  const inicioAtual = e.inicioDoPeriodoEmCurso ?? inicioDoPeriodoAtual(e.admissao, e.desligamento);
+  const quantosVencidos = Math.max(0, Math.min(2, e.periodosVencidos));
+  // Os dias de saldo só valem quando os períodos conhecidos são os que se vão pagar.
+  const feriasVencidas: PeriodoFerias[] = e.vencidos && e.vencidos.length === quantosVencidos ? [...e.vencidos] : periodosVencidosAte(inicioAtual, quantosVencidos);
   const base = calcularRescisao(
     {
       motivo: e.motivo,
@@ -125,7 +209,7 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
       avisoIndenizado: e.avisoIndenizado,
       avisoDispensado: e.avisoDispensado,
       salarioBase: intermitente ? (e.mediaDoIntermitente?.valor ?? 0) : salarioMensalCheio(v),
-      feriasVencidas: periodosVencidosAte(inicioAtual, Math.max(0, Math.min(2, e.periodosVencidos))),
+      feriasVencidas,
       inicioPeriodoAquisitivoAtual: inicioAtual,
       faltasInjustificadas: e.faltas,
       mediaVariaveis: intermitente ? 0 : e.mediaVariaveis,
@@ -164,6 +248,8 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
     });
   }
 
+  if (!intermitente) separarParaOTrct(linhas, e, inicioAtual, feriasVencidas);
+
   const saldo = intermitente ? 0 : valorDe(base.verbas.saldo_salario);
   const decimo = intermitente ? 0 : valorDe(base.verbas.decimo_terceiro);
   const aviso = Math.max(0, valorDe(base.verbas.aviso_previo));
@@ -201,14 +287,18 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
   }
 
   const aliquotaFgts = v.aprendiz ? FGTS_ALIQUOTA_APRENDIZ : FGTS_ALIQUOTA;
-  const baseFgts = r2(saldo + decimo + aviso);
+  // O adiantamento do 13º já teve o FGTS dele no mês em que foi pago: aqui vai só
+  // sobre o que falta pagar, como na 2ª parcela (Lei 8.036/1990, art. 15; a Nota
+  // Orientativa FGTS Digital 13/2026 abate o adiantamento da base do 13º).
+  const decimoParaOFgts = r2(Math.max(0, decimo - e.decimoAdiantado));
+  const baseFgts = r2(saldo + decimoParaOFgts + aviso);
   const fgts = r2((baseFgts * aliquotaFgts) / 100);
   linhas.push({
     chave: "fgts",
     nome: "FGTS da rescisão (guia)",
     tipo: "INFORMATIVA",
     valor: fgts,
-    memoria: `(saldo ${reais(saldo)} + 13º ${reais(decimo)} + aviso ${reais(aviso)}) × ${pct(aliquotaFgts)}`,
+    memoria: `(saldo ${reais(saldo)} + 13º ${reais(decimoParaOFgts)}${decimoParaOFgts !== decimo ? ` (${reais(decimo)} menos o adiantado)` : ""} + aviso ${reais(aviso)}) × ${pct(aliquotaFgts)}`,
     motivo: null,
   });
   const domestico = v.categoria === "104";
@@ -252,6 +342,20 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
   proventos = r2(proventos);
   descontos = r2(descontos);
   const alertas: string[] = [...avisosDoConsignado, ...avisosDoDomestico];
+  // O adiantamento do 13º na rescisão (Decreto 10.854/2021, art. 82, parágrafo único).
+  if (e.decimoAdiantado > 0 && decimo === 0) {
+    alertas.push(`Há ${reais(e.decimoAdiantado)} de 13º adiantado e nenhum 13º devido neste motivo: o Connect não descontou. A lei permite compensar com outro crédito trabalhista (Decreto 10.854/2021, art. 82, parágrafo único); confira com o cliente.`);
+  } else if (e.decimoAdiantado > decimo) {
+    alertas.push(`O 13º adiantado (${reais(e.decimoAdiantado)}) passa do devido (${reais(decimo)}): ${reais(r2(e.decimoAdiantado - decimo))} saem das outras verbas. No eSocial, o excedente pede a incidência de FGTS 11 (Nota Orientativa FGTS Digital 13/2026, item 10).`);
+  }
+  const compensado = r2(linhas.filter((l) => l.tipo === "DESCONTO" && (l.chave === "aviso_previo" || l.chave === "decimo_adiantado")).reduce((s, l) => s + l.valor, 0));
+  const umMes = r2(salarioMensalCheio(v) + e.mediaVariaveis);
+  if (!intermitente && compensado > umMes) alertas.push(`O aviso e o 13º descontados somam ${reais(compensado)}, mais que um mês de remuneração: a compensação na rescisão vai até esse limite (CLT art. 477, § 5º).`);
+  // A guia do FGTS Digital soma à base o FGTS das verbas rescisórias (manual, item 4.1.1.2).
+  const pctDaMulta = FGTS_MULTA_PCT[e.motivo];
+  if (!domestico && e.saldoFgts !== null && pctDaMulta > 0) {
+    alertas.push(`A multa do recibo é só sobre o saldo informado. A guia do FGTS Digital soma o FGTS das verbas (${reais(fgts)}): ${reais(r2((e.saldoFgts + fgts) * pctDaMulta))}, se ele não estiver no saldo. Confira em "Conferir a multa do FGTS", depois de gravar.`);
+  }
   if (irrfMes.naoRetido || irrfDecimo.naoRetido) alertas.push("Há IRRF abaixo do mínimo de retenção, não descontado.");
   if (intermitente) {
     alertas.push(

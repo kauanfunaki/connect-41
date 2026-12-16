@@ -535,6 +535,8 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
     itens.push(comIncidencia(itemDaRubrica(R("TERCO_FERIAS"), f.terco, "1/3", `1/3 das férias deste mês`), true));
     if (f.abono > 0) itens.push(comIncidencia(itemDaRubrica(R("ABONO_FERIAS"), f.abono, "", "Abono pecuniário (isento)"), false));
     if (f.tercoAbono > 0) itens.push(comIncidencia(itemDaRubrica(R("TERCO_ABONO_FERIAS"), f.tercoAbono, "", "1/3 do abono (isento)"), false));
+    // A 1ª parcela do 13º paga no recibo de férias (FUN-1276): só FGTS; abate na 2ª parcela.
+    if ((f.decimo ?? 0) > 0) itens.push({ ...itemDaRubrica(R("DECIMO_PRIMEIRA"), f.decimo!, "", "1ª parcela do 13º, paga com as férias (Lei 4.749/1965, art. 2º, § 2º)"), incideInss: false, incideFgts: true, incideIrrf: false });
     inssDasFerias += f.inssRetido;
     baseDasFerias += f.ferias + f.terco;
   }
@@ -750,7 +752,7 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
           R("FERIAS_LIQUIDO_PAGO"),
           f.liquidoPago,
           "",
-          `Pago no recibo de férias: ${reais(r2(f.ferias + f.terco + f.abono + f.tercoAbono))} − INSS ${reais(f.inssRetido)}${f.irrfRetido ? ` − IRRF ${reais(f.irrfRetido)}` : ""}`
+          `Pago no recibo de férias: ${reais(r2(f.ferias + f.terco + f.abono + f.tercoAbono + (f.decimo ?? 0)))} − INSS ${reais(f.inssRetido)}${f.irrfRetido ? ` − IRRF ${reais(f.irrfRetido)}` : ""}`
         )
       );
     }

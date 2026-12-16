@@ -65,6 +65,7 @@ export function JanelaDeRescisao({
   campos,
   passo,
   deduzidos,
+  dataAviso,
   saldoFgts,
   jaGravada,
   podeGravar,
@@ -83,6 +84,8 @@ export function JanelaDeRescisao({
   passo: 1 | 2;
   /** Nulo no passo 1 ou enquanto falta a pessoa ou o último dia. */
   deduzidos: { vencidos: Deduzido; faltas: Deduzido; adiantado: Deduzido } | null;
+  /** A data do aviso deduzida (campo 25 do TRCT e a carta, FUN-1277); nula quando o motivo não tem aviso. */
+  dataAviso: string | null;
   saldoFgts: string;
   /** A rescisão já gravada da pessoa: o "Refazer" exclui antes de gravar a nova. */
   jaGravada: { id: string; texto: string } | null;
@@ -276,6 +279,22 @@ export function JanelaDeRescisao({
                 <CampoForm label="Saldo do FGTS" htmlFor="resc-saldo" dica="Do extrato da Caixa, para a multa.">
                   <CampoComMascara id="resc-saldo" name="saldoFgts" mascara="dinheiro" defaultValue={saldoFgts} />
                 </CampoForm>
+                {dataAviso !== null && (
+                  <ValorComTrocar
+                    key={`aviso|${chave}|${campos.motivo}|${campos.aviso}`}
+                    rotulo="Data do aviso"
+                    name="dataAviso"
+                    valor={dataAviso}
+                    texto={dataAviso.split("-").reverse().join("/")}
+                    origem={campos.aviso === "TRABALHADO" ? "pelos dias de aviso devidos" : "o último dia"}
+                    vazio="Sem data: sai em branco"
+                    dica="Vai no campo 25 do TRCT e na carta do aviso prévio."
+                  >
+                    <CampoForm label="Data do aviso" htmlFor="resc-data-aviso">
+                      <CampoData id="resc-data-aviso" name="dataAviso" defaultValue={dataAviso} />
+                    </CampoForm>
+                  </ValorComTrocar>
+                )}
               </div>
             )}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2">

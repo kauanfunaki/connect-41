@@ -85,7 +85,7 @@ export function faltasDoDocumento(tipo: "FICHA" | "EXPERIENCIA", d: DadosDoDocum
   return f;
 }
 
-class Escritor {
+export class Escritor {
   page: PDFPage;
   y: number;
   readonly m = 50;
@@ -129,6 +129,16 @@ class Escritor {
     this.page.drawText(limpo(valor || "—").slice(0, 90), { x: this.m + 140, y: this.y, size: 10, font: this.normal, color: rgb(0.08, 0.1, 0.16) });
     this.y -= 15;
   }
+  /** Uma parcela: o nome à esquerda e o valor alinhado à direita (os recibos e termos, FUN-1276). */
+  valor(rotulo: string, valor: string, negrito = false) {
+    this.espaco(15);
+    const fonte = negrito ? this.negrito : this.normal;
+    const cor = rgb(0.08, 0.1, 0.16);
+    const texto = limpo(valor);
+    this.page.drawText(limpo(rotulo).slice(0, 80), { x: this.m, y: this.y, size: 10, font: fonte, color: cor });
+    this.page.drawText(texto, { x: this.m + this.largura - fonte.widthOfTextAtSize(texto, 10), y: this.y, size: 10, font: fonte, color: cor });
+    this.y -= 15;
+  }
   pular(px: number) {
     this.y -= px;
   }
@@ -144,7 +154,8 @@ class Escritor {
   }
 }
 
-async function novo() {
+/** Um PDF A4 novo, com o escritor dos documentos do DP. */
+export async function novo() {
   const pdf = await PDFDocument.create();
   const normal = await pdf.embedFont(StandardFonts.Helvetica);
   const negrito = await pdf.embedFont(StandardFonts.HelveticaBold);

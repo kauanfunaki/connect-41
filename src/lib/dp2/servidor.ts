@@ -382,7 +382,7 @@ export async function feriasDoMes(tenantId: string, personIds: string[], ano: nu
   });
   for (const g of gravadas) {
     const parte = feriasNoMes(
-      { inicioGozo: g.inicioGozo, diasGozo: g.diasGozo, ferias: dec(g.ferias), terco: dec(g.terco), abono: dec(g.abono), tercoAbono: dec(g.tercoAbono), inss: dec(g.inss), irrf: dec(g.irrf) },
+      { inicioGozo: g.inicioGozo, diasGozo: g.diasGozo, ferias: dec(g.ferias), terco: dec(g.terco), abono: dec(g.abono), tercoAbono: dec(g.tercoAbono), inss: dec(g.inss), irrf: dec(g.irrf), decimo: dec(g.decimoAdiantado) },
       ano,
       mes
     );
@@ -412,14 +412,30 @@ export async function afastamentosDoMes(tenantId: string, personIds: string[], a
   return porPessoa;
 }
 
+/**
+ * A 1ª parcela do 13º que cada pessoa recebeu junto com as férias no ano do
+ * pagamento (17/12/2026, FUN-1276). Quem recebeu sai da folha da 1ª parcela, e
+ * a 2ª abate o valor (Decreto 10.854/2021, art. 78, § 3º).
+ */
+export async function decimoPagoNasFerias(tenantId: string, personIds: string[], ano: number): Promise<Map<string, number>> {
+  const porPessoa = new Map<string, number>();
+  if (personIds.length === 0) return porPessoa;
+  const gravadas = await getPrisma().dp2Ferias.findMany({
+    where: { tenantId, personId: { in: personIds }, decimoAdiantado: { gt: 0 }, dataPagamento: { gte: new Date(Date.UTC(ano, 0, 1)), lte: new Date(Date.UTC(ano, 11, 31)) } },
+    select: { personId: true, decimoAdiantado: true },
+  });
+  for (const g of gravadas) porPessoa.set(g.personId, r2((porPessoa.get(g.personId) ?? 0) + dec(g.decimoAdiantado)));
+  return porPessoa;
+}
+
 /** Os períodos aquisitivos da pessoa com as férias gravadas (funcionalidade-745). */
 export async function periodosDaPessoa(tenantId: string, p: { id: string; admissionDate: Date | null; dismissalDate: Date | null }, hoje: Date = new Date()): Promise<PeriodoAquisitivo[]> {
   if (!p.admissionDate) return [];
-  const gravadas = await getPrisma().dp2Ferias.findMany({ where: { tenantId, personId: p.id }, select: { aquisitivoInicio: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true } });
+  const gravadas = await getPrisma().dp2Ferias.findMany({ where: { tenantId, personId: p.id }, select: { aquisitivoInicio: true, aquisitivoFim: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true } });
   return periodosAquisitivos(
     p.admissionDate,
     hoje,
-    gravadas.map((g) => ({ aquisitivoInicio: g.aquisitivoInicio.toISOString().slice(0, 10), diasGozo: g.diasGozo, diasAbono: g.diasAbono, faltas: g.faltas, terco: dec(g.terco), tercoAbono: dec(g.tercoAbono) })),
+    gravadas.map((g) => ({ aquisitivoInicio: g.aquisitivoInicio.toISOString().slice(0, 10), aquisitivoFim: g.aquisitivoFim.toISOString().slice(0, 10), diasGozo: g.diasGozo, diasAbono: g.diasAbono, faltas: g.faltas, terco: dec(g.terco), tercoAbono: dec(g.tercoAbono) })),
     p.dismissalDate
   );
 }
@@ -497,6 +513,8 @@ export type TotaisDaCompetencia = {
   semVinculo: number;
   /** Quem tem rescisão gravada no mês e saiu da folha mensal (funcionalidade-746). */
   rescindidos?: string[];
+  /** Quem já recebeu a 1ª parcela do 13º com as férias e saiu da folha dela (FUN-1276). */
+  decimoNasFerias?: string[];
   /** Ajustes manuais que entraram no cálculo (funcionalidade-768). */
   ajustes?: number;
 };
@@ -643,6 +661,9 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         )
       : new Set<string>();
   const nomesRescindidos: string[] = [];
+  // A 1ª parcela do 13º paga junto com as férias (FUN-1276).
+  const decimoNasFerias = comp.tipo !== "MENSAL" ? await decimoPagoNasFerias(tenantId, pessoas.map((p) => p.id), comp.ano) : new Map<string, number>();
+  const nomesDoDecimoNasFerias: string[] = [];
   // Diferenças retroativas lançadas na competência (funcionalidade-760): uma rubrica para
   // as diferenças, uma para o INSS delas (apurado mês a mês) e uma para o salário-família.
   const diferencas =
@@ -753,6 +774,10 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
     // intermitente recebe o 13º a cada convocação (funcionalidade-759). A tela
     // «Quem entra no 13º» lê a mesma regra (bug-1057).
     if (comp.tipo !== "MENSAL" && !entraNoDecimoAnual(vinculo.categoria)) continue;
+    if (comp.tipo === "DECIMO_1" && decimoNasFerias.has(p.id)) {
+      nomesDoDecimoNasFerias.push(p.name);
+      continue;
+    }
     const daPessoa = eventos.filter((e) => e.personId === p.id);
     let c: CalculoDaPessoa;
     if (comp.tipo === "MENSAL") {
@@ -798,7 +823,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         if (p.transferencia.entrou) c.alertas.push(`Veio de outra empresa do grupo em ${br(p.transferencia.entrou)}: esta folha paga a partir do dia da transferência.`);
       }
     } else {
-      c = await calcularDecimoDaPessoa(tenantId, comp.companyId, comp.ano, comp.mes, comp.tipo === "DECIMO_1" ? 1 : 2, p, vinculo, rubricas, tab.tabelas, cfg.empresa, decimoDasResilicoes(resilicoesDe(p.id), comp.ano), outrasDe(p.id));
+      c = await calcularDecimoDaPessoa(tenantId, comp.companyId, comp.ano, comp.mes, comp.tipo === "DECIMO_1" ? 1 : 2, p, vinculo, rubricas, tab.tabelas, cfg.empresa, decimoDasResilicoes(resilicoesDe(p.id), comp.ano), outrasDe(p.id), decimoNasFerias.get(p.id) ?? 0);
     }
     const { calculo, aplicados } = aplicarAjustes(
       c,
@@ -808,7 +833,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
     resultados.push({ personId: p.id, c: calculo, aplicados });
   }
 
-  const totais: TotaisDaCompetencia = { pessoas: resultados.length, proventos: 0, descontos: 0, liquido: 0, inss: 0, irrf: 0, fgts: 0, encargos: 0, provisoes: 0, alertas: 0, semVinculo, ...(nomesRescindidos.length ? { rescindidos: nomesRescindidos } : {}) };
+  const totais: TotaisDaCompetencia = { pessoas: resultados.length, proventos: 0, descontos: 0, liquido: 0, inss: 0, irrf: 0, fgts: 0, encargos: 0, provisoes: 0, alertas: 0, semVinculo, ...(nomesRescindidos.length ? { rescindidos: nomesRescindidos } : {}), ...(nomesDoDecimoNasFerias.length ? { decimoNasFerias: nomesDoDecimoNasFerias } : {}) };
   totais.ajustes = resultados.reduce((s, r) => s + r.aplicados.length, 0);
   for (const { c } of resultados) {
     totais.proventos += c.proventos;
@@ -874,7 +899,8 @@ async function calcularDecimoDaPessoa(
   tabelas: Parameters<typeof calcularDecimo>[0]["tabelas"],
   empresa: EmpresaDoMotor,
   resilicao?: { valor: number; memoria: string | null },
-  outrasBasesInss = 0
+  outrasBasesInss = 0,
+  pagoNasFerias = 0
 ): Promise<CalculoDaPessoa> {
   const media = await mediaDaPessoa(tenantId, p.id, competenciaDe(ano, Math.max(1, mes - 1)), "DECIMO", mes);
   let primeira = 0;
@@ -883,7 +909,7 @@ async function calcularDecimoDaPessoa(
       where: { tenantId, personId: p.id, competencia: { companyId, ano, tipo: "DECIMO_1" } },
       select: { proventos: true },
     });
-    primeira = dec(anterior?.proventos);
+    primeira = r2(dec(anterior?.proventos) + pagoNasFerias);
   }
   const d = calcularDecimo({
     parcela,
@@ -969,7 +995,7 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
           admissionDate: true,
           dismissalDate: true,
           dependentes: { select: { name: true, birthDate: true, relationship: true, isIRDependent: true, isSalarioFamilia: true } },
-          dp2Ferias: { select: { aquisitivoInicio: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true } },
+          dp2Ferias: { select: { aquisitivoInicio: true, aquisitivoFim: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true } },
         },
       },
     },
@@ -1013,7 +1039,7 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
         tipoContrato: es.tipoContrato,
         dataTermino: es.dataTermino,
         estagioPrevisaoTermino: es.estagioPrevisaoTermino,
-        ferias: v.person.dp2Ferias.map((f) => ({ aquisitivoInicio: dia(f.aquisitivoInicio)!, diasGozo: f.diasGozo, diasAbono: f.diasAbono, faltas: f.faltas, terco: Number(f.terco), tercoAbono: Number(f.tercoAbono) })),
+        ferias: v.person.dp2Ferias.map((f) => ({ aquisitivoInicio: dia(f.aquisitivoInicio)!, aquisitivoFim: dia(f.aquisitivoFim), diasGozo: f.diasGozo, diasAbono: f.diasAbono, faltas: f.faltas, terco: Number(f.terco), tercoAbono: Number(f.tercoAbono) })),
         dependentes: v.person.dependentes.map((d) => ({ nome: d.name, nascimento: dia(d.birthDate), relacao: d.relationship, irrf: d.isIRDependent, salarioFamilia: d.isSalarioFamilia })),
         ultimoAso: ultimoAsoDe(v.person.id),
         expostoARisco: expostoDe(v.person.id),

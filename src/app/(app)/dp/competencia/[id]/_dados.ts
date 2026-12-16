@@ -6,6 +6,7 @@ import { getPrisma } from "@/lib/prisma";
 import { colaboradoresDaCompetencia, configDaEmpresa, feriadosLocaisDoMes, listarRubricas, rubricasFixasDoMes, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
 import { apurarCompetencia } from "@/lib/dp2/apuracao";
 import { apuracaoDasCentralizadas } from "@/lib/dp2/centralizacao";
+import { rescisoesNaApuracao } from "@/lib/dp2/rescisaoNaApuracaoServidor";
 import { competenciaDe } from "@/lib/dp2/tabelas";
 import { separarFixasDoMes } from "@/lib/dp2/rubricasFixas";
 import { conferirTotalizadores } from "@/lib/dp2/esocial/totalizadores";
@@ -81,17 +82,19 @@ export async function dadosDaFolha(tenantId: string, comp: CompetenciaDaFolha) {
   // Empresa centralizadora (funcionalidade-758): os estabelecimentos centralizados nesta e a empresa que centraliza esta.
   // A matriz que centraliza filiais pode não ter folha própria: a apuração consolidada aparece mesmo assim (08/12/2026).
   const centralizadas = mensal ? await apuracaoDasCentralizadas(tenantId, comp.companyId, comp.ano, comp.mes) : [];
+  // Quem tem rescisão no mês sai da folha, mas o INSS e o IRRF da rescisão vão no mesmo DARF (FUN-1277).
+  const rescisoes = mensal ? await rescisoesNaApuracao(tenantId, comp.companyId, comp.ano, comp.mes, cfgDaEmpresa.empresa) : null;
   const apuracao =
-    mensal && (calculosDaDctfweb.length > 0 || centralizadas.length > 0)
+    mensal && (calculosDaDctfweb.length > 0 || centralizadas.length > 0 || (rescisoes?.calculos.length ?? 0) > 0)
       ? apurarCompetencia({
-          calculos: calculosDaDctfweb.map((c) => ({
+          calculos: [...calculosDaDctfweb.map((c) => ({
             proventos: n(c.proventos),
             inss: n(c.inss),
             irrf: n(c.irrf),
             encargos: c.encargos as unknown as Encargos,
             itens: (c.itens as unknown as ItemDoHolerite[]) ?? [],
             empregado: regimeDaCategoria(categoriaDe(c.personId)) === "CLT",
-          })),
+          })), ...(rescisoes?.calculos ?? [])],
           informacoes: informacoes.map((i) => ({ tipo: i.tipo, valor: n(i.valor) })),
           pisSobreFolha: cfgDaEmpresa.pisSobreFolha,
           // Desoneração (funcionalidade-758): a CPRB sobre a receita bruta informada.
@@ -291,6 +294,7 @@ export async function dadosDaFolha(tenantId: string, comp: CompetenciaDaFolha) {
     outrasBases,
     ajustes,
     apuracao,
+    rescisoesDoMes: rescisoes && rescisoes.calculos.length > 0 ? rescisoes.resumo : null,
     centralizadas,
     centralizadora,
     consolidado,

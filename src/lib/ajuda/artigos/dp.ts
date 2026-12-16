@@ -395,7 +395,7 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
     chave: "dp2_ferias",
     titulo: "Férias",
     caminhos: ["/dp/ferias"],
-    resumo: "Mostra os períodos de férias a vencer de cada colaborador e grava as férias, com o recibo.",
+    resumo: "Planeja e grava as férias de cada colaborador, as coletivas e as em grupo, com o aviso e o recibo em PDF.",
     secoes: [
       {
         titulo: "Ver quem precisa sair de férias",
@@ -405,11 +405,37 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Planejar as férias da empresa",
+        passos: [
+          "A aba “Planejamento” mostra cada período com saldo, o último dia para começar sem pagar em dobro (“Começar até”) e o risco.",
+          "Clique no colaborador, informe o início previsto e os dias e clique em “Salvar o plano”. O plano não calcula nem lança nada na folha.",
+          "Na hora de gravar, use “Programar férias”, no “⋯” da linha: a janela abre com as datas do plano.",
+        ],
+      },
+      {
         titulo: "Programar as férias",
         passos: [
           "Clique em “+ Programar férias” ou no período, na aba “A vencer”.",
           "Informe o início do gozo e o abono, de até 1/3 dos dias. Os dias, as faltas, o período e a data do pagamento vêm preenchidos e podem ser trocados.",
+          "Se o colaborador pediu em janeiro, marque “Pagar a 1ª parcela do 13º junto”. Ele sai da folha da 1ª parcela, e a 2ª abate o valor.",
           "Confira o recibo, que se calcula sozinho, e clique em “Gravar férias”. A folha dos meses do gozo paga o salário só dos dias fora das férias e desconta o líquido já pago no recibo.",
+        ],
+      },
+      {
+        titulo: "Emitir o aviso e o recibo de férias",
+        passos: [
+          "Em “Programadas” ou “Gozadas”, abra o “⋯” da linha e use “Baixar o aviso” ou “Baixar o recibo”. Os mesmos botões estão no recibo aberto.",
+          "“Guardar nos Arquivos” põe os dois em Arquivos › Departamento Pessoal da empresa e diz o que falta no cadastro.",
+          "O aviso pede 30 dias de antecedência, e o colaborador assina o recebimento na mesma folha.",
+        ],
+      },
+      {
+        titulo: "Gravar férias coletivas ou de um grupo",
+        passos: [
+          "Clique em “Coletivas e em grupo”, escolha o tipo, o início, os dias, a data do pagamento e, se quiser, o departamento.",
+          "Clique em “Ver a prévia”: aparecem os dias e o líquido de cada um, e quem fica de fora, com o motivo.",
+          "Desmarque quem não entra e clique em “Gravar as férias”. O aviso e o recibo de cada um podem ir para os Arquivos na mesma hora.",
+          "Nas coletivas, quem tem menos de 12 meses de casa goza férias proporcionais e começa um período aquisitivo novo. Os dias parados além do direito são pagos como salário, na folha.",
         ],
       },
       {
@@ -421,7 +447,9 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Período que passou do prazo de conceder (em dobro) ainda não grava, e a competência fechada também barra a gravação.",
+      "Período que passou do prazo de conceder, ou gozo que termina depois dele, é pago em dobro e ainda não grava. A competência fechada também barra a gravação.",
+      "O Connect não comunica as férias coletivas ao Ministério do Trabalho nem ao sindicato: faça isso 15 dias antes do início.",
+      "Nas coletivas não há abono: ele depende de acordo com o sindicato.",
       "Só aparece quem tem contrato no DP.",
     ],
   },
@@ -457,7 +485,7 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
     chave: "dp2_rescisoes",
     titulo: "Rescisões",
     caminhos: ["/dp/rescisoes"],
-    resumo: "Calcula e grava a rescisão do empregado, com o recibo das verbas, e gera o desligamento no eSocial (S-2299).",
+    resumo: "Calcula e grava a rescisão do empregado, emite o TRCT, o aviso prévio e os dados do seguro-desemprego, e gera o desligamento no eSocial (S-2299).",
     secoes: [
       {
         titulo: "Fazer a rescisão de um empregado",
@@ -465,6 +493,29 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
           "Clique em “+ Nova rescisão” e informe o colaborador, o último dia trabalhado, o motivo e o aviso.",
           "Clique em “Ver o recibo”. Confira as férias vencidas, as faltas e o 13º já adiantado, que vêm deduzidos, e informe o “Saldo do FGTS”.",
           "Clique em “Gravar rescisão”. Ela grava o desligamento na ficha e tira a pessoa da folha mensal do mês, porque as verbas do mês estão na rescisão.",
+        ],
+      },
+      {
+        titulo: "Emitir o TRCT, a quitação e o aviso prévio",
+        passos: [
+          "Abra a rescisão na lista, ou o “⋯” da linha, e baixe o TRCT com o termo de quitação, o aviso prévio e os dados do seguro-desemprego.",
+          "“Guardar nos Arquivos” põe todos em Arquivos › Departamento Pessoal da empresa e diz o que falta no cadastro.",
+          "O nome da mãe e o código sindical o Connect não tem: preencha à mão. A folha do seguro-desemprego traz os dados para digitar no portal Empregador Web; o Connect não transmite.",
+        ],
+      },
+      {
+        titulo: "Conferir a multa do FGTS com a guia",
+        passos: [
+          "No “⋯” da linha, clique em “Conferir a multa do FGTS”.",
+          "Informe a base para fins rescisórios, que a Caixa dá, e a multa que o FGTS Digital calculou. Marque se a base já inclui o FGTS das verbas da rescisão.",
+          "O Connect refaz a conta do portal e diz se confere. A guia continua sendo gerada no FGTS Digital.",
+        ],
+      },
+      {
+        titulo: "Fazer a rescisão de vários colaboradores",
+        passos: [
+          "Clique em “Em grupo” e informe o último dia, o motivo e o aviso, iguais para todos.",
+          "Clique em “Ver a prévia”, marque os colaboradores e clique em “Gravar as rescisões”. As férias vencidas, as faltas e o 13º adiantado vêm de cada um.",
         ],
       },
       {
@@ -484,6 +535,9 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
+      "O INSS e o IRRF da rescisão entram na Apuração da competência, em Conferir. O FGTS vai na guia rescisória, fora da guia do mês.",
+      "Hora extra, comissão e falta lançadas na folha do mês do desligamento não entram na rescisão: o recibo avisa quando há lançamento.",
+      "A rescisão complementar e as férias em dobro ainda não são calculadas aqui.",
       "Sócio, autônomo e estagiário não aparecem aqui: eles não têm rescisão, e o fim do contrato deles é o S-2399, em DP › eSocial.",
       "Só aparece quem tem contrato no DP.",
     ],

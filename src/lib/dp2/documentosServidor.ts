@@ -27,7 +27,7 @@ export const lerTipoDeDocumento = (v: string | null): TipoDeDocumento => (v === 
 
 const PARENTESCO: Record<string, string> = { CONJUGE: "Cônjuge", COMPANHEIRO: "Companheiro(a)", FILHO: "Filho(a)", ENTEADO: "Enteado(a)", PAIS: "Pai/Mãe", OUTRO: "Outro" };
 
-const endereco = (e: { addressStreet: string | null; addressNumber: string | null; addressComplement: string | null; neighborhood: string | null; city: string | null; stateCode: string | null; zipCode: string | null }) =>
+export const endereco = (e: { addressStreet: string | null; addressNumber: string | null; addressComplement: string | null; neighborhood: string | null; city: string | null; stateCode: string | null; zipCode: string | null }) =>
   [
     [e.addressStreet, e.addressNumber].filter(Boolean).join(", "),
     e.addressComplement,

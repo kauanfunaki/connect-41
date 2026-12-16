@@ -8,6 +8,7 @@ import { ondeDaEmpresa } from "@/lib/financeiro/planoDeContas";
 import { apurarCompetencia } from "./apuracao";
 import { regimeDaCategoria } from "./categorias";
 import { categoriaDaConta, contasDaFolha, type TipoDaContaDaFolha } from "./contasAPagarDaFolha";
+import { rescisoesNaApuracao } from "./rescisaoNaApuracaoServidor";
 import { colaboradoresDaCompetencia, configDaEmpresa } from "./servidor";
 import type { Encargos, ItemDoHolerite } from "./mensal";
 
@@ -31,7 +32,9 @@ export async function lancarContasDaFolha(tenantId: string, competenciaId: strin
     configDaEmpresa(tenantId, comp.companyId),
     prisma.financeCategory.findMany({ where: ondeDaEmpresa(tenantId, comp.companyId, { kind: "PAGAR" }), select: { id: true, name: true, companyId: true } }),
   ]);
-  if (calculos.length === 0) return { ok: false, erro: "A competência não tem cálculo." };
+  // As rescisões do mês: o INSS e o IRRF delas vão no DARF da competência (FUN-1277).
+  const rescisoes = await rescisoesNaApuracao(tenantId, comp.companyId, comp.ano, comp.mes, cfg.empresa);
+  if (calculos.length === 0 && rescisoes.calculos.length === 0) return { ok: false, erro: "A competência não tem cálculo." };
   // O doméstico recolhe tudo no DAE do Simples Doméstico, fora da DCTFWeb e da GFD (funcionalidade-777).
   const categoriaDe = (personId: string) => pessoas.find((p) => p.id === personId)?.dp2Vinculo?.categoria;
   const daFolha = calculos.filter((c) => !ehDomestico(categoriaDe(c.personId)));
@@ -40,14 +43,14 @@ export async function lancarContasDaFolha(tenantId: string, competenciaId: strin
     dosDomesticos.map((c) => ({ nome: "", inss: n(c.inss), irrf: n(c.irrf), fgts: n(c.fgts), encargos: c.encargos as unknown as { inssEmpresa: number; rat: number; indenizacaoCompensatoria?: number } }))
   ).total;
   const apuracao = apurarCompetencia({
-    calculos: daFolha.map((c) => ({
+    calculos: [...daFolha.map((c) => ({
       proventos: n(c.proventos),
       inss: n(c.inss),
       irrf: n(c.irrf),
       encargos: c.encargos as unknown as Encargos,
       itens: (c.itens as unknown as ItemDoHolerite[]) ?? [],
       empregado: regimeDaCategoria(pessoas.find((p) => p.id === c.personId)?.dp2Vinculo?.categoria) === "CLT",
-    })),
+    })), ...rescisoes.calculos],
     informacoes: informacoes.map((i) => ({ tipo: i.tipo, valor: n(i.valor) })),
     pisSobreFolha: cfg.pisSobreFolha,
     cprb: cfg.empresa.cprbAliquota ? { aliquota: cfg.empresa.cprbAliquota, ano: comp.ano } : null,

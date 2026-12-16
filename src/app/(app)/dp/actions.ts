@@ -45,7 +45,8 @@ import { documentoDoColaborador, lerTipoDeDocumento, movimentacaoDaEmpresa, quad
 import { pastaDoModeloDaEmpresa } from "@/lib/serpro/situacaoFiscal";
 import { lerTotalizadores } from "@/lib/dp2/esocial/totalizadores";
 import { gravarTotalizadores } from "@/lib/dp2/esocial/totalizadoresServidor";
-import { calcularRescisaoDaPessoa, dadosDaRescisao, type AvisoDaRescisao } from "@/lib/dp2/rescisaoServidor";
+import type { AvisoDaRescisao } from "@/lib/dp2/rescisaoServidor";
+import { folhaDoDesligamento, gravarRescisaoDaPessoa } from "@/lib/dp2/rescisaoGravacaoServidor";
 import { TIPOS_DE_INFORMACAO, ehTipoDeInformacao, lerInformacao } from "@/lib/dp2/apuracao";
 import { lerOutraBase, mesAnterior } from "@/lib/dp2/outrasBasesInss";
 import { camposAjustaveis, lerAjuste, nomeDoCampo } from "@/lib/dp2/ajustesDoCalculo";
@@ -65,12 +66,11 @@ import {
   configDaEmpresa,
   garantirRubricas,
   gravarRubricasFixas,
-  mediaDaPessoa,
   periodosDaPessoa,
   tabelasDoEscritorio,
   vinculoDoMotor,
 } from "@/lib/dp2/servidor";
-import { calcularFerias } from "@/lib/dp2/ferias";
+import { folhasDoDecimo, folhasDoGozo, gravarFeriasDaPessoa } from "@/lib/dp2/feriasServidor";
 import type { Prisma } from "@/generated/prisma/client";
 import { camposDoFormulario, lerLancamentoPorRubrica } from "@/lib/dp2/lancamentoPorRubrica";
 import { TIPOS_DE_RUBRICA, ehPapel, regraDeLancamento } from "@/lib/dp2/rubricas";
@@ -124,7 +124,7 @@ import {
   type SituacaoDaBusca,
 } from "@/lib/dp2/esocial/buscaPorCpf";
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
-import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
+import { DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
 import { lancarHorasExtrasDaCompetencia, lancarHorasExtrasDaEmpresa } from "@/lib/dp/horasExtrasServidor";
 import { lancarFaltasDaCompetencia } from "@/lib/dp2/ausenciasServidor";
 import { textoDaReabertura } from "@/lib/dp2/reabertura";
@@ -325,6 +325,8 @@ export async function acertarPagamentoDasFeriasAction(_: EstadoDoDp2, fd: FormDa
   const lido = lerAcerto({ data: texto(fd, "dataPagamento"), motivo: texto(fd, "motivo") });
   if (!lido.ok) return erro(lido.erro);
   const nova = new Date(`${lido.data}T00:00:00.000Z`);
+  // O 13º pago junto (FUN-1276) abate na 2ª parcela do ano do pagamento: o ano não muda pelo acerto.
+  if (Number(f.decimoAdiantado) > 0 && nova.getUTCFullYear() !== f.dataPagamento.getUTCFullYear()) return erro("Estas férias adiantaram o 13º do ano: exclua e grave de novo para pagar em outro ano.");
   await prisma.dp2Ferias.update({ where: { id: f.id }, data: { dataPagamento: nova } });
   await logAudit({
     tenantId: a.tenantId,
@@ -496,27 +498,12 @@ export async function removerEventoAction(_: EstadoDoDp2, fd: FormData): Promise
 
 // ─── Férias gravadas ────────────────────────────────────────────────────────
 
-const DIA_EM_MS = 24 * 60 * 60 * 1000;
-
-/** As folhas mensais dos meses do gozo: fechada barra; calculada volta a aberta. */
-async function folhasDoGozo(tenantId: string, companyId: string, inicio: Date, dias: number) {
-  const fim = new Date(inicio.getTime() + (dias - 1) * DIA_EM_MS);
-  const meses = [
-    { ano: inicio.getUTCFullYear(), mes: inicio.getUTCMonth() + 1 },
-    { ano: fim.getUTCFullYear(), mes: fim.getUTCMonth() + 1 },
-  ];
-  return getPrisma().dp2Competencia.findMany({
-    where: { tenantId, companyId, tipo: "MENSAL", OR: meses.map((m) => ({ ano: m.ano, mes: m.mes })) },
-    select: { id: true, ano: true, mes: true, situacao: true },
-  });
-}
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Grava as férias de um colaborador (25/11/2026, funcionalidade-745, entrega
- * 2.1): refaz o cálculo no servidor, liga ao período aquisitivo escolhido e
- * deixa a folha dos meses do gozo para calcular de novo — ela lança a parte de
- * cada mês. Período que passou do concessivo é devido em dobro (CLT art. 137),
- * que o DP 2 ainda não calcula: esse não grava.
+ * 2.1). O cálculo, as recusas e a gravação estão em src/lib/dp2/feriasServidor.ts,
+ * os mesmos das férias coletivas e em grupo (FUN-1276).
  */
 export async function gravarFeriasAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_ferias", "agir");
@@ -528,83 +515,27 @@ export async function gravarFeriasAction(_: EstadoDoDp2, fd: FormData): Promise<
   const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_ferias", companyId);
   if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId"));
-  if (!pessoa?.dp2Vinculo || pessoa.dismissalDate || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado ativo com contrato no DP.");
-  if (!pessoa.admissionDate) return erro(`${pessoa.name} está sem data de admissão: preencha no cadastro.`);
-  const inicioTxt = texto(fd, "inicio");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicioTxt)) return erro("Informe o início do gozo.");
-  const inicio = new Date(`${inicioTxt}T00:00:00.000Z`);
-  const dias = lerInteiro(texto(fd, "dias")) ?? 0;
-  const abono = lerInteiro(texto(fd, "abono")) ?? 0;
-  const faltas = lerInteiro(texto(fd, "faltas")) ?? 0;
-  const pagamentoTxt = texto(fd, "dataPagamento");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(pagamentoTxt)) return erro("Informe a data do pagamento.");
-  const dataPagamento = new Date(`${pagamentoTxt}T00:00:00.000Z`);
-
-  // A situação de cada período no dia em que o gozo começa (vale programar férias futuras).
-  const periodos = await periodosDaPessoa(a.tenantId, pessoa, inicio);
-  const periodo = periodos.find((p) => p.inicio === texto(fd, "aquisitivoInicio"));
-  if (!periodo) return erro("Escolha o período aquisitivo.");
-  if (periodo.situacao === "EM_AQUISICAO") return erro(`O período ${periodo.inicio} a ${periodo.fim} ainda estará em aquisição no início do gozo.`);
-  if (periodo.situacao === "QUITADO" || periodo.saldo < dias + abono) return erro(`O período ${periodo.inicio} a ${periodo.fim} tem saldo de ${periodo.saldo} dia(s): gozo e abono somam ${dias + abono}.`);
-  if (periodo.situacao === "EM_DOBRO" || inicioTxt > periodo.concessivoFim) {
-    return erro(`O período ${periodo.inicio} a ${periodo.fim} passou do concessivo (${periodo.concessivoFim}): as férias são devidas em dobro (CLT art. 137), e o DP ainda não calcula a dobra.`);
-  }
-
-  const prisma = getPrisma();
-  const fim = new Date(inicio.getTime() + (dias - 1) * DIA_EM_MS);
-  const sobrepostas = await prisma.dp2Ferias.findMany({ where: { tenantId: a.tenantId, personId: pessoa.id, inicioGozo: { lte: fim } }, select: { inicioGozo: true, diasGozo: true } });
-  if (sobrepostas.some((s) => new Date(s.inicioGozo.getTime() + (s.diasGozo - 1) * DIA_EM_MS) >= inicio)) return erro("Já há férias gravadas nesses dias para esta pessoa.");
-  const folhas = await folhasDoGozo(a.tenantId, companyId, inicio, Math.max(1, dias));
-  const fechada = folhas.find((f) => f.situacao === "FECHADA");
-  if (fechada) return erro(`A folha de ${String(fechada.mes).padStart(2, "0")}/${fechada.ano} está fechada: reabra para gravar férias nesse mês.`);
-
-  const competencia = inicioTxt.slice(0, 7);
-  const tab = tabelasDaCompetencia(competencia, await tabelasDoEscritorio(a.tenantId));
-  if (!tab.ok) return erro(`Faltam tabelas para ${competencia}: ${tab.faltam.join(", ")}.`);
-  const media = await mediaDaPessoa(a.tenantId, pessoa.id, competencia, "FERIAS");
-  const c = calcularFerias({ inicio, diasDeGozo: dias, diasDeAbono: abono, faltas, vinculo: vinculoDoMotor(pessoa.dp2Vinculo), mediaVariaveis: media.media, tabelas: tab.tabelas });
-  if (!c.ok) return erro(c.erro);
-  const valor = (nome: string) => c.linhas.find((l) => l.nome === nome)?.valor ?? 0;
-
-  const gravada = await prisma.dp2Ferias.create({
-    data: {
-      tenantId: a.tenantId,
-      companyId,
-      personId: pessoa.id,
-      aquisitivoInicio: new Date(`${periodo.inicio}T00:00:00.000Z`),
-      aquisitivoFim: new Date(`${periodo.fim}T00:00:00.000Z`),
-      inicioGozo: inicio,
-      diasGozo: dias,
-      diasAbono: abono,
-      faltas,
-      dataPagamento,
-      remuneracao: c.remuneracao,
-      ferias: valor("Férias"),
-      terco: valor("1/3 constitucional"),
-      abono: valor("Abono pecuniário"),
-      tercoAbono: valor("1/3 do abono"),
-      inss: c.inss.valor,
-      irrf: c.irrf.valor,
-      liquido: c.liquido,
-      fgts: c.fgts,
-      recibo: { linhas: c.linhas, memoria: [...c.memoria, `Média: ${media.memoria}`], alertas: c.alertas } as Prisma.InputJsonValue,
-      criadoPorId: a.userId,
-    },
-    select: { id: true },
+  if (!pessoa) return erro("Escolha um empregado ativo com contrato no DP.");
+  const inicio = texto(fd, "inicio");
+  if (!DATA_ISO.test(inicio)) return erro("Informe o início do gozo.");
+  const dataPagamento = texto(fd, "dataPagamento");
+  if (!DATA_ISO.test(dataPagamento)) return erro("Informe a data do pagamento.");
+  const dataAviso = texto(fd, "dataAviso");
+  const r = await gravarFeriasDaPessoa(a, companyId, pessoa, {
+    inicio,
+    dias: lerInteiro(texto(fd, "dias")) ?? 0,
+    abono: lerInteiro(texto(fd, "abono")) ?? 0,
+    faltas: lerInteiro(texto(fd, "faltas")) ?? 0,
+    dataPagamento,
+    comDecimo: marcado(fd, "comDecimo"),
+    aquisitivoInicio: texto(fd, "aquisitivoInicio"),
+    dataAviso: DATA_ISO.test(dataAviso) ? dataAviso : null,
+    coletiva: false,
   });
-  for (const f of folhas) if (f.situacao === "CALCULADA") await prisma.dp2Competencia.update({ where: { id: f.id }, data: { situacao: "ABERTA" } });
-  await logAudit({
-    tenantId: a.tenantId,
-    userId: a.userId,
-    action: "folha.ferias_gravadas",
-    entityType: "Dp2Ferias",
-    entityId: gravada.id,
-    metadata: { pessoa: pessoa.name, aquisitivo: `${periodo.inicio} a ${periodo.fim}`, inicio: inicioTxt, dias, abono, liquido: c.liquido },
-  });
+  if (!r.ok) return erro(r.erro);
   revalidatePath("/dp/ferias");
-  for (const f of folhas) revalidarCompetencia(f.id);
-  const aviso = dataPagamento.getTime() > c.pagamentoAte.getTime() ? " Atenção: o pagamento ficou depois do prazo (2 dias antes do início, CLT art. 145)." : "";
-  return { ok: true, texto: `Férias de ${pessoa.name} gravadas. A folha dos meses do gozo lança a parte de cada mês ao calcular.${aviso}` };
+  for (const f of r.folhas) revalidarCompetencia(f.id);
+  return { ok: true, texto: r.texto };
 }
 
 /** Exclui férias gravadas enquanto nenhuma folha do gozo está fechada. */
@@ -619,6 +550,13 @@ export async function excluirFeriasAction(_: EstadoDoDp2, fd: FormData): Promise
   const folhas = await folhasDoGozo(a.tenantId, f.companyId, f.inicioGozo, f.diasGozo);
   const fechada = folhas.find((x) => x.situacao === "FECHADA");
   if (fechada) return erro(`A folha de ${String(fechada.mes).padStart(2, "0")}/${fechada.ano} está fechada: reabra para excluir estas férias.`);
+  // Com a 1ª parcela do 13º junto (FUN-1276): a 2ª abateu o valor, então ela também precisa estar aberta.
+  if (Number(f.decimoAdiantado) > 0) {
+    const ano = f.dataPagamento.getUTCFullYear();
+    const doDecimo = await folhasDoDecimo(a.tenantId, f.companyId, ano);
+    if (doDecimo.some((x) => x.tipo === "DECIMO_2" && x.situacao === "FECHADA")) return erro(`A 2ª parcela do 13º de ${ano} está fechada e abateu o adiantamento destas férias: reabra para excluir.`);
+    folhas.push(...doDecimo);
+  }
   await prisma.dp2Ferias.delete({ where: { id: f.id } });
   for (const x of folhas) if (x.situacao === "CALCULADA") await prisma.dp2Competencia.update({ where: { id: x.id }, data: { situacao: "ABERTA" } });
   await logAudit({
@@ -4120,14 +4058,6 @@ const MOTIVOS_DE_RESCISAO = Object.keys(MOTIVO_LABEL) as MotivoCanonico[];
 
 const avisoDaTela = (v: string): AvisoDaRescisao => (v === "TRABALHADO" ? "TRABALHADO" : v === "DISPENSADO" ? "DISPENSADO" : "INDENIZADO");
 
-/** A folha mensal do mês do desligamento: fechada barra; calculada volta a aberta. */
-async function folhaDoDesligamento(tenantId: string, companyId: string, data: Date) {
-  return getPrisma().dp2Competencia.findFirst({
-    where: { tenantId, companyId, tipo: "MENSAL", ano: data.getUTCFullYear(), mes: data.getUTCMonth() + 1 },
-    select: { id: true, ano: true, mes: true, situacao: true },
-  });
-}
-
 /**
  * Grava a rescisão (25/11/2026, funcionalidade-746, entrega 2.3): refaz o
  * cálculo no servidor com as entradas da tela e tira a pessoa da folha mensal
@@ -4163,56 +4093,15 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
     faltas: lerInteiro(texto(fd, "faltas")) ?? 0,
     saldoFgts: lerNumero(texto(fd, "saldoFgts")),
     adiantado: lerNumero(texto(fd, "adiantado")) ?? 0,
+    dataAviso: DATA_ISO.test(texto(fd, "dataAviso")) ? texto(fd, "dataAviso") : null,
   };
-  const prisma = getPrisma();
-  const ja = await prisma.dp2Rescisao.findFirst({ where: { tenantId: a.tenantId, personId: pessoa.id }, select: { desligamento: true } });
-  if (ja) return erro(`${pessoa.name} já tem rescisão gravada (desligamento em ${ja.desligamento.toISOString().slice(0, 10)}): exclua a gravada para gravar outra.`);
-  const data = new Date(`${desligamento}T00:00:00.000Z`);
-  if (pessoa.admissionDate && data < pessoa.admissionDate) return erro("O desligamento vem antes da admissão.");
-  const folha = await folhaDoDesligamento(a.tenantId, companyId, data);
-  if (folha?.situacao === "FECHADA") return erro(`A folha de ${String(folha.mes).padStart(2, "0")}/${folha.ano} está fechada: reabra para gravar a rescisão nesse mês.`);
-  const r = await calcularRescisaoDaPessoa(a.tenantId, pessoa, entrada);
+  const r = await gravarRescisaoDaPessoa(a, companyId, pessoa, entrada);
   if (!r.ok) return erro(r.erro);
-  const gravada = await prisma.dp2Rescisao.create({
-    data: {
-      tenantId: a.tenantId,
-      companyId,
-      personId: pessoa.id,
-      desligamento: data,
-      motivo,
-      aviso: entrada.aviso,
-      periodosVencidos: entrada.vencidos,
-      faltas: entrada.faltas,
-      saldoFgts: entrada.saldoFgts,
-      decimoAdiantado: entrada.adiantado,
-      ...dadosDaRescisao(r.calculo, r.media),
-      criadoPorId: a.userId,
-    },
-    select: { id: true },
-  });
-  // O desligamento da pessoa (decisão 2 do DP único): a data e a situação.
-  await prisma.person.update({ where: { id: pessoa.id }, data: dadosDoDesligamento(data) });
-  // O vínculo "muda" junto: a API (/api/v1/dp/colaboradores) ordena e pagina
-  // pelo updatedAt dele, e o desligamento tem de voltar no fim da lista
-  // (08/12/2026, BUG-1273).
-  await prisma.dp2Vinculo.updateMany({ where: { personId: pessoa.id, tenantId: a.tenantId }, data: { updatedAt: new Date() } });
-  if (folha?.situacao === "CALCULADA") await prisma.dp2Competencia.update({ where: { id: folha.id }, data: { situacao: "ABERTA" } });
-  await logAudit({
-    tenantId: a.tenantId,
-    userId: a.userId,
-    action: "folha.rescisao_gravada",
-    entityType: "Dp2Rescisao",
-    entityId: gravada.id,
-    metadata: { pessoa: pessoa.name, desligamento, motivo, aviso: entrada.aviso, liquido: r.calculo.liquido },
-  });
   revalidatePath("/dp/rescisoes");
   revalidatePath("/dp/colaboradores");
   revalidatePath(`/pessoas/${pessoa.id}`);
-  if (folha) revalidarCompetencia(folha.id);
-  return {
-    ok: true,
-    texto: `Rescisão de ${pessoa.name} gravada, com o desligamento em ${desligamento.split("-").reverse().join("/")} na ficha. ${pessoa.name} sai da folha mensal do mês do desligamento.`,
-  };
+  if (r.folhaId) revalidarCompetencia(r.folhaId);
+  return { ok: true, texto: r.texto };
 }
 
 /** Exclui a rescisão gravada: só com a folha do mês aberta e o S-2299 ainda não enviado. */
