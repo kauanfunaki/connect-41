@@ -347,11 +347,97 @@ Sem `SPED_ORIGEM_BUCKET`, a cópia fica desligada e nada muda.
 
 ### O que esta cópia não cobre
 
-**Os pacotes não abrem sozinhos.** O lugar de cada XML dentro do pacote (`xml_pacotes`, `xml_no_bucket`) e os dicionários de compressão (`dicionarios_compressao`) estão no MySQL do SPED, que **este serviço não copia**. Em 16/12/2026, não há registro de um backup rotineiro desse banco: o log binário foi desligado em agosto, e a questão E3 do `QUESTOES-FISCAIS.md` do motor (a frequência do dump) segue sem resposta. O backup semanal da VPS, se valer para a máquina dele, só restaura a máquina inteira e pode ter até 7 dias. Antes do primeiro `--esvaziar`, essas três tabelas precisam de um dump diário fora da máquina do banco.
+**Os pacotes não abrem sozinhos.** O lugar de cada XML dentro do pacote (`xml_pacotes`, `xml_no_bucket`) e os dicionários de compressão (`dicionarios_compressao`) estão no MySQL do SPED. Quem os copia é o **backup do banco do SPED**, na seção seguinte. Antes do primeiro `--esvaziar`, os dois precisam estar ligados e com a última rodada ok.
 
 ### Restaurar um pacote
 
 Como no bucket dos Arquivos, com uma chave que leia o `sped-xml-vault-copia`: o caminho é `atual/` mais o `objeto` de `xml_pacotes` (por exemplo `atual/cte_documentos/2501/<CNPJ>/0001.pack`). Suba de volta ao `sped-xml-vault`, no mesmo caminho sem o `atual/`, e rode o `--conferir` do mês.
+
+## Backup do banco do SPED
+
+O banco do motor do SPED (`xml_vault`) não tinha backup nenhum até 16/12/2026. Quem o faz é este mesmo serviço, com `infra/backup/backup-sped-banco.sh`, num repositório restic **só dele**: outro bucket, outra chave e outra senha. Quem tiver as do Connect não alcança o do SPED, e o contrário também. Sem `SPED_BANCO_MYSQL_HOST`, fica desligado.
+
+### O que entra
+
+| Arquivo no repositório | O que é | Quando | Guarda |
+|---|---|---|---|
+| `banco.estrutura.sql` | o `CREATE` de todas as tabelas | todo dia | 14 diários, 8 semanais, 12 mensais |
+| `banco.pequenas.sql` | **todas as tabelas, menos as das linhas de baixo** (59 em 16/12): classificações, decisões, questões fiscais, créditos, ajustes, saldos, cadastros, de-paras, fila, notas canceladas e excluídas, pagamentos, NFS-e, livros, `xml_pacotes`, `dicionarios_compressao`… | todo dia | idem |
+| `banco.manifesto.json` | as contagens dessas tabelas, para o teste | todo dia | idem |
+| `pesadas.<tabela>.sql` | `speds_gerados`, `speds_dominio`, `documentos_apoio`, `paginas_documento_apoio` | quarta e domingo | 3 últimas e 3 mensais |
+| `indice.<tabela>.<AAMM>.tsv` | `xml_no_bucket`: onde cada XML mora nos pacotes, um arquivo por mês | quando o mês ganha pacote | 3 últimas |
+| `linhas.<tabela>.<AAMM>.tsv` | `cte_documentos` e `nfe_documentos` **sem o `xml_raw`** (chave, dicionário, rota, destinatário, data), um arquivo por mês | os 2 meses mais novos, quarta e domingo; os outros, uma vez por mês | 2 últimas |
+
+- **Tabela nova do motor entra sozinha** nas pequenas: a lista é a do banco, menos as citadas.
+- **Por que as pesadas não vão todo dia:** têm de alguns GB para cima (em outubro, `documentos_apoio` tinha 4,4 GB e `paginas_documento_apoio`, 1,7 GB; `speds_gerados` tinha 2 GB em agosto e cresce a cada geração). O SPED gerado até daria para gerar de novo, mas o arquivo que foi entregue é prova do que se entregou, e o documento enviado pelo painel pode não existir em outro lugar. Até 4 dias deles podem se perder; `SPED_BANCO_DIAS_DAS_PESADAS="1 2 3 4 5 6 7"` muda para todo dia.
+- **Por que os meses em arquivos separados:** são 68 milhões de linhas, e o índice deve chegar a uns 11 GB. Mês fechado não muda, então não é copiado de novo toda noite, e nenhuma consulta fica horas aberta no banco.
+
+### O que NÃO entra
+
+- **O XML em si** (`xml_raw`, uns 107 GB). Ele é guardado pelo bucket `sped-xml-vault` e pela cópia dele. **Enquanto um mês não foi empacotado, o XML dele só existe no banco**, sem cópia. Isso vale para os CT-e até a migração acabar e, sempre, para o mês corrente e os documentos em gzip, que não vão para o bucket.
+- Procedures e eventos: o motor não tem.
+
+### Como roda
+
+- **Depois do backup do Connect, em segundo plano, e antes da cópia do bucket do SPED**: nunca dois pesados do agendador ao mesmo tempo. Se uma cópia do bucket ainda estiver rodando, só as partes do dia a dia vão, e as grandes ficam para a noite seguinte.
+- **Sem travar o motor:** `--single-transaction --quick`, sem `LOCK`, uma parte por consulta, no máximo 2 h cada uma (`SPED_BANCO_LIMITE_POR_PARTE`). Depois de 4 h (`SPED_BANCO_LIMITE_MIN`), não começa parte nova. A primeira rodada pode levar mais de uma noite; ela continua do que falta.
+- **Cópia pela metade não existe:** o restic só guarda se a consulta chegou ao fim.
+- **Ordem:** pequenas, índice, pesadas e linhas, do que mais faz falta para o que menos faz.
+- **Falha:** avisa no check próprio, e o backup do Connect e as cópias dos buckets seguem. O contrário também.
+- **Domingo:** prune, check de 5% dos dados e a soma das linhas copiadas contra o total do banco.
+- **Dia 1:** o teste de restauração sobe um MySQL temporário dentro do serviço, restaura a estrutura e as pequenas, confere as contagens e, com mês no bucket, abre um XML de verdade só com o que está guardado (pacote, índice, linha e dicionário).
+
+### Ligar
+
+1. **Usuário de leitura no MySQL do SPED**, como root. Gere a senha com `openssl rand -hex 24` e guarde-a no gerenciador antes:
+   ```sql
+   CREATE USER 'sped_backup'@'%' IDENTIFIED BY '<senha gerada>' REQUIRE SSL;
+   GRANT SELECT, SHOW VIEW, TRIGGER ON xml_vault.* TO 'sped_backup'@'%';
+   ```
+   `'%'` porque o MySQL do Docker pode não enxergar o IP de quem chega; quem limita a origem é o firewall, que só aceita a máquina da app (e o escritório). O `mysqldump` 9.7 avisa no log que não leu `column_masking_policy`: é da edição Enterprise, e o dump segue.
+2. **Na Cloudflare:**
+   - bucket `sped-backup`: Standard, privado, sem domínio, sem r2.dev e sem regra de ciclo de vida;
+   - token `sped-backup-restic`: **Object Read & Write**, só no `sped-backup`, com o filtro de IP `185.139.1.146`.
+3. **Senha do repositório:** `openssl rand -base64 48`, no gerenciador de senhas **antes** de seguir. Sem ela, nenhuma cópia abre.
+4. **No serviço de backup do EasyPanel**, as variáveis e o deploy (a imagem precisa ser montada de novo):
+   ```
+   SPED_BANCO_MYSQL_HOST=<host do banco>
+   SPED_BANCO_MYSQL_PORT=3350
+   SPED_BANCO_MYSQL_USER=sped_backup
+   SPED_BANCO_MYSQL_PASSWORD=<senha do passo 1>
+   SPED_BANCO_RESTIC_REPOSITORY=s3:https://<account-id>.r2.cloudflarestorage.com/sped-backup/xml_vault
+   SPED_BANCO_RESTIC_PASSWORD=<senha do passo 3>
+   SPED_BANCO_AWS_ACCESS_KEY_ID=<token do passo 2>
+   SPED_BANCO_AWS_SECRET_ACCESS_KEY=<token do passo 2>
+   SPED_BANCO_PING_URL=<check próprio no Healthchecks: 1 dia, com 12 h de tolerância>
+   ```
+   Sem `SPED_BANCO_PING_URL`, só a falha avisa (no check do Connect), e ninguém fica sabendo se o backup parar de rodar.
+5. **Primeira rodada**, no console do serviço e com o SPED sem gerar: `/opt/backup/agendar.sh sped-banco`. O certo é aparecer "N tabelas pequenas guardadas" nos primeiros minutos e, no fim, "banco do SPED ok". Se o console fechar, ela para; a rodada da noite continua.
+6. **Conferir:** `/opt/backup/agendar.sh sped-banco lista` e `/opt/backup/agendar.sh sped-banco teste`, que termina com "teste do banco do SPED ok".
+
+Para copiar tudo de uma vez, sem o limite de 4 h: `/opt/backup/agendar.sh sped-banco tudo`.
+
+**Antes de um `--esvaziar`**, rode `/opt/backup/agendar.sh sped-banco` e confira na lista se há `indice.<tabela>.<AAMM>.tsv` e `linhas.<tabela>.<AAMM>.tsv` do mês, e se a cópia do bucket (`/opt/backup/agendar.sh sped`) terminou ok depois do último pacote.
+
+### Restaurar
+
+**Uma tabela ou um dado perdido:** do serviço ou do notebook, com as variáveis do repositório do SPED, baixe o dump do dia e restaure num banco **à parte**. Depois copie só o que falta:
+```
+restic dump --host sped --tag pequenas latest /banco.pequenas.sql > pequenas.sql
+```
+
+**O banco inteiro**, num MySQL 9.7 novo e com um banco vazio:
+1. No servidor de destino: `SET GLOBAL local_infile = 1; SET GLOBAL max_allowed_packet = 1073741824;`
+2. No console do serviço de backup, um arquivo de opções com o acesso ao destino (`[client]`, `host`, `port`, `user`, `password`), com `chmod 600`.
+3. `/opt/backup/restaurar-sped-banco.sh completo <arquivo> <banco>`. Ele se recusa a escrever num banco que já tenha tabelas.
+4. Confira o que voltou sem XML, por não estar em pacote:
+   ```sql
+   SELECT SUBSTRING(d.chave, 3, 4) AS mes, COUNT(*) FROM cte_documentos d
+   LEFT JOIN xml_no_bucket b ON b.tabela = 1 AND b.chave = d.chave
+   WHERE d.xml_raw = '' AND b.chave IS NULL GROUP BY mes;
+   ```
+   (`nfe_documentos` e `tabela = 2` para as NF-e.) Esses precisam ser extraídos de novo, no Mercado Livre ou no SIEG, se ainda estiverem disponíveis.
+5. Aponte o motor para o banco novo, com as `XMLS_S3_*` do bucket, e gere um SPED já conhecido para comparar.
 
 ## Restaurar de verdade (incidente)
 
@@ -370,6 +456,8 @@ Dump comprimido na casa das centenas de MB, volumes em poucos GB: com a
 retenção acima, fica perto dos 10 GB grátis do R2 e, acima disso,
 US$ 0,015/GB-mês, com download grátis. O backup diário da VPS na Hostinger é
 um adicional pago (a página de ajuda cita US$ 6/mês) e não substitui este.
+
+O backup do banco do SPED deve ficar entre 10 e 30 GB no começo (estimativa: depende dos SPEDs gerados), menos de US$ 0,50 por mês.
 
 A cópia do bucket do SPED soma o tamanho do `sped-xml-vault`: com 138 GB, perto
 de US$ 2 por mês, além do mesmo valor do bucket original.

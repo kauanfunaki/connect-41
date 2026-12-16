@@ -10,6 +10,7 @@
 #     cópia, com o rclone, guardando o que sai em apagados/<data>;
 #   - todo dia, se ligada: a mesma cópia para o bucket dos XMLs do SPED, depois
 #     do backup e em segundo plano;
+#   - todo dia, se ligado: backup do banco do SPED num repositório só dele;
 #   - avisa por um "ping" (Healthchecks/Uptime Kuma) quando dá certo, quando
 #     falha e, pelo silêncio, quando o serviço parou.
 #
@@ -28,9 +29,12 @@ FROM mysql:${MYSQL_VERSION}
 COPY --from=restic /usr/bin/restic /usr/local/bin/restic
 # rclone também é binário estático em Go (cópia do bucket dos Arquivos).
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
+# zstd abre o XML de amostra no teste do banco do SPED.
+RUN command -v zstd >/dev/null || (microdnf install -y zstd && microdnf clean all)
 # curl é para o ping de aviso; a imagem slim às vezes já traz o curl-minimal.
 RUN command -v curl >/dev/null || (microdnf install -y curl-minimal && microdnf clean all)
-COPY backup.sh restaurar-teste.sh agendar.sh comum.sh copiar-arquivos.sh copiar-sped.sh /opt/backup/
+COPY backup.sh restaurar-teste.sh agendar.sh comum.sh copiar-arquivos.sh copiar-sped.sh \
+  comum-sped-banco.sh backup-sped-banco.sh restaurar-sped-banco.sh /opt/backup/
 RUN chmod 0755 /opt/backup/*.sh
 
 # Nada de segredo na imagem: tudo vem do ambiente do serviço no EasyPanel.
