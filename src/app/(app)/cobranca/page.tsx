@@ -153,7 +153,7 @@ async function Fila({
   params: Record<string, string | undefined>;
   podeAgir: boolean;
 }) {
-  const empresaId = escopo.companyIds?.[0] ?? null;
+  const empresaIds = escopo.companyIds;
   const naUrl = empresaNaUrl(escolha);
   const faixa = FAIXAS.find((f) => f.chave === params.faixa)?.chave ?? null;
   const situacao = SITUACOES.find((s) => s === params.situacao) ?? null;
@@ -161,7 +161,7 @@ async function Fila({
   const responsavel = responsavelBruto === "eu" ? userId : responsavelBruto || null;
 
   const [fila, usuarios] = await Promise.all([
-    filaDeCobranca(tenantId, { empresaId, faixa: faixa as ChaveDaFaixa | null, situacao, responsavel }, new Date()),
+    filaDeCobranca(tenantId, { empresaIds, faixa: faixa as ChaveDaFaixa | null, situacao, responsavel }, new Date()),
     getSectorUsers(tenantId, setores),
   ]);
   const hojeKey = saoPauloParts(new Date()).dateKey;
@@ -244,7 +244,7 @@ async function Fila({
         {fila.linhas.length === 0 ? (
           <EmptyState
             icon={<Handshake />}
-            title={situacao || faixa || responsavel ? "Nada neste filtro" : empresaId ? "Nenhum título vencido nesta empresa" : "Nenhum título vencido"}
+            title={situacao || faixa || responsavel ? "Nada neste filtro" : empresaIds?.length === 1 ? "Nenhum título vencido nesta empresa" : "Nenhum título vencido"}
             description="Títulos a receber aparecem aqui no dia seguinte ao vencimento, até serem pagos, renegociados ou baixados por perda."
           />
         ) : (

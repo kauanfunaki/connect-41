@@ -185,7 +185,8 @@ function montarLinha(
 }
 
 export type FiltroDaFila = {
-  empresaId?: string | null;
+  /** As empresas do escopo da tela: uma, a base inteira (matriz e filiais) ou `null`, todas. */
+  empresaIds: readonly string[] | null;
   faixa?: ChaveDaFaixa | null;
   situacao?: SituacaoDeCobranca | null;
   /** Id de usuário, ou "sem" para sem responsável. */
@@ -205,7 +206,9 @@ const LIMITE_DA_FILA = 2000;
 export async function filaDeCobranca(tenantId: string, filtro: FiltroDaFila, agora: Date) {
   const prisma = getPrisma();
   const hojeKey = saoPauloParts(agora).dateKey;
-  const escopo: EscopoFinanceiro = { tenantId, companyIds: filtro.empresaId ? [filtro.empresaId] : null };
+  // O escopo inteiro (BUG-1401): até 16/12/2026 a tela mandava só a primeira
+  // empresa, e numa base com filiais o vencido das outras sumia da fila.
+  const escopo: EscopoFinanceiro = { tenantId, companyIds: filtro.empresaIds ? [...filtro.empresaIds] : null };
   const doResponsavel: Prisma.FinanceEntryWhereInput =
     filtro.responsavel === "sem" ? { collectionOwnerId: null } : filtro.responsavel ? { collectionOwnerId: filtro.responsavel } : {};
   const where: Prisma.FinanceEntryWhereInput =

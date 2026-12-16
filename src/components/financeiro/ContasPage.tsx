@@ -157,6 +157,11 @@ export async function ContasPage({
   const daTela = await escolherEmpresaDaTela(ctx, params.empresa, empresas, { permitirTodas: true, comFoco: true });
   const { escolha, foco, empresasDeTodas } = daTela;
   const empresaId = idDaEscolha(escolha);
+  // Numa base com filiais a lista é sempre da base inteira, e o que é de uma
+  // empresa só (adiantamentos, cartões, incluir no Omie) vai para a escolhida
+  // na faixa. Antes pedia "Escolha uma empresa" sem haver como (BUG-1401).
+  const escolhidaNaBase = !empresaId && foco && empresasDeTodas?.includes(foco.companyId) ? { id: foco.companyId, nome: foco.nome } : null;
+  const empresaDaAcao = empresaId ?? escolhidaNaBase?.id ?? null;
   const titulo = aPagar ? "Contas a pagar" : "Contas a receber";
   // Trocar de empresa conserva a aba, a competência e o recorte.
   const filtroDaEmpresa = <FiltroDaEmpresa foco={foco} />;
@@ -187,7 +192,7 @@ export async function ContasPage({
   // A empresa escolhida ainda é lida do Omie (lote E): as contas que vieram de
   // lá se pagam e cancelam no Omie até a virada — a tela diz isso no topo, em
   // vez de só recusar no clique.
-  const lidaDoOmie = empresaId ? await empresaLidaDoOmie(ctx.tenantId, empresaId) : false;
+  const lidaDoOmie = empresaDaAcao ? await empresaLidaDoOmie(ctx.tenantId, empresaDaAcao) : false;
   // Quem grava no Omie pelo módulo (a regra da base, fase 1): o setor que o opera.
   const gravaNoOmie = lidaDoOmie ? (await acessoDoModulo(ctx, modulo)).acesso.gravar : false;
   // Os boletos que esperam a remessa no Omie (08/12/2026, FUN-1263, caminho A):
@@ -230,14 +235,14 @@ export async function ContasPage({
   // Os adiantamentos da empresa (lote D, 20/10): por empresa, como a conta de adiantamento.
   const tipoDoAdiantamentoDaTela = tipoDoAdiantamento(kind);
   const [saldosDoAdiantamento, adiantamentosDaTela] =
-    empresaId && aba === "adiantamentos"
+    empresaDaAcao && aba === "adiantamentos"
       ? await Promise.all([
-          saldosDeAdiantamento(prisma, ctx.tenantId, empresaId, tipoDoAdiantamentoDaTela),
-          adiantamentosLancados(prisma, ctx.tenantId, empresaId, tipoDoAdiantamentoDaTela),
+          saldosDeAdiantamento(prisma, ctx.tenantId, empresaDaAcao, tipoDoAdiantamentoDaTela),
+          adiantamentosLancados(prisma, ctx.tenantId, empresaDaAcao, tipoDoAdiantamentoDaTela),
         ])
       : [[], []];
   // Os cartões de crédito da empresa (lote D, 20/10), com as faturas: só em contas a pagar.
-  const cartoes = aPagar && empresaId && aba === "cartoes" ? await cartoesDaEmpresa(prisma, ctx.tenantId, empresaId) : [];
+  const cartoes = aPagar && empresaDaAcao && aba === "cartoes" ? await cartoesDaEmpresa(prisma, ctx.tenantId, empresaDaAcao) : [];
 
   // Centro de custo: a coluna, o funil e o campo de "Alterar marcadas" só
   // aparecem quando a empresa usa centro. Basta saber se existe um ativo — a
@@ -361,12 +366,12 @@ export async function ContasPage({
       <PageHeader
         title={titulo}
         // Incluir no Omie (08/12/2026, MEL-1150 fase 2): na empresa lida do Omie, a conta nasce lá.
-        action={lidaDoOmie && empresaId && gravaNoOmie ? <IncluirNoOmie companyId={empresaId} aPagar={aPagar} hojeISO={hojeKey} /> : undefined}
+        action={lidaDoOmie && empresaDaAcao && gravaNoOmie ? <IncluirNoOmie companyId={empresaDaAcao} empresa={escolhidaNaBase?.nome} aPagar={aPagar} hojeISO={hojeKey} /> : undefined}
       />
       {filtroDaEmpresa}
       {lidaDoOmie && (
         <Aviso tom="marca" className="mb-4">
-          As contas desta empresa ainda são lidas do Omie. Pagar, receber, desfazer a baixa, editar e incluir gravam no Omie
+          As contas {escolhidaNaBase ? `de ${escolhidaNaBase.nome}` : "desta empresa"} ainda são lidas do Omie. Pagar, receber, desfazer a baixa, editar e incluir gravam no Omie
           dela, com a prévia do que muda lá; cancelar o título continua no Omie. A leitura traz o resto a cada 6 horas.
           Quando o BPO passar a trabalhar só no Connect, faça a virada em Configurações › Integrações › Omie por empresa.
         </Aviso>
@@ -428,22 +433,28 @@ export async function ContasPage({
 
       {/* A Análise é relatório da tela inteira: o Filtros fica fora de casco.
           Na lista, vai na barra da tabela (05/10/2026). */}
+      {escolhidaNaBase && (aba === "adiantamentos" || aba === "cartoes") && (
+        <p className="mb-3 text-helper text-fg-muted">
+          {aba === "cartoes" ? "Cartões" : "Adiantamentos"} de <b className="font-semibold text-fg-secondary">{escolhidaNaBase.nome}</b>. Para ver os de outra unidade, troque de
+          empresa na faixa do topo.
+        </p>
+      )}
       {aba === "remessa" ? (
         gruposDaRemessa ? (
           <EsperandoRemessa grupos={gruposDaRemessa} hrefBase={comParam("aba", undefined)} podeMarcar={gravaNoOmie} />
         ) : (
           <EmptyState title="Só nas empresas lidas do Omie" description="A remessa de cobrança é gerada no Omie: escolha uma empresa que ainda é lida de lá." icon={<Send />} />
         )
-      ) : (aba === "adiantamentos" || aba === "cartoes") && !empresaId ? (
+      ) : (aba === "adiantamentos" || aba === "cartoes") && !empresaDaAcao ? (
         <EmptyState
           title="Escolha uma empresa"
           description={aba === "cartoes" ? "Os cartões de crédito são de cada empresa." : "Os adiantamentos são de cada empresa, como a conta de adiantamento."}
           icon={<Building2 />}
         />
-      ) : aba === "adiantamentos" && empresaId ? (
-        <AdiantamentosDaEmpresa companyId={empresaId} aPagar={aPagar} saldos={saldosDoAdiantamento} lancados={adiantamentosDaTela} />
-      ) : aba === "cartoes" && empresaId ? (
-        <CartoesDaEmpresa companyId={empresaId} cartoes={cartoes} />
+      ) : aba === "adiantamentos" && empresaDaAcao ? (
+        <AdiantamentosDaEmpresa companyId={empresaDaAcao} aPagar={aPagar} saldos={saldosDoAdiantamento} lancados={adiantamentosDaTela} />
+      ) : aba === "cartoes" && empresaDaAcao ? (
+        <CartoesDaEmpresa companyId={empresaDaAcao} cartoes={cartoes} />
       ) : analise ? (
         <>
           <FiltrosDaTela campos={filtros} className="mb-4" />

@@ -299,7 +299,18 @@ function FormularioDoEditar({
 // ─── Incluir no Omie ────────────────────────────────────────────────────────
 
 /** O botão do cabeçalho de Contas a pagar e a receber, com o painel. */
-export function IncluirNoOmie({ companyId, aPagar, hojeISO }: { companyId: string; aPagar: boolean; hojeISO: string }) {
+export function IncluirNoOmie({
+  companyId,
+  empresa,
+  aPagar,
+  hojeISO,
+}: {
+  companyId: string;
+  /** O nome da empresa, quando a lista é da base inteira: o painel diz em qual a conta nasce. */
+  empresa?: string;
+  aPagar: boolean;
+  hojeISO: string;
+}) {
   const [aberto, setAberto] = useState(false);
   const toast = useToast();
   return (
@@ -310,6 +321,7 @@ export function IncluirNoOmie({ companyId, aPagar, hojeISO }: { companyId: strin
       {aberto && (
         <PainelDaInclusao
           companyId={companyId}
+          empresa={empresa}
           aPagar={aPagar}
           hojeISO={hojeISO}
           onFechar={() => setAberto(false)}
@@ -326,12 +338,14 @@ export function IncluirNoOmie({ companyId, aPagar, hojeISO }: { companyId: strin
 
 function PainelDaInclusao({
   companyId,
+  empresa,
   aPagar,
   hojeISO,
   onFechar,
   onFeito,
 }: {
   companyId: string;
+  empresa?: string;
   aPagar: boolean;
   hojeISO: string;
   onFechar: () => void;
@@ -348,6 +362,11 @@ function PainelDaInclusao({
   }, [companyId, aPagar]);
   return (
     <SlideOver open onClose={() => !ocupado && onFechar()} title={aPagar ? "Nova conta a pagar no Omie" : "Nova conta a receber no Omie"} width="max-w-lg">
+      {empresa && (
+        <p className="mb-4 text-helper text-fg-muted">
+          A conta nasce em <b className="font-semibold text-fg-secondary">{empresa}</b>, a empresa escolhida na faixa do topo.
+        </p>
+      )}
       {opcoes === null ? (
         <p className="py-6 text-center text-fs-2 text-fg-muted">Carregando…</p>
       ) : !opcoes.ok ? (
