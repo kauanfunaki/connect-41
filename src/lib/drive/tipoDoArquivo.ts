@@ -149,6 +149,24 @@ function pareceAtivo(bytes: Uint8Array): boolean {
   return semNulos[inicioDoConteudo(semNulos)] === 0x3c;
 }
 
+/** Até onde os leitores de PDF procuram o `%PDF-`. */
+const ALCANCE_DO_CABECALHO_PDF = 1024;
+const CABECALHO_PDF = [0x25, 0x50, 0x44, 0x46, 0x2d];
+
+/**
+ * PDF com lixo antes do `%PDF-` (16/12/2026): o site do FGTS gera a procuração
+ * com 21 bytes na frente, e os leitores abrem, porque procuram o cabeçalho nos
+ * primeiros 1024 bytes. Só vale com o nome `.pdf`, e nunca quando o começo é de
+ * outra coisa: o que roda ou vira página (`pareceAtivo`) e ZIP, OLE e RTF, que
+ * seguem a regra deles.
+ */
+function ehPdfComLixoAntes(ext: string, bytes: Uint8Array): boolean {
+  if (ext !== "pdf" || pareceAtivo(bytes) || [ZIP, OLE, RTF].some((a) => comecaCom(bytes, a))) return false;
+  const ultimo = Math.min(bytes.length, ALCANCE_DO_CABECALHO_PDF) - CABECALHO_PDF.length;
+  for (let i = 1; i <= ultimo; i++) if (comecaCom(bytes, CABECALHO_PDF, i)) return true;
+  return false;
+}
+
 /** O tipo real do arquivo, ou `null` quando não é nenhum dos aceitos. */
 export function tipoNoDrive(nome: string, bytes: Uint8Array): TipoNoDrive | null {
   const basico = tipoPelosBytes(bytes);
@@ -164,6 +182,7 @@ export function tipoNoDrive(nome: string, bytes: Uint8Array): TipoNoDrive | null
   }
 
   const ext = extensaoDoNome(nome);
+  if (ehPdfComLixoAntes(ext, bytes)) return { mime: "application/pdf", ext: "pdf", previa: true };
   // Antes do ZIP e do OLE: a cópia de segurança de um programa da Receita pode
   // ser um deles por dentro, e precisa voltar com a extensão que o programa abre.
   if (DA_RECEITA.has(ext)) {

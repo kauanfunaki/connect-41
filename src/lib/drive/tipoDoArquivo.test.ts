@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { PDFDocument } from "pdf-lib";
+import { extractTextItems } from "unpdf";
 import {
   ACCEPT_DO_DRIVE,
   TAMANHO_MAXIMO_NO_BUCKET,
@@ -11,6 +13,46 @@ const texto = (s: string) => new TextEncoder().encode(s);
 const bytes = (...b: number[]) => new Uint8Array(b);
 const ZIP = bytes(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00);
 const OLE = bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0x00);
+
+// PDF com lixo antes do cabeçalho (16/12/2026): a procuração gerada pelo site do
+// FGTS vem com 21 bytes na frente. Aqui, só bytes inventados.
+describe("PDF com lixo antes do %PDF-", () => {
+  const LIXO = bytes(0x75, 0xab, 0x5a, 0x01, 0xaa, 0x69, ...Array.from({ length: 15 }, (_, i) => i));
+  const junta = (...partes: Uint8Array[]) => new Uint8Array(partes.flatMap((p) => [...p]));
+  const PDF = texto("%PDF-1.7\n1 0 obj");
+
+  it("com o nome .pdf, aceita até 1024 bytes e guarda como veio", () => {
+    const arquivo = junta(LIXO, PDF);
+    expect(LIXO).toHaveLength(21);
+    expect(tipoNoDrive("Procuração.PDF", arquivo)).toEqual({ mime: "application/pdf", ext: "pdf", previa: true });
+    expect(validarArquivoDoDrive("Procuração.pdf", arquivo)).toMatchObject({ ok: true, tamanho: arquivo.length });
+    expect(tipoNoDrive("x.pdf", junta(new Uint8Array(1019), PDF))).toMatchObject({ ext: "pdf" });
+  });
+
+  it("recusa o cabeçalho depois dos 1024 bytes e o mesmo conteúdo sem .pdf", () => {
+    expect(tipoNoDrive("x.pdf", junta(new Uint8Array(1020), PDF))).toBeNull();
+    expect(tipoNoDrive("x.pdf", junta(new Uint8Array(1500), PDF))).toBeNull();
+    for (const nome of ["procuracao", "procuracao.bin", "procuracao.txt"]) expect(tipoNoDrive(nome, junta(LIXO, PDF))).toBeNull();
+  });
+
+  it("recusa página, executável e script com %PDF- dentro; ZIP continua ZIP", () => {
+    expect(tipoNoDrive("x.pdf", texto("<html><body>%PDF-1.7</body></html>"))).toBeNull();
+    expect(tipoNoDrive("x.pdf", texto("\n <!DOCTYPE html>%PDF-1.7"))).toBeNull();
+    expect(tipoNoDrive("x.pdf", junta(bytes(0x4d, 0x5a, 0x90, 0x00), PDF))).toBeNull();
+    expect(tipoNoDrive("x.pdf", junta(bytes(0x7f, 0x45, 0x4c, 0x46, 0x00), PDF))).toBeNull();
+    expect(tipoNoDrive("x.pdf", texto("#!/bin/sh\x00\n%PDF-1.7"))).toBeNull();
+    expect(tipoNoDrive("x.pdf", junta(ZIP, PDF))).toMatchObject({ ext: "zip" });
+  });
+
+  it("a leitura do texto funciona com esse começo", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage().drawText("Documento de teste");
+    const arquivo = junta(LIXO, await doc.save());
+    expect(tipoNoDrive("x.pdf", arquivo)).toMatchObject({ ext: "pdf" });
+    const { items } = await extractTextItems(arquivo);
+    expect(items.flat().map((i) => i.str).join(" ")).toContain("Documento de teste");
+  });
+});
 
 describe("tipoNoDrive", () => {
   it("reconhece PDF, imagem e XML pelos bytes, como os anexos", () => {
