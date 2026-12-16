@@ -33,9 +33,10 @@ type Props = {
   candidatos: Row[];
   canCreate: boolean;
   inativarCandidatosEmMassa: (ids: string[]) => Promise<void>;
+  reativarCandidatosEmMassa: (ids: string[]) => Promise<void>;
 };
 
-export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMassa }: Props) {
+export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMassa, reativarCandidatosEmMassa }: Props) {
   const [selected, setSelected] = useSelecaoDasLinhas(candidatos.map((linha) => linha.id));
   const [, startTransition] = useTransition();
   const { dialog, requestConfirm } = useConfirm();
@@ -55,9 +56,24 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
     });
   }
 
+  // "Inativar" só com ativo entre os marcados, e "Reativar" só com inativo: na
+  // situação "Todos" os dois aparecem, cada um com a parte dele.
+  const marcados = candidatos.filter((c) => selected.has(c.id));
+  const ativosMarcados = marcados.filter((c) => c.active).map((c) => c.id);
+  const inativosMarcados = marcados.filter((c) => !c.active).map((c) => c.id);
+
+  // Sem confirmação: reativar não tira nada, e se desfaz inativando.
+  function applyReativar() {
+    setSelected(new Set());
+    startTransition(() => {
+      reativarCandidatosEmMassa(inativosMarcados);
+    });
+  }
+
   function applyInativar() {
-    requestConfirm({ title: `Inativar ${selected.size} candidato(s) selecionado(s)?`, confirmLabel: "Inativar" }, () => {
-      const ids = Array.from(selected);
+    const n = ativosMarcados.length;
+    requestConfirm({ title: n === 1 ? "Inativar o candidato selecionado?" : `Inativar ${n} candidatos selecionados?`, confirmLabel: "Inativar" }, () => {
+      const ids = ativosMarcados;
       setSelected(new Set());
       startTransition(() => {
         inativarCandidatosEmMassa(ids);
@@ -228,13 +244,16 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
       </div>
 
       <BulkActionBar count={selected.size} onClear={() => setSelected(new Set())}>
-        <Button
-          variant="danger"
-          size="sm"
-          onClick={applyInativar}
-        >
-          Inativar
-        </Button>
+        {inativosMarcados.length > 0 && (
+          <Button variant="secondary" size="sm" onClick={applyReativar}>
+            Reativar
+          </Button>
+        )}
+        {ativosMarcados.length > 0 && (
+          <Button variant="danger" size="sm" onClick={applyInativar}>
+            Inativar
+          </Button>
+        )}
       </BulkActionBar>
       {dialog}
     </>

@@ -268,7 +268,7 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
       {
         titulo: "Cadastrar e admitir um colaborador",
         passos: [
-          "Clique em “+ Novo colaborador”. Com “Pessoa nova”, clique em “Cadastrar em Pessoas”. Com “Já cadastrada, sem contrato”, escolha a pessoa e clique em “Completar o contrato”.",
+          "Clique em “+ Novo colaborador”. Com “Pessoa nova”, clique em “Cadastrar em Pessoas”. Com “Já cadastrada, sem contrato”, escolha a pessoa e clique em “Completar o contrato”. “Pessoa nova” é de quem coordena um setor e do administrador; quem não cadastra vê o botão só quando há contrato a completar.",
           "Quem foi contratado numa vaga do Recrutamento já entra na lista, com a admissão em andamento e “Sem contrato”.",
           "Na ficha da pessoa, aba “Visão geral”, quadro “Admissão digital”, o gestor do setor ou o administrador clica em “Gerar link de admissão”. O link vale 7 dias e vai também por e-mail, se a pessoa tiver e-mail na ficha.",
           "Quando a pessoa preencher, confira os dados e clique em “Concluir admissão”. Com a empresa e o salário na ficha, ela ganha o contrato do DP. Sem salário, continua “Sem contrato”: clique nela em “Colaboradores” e complete.",

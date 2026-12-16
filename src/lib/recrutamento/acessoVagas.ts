@@ -20,7 +20,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
-import { canActOnSector, isFullAccess, type AuthContext } from "@/lib/auth/context";
+import { canActOnSector, canManageSector, isFullAccess, type AuthContext } from "@/lib/auth/context";
 
 export const SETOR_RECRUTAMENTO = "recrutamento";
 
@@ -100,6 +100,16 @@ export async function podeAgirNaVaga(
   if (vaga.restrictedToRecruiters === false) return true;
   const n = await getPrisma().vaga.count({ where: { id: vaga.id, tenantId: ctx.tenantId, ...regra } });
   return n > 0;
+}
+
+/**
+ * Quem conduz o funil na tela — move, reprova e contrata: a coordenação do
+ * setor da vaga e, desde 16/12/2026 (BUG-1401), a do Recrutamento, que conduz
+ * vaga de qualquer setor. As ações já a aceitavam (`podeAgirNaVaga`); a tela
+ * é que não mostrava como. Quem só atua na vaga segue sem mover.
+ */
+export function conduzOFunil(ctx: Parameters<typeof canManageSector>[0], vaga: { sectorCode: string }): boolean {
+  return canManageSector(ctx, [vaga.sectorCode, SETOR_RECRUTAMENTO]);
 }
 
 /**

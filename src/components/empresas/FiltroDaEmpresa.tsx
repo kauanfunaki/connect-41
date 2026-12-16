@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { EscolhaDaEmpresa } from "@/lib/empresas/escolhaDaEmpresa";
-import { descricaoDoFoco } from "@/lib/empresas/foco";
+import { COMO_TROCAR_DE_EMPRESA, descricaoDoFoco } from "@/lib/empresas/foco";
 import type { FocoNaTela } from "@/lib/empresas/ultimaEmpresa";
 import { AbrirOQueOLinkPedia } from "./BotoesDoFoco";
 import { BotaoEscolherEmpresa, ConferirFoco } from "./FaixaDoFoco";
@@ -81,7 +81,7 @@ export function EscolhaAEmpresa({
         ? `${porQue} O endereço pedia ${pedida.nome ?? "uma empresa"}: escolha-a na faixa acima, em “Escolher empresa”, ou use o botão.`
         : `${porQue} Escolha a empresa na faixa acima, em “Escolher empresa”.`
       : motivo === "foco-fora-da-tela"
-        ? "Nem ela nem a matriz e as filiais dela entram nesta tela. Para ver outra empresa, use “Trocar empresa” ou “Sair”, na faixa acima."
+        ? `Nem ela nem a matriz e as filiais dela entram nesta tela. Para ver outra empresa, ${COMO_TROCAR_DE_EMPRESA}`
         : motivo === "invalida"
           ? "O endereço aponta para uma empresa que não existe mais, é de outro escritório ou não entra nesta tela."
           : `${porQue} A escolha da empresa está desligada para o seu setor (Configurações › Setores): abra a tela pelo link da empresa, ou peça para ligar.`;

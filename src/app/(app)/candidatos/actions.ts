@@ -120,15 +120,24 @@ export async function alternarTagPessoa(personId: string, tagId: string, marcado
   revalidatePath("/candidatos");
 }
 
-export async function inativarCandidatosEmMassa(ids: string[]): Promise<void> {
+async function mudarSituacaoEmMassa(ids: string[], active: boolean): Promise<void> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !(await podeNoModulo(ctx, "recrutamento_candidatos", "gerir")) || ids.length === 0) return;
 
   const prisma = getPrisma();
   await prisma.person.updateMany({
     where: { id: { in: ids }, tenantId: ctx.tenantId, type: PersonType.CANDIDATO },
-    data: { active: false },
+    data: { active },
   });
 
   revalidatePath("/candidatos");
+}
+
+export async function inativarCandidatosEmMassa(ids: string[]): Promise<void> {
+  await mudarSituacaoEmMassa(ids, false);
+}
+
+/** A volta do inativado (BUG-1401): até 16/12/2026 nenhuma tela trazia o candidato de novo. */
+export async function reativarCandidatosEmMassa(ids: string[]): Promise<void> {
+  await mudarSituacaoEmMassa(ids, true);
 }

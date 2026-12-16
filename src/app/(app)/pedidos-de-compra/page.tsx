@@ -51,7 +51,7 @@ export default async function PedidosDeCompraPage({ searchParams }: { searchPara
       <ListaDePedidos
         {...dados}
         rotuloDaContraparte="Fornecedor"
-        semLeitura="Os pedidos de compra desta empresa ainda não foram lidos do Omie. Eles chegam com a próxima leitura das contas."
+        semLeitura="O Connect não tem pedido de compra em aberto desta empresa. Eles chegam com a leitura das contas do Omie; se ela já passou, é porque não há nenhum em aberto."
       />
     </PageContainer>
   );

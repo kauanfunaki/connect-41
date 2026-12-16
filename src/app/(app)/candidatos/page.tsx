@@ -12,7 +12,7 @@ import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { formatInstantDate } from "@/lib/format";
 import { lerLista } from "@/lib/filtroNaUrl";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { inativarCandidatosEmMassa } from "./actions";
+import { inativarCandidatosEmMassa, reativarCandidatosEmMassa } from "./actions";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 
 const PER_PAGE = 20;
@@ -183,6 +183,7 @@ export default async function CandidatosPage({
             }))}
             canCreate={canCreate}
             inativarCandidatosEmMassa={inativarCandidatosEmMassa}
+            reativarCandidatosEmMassa={reativarCandidatosEmMassa}
           />
         )}
       </CascoDaTabela>

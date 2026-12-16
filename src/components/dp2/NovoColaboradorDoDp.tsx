@@ -21,17 +21,29 @@ type Caminho = "nova" | "existente";
  * A janela antiga de cadastrar pessoa e contrato de uma vez saiu da tela; a
  * ação (`criarColaboradorDp2Action`) continua no servidor.
  */
-export function NovoColaboradorDoDp({ hrefDaPessoaNova, semContrato, hrefDoContrato }: { hrefDaPessoaNova: string; semContrato: { id: string; nome: string }[]; hrefDoContrato: string }) {
+export function NovoColaboradorDoDp({
+  hrefDaPessoaNova,
+  semContrato,
+  hrefDoContrato,
+}: {
+  /** `null` para quem não cadastra pessoa (o Colaborador do setor): o endereço responderia "não encontrada" (BUG-1401). */
+  hrefDaPessoaNova: string | null;
+  semContrato: { id: string; nome: string }[];
+  hrefDoContrato: string;
+}) {
   const router = useRouter();
   const [aberta, setAberta] = useState(false);
-  const [caminho, setCaminho] = useState<Caminho>("nova");
+  const [caminho, setCaminho] = useState<Caminho>(hrefDaPessoaNova ? "nova" : "existente");
   const [escolhida, setEscolhida] = useState("");
   const temSemContrato = semContrato.length > 0;
   const fechar = () => setAberta(false);
+  // Sem cadastrar pessoa nem contrato a completar, a janela não teria o que fazer.
+  if (!hrefDaPessoaNova && !temSemContrato) return null;
   const seguir = () => {
     fechar();
-    if (caminho === "nova") router.push(hrefDaPessoaNova);
-    else router.push(`${hrefDoContrato}${hrefDoContrato.includes("?") ? "&" : "?"}pessoa=${escolhida}`, { scroll: false });
+    if (caminho === "nova") {
+      if (hrefDaPessoaNova) router.push(hrefDaPessoaNova);
+    } else router.push(`${hrefDoContrato}${hrefDoContrato.includes("?") ? "&" : "?"}pessoa=${escolhida}`, { scroll: false });
   };
   return (
     <>
@@ -53,7 +65,13 @@ export function NovoColaboradorDoDp({ hrefDaPessoaNova, semContrato, hrefDoContr
             valor={caminho}
             onChange={setCaminho}
             opcoes={[
-              { valor: "nova", rotulo: "Pessoa nova", descricao: "Cadastro e admissão digital em Pessoas", icone: <UserPlus size={16} aria-hidden="true" /> },
+              {
+                valor: "nova",
+                rotulo: "Pessoa nova",
+                descricao: hrefDaPessoaNova ? "Cadastro e admissão digital em Pessoas" : "Quem cadastra é o gestor do setor ou o administrador",
+                icone: <UserPlus size={16} aria-hidden="true" />,
+                disabled: !hrefDaPessoaNova,
+              },
               {
                 valor: "existente",
                 rotulo: "Já cadastrada, sem contrato",

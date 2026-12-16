@@ -322,7 +322,7 @@ export default async function VagaPage({
               cards={activeCards}
               encerradas={encerrados.map((c) => ({ stage: c.stage, status: c.status }))}
               quantidadeDeVagas={vaga.quantity}
-              canManage={canManage}
+              canManage={conduzOFunil(ctx, vaga)}
               moveAction={moverEtapaAction}
               encerrarAction={encerrarCandidaturaAction}
               desfazerAction={desfazerContratacaoAction}
