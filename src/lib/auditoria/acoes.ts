@@ -168,6 +168,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contact.delete": x("excluiu o contato"),
   // Trazer do Acessórias e o papel em lote (16/12/2026, FUN-1372).
   "contact.importar_inicio": o("começou a trazer os contatos do Acessórias"),
+  "contact.importar_empresas": c("mandou cadastrar empresas do Acessórias"),
   "contact.importar": c("trouxe contatos do Acessórias"),
   "contact.papel_em_lote": e("mudou o papel de vários contatos"),
   "companyservice.create": c("adicionou um setor contratado"),

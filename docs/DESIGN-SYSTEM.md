@@ -124,6 +124,28 @@ Decisões que valem em todo lugar e ainda não têm documento próprio:
   (`corDoCartao`: a cor que o número tem quando pede atenção, azul no que só
   conta, verde nas empresas ativas), e o número segue com o tom da situação
   (07/12/2026, Notion 07/12, MEL-1202).
+- O valor do cartão de número nunca corta com "…" nem quebra linha
+  (16/12/2026, MEL-1380, proposta B do canvas "Cartão de número sem corte"):
+  numa faixa de totais (`FaixaDeTotais`, `FaixaComDicas`), quem se ajusta é o
+  cartão, não o número. O destaque sai da grade e vira a faixa na largura
+  toda, com o valor à direita (`MetricCard forma="faixa"`). Os outros cartões
+  ficam numa grade cuja coluna mínima é a largura do maior valor da fileira
+  (`gradeDosTotais`): cabem quantos couberem, e se três não cabem a grade passa
+  a dois. No celular, cada cartão é uma linha, com o rótulo à esquerda e o
+  valor à direita (`forma="linha"`). Faixa nova de números usa
+  `gradeDosTotais`, e não colunas fixas por quantidade de itens.
+- Gráfico mês a mês (16/12/2026, MEL-1382, opção A do canvas "Gráficos dos
+  Indicadores do DP"): `ColunasDoPeriodo` (`src/components/shared`). Cada eixo
+  tem nome (o vertical com a unidade, "Custo do mês (R$)"; o de baixo,
+  "Competência (mês da folha)"), e o vertical tem escala redonda com linhas de
+  grade. A janela é de pelo menos 6 meses, sem pular mês (`janelaDeMeses`): o
+  mês sem valor vira uma vaga tracejada com o motivo, e não um buraco. Coluna
+  feita de partes vem empilhada, com legenda. Até 6 meses, o valor curto fica
+  em cima de cada coluna; com mais, só no último mês e no maior, e o exato de
+  todos fica na dica e na tabela acessível. Na virada do ano, uma linha no
+  gráfico e o ano embaixo do mês. O `Colunas` de `Graficos.tsx` continua nos
+  painéis pequenos (Início, CECI, Processos); gráfico de meses numa tela de
+  indicadores usa o `ColunasDoPeriodo`.
 - Tabela agrupada (as categorias dos Chamados, 04/12/2026, MEL-1070): a linha do
   grupo é um botão com a seta que abre e fecha o grupo, começa fechada e traz o
   resumo na própria linha ("10 categorias · 1 desligada" e a soma das colunas de

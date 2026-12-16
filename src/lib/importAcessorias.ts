@@ -53,7 +53,19 @@ export type ContatoPlanejado = {
  * como contato da empresa cliente — importar criaria a mesma pessoa centenas
  * de vezes, uma por empresa que ela atende.
  */
-const DOMINIOS_INTERNOS = ["41contabil.com.br", "41bpo.com.br", "41tech.cloud"];
+const DOMINIO_DO_BPO = "41bpo.com.br";
+const DOMINIOS_INTERNOS = ["41contabil.com.br", DOMINIO_DO_BPO, "41tech.cloud"];
+
+const dominioDe = (email: string | null) => (email ?? "").split("@")[1]?.trim().toLowerCase() ?? "";
+
+/**
+ * O e-mail de quem é do BPO (16/12/2026, FUN-1388): na empresa sem contato do
+ * cliente, é essa pessoa quem recebe a guia. Só estes dos da casa podem entrar
+ * em Contatos, e só quando alguém marca a caixa da prévia.
+ */
+export function eEmailDoBpo(email: string | null): boolean {
+  return dominioDe(email) === DOMINIO_DO_BPO;
+}
 
 /**
  * Nomes que não identificam ninguém. "Cliente" aparece 245 vezes no arquivo e
@@ -93,7 +105,7 @@ export type MotivoDaRecusa = "sem_nome" | "da_casa" | "nome_generico";
 
 /** A mesma regra, com o motivo — a prévia dos Contatos mostra (16/12/2026, FUN-1372). */
 export function motivoDaRecusaDoContato(nome: string | null, email: string | null): MotivoDaRecusa | null {
-  const dominio = (email ?? "").split("@")[1]?.trim().toLowerCase() ?? "";
+  const dominio = dominioDe(email);
   if (dominio && DOMINIOS_INTERNOS.includes(dominio)) return "da_casa";
   const n = (nome ?? "").trim();
   if (!n) return "sem_nome";

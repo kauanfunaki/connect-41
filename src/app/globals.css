@@ -489,6 +489,12 @@
    (`text-fs-2` para 12px, `text-fs-6` para 16px).
    ========================================================================== */
 :root {
+  /* O cartão de número em duas colunas (MetricCard forma="faixa"/"linha",
+     16/12/2026, MEL-1380): rótulo à esquerda, que encolhe, e o valor inteiro à
+     direita; e a reserva de duas linhas do rótulo, que alinha os valores. */
+  --colunas-do-cartao-em-linha: minmax(0, 1fr) auto;
+  --altura-de-duas-linhas: 2lh;
+
   /* primitivos — 9 degraus, nada fora disto */
   --fs-1:11px;  --fs-2:12px;  --fs-3:13px;  --fs-4:14px;  --fs-5:15px;
   --fs-6:16px;  --fs-7:18px;  --fs-8:22px;  --fs-9:30px;

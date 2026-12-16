@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { empresaDaFicha, planejarContatos, type ContatoNoConnect, type EmpresaLida } from "./acessorias";
+import { comOsDoBpo, empresaDaFicha, planejarContatos, type ContatoNoConnect, type EmpresaLida } from "./acessorias";
 
 // Os contatos do Acessórias para os Contatos (16/12/2026, FUN-1372). Nomes e CNPJs inventados.
 const A = { id: "emp-a", nome: "Empresa A" };
@@ -70,5 +70,34 @@ describe("o plano", () => {
     const p = plano([em(CNPJ_A, { nome: "Financeiro", email: "fin@cliente.test", telefone: null }, { nome: "Contato", email: null, telefone: ana.telefone })], [], true);
     expect(p.criar.map((c) => c.nome)).toEqual(["Financeiro"]);
     expect(p.descartados).toHaveLength(1);
+  });
+});
+
+describe("os contatos do BPO", () => {
+  const doBpo = (nome: string) => ({ nome, email: "exemplo@41bpo.com.br", telefone: null });
+  const lidas = [em(CNPJ_A, doBpo("BPO")), em(CNPJ_B, doBpo("Dora Reis"), { nome: "Pessoa Exemplo", email: "exemplo@41contabil.com.br", telefone: null })];
+  const com = (l: EmpresaLida[], comBpo: boolean, existentes: ContatoNoConnect[] = []) => planejarContatos(l, empresas, existentes, { comGenericos: false, comBpo });
+
+  it("sem a caixa, ficam de fora num grupo só deles", () => {
+    const p = com(lidas, false);
+    expect(p.criar).toEqual([]);
+    expect(p.descartados.map((d) => d.motivo)).toEqual(["bpo", "bpo", "da_casa"]);
+    expect(p.doBpo).toBe(1);
+  });
+
+  it("com a caixa, um contato por e-mail, com o nome de gente, ligado às empresas; o resto do escritório não entra", () => {
+    const p = com(lidas, true);
+    expect(p.criar).toEqual([{ ...doBpo("Dora Reis"), empresas: [A, B] }]);
+    expect(p.descartados.map((d) => d.motivo)).toEqual(["da_casa"]);
+  });
+
+  it("quem já está em Contatos só ganha as empresas que faltam", () => {
+    const p = com(lidas, true, [{ id: "c1", nome: "Dora", email: "exemplo@41bpo.com.br", telefone: null, empresas: ["emp-a"] }]);
+    expect(p.criar).toEqual([]);
+    expect(p.ligar.map((l) => l.empresa.id)).toEqual(["emp-b"]);
+  });
+
+  it("a escolha confirmada vale na gravação, que corre depois", () => {
+    expect(com(comOsDoBpo(lidas), false).criar).toHaveLength(1);
   });
 });

@@ -12,7 +12,7 @@ import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { AjudaDoCampo } from "@/components/ui/CampoForm";
 import { Button } from "@/components/ui/Button";
-import { Colunas } from "@/components/shared/Graficos";
+import { ColunasDoPeriodo, janelaDeMeses, mesCurtoDe, type SerieDoPeriodo } from "@/components/shared/ColunasDoPeriodo";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { FaixaComDicas } from "@/components/indicadoresRH/FaixaComDicas";
 import { abrirTelaDeEmpresaDoDp2, brl, nomeDaCompetencia } from "@/lib/dp2/tela";
@@ -46,7 +46,22 @@ import { PainelDeColunas } from "./PainelDeColunas";
 const LINHAS_NA_TELA = 50;
 const numero = (v: number, casas = 2) => Number(v).toLocaleString("pt-BR", { maximumFractionDigits: casas });
 const percentual = (v: number) => `${numero(v)}%`;
-const mesCurto = (competencia: string) => `${competencia.slice(5, 7)}/${competencia.slice(2, 4)}`;
+// Os gráficos de custo e de pessoas (MEL-1382, 16/12/2026): a janela tem pelo
+// menos 6 meses, e o mês sem folha fechada aparece como vaga.
+const SERIES_DO_CUSTO: SerieDoPeriodo[] = [
+  { rotulo: "Proventos", cor: "var(--c41-brand-700)" },
+  { rotulo: "Provisões", cor: "var(--c41-brand-500)" },
+  { rotulo: "Encargos", cor: "var(--c41-brand-300)" },
+];
+const baseDoMes = (competencia: string) => ({ chave: competencia, mes: mesCurtoDe(competencia), ano: Number(competencia.slice(0, 4)), vazio: "sem folha fechada" });
+const variacao = (antes: number | undefined, depois: number) => (antes ? ((depois - antes) / antes) * 100 : null);
+const diferenca = (d: number) => (d === 0 ? "igual ao mês anterior" : `${d > 0 ? "+" : "−"}${Math.abs(d)} sobre o mês anterior`);
+function legendaDoUltimo(competencia: string, comparacao: number | string | null): string {
+  const mes = `${mesCurtoDe(competencia)}/${competencia.slice(0, 4)}`;
+  if (comparacao === null) return mes;
+  if (typeof comparacao === "string") return `${mes} · ${comparacao}`;
+  return `${mes} · ${comparacao >= 0 ? "+" : "−"}${percentual(Math.abs(comparacao))} sobre o mês anterior`;
+}
 const nomeDe = (competencia: string) => nomeDaCompetencia(Number(competencia.slice(0, 4)), Number(competencia.slice(5, 7)));
 const ehNumero = (f: Formato) => f === "moeda" || f === "numero";
 
@@ -127,6 +142,10 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
 
   if (aba === "custos") {
     const resumo = resumoDoPeriodo(meses);
+    const porCompetencia = new Map(meses.map((m) => [m.competencia, m]));
+    const janela = janelaDeMeses(meses.map((m) => m.competencia));
+    const ultimo = meses[meses.length - 1];
+    const penultimo = meses.length > 1 ? meses[meses.length - 2] : undefined;
     if (!restrito && meses.length > 0) acaoDoCabecalho = <BotaoDeExportar href={`/dp/indicadores/exportar?${daEmpresa({ aba: "custos" })}`} descricoes={{ xlsx: "Os 12 meses fechados, com a linha de total, em Excel." }} />;
     corpo = restrito ? (
       <Aviso tom="neutro">
@@ -161,9 +180,48 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
             { rotulo: "Faltas e atrasos (média)", valor: percentual(resumo.absenteismoMedio), dica: DICAS.faltas },
           ]}
         />
-        <div className="grid gap-6 md:grid-cols-2 mb-5">
-          <Colunas titulo="Custo total por mês" colunas={meses.map((m) => ({ chave: m.competencia, rotulo: mesCurto(m.competencia), valor: m.custoTotal, destaque: m === meses[meses.length - 1] }))} formatar={(v) => brl(v)} />
-          <Colunas titulo="Pessoas na folha por mês" colunas={meses.map((m) => ({ chave: m.competencia, rotulo: mesCurto(m.competencia), valor: m.pessoas, dica: `${m.admissoes} admissão(ões), ${m.desligamentos} desligamento(s)`, destaque: m === meses[meses.length - 1] }))} />
+        <div className="grid gap-6 lg:grid-cols-2 mb-5">
+          <ColunasDoPeriodo
+            titulo="Custo total por mês"
+            descricao="Proventos + encargos + provisões de cada folha fechada"
+            eixoVertical="Custo do mês (R$)"
+            series={SERIES_DO_CUSTO}
+            resumo={ultimo ? { valor: brl(ultimo.custoTotal), legenda: legendaDoUltimo(ultimo.competencia, variacao(penultimo?.custoTotal, ultimo.custoTotal)) } : undefined}
+            meses={janela.map((c) => {
+              const m = porCompetencia.get(c);
+              return { ...baseDoMes(c), valor: m ? m.custoTotal : null, partes: m ? [m.proventos, m.provisoes, m.encargos] : undefined };
+            })}
+            formatar={(v) => brl(v)}
+          />
+          <ColunasDoPeriodo
+            titulo="Pessoas na folha por mês"
+            descricao="Quem teve cálculo na folha do mês, com as entradas e saídas"
+            eixoVertical="Pessoas"
+            legendaExtra={
+              <>
+                <li className="flex items-center gap-1.5"><span className="font-semibold text-success-fg">+</span>Admissões</li>
+                <li className="flex items-center gap-1.5"><span className="font-semibold text-danger-fg">−</span>Desligamentos</li>
+              </>
+            }
+            resumo={ultimo ? { valor: `${ultimo.pessoas} ${ultimo.pessoas === 1 ? "pessoa" : "pessoas"}`, legenda: legendaDoUltimo(ultimo.competencia, penultimo ? diferenca(ultimo.pessoas - penultimo.pessoas) : null) } : undefined}
+            meses={janela.map((c) => {
+              const m = porCompetencia.get(c);
+              return {
+                ...baseDoMes(c),
+                valor: m ? m.pessoas : null,
+                dica: m ? `${m.admissoes} admissão(ões), ${m.desligamentos} desligamento(s)` : undefined,
+                rodape: m && (m.admissoes > 0 || m.desligamentos > 0) ? (
+                  <>
+                    {m.admissoes > 0 && <span className="text-success-fg">+{m.admissoes}</span>}
+                    {m.admissoes > 0 && m.desligamentos > 0 && " "}
+                    {m.desligamentos > 0 && <span className="text-danger-fg">−{m.desligamentos}</span>}
+                  </>
+                ) : undefined,
+              };
+            })}
+            formatar={(v) => numero(v, 0)}
+            formatarCurto={(v) => numero(v, 1)}
+          />
         </div>
         <CascoDaTabela contagem={contarItens(meses.length, "competência fechada", "competências fechadas")}>
           <TabelaPadrao>
