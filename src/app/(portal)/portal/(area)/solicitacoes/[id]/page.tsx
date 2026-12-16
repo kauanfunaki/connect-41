@@ -71,7 +71,7 @@ export default async function PortalSolicitacaoPage({
       )}
 
       <ConversaDaPendencia
-        abertura={{ descricao: s.descricao, anexos: s.anexosDaAbertura, por: s.abertaPor, em: s.abertaEm }}
+        abertura={{ descricao: s.descricao, anexos: s.anexosDaAbertura, por: s.abertaPor, em: s.abertaEm, lado: "CLIENTE" }}
         mensagens={s.mensagens}
         baseDoDownload="/portal/solicitacoes/anexos"
         ladoDeQuemVe="CLIENTE"

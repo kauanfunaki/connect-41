@@ -43,7 +43,8 @@ export function ConversaDaPendencia({
   ladoDeQuemVe,
   moldura = true,
 }: {
-  abertura?: { descricao: string | null; anexos: AnexoDaConversa[]; por: string; em: Date; lado?: Lado } | null;
+  /** `lado` é obrigatório (BUG-1308): sem ele, o portal punha o pedido da equipe do lado do cliente. */
+  abertura?: { descricao: string | null; anexos: AnexoDaConversa[]; por: string; em: Date; lado: Lado } | null;
   /** `interna` só chega do lado da equipe (notas da solicitação, que o cliente nunca recebe). */
   mensagens: (MensagemDaConversa & { interna?: boolean })[];
   baseDoDownload: string;
@@ -51,8 +52,7 @@ export function ConversaDaPendencia({
   moldura?: boolean;
 }) {
   const rotuloDoLado = (lado: Lado) => (lado === "EQUIPE" ? "equipe" : "cliente");
-  // A abertura sem lado (telas que ainda não dizem quem pediu) fica do lado de quem vê.
-  const ladoDaAbertura = abertura?.lado ?? ladoDeQuemVe;
+
   return (
     <ol className={`flex flex-col gap-2.5 ${moldura ? "rounded-lg border border-border-soft bg-canvas/50 p-3 sm:p-4" : ""}`.trim()}>
       {abertura && (
@@ -60,8 +60,8 @@ export function ConversaDaPendencia({
           <SeparadorDeDia como="li">{diaDaConversa(abertura.em)}</SeparadorDeDia>
           <BolhaDaConversa
             como="li"
-            lado={ladoDaAbertura === ladoDeQuemVe ? "saida" : "entrada"}
-            autor={`${abertura.por} · ${rotuloDoLado(ladoDaAbertura)} · abriu o pedido`}
+            lado={abertura.lado === ladoDeQuemVe ? "saida" : "entrada"}
+            autor={`${abertura.por} · ${rotuloDoLado(abertura.lado)} · abriu o pedido`}
             hora={horaDaConversa(abertura.em)}
           >
             {abertura.descricao ? <TextoDaBolha>{abertura.descricao}</TextoDaBolha> : <TextoDaBolha discreto>Sem descrição.</TextoDaBolha>}
