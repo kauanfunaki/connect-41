@@ -33,7 +33,7 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { excluirVaga, encerrarVaga, reabrirVaga } from "../actions";
 import { moverEtapaCandidatura, encerrarCandidatura, desfazerContratacao } from "./actions";
 import { travaDoDesfazer } from "@/lib/recrutamento/desfazerContratacao";
-import { podeAgirNaVaga, ehCoordenadorDoRecrutamento, SETOR_RECRUTAMENTO } from "@/lib/recrutamento/acessoVagas";
+import { podeAgirNaVaga, conduzOFunil, ehCoordenadorDoRecrutamento, SETOR_RECRUTAMENTO } from "@/lib/recrutamento/acessoVagas";
 import { AcessoDosRecrutadores } from "@/components/vagas/AcessoDosRecrutadores";
 import { Selo } from "@/components/ui/Selo";
 import { caminhoNoPortal, enderecoPublicoDoPortal } from "@/lib/carreiras/enderecoDeCarreiras";

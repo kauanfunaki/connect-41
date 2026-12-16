@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpenText,
   CalendarCheck,
   Command,
   Filter,
@@ -23,7 +24,8 @@ import { Badge } from "@/components/ui/Badge";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { ModuleIcon } from "@/components/shared/ModuleIcon";
 import { VideoDoYouTube } from "@/components/ajuda/VideoDoYouTube";
-import { normalizar } from "@/lib/buscaDeTelas";
+import { casaComABusca } from "@/lib/ajuda/texto";
+import type { ArtigoAchado } from "@/lib/ajuda/busca";
 import { videoDoPrimeiroPasso } from "@/lib/ajuda/videos";
 
 export type TelaDaAjuda = {
@@ -155,9 +157,8 @@ const PRIMEIROS_PASSOS: Passo[] = [
   },
 ];
 
-function casa(termo: string, ...textos: string[]): boolean {
-  return textos.some((t) => normalizar(t).includes(termo));
-}
+/** A pausa antes de procurar nos artigos, no servidor — a das outras buscas do app. */
+const PAUSA_DA_BUSCA_MS = 250;
 
 /**
  * A central de ajuda: primeiros passos, telas gerais e as telas de cada setor
@@ -172,9 +173,10 @@ export function CentralDeAjuda({
   setores,
   passos: primeirosPassos = PRIMEIROS_PASSOS,
   tituloDasTelas = "Telas de todos os setores",
-  introducao = "Procure uma tela, um assunto ou uma dúvida. A busca vale para os primeiros passos e para todas as telas que você enxerga.",
+  introducao = "Procure uma tela, um assunto ou uma dúvida. A busca vale para os primeiros passos, para todas as telas que você enxerga e para o passo a passo de cada uma.",
   exemploDeBusca = "Ex.: conciliação, fixar tela, férias…",
   focarBusca = true,
+  buscarArtigos,
   rodape,
 }: {
   gerais: TelaDaAjuda[];
@@ -185,23 +187,50 @@ export function CentralDeAjuda({
   exemploDeBusca?: string;
   /** No celular, focar a busca abre o teclado por cima da página — o portal desliga. */
   focarBusca?: boolean;
+  /**
+   * Procura também no passo a passo de cada tela (16/12/2026, BUG-1401). O portal
+   * não passa: os textos dele já estão todos na página.
+   */
+  buscarArtigos?: (termo: string) => Promise<ArtigoAchado[]>;
   rodape?: React.ReactNode;
 }) {
   const [busca, setBusca] = useState("");
-  const termo = normalizar(busca);
+  const termo = busca.trim();
+  // O que os artigos responderam, e a que termo: a resposta de um termo velho
+  // não aparece embaixo do novo. Falha vira lista vazia — as telas seguem.
+  const [respostaDosArtigos, setRespostaDosArtigos] = useState<{ termo: string; achados: ArtigoAchado[] }>({ termo: "", achados: [] });
+  useEffect(() => {
+    if (!buscarArtigos || !termo) return;
+    let vale = true;
+    const espera = setTimeout(() => {
+      buscarArtigos(termo)
+        .catch(() => [])
+        .then((achados) => {
+          if (vale) setRespostaDosArtigos({ termo, achados });
+        });
+    }, PAUSA_DA_BUSCA_MS);
+    return () => {
+      vale = false;
+      clearTimeout(espera);
+    };
+  }, [buscarArtigos, termo]);
+  const procurandoNosArtigos = Boolean(buscarArtigos && termo && respostaDosArtigos.termo !== termo);
+  const artigos = termo && !procurandoNosArtigos ? respostaDosArtigos.achados : [];
 
   const filtrado = useMemo(() => {
     if (!termo) return { passos: primeirosPassos, gerais, setores };
     return {
-      passos: primeirosPassos.filter((p) => casa(termo, p.titulo, p.resumo, ...p.passos)),
-      gerais: gerais.filter((t) => casa(termo, t.titulo, t.descricao)),
+      passos: primeirosPassos.filter((p) => casaComABusca(termo, [p.titulo, p.resumo, ...p.passos])),
+      gerais: gerais.filter((t) => casaComABusca(termo, [t.titulo, t.descricao])),
       setores: setores
-        .map((s) => ({ ...s, telas: s.telas.filter((t) => casa(termo, t.titulo, t.descricao, s.rotulo)) }))
+        .map((s) => ({ ...s, telas: s.telas.filter((t) => casaComABusca(termo, [t.titulo, t.descricao, s.rotulo])) }))
         .filter((s) => s.telas.length > 0),
     };
   }, [termo, primeirosPassos, gerais, setores]);
 
-  const nada = filtrado.passos.length === 0 && filtrado.gerais.length === 0 && filtrado.setores.length === 0;
+  const semTelas = filtrado.passos.length === 0 && filtrado.gerais.length === 0 && filtrado.setores.length === 0;
+  // "Nada encontrado" só depois de procurar nos artigos também.
+  const nada = semTelas && artigos.length === 0 && !procurandoNosArtigos;
 
   // Os passos abertos. Com busca, todos abrem (o achado pode estar em qualquer
   // um); sem busca, todos fecham — e no meio vale o clique da pessoa: guarda-se
@@ -253,6 +282,36 @@ export function CentralDeAjuda({
             description={busca.trim() ? `Nenhum assunto com “${busca.trim()}”. Tente outra palavra, ou o nome da tela.` : undefined}
           />
         </Card>
+      )}
+
+      {semTelas && procurandoNosArtigos && (
+        <p role="status" className="text-helper text-fg-muted">
+          Procurando no passo a passo das telas…
+        </p>
+      )}
+
+      {artigos.length > 0 && (
+        <section aria-labelledby="ajuda-nos-artigos">
+          <h2 id="ajuda-nos-artigos" className="font-display text-section font-semibold text-fg mb-3">
+            No passo a passo
+          </h2>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+            {artigos.map((a) => (
+              <li key={a.chave}>
+                <Card href={a.href} className="group h-full flex items-start gap-3 p-3.5">
+                  <span className="inline-flex size-8 flex-shrink-0 items-center justify-center rounded-md bg-surface-hover text-brand [&>svg]:size-4">
+                    <BookOpenText />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-card-title font-semibold text-fg">{a.secao}</span>
+                    <span className="block text-fs-2 text-fg-muted mt-0.5 leading-snug">{a.tela}</span>
+                  </span>
+                  <ArrowUpRight size={15} className="mt-0.5 flex-shrink-0 text-fg-muted group-hover:text-brand transition-colors" />
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {/* O vídeo de cada assunto toca só dentro dele: no passo aberto aqui e no

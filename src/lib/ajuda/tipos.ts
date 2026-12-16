@@ -25,6 +25,11 @@ export type ArtigoDeAjuda = {
    * atual começa por uma delas (a mais específica ganha).
    */
   caminhos: string[];
+  /**
+   * Os outros módulos que abrem uma tela deste artigo (`acesso.ts`), quando a
+   * rota do módulo não o diz: "Enviar documentos" abre por `fiscal_acervo`.
+   */
+  outrosModulos?: string[];
   /** Uma ou duas frases: para que a tela serve. */
   resumo: string;
   secoes: SecaoDoArtigo[];

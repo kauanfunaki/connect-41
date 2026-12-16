@@ -35,7 +35,10 @@ const TELAS_GERAIS: Readonly<Record<string, string>> = {
   "/kanban": "Quadro de tarefas",
   "/notificacoes": "Notificações",
   "/ajuda": "Ajuda",
-  "/configuracoes": "Configurações",
+  "/apoio/senhas": "Repositório de senhas",
+  "/apoio/manuais": "Repositório de manuais",
+  "/apoio/fluxos": "Repositório de fluxos",
+  "/configuracoes": "Sua conta",
   "/admin": "Configurações",
 };
 

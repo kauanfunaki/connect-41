@@ -12,6 +12,9 @@
 import { ARTIGOS, moduloDoArtigo } from "./artigos";
 import type { ArtigoDeAjuda } from "./tipos";
 import { EVENTOS_DO_CATALOGO } from "@/app/(app)/dp/esocial/catalogo";
+import { casa, ehCodigo, normalizar, termosDaBusca } from "./texto";
+
+export { normalizar, termosDaBusca };
 
 /** Uma seção que a busca pode devolver: a de um artigo ou a de um evento do catálogo do eSocial. */
 export type SecaoIndexada = {
@@ -40,84 +43,6 @@ export type ResultadoDaBusca = {
   passos: string[];
   pontos: number;
 };
-
-// ─── Texto ───────────────────────────────────────────────────────────────────
-
-/**
- * Minúsculo, sem acento, e o código de evento num formato só: "S-2399",
- * "s 2399" e "S2399" viram "s2399".
- */
-export function normalizar(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\bs[\s-]?(\d{4})\b/g, "s$1");
-}
-
-/** As palavras de pergunta que não dizem o assunto: "onde gero o evento" fica só com "evento". */
-const VAZIAS = new Set(
-  (
-    "onde como qual quais quem quando porque por para pra pro com sem que uma umas uns dos das nos nas num numa " +
-    "meu minha meus minhas seu sua isso isto esse essa este esta aqui ali tem ter fica ficam faco faz fazer " +
-    "feito posso pode podemos consigo consegue gero gera gerar vejo ver acho achar encontro encontrar acesso " +
-    "acessar abro abrir lanco lancar preciso quero queria sobre tela telas connect sistema ajuda mais muito"
-  ).split(" "),
-);
-
-/**
- * Sinônimos de quem pergunta, trocados pelas palavras dos artigos. Só o que a
- * busca por palavra não acha sozinha — "folha de ponto" casaria com a folha de
- * pagamento, e "ponto" com o Pontomais.
- */
-const SINONIMOS: readonly [RegExp, string][] = [
-  [/\b(folha|cartao|controle|registro) de ponto\b|\bbanco de horas\b|\bhoras? extras?\b|\bponto\b/g, " horas extras "],
-  [/\bdemiss\w*|\bdemit\w*/g, " rescisao desligamento "],
-  [/\bcontracheques?\b/g, " holerite "],
-  [/\bnotas? fisca(l|is)\b/g, " documentos fiscais "],
-];
-
-/** Os termos da busca, já normalizados: as palavras com 3 letras ou mais e os códigos de evento. */
-export function termosDaBusca(termo: string): string[] {
-  let texto = normalizar(termo);
-  // "2399" sozinho é o código do evento: vira "s2399", como no artigo.
-  texto = texto.replace(/(^|[^\w])([1-5]\d{3})(?!\d)/g, (_t, antes: string, n: string) => `${antes}s${n}`);
-  for (const [padrao, troca] of SINONIMOS) texto = texto.replace(padrao, troca);
-  const palavras = texto.split(/[^a-z0-9]+/).filter((p) => p.length >= 3 && !VAZIAS.has(p));
-  return [...new Set(palavras)].slice(0, 8);
-}
-
-const ehCodigo = (t: string) => /^s\d{4}$/.test(t);
-
-/** O começo da palavra que conta: "transferencia" acha "transferencias", "horas" acha "hora". */
-function raiz(t: string): string {
-  if (ehCodigo(t) || t.length <= 4) return t;
-  return t.slice(0, Math.max(4, t.length - 2));
-}
-
-/** Dígito de 0 a 9 — pelo código do caractere, sem regex sobre o texto da pessoa. */
-function ehDigito(c: number): boolean {
-  return c >= 48 && c <= 57;
-}
-
-/** Letra minúscula sem acento ou dígito: o texto já vem de `normalizar`. */
-function ehLetraOuDigito(c: number): boolean {
-  return ehDigito(c) || (c >= 97 && c <= 122);
-}
-
-/** Se o termo aparece no texto (já normalizado) no começo de alguma palavra. */
-function casa(texto: string, termo: string): boolean {
-  const r = raiz(termo);
-  let i = texto.indexOf(r);
-  while (i >= 0) {
-    if (i === 0 || !ehLetraOuDigito(texto.charCodeAt(i - 1))) {
-      // O código casa inteiro: "s2399" não acha "s23990". Depois do fim, charCodeAt dá NaN: não é dígito.
-      if (!ehCodigo(termo) || !ehDigito(texto.charCodeAt(i + r.length))) return true;
-    }
-    i = texto.indexOf(r, i + 1);
-  }
-  return false;
-}
 
 // ─── Índice ──────────────────────────────────────────────────────────────────
 
@@ -211,6 +136,9 @@ function pontuar(n: Normalizada, termos: string[]): { pontos: number; passos: nu
   return { pontos, passos };
 }
 
+/** Quem vê o artigo: a regra é `podeLerOArtigo` (`acesso.ts`); aqui só se pergunta. */
+export type PodeVer = (modulo: string | null, chave: string) => boolean;
+
 /**
  * A seção que mais combina volta inteira (até 10 passos): é o passo a passo
  * que a Ceci vai contar, e pular passo quebra o procedimento. As outras voltam
@@ -221,13 +149,13 @@ const PASSOS_DAS_OUTRAS = 3;
 
 /**
  * As seções que mais combinam com o termo, entre as que a pessoa enxerga.
- * `podeVer` recebe o módulo do artigo (nulo nas telas gerais).
+ * `podeVer` recebe o módulo do artigo (nulo nas telas gerais) e a chave dele.
  */
-export function buscarNaAjuda(termo: string, podeVer: (modulo: string | null) => boolean, limite = 5): ResultadoDaBusca[] {
+export function buscarNaAjuda(termo: string, podeVer: PodeVer, limite = 5): ResultadoDaBusca[] {
   const termos = termosDaBusca(termo);
   if (termos.length === 0) return [];
   const pontuadas = indiceNormalizado()
-    .filter((n) => podeVer(n.s.modulo))
+    .filter((n) => podeVer(n.s.modulo, n.s.chave))
     .map((n) => ({ n, ...pontuar(n, termos) }))
     .filter((x) => x.pontos > 0)
     // No empate, a seção que vem do código da tela ganha da do artigo: ela tem o link que abre a janela.
@@ -256,5 +184,43 @@ export function buscarNaAjuda(termo: string, podeVer: (modulo: string | null) =>
         passos: escolhidos.map((i) => todos[i]!),
         pontos: Math.round(pontos * 10) / 10,
       };
+    });
+}
+
+// ─── A busca da central /ajuda ───────────────────────────────────────────────
+
+export type ArtigoAchado = {
+  chave: string;
+  tela: string;
+  secao: string;
+  /** A seção do artigo (`#secao-N`) ou, no evento do eSocial, a tela já com a janela aberta. */
+  href: string;
+};
+
+/**
+ * Os artigos que respondem ao que se digitou na central, do mais provável para o
+ * menos, cada um pela seção que mais combina. É a mesma conta da Ceci
+ * (`pontuar`), com um resultado por artigo em vez de cinco seções (BUG-1401).
+ */
+export function buscarArtigos(termo: string, podeVer: PodeVer, limite = 6): ArtigoAchado[] {
+  const termos = termosDaBusca(termo);
+  if (termos.length === 0) return [];
+  const melhores = new Map<string, { n: Normalizada; pontos: number }>();
+  for (const n of indiceNormalizado()) {
+    if (!podeVer(n.s.modulo, n.s.chave)) continue;
+    const { pontos } = pontuar(n, termos);
+    const atual = melhores.get(n.s.chave);
+    // No empate, a do código da tela ganha: ela abre a janela do evento.
+    if (pontos > 0 && (!atual || pontos > atual.pontos || (pontos === atual.pontos && n.s.doCodigo && !atual.n.s.doCodigo))) melhores.set(n.s.chave, { n, pontos });
+  }
+  const ordenados = [...melhores.values()].sort((a, b) => b.pontos - a.pontos);
+  const corte = (ordenados[0]?.pontos ?? 0) * 0.35;
+  return ordenados
+    .filter((x) => x.pontos >= corte)
+    .slice(0, limite)
+    .map(({ n: { s } }) => {
+      const i = ARTIGOS.find((a) => a.chave === s.chave)?.secoes.findIndex((x) => x.titulo === s.secao) ?? -1;
+      const artigo = `/ajuda/${encodeURIComponent(s.chave)}`;
+      return { chave: s.chave, tela: s.tela, secao: s.secao, href: s.doCodigo && s.caminho ? s.caminho : i >= 0 ? `${artigo}#secao-${i}` : artigo };
     });
 }
