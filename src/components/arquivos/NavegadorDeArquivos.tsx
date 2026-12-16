@@ -26,9 +26,12 @@ import {
   Wand2,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
 import { Pagination } from "@/components/shared/Pagination";
+import { useSelecaoDasLinhas } from "@/components/shared/useSelecaoDasLinhas";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Contador } from "@/components/ui/Contador";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
@@ -39,6 +42,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatCalendarDate, formatInstantDateTime } from "@/lib/format";
+import type { LoteFeito, TipoDaAcao } from "@/lib/drive/lote";
 import { situacaoDoVencimento } from "@/lib/drive/regras";
 import {
   enderecoDaPasta,
@@ -63,6 +67,7 @@ import {
   renomearPasta,
   type ResultadoDaAcao,
 } from "@/app/(app)/arquivos/actions";
+import { DialogoDoLote, FaixaDoLote } from "./AcoesEmLote";
 import { IconeDoArquivo } from "./IconeDoArquivo";
 import { EnvioDeArquivos } from "./EnvioDeArquivos";
 import { useBaixarPastaEmZip } from "./BaixarPastaEmZip";
@@ -97,7 +102,8 @@ type Dialogo =
   | { tipo: "vencimento"; arquivo: ArquivoNaTela }
   | { tipo: "moverArquivo"; arquivo: ArquivoNaTela & { pastaId: string } }
   | { tipo: "notaSigilosa"; arquivo: ArquivoNaTela; modo: "ver" | "editar" }
-  | { tipo: "regras"; pastaId: string };
+  | { tipo: "regras"; pastaId: string }
+  | { tipo: "lote"; acao: TipoDaAcao; pastaId: string; ids: string[] };
 
 const QUANDO: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
 
@@ -121,6 +127,10 @@ function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = false): 
  * - dentro da pasta, quem vê é um selo (a troca é no "⋯ › Compartilhar", na
  *   linha da pasta e, desde 16/12/2026, MEL-1394, também dentro dela), o .zip foi para o "⋯" da pasta — para não confundir com o
  *   "Enviar arquivos" — e o envio abre numa janela no centro.
+ *
+ * Desde 16/12/2026 (FUN-1400, R7) quem mexe na pasta escolhe vários arquivos da
+ * página e age neles de uma vez, com prévia e "Desfazer" (./AcoesEmLote.tsx).
+ * As pastas ficam de fora da seleção.
  */
 export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTela = false, busca }: Props) {
   const router = useRouter();
@@ -133,6 +143,11 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
   const [subindo, setSubindo] = useState(false);
 
   const { pasta, podeMexer } = dados;
+  // As ações em lote (FUN-1400): a seleção é dos arquivos desta página.
+  const comSelecao = podeMexer && !busca && pasta !== null && dados.arquivos.length > 0;
+  const idsDaPagina = comSelecao ? dados.arquivos.map((a) => a.id) : [];
+  const [escolhidos, setEscolhidos] = useSelecaoDasLinhas(idsDaPagina);
+  const [lote, setLote] = useState<{ feito: LoteFeito; frase: string } | null>(null);
   const notaSigilosa = dados.notaSigilosa ?? null;
   const naEmpresa = dados.empresa !== null;
   const zip = useBaixarPastaEmZip(pasta ? `/api/arquivos/pasta/${pasta.id}/zip` : "");
@@ -224,6 +239,16 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
     </Button>
   );
   const itensNaLista = dados.subpastas.length + dados.paginacao.total;
+
+  function alternarEscolha(id: string) {
+    setEscolhidos((antes) => {
+      const agora = new Set(antes);
+      if (!agora.delete(id)) agora.add(id);
+      return agora;
+    });
+  }
+  const abrirLote = (acao: TipoDaAcao) => pasta && abrir({ tipo: "lote", acao, pastaId: pasta.id, ids: [...escolhidos] });
+  const todosEscolhidos = comSelecao && escolhidos.size === idsDaPagina.length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -342,11 +367,36 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
         <ResultadosDaBusca busca={busca} base={base} />
       ) : (
         <>
+          <FaixaDoLote
+            lote={lote}
+            onFechar={() => setLote(null)}
+            onDesfeito={() => {
+              setLote(null);
+              router.refresh();
+            }}
+          />
           <ListaComTitulo
             titulo={!pasta ? "Pastas" : dados.subpastas.length > 0 ? "Pastas e documentos" : "Documentos"}
             contagem={itensNaLista}
             rotuloDaContagem={rotuloDeItens(itensNaLista)}
-            acao={novaPasta}
+            acao={
+              (comSelecao || novaPasta) && (
+                <>
+                  {comSelecao && (
+                    <Checkbox
+                      id="arquivos-escolher-todos"
+                      ref={(el) => {
+                        if (el) el.indeterminate = escolhidos.size > 0 && !todosEscolhidos;
+                      }}
+                      checked={todosEscolhidos}
+                      onChange={() => setEscolhidos(todosEscolhidos ? new Set() : new Set(idsDaPagina))}
+                      label={totalDePaginas(dados.paginacao) > 1 ? "Selecionar os arquivos da página" : "Selecionar os arquivos"}
+                    />
+                  )}
+                  {novaPasta}
+                </>
+              )
+            }
           >
             {vazio ? (
               // O vazio na moldura da lista, embaixo do título com o "Nova pasta" (P19, 15/10/2026; MEL-1065).
@@ -370,6 +420,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                     href={enderecoDaPasta(base, p.id)}
                     podeMexer={podeMexer}
                     naEmpresa={naEmpresa}
+                    recuo={comSelecao}
                     portalPor={portalPor}
                     onRenomear={() => abrir({ tipo: "renomearPasta", pasta: p })}
                     onMover={() => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: pasta?.id ?? null } })}
@@ -403,6 +454,8 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                     arquivo={a}
                     hoje={dados.hoje}
                     podeMexer={podeMexer}
+                    escolhido={comSelecao ? escolhidos.has(a.id) : null}
+                    onEscolher={() => alternarEscolha(a.id)}
                     mostrarCliente={naEmpresa && aPastaNoPortal}
                     notaSigilosa={notaSigilosa}
                     onNotaSigilosa={(modo) => abrir({ tipo: "notaSigilosa", arquivo: a, modo })}
@@ -573,6 +626,35 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
         />
       )}
       {dialogo?.tipo === "regras" && <RegrasDaPasta pastaId={dialogo.pastaId} onClose={() => setDialogo(null)} />}
+      {dialogo?.tipo === "lote" && (
+        <DialogoDoLote
+          tipo={dialogo.acao}
+          pastaId={dialogo.pastaId}
+          ids={dialogo.ids}
+          destinos={dados.destinos}
+          onClose={() => setDialogo(null)}
+          onFeito={(feito, frase) => {
+            setDialogo(null);
+            setEscolhidos(new Set());
+            setLote({ feito, frase });
+            router.refresh();
+          }}
+        />
+      )}
+      <BulkActionBar count={escolhidos.size} alcance={totalDePaginas(dados.paginacao) > 1 ? "nesta página" : undefined} onClear={() => setEscolhidos(new Set())}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => abrirLote("mover")}>
+          <MoveRight size={14} aria-hidden /> Mover
+        </Button>
+        {/* Lê as notas como as regras da pasta: enquanto elas estão em teste, só quem as vê tem o botão. */}
+        {regras && (
+          <Button type="button" variant="secondary" size="sm" onClick={() => abrirLote("renomear")}>
+            <Wand2 size={14} aria-hidden /> Renomear pelo padrão
+          </Button>
+        )}
+        <Button type="button" variant="danger" size="sm" onClick={() => abrirLote("lixeira")}>
+          <Trash2 size={14} aria-hidden /> Mandar para a lixeira
+        </Button>
+      </BulkActionBar>
       {confirmacao}
     </div>
   );
@@ -583,6 +665,7 @@ function LinhaDaPasta({
   href,
   podeMexer,
   naEmpresa,
+  recuo,
   portalPor,
   onRenomear,
   onMover,
@@ -593,6 +676,8 @@ function LinhaDaPasta({
   href: string;
   podeMexer: boolean;
   naEmpresa: boolean;
+  /** Os arquivos da lista têm a caixa de escolher: a pasta guarda o lugar dela, e os ícones alinham. */
+  recuo: boolean;
   /** A pasta de cima que já leva esta ao portal, quando há. */
   portalPor: string | null;
   onRenomear: () => void;
@@ -607,6 +692,7 @@ function LinhaDaPasta({
   const mostrarQuemVe = naEmpresa && !(comSetores && !quemVe.compartilhada && !quemVe.compartilhadaPor && !pasta.enviados);
   return (
     <li className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-hover transition-colors">
+      {recuo && <span className="w-4.5 shrink-0" aria-hidden />}
       <Icone size={18} className={pasta.enviados ? "text-brand shrink-0" : "text-fg-muted shrink-0"} aria-hidden />
       <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Link href={href} data-dica={pasta.nome} className="text-fs-3 font-medium text-fg hover:text-brand transition-colors truncate">
@@ -665,6 +751,8 @@ function LinhaDoArquivo({
   arquivo,
   hoje,
   podeMexer,
+  escolhido,
+  onEscolher,
   mostrarCliente,
   notaSigilosa,
   onNotaSigilosa,
@@ -677,6 +765,9 @@ function LinhaDoArquivo({
   arquivo: ArquivoNaTela;
   hoje: string;
   podeMexer: boolean;
+  /** Na seleção das ações em lote; `null` quando a lista não tem seleção. */
+  escolhido: boolean | null;
+  onEscolher: () => void;
   /** A pasta está no portal: vale mostrar se o cliente abriu. */
   mostrarCliente: boolean;
   /** Só para a Controladoria (MIG-1120, passo C); `null` para os outros setores, e nada da nota aparece. */
@@ -692,7 +783,8 @@ function LinhaDoArquivo({
   const vencimento = situacaoDoVencimento(arquivo.venceEm, hoje);
   const dataDoVencimento = arquivo.venceEm ? formatCalendarDate(new Date(`${arquivo.venceEm}T00:00:00Z`)) : null;
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-hover transition-colors">
+    <li className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${escolhido ? "bg-brand/8" : "hover:bg-surface-hover"}`}>
+      {escolhido !== null && <Checkbox checked={escolhido} onChange={onEscolher} aria-label={`Selecionar ${arquivo.nome}`} className="shrink-0" />}
       <IconeDoArquivo nome={arquivo.nome} />
       <div className="min-w-0 flex-1">
         <a

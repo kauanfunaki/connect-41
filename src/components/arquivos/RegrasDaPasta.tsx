@@ -17,7 +17,17 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { useToast } from "@/components/ui/Toast";
 import { formatInstantDateTime } from "@/lib/format";
-import { ROTULO_DA_ORIGEM, ROTULO_DA_SITUACAO, podeTentarDeNovo, type OrigemDaExecucao, type RegraDigitada, type SituacaoDaExecucao } from "@/lib/drive/regrasDaPasta/regras";
+import {
+  ROTULO_DA_ORIGEM,
+  ROTULO_DA_SITUACAO,
+  TEXTOS_DO_TIPO,
+  padraoInicial,
+  podeTentarDeNovo,
+  type OrigemDaExecucao,
+  type RegraDigitada,
+  type SituacaoDaExecucao,
+  type TipoDeRegra,
+} from "@/lib/drive/regrasDaPasta/regras";
 import type { LinhaDaPrevia } from "@/lib/drive/regrasDaPasta/servidor";
 import { abrirRegraDaPasta, salvarRegraDaPasta, tentarDeNovoNaRegra, verPreviaDaRegra, type PainelDaRegra } from "@/app/(app)/arquivos/regrasActions";
 
@@ -36,7 +46,7 @@ export function SeloDaSituacao({ situacao, motivo }: { situacao: string; motivo?
 /**
  * "Regras desta pasta" (15/12/2026, FUN-1335, lote 1): a regra automática da
  * pasta, aberta pelo "⋯" dela. Em cima o que a regra faz (tipo, padrão do
- * nome) e os ajustes em linhas com interruptor; a prévia lê os PDFs mais novos
+ * nome) e os ajustes em linhas com interruptor; a prévia lê os arquivos mais novos
  * da pasta sem mexer em nada; o histórico, fechado, traz cada envio com o
  * resumo na linha e o "Tentar de novo" no que precisou de revisão.
  */
@@ -83,6 +93,7 @@ export function RegrasDaPasta({ pastaId, onClose }: { pastaId: string; onClose: 
   };
   const padroes = painel?.padroes.filter((p) => p.tipo === regra?.tipo) ?? [];
   const padraoEscolhido = padroes.find((p) => p.codigo === regra?.padrao);
+  const textos = TEXTOS_DO_TIPO[(regra?.tipo ?? "nfs") as TipoDeRegra] ?? TEXTOS_DO_TIPO.nfs;
 
   function verPrevia() {
     if (!regra) return;
@@ -137,7 +148,7 @@ export function RegrasDaPasta({ pastaId, onClose }: { pastaId: string; onClose: 
           }}
         >
           <p className="text-helper text-fg-muted">
-            Quando chegar um PDF em <strong className="text-fg">{painel.pasta.nome}</strong> (pela tela, pelo portal, pela API ou pela pasta de rede), o Connect lê a nota,
+            Quando chegar um {textos.formato} em <strong className="text-fg">{painel.pasta.nome}</strong> (pela tela, pelo portal, pela API ou pela pasta de rede), o Connect lê a nota,
             renomeia pelo padrão e guarda no lugar certo. O que der errado fica onde chegou, marcado para revisão. Nada é apagado.
           </p>
 
@@ -155,7 +166,7 @@ export function RegrasDaPasta({ pastaId, onClose }: { pastaId: string; onClose: 
           <FormSection title="O que a regra faz">
             <div className="grid gap-4 sm:grid-cols-2">
               <CampoForm label="Tipo de documento" htmlFor="regra-tipo">
-                <Select id="regra-tipo" value={regra.tipo} disabled={travado} onChange={(e) => mudar({ tipo: e.target.value })}>
+                <Select id="regra-tipo" value={regra.tipo} disabled={travado} onChange={(e) => mudar({ tipo: e.target.value, padrao: padraoInicial(e.target.value) })}>
                   {painel.tipos.map((t) => (
                     <option key={t.codigo} value={t.codigo}>
                       {t.rotulo}
@@ -193,8 +204,8 @@ export function RegrasDaPasta({ pastaId, onClose }: { pastaId: string; onClose: 
               disabled={travado}
             />
             <LinhaDeAjuste
-              titulo="Mover para a pasta do prestador"
-              dica="Pelo CNPJ do prestador lido na nota: a subpasta tem o nome da empresa no Connect e é criada na primeira vez."
+              titulo={`Mover para a pasta do ${textos.emitente}`}
+              dica={`Pelo CNPJ do ${textos.emitente} lido na nota: a subpasta tem o nome da empresa no Connect e é criada na primeira vez.`}
               ligado={regra.moverParaPrestador}
               aoMudar={(v) => mudar({ moverParaPrestador: v })}
               desligado="Só renomeia, sem mover."
@@ -222,12 +233,12 @@ export function RegrasDaPasta({ pastaId, onClose }: { pastaId: string; onClose: 
           </div>
 
           {!travado && (
-            <FormSection title="Prévia" descricao="Lê os 5 PDFs mais novos desta pasta e mostra como ficariam. Não muda nada.">
+            <FormSection title="Prévia" descricao={`Lê os 5 ${textos.arquivos} mais novos desta pasta e mostra como ficariam. Não muda nada.`}>
               <div className="flex flex-col gap-3">
                 <Button type="button" variant="secondary" size="sm" className="self-start" onClick={verPrevia} loading={lendo} loadingLabel="Lendo…">
                   <Eye size={14} aria-hidden /> Ver prévia
                 </Button>
-                {previa && previa.length === 0 && <VazioDeSecao>Não há PDF nesta pasta para a prévia.</VazioDeSecao>}
+                {previa && previa.length === 0 && <VazioDeSecao>Não há {textos.formato} nesta pasta para a prévia.</VazioDeSecao>}
                 {previa && previa.length > 0 && (
                   <ul className="divide-y divide-border rounded-lg border border-border" aria-label="Prévia da regra">
                     {previa.map((l) => (

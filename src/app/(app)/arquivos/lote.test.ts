@@ -1,0 +1,183 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PastaDoDrive } from "@/lib/drive/regras";
+
+// As ações em lote (16/12/2026, FUN-1400) sobre uma tabela de arquivos em
+// memória: quem pode, o que fica de fora, o que é gravado e o que o "Desfazer"
+// traz de volta.
+
+type Arquivo = { id: string; tenantId: string; folderId: string; name: string; mimeType: string; storageKey: string; createdAt: Date; deletedAt: Date | null; deletedById: string | null };
+
+const m = vi.hoisted(() => ({
+  ctx: { tenantId: "t", userId: "u", role: "SECTOR_USER", sectors: ["fiscal"] as string[], subscriptionReadOnly: false },
+  arquivos: [] as unknown[],
+  pastas: [] as unknown[],
+  logAudit: vi.fn(),
+  analisar: vi.fn(),
+  liberadas: true,
+}));
+
+/** O pedaço do filtro do Prisma que as ações usam. */
+function casa(a: Record<string, unknown>, where: Record<string, unknown>): boolean {
+  return Object.entries(where).every(([campo, v]) => {
+    if (v instanceof Date) return (a[campo] as Date | null)?.getTime() === v.getTime();
+    if (v && typeof v === "object") {
+      const f = v as { in?: unknown[]; notIn?: unknown[] };
+      return (!f.in || f.in.includes(a[campo])) && (!f.notIn || !f.notIn.includes(a[campo]));
+    }
+    return a[campo] === v;
+  });
+}
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/prisma", () => ({
+  getPrisma: () => ({
+    driveFile: {
+      findMany: async ({ where }: { where: Record<string, unknown> }) => (m.arquivos as Record<string, unknown>[]).filter((a) => casa(a, where)).map((a) => ({ ...a })),
+      updateMany: async ({ where, data }: { where: Record<string, unknown>; data: object }) => {
+        const alvo = (m.arquivos as Record<string, unknown>[]).filter((a) => casa(a, where));
+        for (const a of alvo) Object.assign(a, data);
+        return { count: alvo.length };
+      },
+    },
+  }),
+}));
+vi.mock("@/lib/auth/context", async () => ({ ...(await import("@/lib/auth/papeis")), getAuthContext: async () => m.ctx }));
+vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true }));
+vi.mock("@/lib/audit", () => ({ logAudit: m.logAudit }));
+vi.mock("@/lib/drive/regrasDaPasta/servidor", () => ({ analisarArquivo: m.analisar, regrasLiberadasPara: () => m.liberadas }));
+vi.mock("@/lib/drive/servidor", async () => {
+  const { caminhoDaPasta, equipeAlcancaCaminho, mapaDePastas } = await import("@/lib/drive/regras");
+  return {
+    armazenamentoDoDrive: { lerAnexo: async () => Buffer.from("x") },
+    pastaParaAEquipe: async (ctx: never, id: string) => {
+      const mapa = mapaDePastas(m.pastas as PastaDoDrive[]);
+      const caminho = mapa.has(id) ? caminhoDaPasta(id, mapa) : null;
+      return caminho && equipeAlcancaCaminho(ctx, caminho) ? { pasta: caminho.at(-1)!, caminho, pastas: m.pastas, mapa } : null;
+    },
+  };
+});
+
+const { desfazerLote, excluirEmLote, moverEmLote, renomearEmLote, verPreviaDoLote } = await import("./loteActions");
+
+const pasta = (id: string, extra: Partial<PastaDoDrive> = {}) =>
+  ({ id, name: id, parentId: null, companyId: "emp", setores: [], systemKey: null, sharedWithPortal: false, deletedAt: null, ...extra }) as PastaDoDrive;
+const arquivo = (id: string, name: string, extra: Partial<Arquivo> = {}): Arquivo => ({
+  id, tenantId: "t", folderId: "origem", name, mimeType: "application/pdf", storageKey: id, createdAt: new Date(0), deletedAt: null, deletedById: null, ...extra,
+});
+const de = (id: string) => (m.arquivos as Arquivo[]).find((a) => a.id === id)!;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.liberadas = true;
+  m.ctx = { tenantId: "t", userId: "u", role: "SECTOR_USER", sectors: ["fiscal"], subscriptionReadOnly: false };
+  m.pastas = [pasta("origem"), pasta("destino", { setores: ["fiscal"] }), pasta("doDp", { setores: ["dp"] }), pasta("portal", { sharedWithPortal: true }), pasta("lixo", { deletedAt: new Date() })];
+  m.arquivos = [
+    arquivo("1", "a.pdf"),
+    arquivo("2", "b.pdf"),
+    arquivo("3", "c.pdf"),
+    arquivo("9", "b.pdf", { folderId: "destino" }),
+    arquivo("outra", "z.pdf", { folderId: "doDp" }),
+    arquivo("alheio", "a.pdf", { tenantId: "t2" }),
+  ];
+});
+
+describe("mover em lote", () => {
+  it("a prévia não muda nada e mostra o que fica, e por quê", async () => {
+    const r = await verPreviaDoLote("origem", ["1", "2", "outra", "alheio"], { tipo: "mover", destinoId: "destino" });
+    expect(r).toMatchObject({ ok: true, avisos: ["2 arquivos escolhidos não estão mais nesta pasta."] });
+    if ("error" in r) throw new Error();
+    expect(r.linhas.map((l) => [l.arquivoId, l.motivo])).toEqual([["1", null], ["2", "Já existe “b.pdf” na pasta de destino."]]);
+    expect(de("1").folderId).toBe("origem");
+    expect(m.logAudit).not.toHaveBeenCalled();
+  });
+
+  it("avisa quando o cliente passa a ver", async () => {
+    expect(await verPreviaDoLote("origem", ["1"], { tipo: "mover", destinoId: "portal" })).toMatchObject({ avisos: [expect.stringContaining("passam a aparecer no portal")] });
+  });
+
+  it("move só os da pasta, registra o lote e desfaz", async () => {
+    const r = await moverEmLote("origem", ["1", "2", "3", "outra", "alheio"], "destino");
+    expect(r).toEqual({ ok: true, feito: { tipo: "mover", pastaId: "origem", destinoId: "destino", ids: ["1", "3"] } });
+    expect([de("1").folderId, de("2").folderId, de("outra").folderId, de("alheio").folderId]).toEqual(["destino", "origem", "doDp", "origem"]);
+    expect(m.logAudit.mock.calls[0][0]).toMatchObject({ action: "drive.batch_move", entityId: "origem", metadata: { total: 2, de: "origem", para: "destino" } });
+
+    // Alguém levou o 3 para outro lugar: ele não volta.
+    de("3").folderId = "portal";
+    if ("error" in r) throw new Error();
+    expect(await desfazerLote(r.feito)).toEqual({ ok: true, aviso: "1 arquivo mudou depois do lote e ficou como está." });
+    expect([de("1").folderId, de("3").folderId]).toEqual(["origem", "portal"]);
+    expect(m.logAudit.mock.calls[1][0]).toMatchObject({ action: "drive.batch_undo", metadata: { total: 1, desfez: "mover" } });
+  });
+
+  it("recusa o destino de outro setor, na lixeira, inexistente ou a própria pasta", async () => {
+    for (const d of ["doDp", "lixo", "nada", "origem"]) {
+      expect(await moverEmLote("origem", ["1"], d)).toHaveProperty("error");
+      expect(await verPreviaDoLote("origem", ["1"], { tipo: "mover", destinoId: d })).toHaveProperty("error");
+    }
+    expect(de("1").folderId).toBe("origem");
+  });
+
+  it("quem não mexe na pasta não move, não exclui e não desfaz", async () => {
+    expect(await excluirEmLote("doDp", ["outra"])).toEqual({ error: "Pasta não encontrada." });
+    expect(await desfazerLote({ tipo: "mover", pastaId: "origem", destinoId: "doDp", ids: ["outra"] })).toHaveProperty("error");
+    m.ctx = { ...m.ctx, subscriptionReadOnly: true };
+    expect(await moverEmLote("origem", ["1"], "destino")).toEqual({ error: "Você não pode mexer nesta pasta." });
+    expect(await excluirEmLote("origem", ["1"])).toEqual({ error: "Você não pode mexer nesta pasta." });
+    expect(de("1")).toMatchObject({ folderId: "origem", deletedAt: null });
+    expect(de("outra").folderId).toBe("doDp");
+  });
+});
+
+describe("lixeira em lote", () => {
+  it("manda, registra e desfaz só o que este lote mandou", async () => {
+    const antes = new Date(0);
+    Object.assign(de("2"), { deletedAt: antes, deletedById: "u" });
+    const r = await excluirEmLote("origem", ["1", "2"]);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.feito).toMatchObject({ tipo: "lixeira", ids: ["1"] });
+    expect(de("1")).toMatchObject({ deletedById: "u", deletedAt: expect.any(Date) });
+    expect(await desfazerLote({ ...r.feito, ids: ["1", "2"] } as never)).toMatchObject({ ok: true });
+    expect(de("1")).toMatchObject({ deletedAt: null, deletedById: null });
+    expect(de("2").deletedAt).toEqual(antes);
+  });
+});
+
+describe("renomear pelo padrão", () => {
+  const acao = { tipo: "renomear", padrao: "nfe-destinatario" } as const;
+
+  it("a prévia usa a leitura da regra, mantém a extensão e separa o repetido e o que não leu", async () => {
+    de("1").name = "a.PDF";
+    m.analisar.mockImplementation(async (_r: unknown, a: Arquivo) =>
+      a.id === "3" ? { situacao: "REVISAO", motivo: "Sem texto", nomeDepois: null } : { situacao: "FEITO", motivo: null, nomeDepois: "NF 1 - X.pdf" }
+    );
+    const r = await verPreviaDoLote("origem", ["1", "2", "3"], acao);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.linhas.map((l) => [l.nomeDepois, l.motivo])).toEqual([["NF 1 - X.PDF", null], ["NF 1 - X.pdf", "Já existe “NF 1 - X.pdf” nesta pasta."], [null, "Sem texto"]]);
+    expect(m.analisar.mock.calls[0][0]).toMatchObject({ tipo: "nfe", padrao: "nfe-destinatario", moverParaPrestador: false, folderId: "origem" });
+  });
+
+  it("grava os nomes da prévia, pula quem mudou depois dela e desfaz", async () => {
+    const r = await renomearEmLote("origem", [
+      { id: "1", antes: "a.pdf", depois: "NF 1.pdf" },
+      { id: "2", antes: "nome velho.pdf", depois: "NF 2.pdf" },
+      { id: "3", antes: "c.pdf", depois: "NF 1.pdf" },
+    ]);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.feito).toEqual({ tipo: "renomear", pastaId: "origem", nomes: [{ id: "1", antes: "a.pdf", depois: "NF 1.pdf" }] });
+    expect([de("1").name, de("2").name, de("3").name]).toEqual(["NF 1.pdf", "b.pdf", "c.pdf"]);
+    expect(await desfazerLote(r.feito)).toEqual({ ok: true, aviso: null });
+    expect(de("1").name).toBe("a.pdf");
+  });
+
+  it("enquanto as regras estão em teste, só quem as vê renomeia pelo padrão; mover segue livre", async () => {
+    m.liberadas = false;
+    expect(await verPreviaDoLote("origem", ["1"], acao)).toHaveProperty("error");
+    expect(await renomearEmLote("origem", [{ id: "1", antes: "a.pdf", depois: "x.pdf" }])).toHaveProperty("error");
+    expect(m.analisar).not.toHaveBeenCalled();
+    expect(await moverEmLote("origem", ["1"], "destino")).toMatchObject({ ok: true });
+  });
+
+  it("lê até 25 por vez", async () => {
+    expect(await verPreviaDoLote("origem", Array.from({ length: 26 }, (_, i) => `x${i}`), acao)).toEqual({ error: "Para renomear pelo padrão, escolha até 25 arquivos por vez." });
+  });
+});
