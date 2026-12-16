@@ -972,6 +972,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "drive.template_enable": e("reativou no modelo de pastas a pasta"),
   "drive.template_disable": e("desativou no modelo de pastas a pasta"),
   // A pasta de rede ligada aos Arquivos, por empresa (21/10/2026).
+  "drive.rede_ligada_em_lote": e("ligou a pasta de rede nos Arquivos para várias empresas"),
   "drive.rede_ligada": e("ligou a pasta de rede nos Arquivos para a empresa", { chaveDoNome: "empresa" }),
   "drive.rede_desligada": e("desligou a pasta de rede nos Arquivos para a empresa", { chaveDoNome: "empresa" }),
   "tenant.update": e("editou os dados do escritório"),

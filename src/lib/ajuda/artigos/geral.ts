@@ -714,7 +714,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       // Vieram do artigo de Configurações com a tela, em 02/12/2026 (MEL-945).
       "Modelo de pastas (botão no topo dos Arquivos, para Administrador e Super Admin): são as pastas que toda empresa ganha nos Arquivos. Mudar nome ou setor vale na hora para todas; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
       "“Nasce compartilhada com o cliente”, no modelo de pastas, vale para as empresas que ganharem a pasta daqui em diante; em cada empresa a equipe pode mudar.",
-      "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali.",
+      "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali: uma por uma em “Ligar no piloto”, ou em “Ligar várias”, que aceita a busca, a escolha de várias e “Todas as ativas”, e pede confirmação. Desligar é no interruptor de cada empresa.",
     ],
   },
 

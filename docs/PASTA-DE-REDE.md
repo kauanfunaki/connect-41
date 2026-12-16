@@ -44,7 +44,7 @@ O robô **só lê** a rede. Ele não apaga, não move e não renomeia nada lá.
 
 ## 4. Ligar as empresas do piloto
 
-Em **Administração › Arquivos › Pasta de rede**, escolha 2 ou 3 empresas e clique em **Ligar no piloto**.
+Em **Administração › Arquivos › Pasta de rede**, escolha 2 ou 3 empresas e clique em **Ligar no piloto**. Para um lote (16/12/2026), **Ligar várias** aceita a busca, a escolha de várias e “Todas as ativas”, e pede confirmação; fica uma linha só na Auditoria, com os nomes.
 
 A lista mostra quantos arquivos já vieram de cada empresa e quando chegou o último. Para tirar uma empresa do piloto, desligue o interruptor. Vale na hora.
 

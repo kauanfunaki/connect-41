@@ -191,6 +191,7 @@
   "src/app/(app)/arquivos/modelo/actions.ts#criarPastaDoModelo": "generico",
   "src/app/(app)/arquivos/modelo/actions.ts#definirPastaDeRedeDaEmpresa": "generico",
   "src/app/(app)/arquivos/modelo/actions.ts#editarPastaDoModelo": "generico",
+  "src/app/(app)/arquivos/modelo/actions.ts#ligarPastaDeRedeEmLote": "generico",
   "src/app/(app)/arquivos/modelo/actions.ts#moverPastaDoModelo": "generico",
   "src/app/(app)/arquivos/pasta/[id]/page.tsx#default": "generico",
   "src/app/(app)/arquivos/regrasActions.ts#abrirRegraDaPasta": "generico",
