@@ -23,6 +23,7 @@ import { emailDoDestinatario, rotaDoEnvio, rotaDosEnvios } from "@/lib/envios/re
 import { lerAgendamento } from "@/lib/envios/agendamento";
 import { lerDiasDoLembrete } from "@/lib/envios/lembrete";
 import { entregarPorEmail, publicarEnvioAgendado } from "@/lib/envios/agendador";
+import { buscarContatosDoEnvio } from "@/lib/envios/contatosDoEnvio";
 import { linkParaEnviar } from "@/lib/envios/linkDoDocumento";
 import { anexoDosArquivos, arquivosParaOEnvio, type ArquivoParaOEnvio } from "@/lib/envios/anexoDosArquivos";
 import { ligarGuiaAoEnvio } from "@/lib/guias/servidor";
@@ -68,13 +69,15 @@ function parseExtraEmails(raw: string): string[] {
 /**
  * O "Quando enviar" do formulário do envio (22/10/2026): o lembrete de não
  * lido e, marcado "Agendar o envio", a data/hora (Brasília) e os e-mails que
- * saem nela — o da empresa, se marcado, e os avulsos, resolvidos agora.
+ * saem nela — o da empresa e os dos contatos "Recebe guias", se marcados, e os
+ * avulsos, resolvidos agora.
  */
-function lerEnvioDoFormulario(
+async function lerEnvioDoFormulario(
   form: FormData,
-  company: { email: string | null },
+  company: { id: string; email: string | null },
+  tenantId: string,
   agora: Date
-): { error: string } | { reminderDays: number | null; scheduledFor: Date | null; scheduledEmails: string[] | null } {
+): Promise<{ error: string } | { reminderDays: number | null; scheduledFor: Date | null; scheduledEmails: string[] | null }> {
   const reminderDays = lerDiasDoLembrete(form.get("reminderDays"));
   if (form.get("agendar") !== "on") return { reminderDays, scheduledFor: null, scheduledEmails: null };
   const agendamento = lerAgendamento({ data: form.get("agendarData"), hora: form.get("agendarHora") }, agora);
@@ -82,6 +85,9 @@ function lerEnvioDoFormulario(
   if (!agendamento.quando) return { error: "Escolha a data do agendamento, ou desmarque \u201cAgendar o envio\u201d." };
   const emails = new Set(parseExtraEmails(String(form.get("agendarEmails") ?? "")));
   if (form.get("agendarEmailEmpresa") === "on" && company.email) emails.add(emailDoDestinatario(company.email));
+  if (form.get("agendarContatos") === "on") {
+    for (const c of await buscarContatosDoEnvio(tenantId, company.id)) if (c.recebeGuias) emails.add(c.email);
+  }
   return { reminderDays, scheduledFor: agendamento.quando, scheduledEmails: [...emails] };
 }
 
@@ -101,7 +107,7 @@ export async function criarDocumento(_prev: ClientDocumentState, form: FormData)
   const bodyHtmlRaw = (form.get("bodyHtml") as string) ?? "";
   if (!title) return { error: "Título é obrigatório." };
   if (!bodyHtmlRaw.trim()) return { error: "O conteúdo do documento não pode ficar vazio." };
-  const envio = lerEnvioDoFormulario(form, company, new Date());
+  const envio = await lerEnvioDoFormulario(form, company, ctx.tenantId, new Date());
   if ("error" in envio) return envio;
 
   const file = form.get("file");
@@ -188,7 +194,7 @@ export async function atualizarDocumento(_prev: ClientDocumentState, form: FormD
   const bodyHtmlRaw = (form.get("bodyHtml") as string) ?? "";
   if (!title) return { error: "Título é obrigatório." };
   if (!bodyHtmlRaw.trim()) return { error: "O conteúdo do documento não pode ficar vazio." };
-  const envio = lerEnvioDoFormulario(form, company, new Date());
+  const envio = await lerEnvioDoFormulario(form, company, ctx.tenantId, new Date());
   if ("error" in envio) return envio;
 
   const file = form.get("file");
@@ -286,10 +292,15 @@ export async function excluirDocumento(id: string, companyId: string): Promise<{
   redirect(rotaDosEnvios(companyId));
 }
 
-export async function publicarDocumento(id: string, companyId: string): Promise<void> {
+/**
+ * `contatos` (16/12/2026, MEL-1389): o "Publicar e enviar" — os contatos da
+ * empresa que a confirmação mostrou, e que recebem o e-mail logo em seguida.
+ */
+export async function publicarDocumento(id: string, companyId: string, contatos: string[] = []): Promise<{ error: string } | void> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !canWrite(ctx.role)) return;
-  if (!(await assertCompanyInScope(companyId, ctx))) return;
+  const company = await assertCompanyInScope(companyId, ctx);
+  if (!company) return;
 
   const prisma = getPrisma();
   const existing = await prisma.clientDocument.findFirst({ where: { id, tenantId: ctx.tenantId, companyId } });
@@ -306,6 +317,26 @@ export async function publicarDocumento(id: string, companyId: string): Promise<
   const publicou = await prisma.clientDocument.updateMany({ where: { id, status: "DRAFT" }, data: { status: "PUBLISHED", publishedAt: new Date() } });
   if (publicou.count !== 1) return;
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "clientDocument.publish", entityType: "ClientDocument", entityId: id });
+
+  // Só contatos desta empresa: o id que veio da tela é procurado entre eles.
+  const escolhidos = new Set(Array.isArray(contatos) ? contatos : []);
+  const emails = escolhidos.size ? (await buscarContatosDoEnvio(ctx.tenantId, companyId)).filter((c) => escolhidos.has(c.id)).map((c) => c.email) : [];
+  if (emails.length > 0) {
+    const sender = await prisma.user.findUnique({ where: { id: ctx.userId }, select: { name: true } });
+    const { enviados, falhas } = await entregarPorEmail({
+      tenantId: ctx.tenantId,
+      documento: existing,
+      empresaNome: company.name,
+      remetente: sender?.name ?? "Equipe",
+      emails,
+    });
+    if (enviados.length > 0) {
+      await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "clientDocument.send", entityType: "ClientDocument", entityId: id, metadata: { emails: enviados } });
+    }
+    revalidarEnvio(id);
+    if (falhas.length > 0) return { error: `Publicado, mas o e-mail não saiu para: ${falhas.join("; ")}` };
+    return;
+  }
 
   revalidarEnvio(id);
 }
@@ -329,9 +360,14 @@ export async function enviarDocumento(_prev: ClientDocumentState, form: FormData
   const extraEmailsRaw = (form.get("extraEmails") as string) ?? "";
   const emails = new Set(parseExtraEmails(extraEmailsRaw));
   if (useCompanyEmail && company.email) emails.add(emailDoDestinatario(company.email));
+  // Os contatos marcados (16/12/2026, MEL-1389), procurados entre os da empresa.
+  const contatos = new Set(form.getAll("contatoId").map(String));
+  if (contatos.size > 0) {
+    for (const c of await buscarContatosDoEnvio(ctx.tenantId, companyId)) if (contatos.has(c.id)) emails.add(c.email);
+  }
 
   if (emails.size === 0) {
-    return { error: "Informe ao menos um e-mail de destino (o e-mail da empresa não está cadastrado ou nenhum e-mail avulso foi informado)." };
+    return { error: "Marque um contato ou informe ao menos um e-mail de destino." };
   }
 
   const sender = await prisma.user.findUnique({ where: { id: ctx.userId }, select: { name: true } });

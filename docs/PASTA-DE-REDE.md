@@ -133,6 +133,9 @@ As pastas da Contabilidade não seguem o modelo dos Arquivos e não têm o CNPJ 
   - parcelamento e levantamento de débitos → Débitos e parcelamentos;
   - Contábil, ECD e ECF → Contábil;
   - Certidões → Certidões;
+  - faturamento e planilha TAC → Contábil, com a pasta original dentro;
+  - protestos, anuências, matrículas, procurações e filiais → Societário, com a pasta original dentro;
+  - pasta de MEIs não entra: são documentos de outras empresas;
   - do Fiscal, só RELATÓRIOS e DARF.
   - Nunca entram: certificado, programa, vídeo, backup, PST/RAR/7Z, página da web e as pastas de ex-clientes, baixadas e inativas.
 - **Nome com senha:** o servidor separa a senha. O arquivo entra com o nome limpo, e o nome original vira nota sigilosa da Controladoria. No log e no estado do robô, esse nome sai como "[nome com senha]".

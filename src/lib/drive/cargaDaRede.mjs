@@ -16,6 +16,9 @@
 //   (Societário e Fiscal, pelo modelo), com a pasta original dentro;
 // - Contábil, ECD, ECF → Contábil, espelhando as subpastas (extratos inclusos);
 // - Certidões → Certidões;
+// - faturamento e planilha TAC → Contábil; protestos, anuências, matrículas,
+//   procurações e filiais → Societário, com a pasta original dentro (16/12/2026);
+// - pasta de MEIs: são de outras empresas, não entra na ficha desta (16/12/2026);
 // - Fiscal: só RELATÓRIOS e DARF; o resto (XML, notas) já está no Connect;
 // - nunca: certificado, executável, vídeo, temporário, PST/RAR/7Z, HTML/SVG;
 // - sem corte por data; limite por arquivo de 100 MB (com os Arquivos no R2);
@@ -97,9 +100,12 @@ const RE = {
   debitos: /^(parcelamentos?|levantamentos?( de)? debitos?|debitos?)\b/,
   contabil: /^(contabil|contabilidade|ecd|ecf|balancos?)\b/,
   certidoes: /^certidoes?\b/,
+  contabilSolta: /^(faturamentos?|planilhas? tac)\b/,
+  societarioSolta: /^((anuencias?|cartas? de anuencia)( de)?( protestos?)?|protestos?|matriculas?|procurac(ao|oes)|filia(l|is))\b/,
   fiscal: /^fiscal\b/,
   fiscalQueEntra: /^(relatorios?|darfs?)\b/,
   semDestino: /^(certificados?( digita(l|is))?|importacao questor|implantacao dominio)\b/,
+  meis: /^meis?\b/,
   avaliar: /^(solicitacao|solicitacoes|devolucao|devolucoes|diversos)\b/,
 };
 
@@ -124,6 +130,9 @@ export function destinoDaPrimeiraPasta(primeira) {
     return { destino: [PASTA.contabil], manterNome: !pastaDoContabil, prioridade: 2 };
   }
   if (RE.fiscal.test(n)) return { destino: [PASTA.fiscal], manterNome: false, prioridade: 2 };
+  if (RE.contabilSolta.test(n)) return { destino: [PASTA.contabil], manterNome: true, prioridade: 2 };
+  if (RE.societarioSolta.test(n)) return { destino: [PASTA.societario], manterNome: true, prioridade: 1 };
+  if (RE.meis.test(n)) return { destino: null, motivo: "documentos de MEIs: são de outras empresas, avaliar com a Controladoria" };
   if (RE.avaliar.test(n)) return { destino: null, motivo: "solicitação, devolução ou diversos: avaliar com o setor" };
   return { destino: null, motivo: "pasta fora do de-para" };
 }

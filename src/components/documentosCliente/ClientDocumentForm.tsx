@@ -150,6 +150,11 @@ export function ClientDocumentForm({ action, companyId, empresas, documentId, ca
               defaultChecked={!agendamento}
               label="Mandar também ao e-mail cadastrado da empresa (se houver)."
             />
+            <Checkbox
+              name="agendarContatos"
+              defaultChecked={!agendamento}
+              label="Mandar também aos contatos da empresa que recebem guias (se houver)."
+            />
             <CampoForm label="E-mails avulsos" htmlFor="agendarEmails" dica="Até a hora marcada o cliente não vê nada — nem no portal, nem por e-mail.">
               <EmailChipsInput id="agendarEmails" name="agendarEmails" defaultEmails={agendamento?.emails} />
             </CampoForm>
