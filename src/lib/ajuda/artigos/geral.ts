@@ -250,6 +250,23 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como trazer os contatos do Acessórias",
+        passos: [
+          "Em Contatos, clique em “Trazer do Acessórias” (só o Administrador e o Super Admin veem) e em “Montar a prévia”. A leitura leva alguns minutos e continua mesmo se você sair da página.",
+          "Na prévia, abra cada grupo para ver os contatos novos, os que ganham mais uma empresa, os que ganham o e-mail ou o telefone que faltava e os que ficam de fora, com o motivo.",
+          "Para incluir os de nome só de função (como “Financeiro”) ou sem sobrenome que têm e-mail, marque a caixa no alto da prévia.",
+          "Clique em “Trazer” e confirme. Nada do que a equipe já preencheu é trocado, e rodar de novo não repete contato. A prévia vale por 7 dias.",
+        ],
+      },
+      {
+        titulo: "Como marcar o papel de vários contatos",
+        passos: [
+          "Marque os contatos na primeira coluna da lista; a caixa do cabeçalho marca a página inteira.",
+          "Na barra que aparece embaixo, escolha o papel, como “Recebe guias”, e clique em “Marcar papel” ou “Tirar papel”.",
+          "Com o filtro de empresa ligado, vale só para aquela empresa. Sem ele, vale para todas as empresas dos contatos marcados.",
+        ],
+      },
+      {
         titulo: "Como cadastrar contatos junto com a empresa",
         passos: [
           "No cadastro da empresa (nova ou em edição), vá ao passo “Contato”.",

@@ -1,7 +1,14 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { BulkActionBar } from "@/components/shared/BulkActionBar";
+import { useSelecaoDasLinhas } from "@/components/shared/useSelecaoDasLinhas";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Select } from "@/components/ui/Select";
+import { useToast } from "@/components/ui/Toast";
 import { AcoesDeLinha } from "@/components/shared/AcoesDeLinha";
 import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TextoDaCelula, CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { ItemDoMenu } from "@/components/ui/Popover";
@@ -10,7 +17,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { ContatoForm, type EmpresaDaEscolha } from "@/components/contatos/ContatoForm";
 import { EmpresaNaCelula } from "@/components/shared/EmpresaNaCelula";
-import { corDoPapel, rotuloDoPapel, type PapelDoContato } from "@/lib/contatos/papeis";
+import { PAPEIS_DO_CONTATO, corDoPapel, rotuloDoPapel, type PapelDoContato } from "@/lib/contatos/papeis";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import type { ActionState } from "@/lib/actionState";
 
@@ -35,6 +42,8 @@ type Props = {
   atualizarContato: (id: string, prev: ActionState, form: FormData) => Promise<ActionState>;
   definirAtivoContato: (id: string, ativo: boolean) => Promise<ActionState>;
   excluirContato: (id: string) => Promise<ActionState>;
+  /** Marcar ou tirar um papel dos marcados (16/12/2026, FUN-1372). */
+  marcarPapelEmLote: (ids: string[], papel: string, marcar: boolean, companyId: string | null) => Promise<{ error: string } | { mudados: number }>;
 };
 
 const TETO_DE_PAPEIS = 2;
@@ -66,11 +75,30 @@ function Papeis({ papeis }: { papeis: PapelDoContato[] }) {
  * empresa do filtro, ou os da primeira. Editar abre a janela pelo
  * `?editar=<id>`, como os outros cadastros que abrem no painel.
  */
-export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar, empresas, emEdicao, atualizarContato, definirAtivoContato, excluirContato }: Props) {
+export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar, empresas, emEdicao, atualizarContato, definirAtivoContato, excluirContato, marcarPapelEmLote }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const { requestConfirm, dialog } = useConfirm();
+  const [marcados, setMarcados] = useSelecaoDasLinhas(linhas.map((c) => c.id));
+  const [papelDoLote, setPapelDoLote] = useState<string>("recebe_guias");
+  const [gravando, startTransition] = useTransition();
+  const toast = useToast();
+  const marcar = (id: string, ligado: boolean) =>
+    setMarcados((antes) => {
+      const n = new Set(antes);
+      if (ligado) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+  const aplicarPapel = (ligar: boolean) =>
+    startTransition(async () => {
+      const r = await marcarPapelEmLote([...marcados], papelDoLote, ligar, empresaDoFiltro);
+      if ("error" in r) return toast.error(r.error);
+      const nome = rotuloDoPapel(papelDoLote);
+      toast.success(r.mudados === 0 ? "Nada mudou: já estava assim." : `“${nome}” ${ligar ? "marcado em" : "tirado de"} ${r.mudados} ${r.mudados === 1 ? "contato" : "contatos"}.`);
+      setMarcados(new Set());
+    });
 
   const hrefDeEditar = (id: string) => {
     const q = new URLSearchParams(params.toString());
@@ -142,6 +170,7 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
       <CartoesNoCelular className="p-2">
         {linhas.map((c) => (
           <Cartao key={c.id}>
+            {podeEditar && <Checkbox label="Marcar" aria-label={`Marcar ${c.name}`} checked={marcados.has(c.id)} onChange={(e) => marcar(c.id, e.target.checked)} />}
             <TopoDoCartao nome={c.name} />
             <InfoDoCartao>{empresaDaLinha(c)}</InfoDoCartao>
             {principal(c)?.cargo && <InfoDoCartao>{principal(c)?.cargo}</InfoDoCartao>}
@@ -159,6 +188,15 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
         <table className="w-full min-w-180">
           <thead>
             <tr className="border-b border-border bg-table-header-bg">
+              {podeEditar && (
+                <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
+                  <Checkbox
+                    aria-label="Marcar todos os contatos desta página"
+                    checked={marcados.size === linhas.length && linhas.length > 0}
+                    onChange={(e) => setMarcados(new Set(e.target.checked ? linhas.map((c) => c.id) : []))}
+                  />
+                </th>
+              )}
               <th className="px-4 py-3">Nome</th>
               <th className="px-4 py-3">Empresa</th>
               <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>Papel</th>
@@ -169,6 +207,11 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
           <tbody>
             {linhas.map((c) => (
               <tr key={c.id} className="border-b border-border last:border-0 transition-colors hover:bg-surface-hover">
+                {podeEditar && (
+                  <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
+                    <Checkbox aria-label={`Marcar ${c.name}`} checked={marcados.has(c.id)} onChange={(e) => marcar(c.id, e.target.checked)} />
+                  </td>
+                )}
                 <td className="px-4 py-3">
                   <span className="block font-medium text-fg">{c.name}</span>
                   {principal(c)?.cargo && <span className="block text-helper text-fg-muted">{principal(c)?.cargo}</span>}
@@ -187,6 +230,22 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
           </tbody>
         </table>
       </div>
+
+      <BulkActionBar count={marcados.size} onClear={() => setMarcados(new Set())} alcance={empresaDoFiltro ? "nesta página, só na empresa do filtro" : "nesta página, em todas as empresas deles"}>
+        <Select aria-label="Papel" value={papelDoLote} onChange={(e) => setPapelDoLote(e.target.value)} disabled={gravando} className="w-44">
+          {PAPEIS_DO_CONTATO.map((p) => (
+            <option key={p.codigo} value={p.codigo}>
+              {p.rotulo}
+            </option>
+          ))}
+        </Select>
+        <Button size="sm" loading={gravando} loadingLabel="Salvando…" onClick={() => aplicarPapel(true)}>
+          Marcar papel
+        </Button>
+        <Button size="sm" variant="secondary" disabled={gravando} onClick={() => aplicarPapel(false)}>
+          Tirar papel
+        </Button>
+      </BulkActionBar>
 
       {podeEditar && (
         <Modal open={editando !== null} onClose={fecharEdicao} title="Editar contato" maxWidth="max-w-2xl">

@@ -166,6 +166,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contact.create": c("cadastrou o contato"),
   "contact.update": e("editou o contato"),
   "contact.delete": x("excluiu o contato"),
+  // Trazer do Acessórias e o papel em lote (16/12/2026, FUN-1372).
+  "contact.importar_inicio": o("começou a trazer os contatos do Acessórias"),
+  "contact.importar": c("trouxe contatos do Acessórias"),
+  "contact.papel_em_lote": e("mudou o papel de vários contatos"),
   "companyservice.create": c("adicionou um setor contratado"),
   "companyservice.assign": e("trocou o responsável de um setor contratado"),
   // Mais de um responsável por setor contratado (09/12/2026, MEL-1283): cada marca é uma linha.
@@ -1191,6 +1195,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   OmieNfseRascunho: "rascunho de NFS-e",
   Person: "pessoa",
   Contact: "contato",
+  ContactImport: "importação de contatos",
   Pipeline: "tarefa",
   PipelineItem: "atividade",
   AberturaAutomatica: "abertura automática de tarefas",

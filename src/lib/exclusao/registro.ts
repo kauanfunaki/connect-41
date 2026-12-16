@@ -517,6 +517,8 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "Dp2Competencia", coluna: "abertaPorId", tratamento: "manter", motivo: "quem abriu a competência; a auditoria guarda o nome" },
   { modelo: "Dp2Competencia", coluna: "fechadaPorId", tratamento: "manter", motivo: "quem fechou a folha; a auditoria guarda o nome" },
   // "Avisar a diretoria" (02/12/2026, funcionalidade-989): o aviso fica, como o comentário.
+  // Os contatos trazidos do Acessórias (16/12/2026, FUN-1372).
+  { modelo: "ContactImport", coluna: "startedById", tratamento: "manter", motivo: "quem começou a importação; a auditoria guarda o nome" },
   { modelo: "AvisoParaDiretoria", coluna: "autorId", tratamento: "manter", motivo: "quem marcou o comentário para a diretoria; o comentário guarda o autor" },
   { modelo: "Dp2Evento", coluna: "criadoPorId", tratamento: "manter", motivo: "quem lançou o evento; a auditoria guarda o nome" },
   // Boleto do Omie (08/12/2026, FUN-1263): quem gerou, marcou a remessa ou mandou ao cliente; a auditoria guarda o nome.

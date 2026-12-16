@@ -30,6 +30,9 @@ export async function register() {
     // As regras automáticas das pastas dos Arquivos (15/12/2026, FUN-1335), de minuto em minuto.
     const { startRegrasDosArquivosScheduler } = await import("@/lib/drive/regrasDaPasta/agendador");
     startRegrasDosArquivosScheduler();
+    // A importação dos contatos do Acessórias (16/12/2026, FUN-1372), de minuto em minuto.
+    const { startImportacaoDeContatosScheduler } = await import("@/lib/contatos/agendador");
+    startImportacaoDeContatosScheduler();
 
     // Tokens do Google e da Microsoft ainda em texto passam a cifrados
     // (MEL-1107). Em segundo plano: não segura a subida do servidor, e sem a

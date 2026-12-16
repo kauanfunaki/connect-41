@@ -8,13 +8,14 @@ import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { ContatosTable } from "@/components/contatos/ContatosTable";
 import { NovoContato } from "@/components/contatos/NovoContato";
-import { getAuthContext, canAct, podeExcluir } from "@/lib/auth/context";
+import { Button } from "@/components/ui/Button";
+import { getAuthContext, canAct, isFullWrite, podeExcluir } from "@/lib/auth/context";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { listarContatos, lerSituacao } from "@/lib/contatos/consultas";
 import { PAPEIS_DO_CONTATO, ePapelDoContato } from "@/lib/contatos/papeis";
 import { formatCnpj } from "@/lib/format";
 import { situacaoDaPessoa } from "@/lib/personActiveFilter";
-import { criarContato, atualizarContato, definirAtivoContato, excluirContato } from "./actions";
+import { criarContato, atualizarContato, definirAtivoContato, excluirContato, marcarPapelEmLote } from "./actions";
 
 const POR_PAGINA = 30;
 
@@ -71,7 +72,15 @@ export default async function ContatosPage({
         title="Contatos"
         action={
           podeEditar && ativas.length > 0 ? (
-            <NovoContato action={criarContato} empresas={empresas} empresaInicial={empresa} abertaDeInicio={params.novo === "1"} />
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Centenas de contatos de uma vez (16/12/2026, FUN-1372): do administrador. */}
+              {isFullWrite(ctx.role) && (
+                <Button href="/contatos/importar" variant="secondary">
+                  Trazer do Acessórias
+                </Button>
+              )}
+              <NovoContato action={criarContato} empresas={empresas} empresaInicial={empresa} abertaDeInicio={params.novo === "1"} />
+            </div>
           ) : undefined
         }
       />
@@ -117,6 +126,7 @@ export default async function ContatosPage({
             atualizarContato={atualizarContato}
             definirAtivoContato={definirAtivoContato}
             excluirContato={excluirContato}
+            marcarPapelEmLote={marcarPapelEmLote}
           />
         )}
       </CascoDaTabela>

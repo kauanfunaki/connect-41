@@ -5,6 +5,7 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canAct, podeExcluir, SO_ADMIN_EXCLUI, type AuthContext } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { lerContato, type ContatoDoFormulario } from "@/lib/contatos/formulario";
+import { ePapelDoContato, gravarPapeis, lerPapeis, rotuloDoPapel } from "@/lib/contatos/papeis";
 import type { ActionState } from "@/lib/actionState";
 
 // Os contatos das empresas, no Geral › Cadastros › Contatos (06/12/2026,
@@ -89,6 +90,37 @@ export async function definirAtivoContato(id: string, ativo: boolean): Promise<A
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "contact.update", entityType: "Contact", entityId: id, metadata: { active: ativo } });
   revalidatePath("/contatos");
   return null;
+}
+
+/** Quantos contatos um lote mexe de uma vez — a lista tem 30 por página. */
+const CONTATOS_POR_LOTE = 200;
+
+/**
+ * Marcar ou tirar um papel de vários contatos (16/12/2026, FUN-1372): os que
+ * vieram do Acessórias chegam sem papel, e "Recebe guias" é a equipe quem diz.
+ * Com o filtro de empresa, vale só nela; sem ele, em todas as empresas do
+ * contato — a tela diz qual dos dois.
+ */
+export async function marcarPapelEmLote(ids: string[], papel: string, marcar: boolean, companyId: string | null): Promise<{ error: string } | { mudados: number }> {
+  const ctx = await getAuthContext();
+  if (!podeEditarContatos(ctx)) return { error: "Você não tem permissão para editar contatos." };
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > CONTATOS_POR_LOTE || !ids.every((i) => typeof i === "string")) return { error: "Escolha os contatos na lista." };
+  if (typeof papel !== "string" || !ePapelDoContato(papel)) return { error: "Escolha o papel." };
+
+  const prisma = getPrisma();
+  const vinculos = await prisma.contactCompany.findMany({
+    where: { tenantId: ctx.tenantId, contactId: { in: ids }, contact: { tenantId: ctx.tenantId }, ...(companyId ? { companyId } : {}) },
+    select: { id: true, contactId: true, roles: true },
+  });
+  const mudam = vinculos
+    .map((v) => ({ ...v, depois: gravarPapeis(marcar ? [...lerPapeis(v.roles), papel] : lerPapeis(v.roles).filter((p) => p !== papel)) }))
+    .filter((v) => v.depois !== gravarPapeis(lerPapeis(v.roles)));
+  if (mudam.length === 0) return { mudados: 0 };
+  await prisma.$transaction(mudam.map((v) => prisma.contactCompany.update({ where: { id: v.id }, data: { roles: v.depois } })));
+  const mudados = new Set(mudam.map((v) => v.contactId)).size;
+  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "contact.papel_em_lote", entityType: "Contact", metadata: { papel: rotuloDoPapel(papel), marcou: marcar, contatos: mudados } });
+  revalidatePath("/contatos");
+  return { mudados };
 }
 
 export async function excluirContato(id: string): Promise<ActionState> {

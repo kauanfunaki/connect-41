@@ -86,15 +86,19 @@ const NOMES_GENERICOS = new Set([
  * e não há como saber se é a mesma pessoa.
  */
 export function contatoAproveitavel(nome: string | null, email: string | null): boolean {
+  return motivoDaRecusaDoContato(nome, email) === null;
+}
+
+export type MotivoDaRecusa = "sem_nome" | "da_casa" | "nome_generico";
+
+/** A mesma regra, com o motivo — a prévia dos Contatos mostra (16/12/2026, FUN-1372). */
+export function motivoDaRecusaDoContato(nome: string | null, email: string | null): MotivoDaRecusa | null {
+  const dominio = (email ?? "").split("@")[1]?.trim().toLowerCase() ?? "";
+  if (dominio && DOMINIOS_INTERNOS.includes(dominio)) return "da_casa";
   const n = (nome ?? "").trim();
-  if (!n) return false;
-  if (NOMES_GENERICOS.has(n.toLowerCase())) return false;
-  if (n.split(/\s+/).length < 2) return false;
-
-  const dominio = (email ?? "").split("@")[1]?.toLowerCase() ?? "";
-  if (dominio && DOMINIOS_INTERNOS.includes(dominio)) return false;
-
-  return true;
+  if (!n) return "sem_nome";
+  if (NOMES_GENERICOS.has(n.toLowerCase()) || n.split(/\s+/).length < 2) return "nome_generico";
+  return null;
 }
 
 /**

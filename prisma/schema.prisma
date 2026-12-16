@@ -1766,6 +1766,7 @@ model Tenant {
   companies                 Company[]
   people                    Person[]
   contacts                  Contact[]
+  contactImports            ContactImport[]
   pipelines                 Pipeline[]
   pipelineItems             PipelineItem[]
   activities                Activity[]
@@ -3329,6 +3330,40 @@ model Contact {
 }
 
 /// O contato numa empresa, com os papéis dele nela (06/12/2026, MEL-1141).
+/// A importação dos contatos do Acessórias (16/12/2026, FUN-1372), em segundo
+/// plano: lê as empresas página a página, para na prévia e só grava depois de
+/// confirmada. `lidos` tem nome, e-mail e telefone do que veio da API, e é
+/// apagado quando a importação termina ou é descartada.
+model ContactImport {
+  id           String    @id @default(uuid())
+  tenantId     String
+  /// LENDO, PREVIA, GRAVANDO, CONCLUIDA, FALHOU ou DESCARTADA.
+  status       String    @default("LENDO") @db.VarChar(12)
+  /// A próxima página a ler no Acessórias.
+  pagina       Int       @default(1)
+  empresas     Int       @default(0)
+  lidos        Json?
+  /// Trazer também quem tem nome só de função ou sem sobrenome, com e-mail.
+  comGenericos Boolean   @default(false)
+  criados      Int       @default(0)
+  ligados      Int       @default(0)
+  completados  Int       @default(0)
+  erro         String?   @db.VarChar(300)
+  tentativas   Int       @default(0)
+  /// A reserva da passada: nula ou vencida, outra passada pega.
+  reservadaEm  DateTime?
+  startedById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  finishedAt   DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([status, reservadaEm])
+  @@map("contact_imports")
+}
+
 model ContactCompany {
   id        String   @id @default(uuid())
   tenantId  String
