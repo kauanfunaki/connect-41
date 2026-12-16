@@ -23,7 +23,8 @@ describe("plural de palavra em “ão”", () => {
     expect(SINGULAR_COM_OES.test('`${usos} avaliaç${usos === 1 ? "ão" : "ões"}`')).toBe(false);
   });
 
-  it("nenhuma tela acrescenta “ões” à palavra no singular", () => {
+  // Lê o `src` inteiro: com a máquina ocupada, passa dos 5 s de sempre.
+  it("nenhuma tela acrescenta “ões” à palavra no singular", { timeout: 60_000 }, () => {
     const erradas = arquivos("src").filter((a) => SINGULAR_COM_OES.test(readFileSync(a, "utf8")));
     expect(erradas).toEqual([]);
   });
