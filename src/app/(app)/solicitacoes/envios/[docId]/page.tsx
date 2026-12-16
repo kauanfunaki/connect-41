@@ -20,6 +20,7 @@ import { SendDocumentForm } from "@/components/documentosCliente/SendDocumentFor
 import { SeloDoEnvio } from "@/components/documentosCliente/SeloDoEnvio";
 import { emailDoDestinatario, rotaDeEditarOEnvio, rotaDosEnvios, situacaoDoEnvio } from "@/lib/envios/regras";
 import { emailsComPortal, pessoasNoPortal } from "@/lib/envios/consultas";
+import { buscarContatosDoEnvio } from "@/lib/envios/contatosDoEnvio";
 import { emailsDoAgendamento } from "@/lib/envios/agendamento";
 import { textoDoLembrete } from "@/lib/envios/lembrete";
 import {
@@ -65,11 +66,14 @@ export default async function EnvioPage({
   const company = document.company;
   const companyId = company.id;
   const empresaNome = nomeExibicao(company);
-  const [canalLigado, noPortal, comPortal] = await Promise.all([
+  const [canalLigado, noPortal, comPortal, contatos] = await Promise.all([
     isModuleEnabled(ctx.tenantId, "portal_solicitacoes"),
     pessoasNoPortal(ctx.tenantId, company.id),
     emailsComPortal(ctx.tenantId, company.id, document.recipients.map((r) => r.email)),
+    canManage ? buscarContatosDoEnvio(ctx.tenantId, company.id) : [],
   ]);
+  // Quem recebe no "Publicar e enviar" (16/12/2026).
+  const recebem = contatos.filter((c) => c.recebeGuias);
   const publicado = document.status === "PUBLISHED";
   // Envio agendado (22/10/2026): rascunho com data, que sai sozinho.
   const agendado = !publicado && !!document.scheduledFor;
@@ -154,9 +158,10 @@ export default async function EnvioPage({
               ) : (
               /* Com confirmação desde 08/10/2026: publicar deixou de ser um passo
                   interno — o envio aparece na hora no portal do cliente. */
+              <>
               <ConfirmActionButton
-                action={publicarDocumento.bind(null, document.id, companyId)}
-                label="Publicar"
+                action={publicarDocumento.bind(null, document.id, companyId, [])}
+                label={recebem.length > 0 ? "Só publicar" : "Publicar"}
                 title="Publicar este envio?"
                 description={`${
                   canalLigado && noPortal > 0
@@ -165,8 +170,22 @@ export default async function EnvioPage({
                 } Publicado, o conteúdo não pode mais ser editado.`}
                 confirmLabel="Publicar"
                 successMessage="Envio publicado."
-                variant="primary"
+                variant={recebem.length > 0 ? "secondary" : "primary"}
               />
+              {recebem.length > 0 && (
+                <ConfirmActionButton
+                  action={publicarDocumento.bind(null, document.id, companyId, recebem.map((c) => c.id))}
+                  label="Publicar e enviar"
+                  title="Publicar e enviar por e-mail?"
+                  description={`O e-mail sai para ${recebem.map((c) => `${c.nome} (${c.email})`).join(", ")}${
+                    canalLigado && noPortal > 0 ? `, e o envio aparece no portal para ${pessoas}` : ""
+                  }. Publicado, o conteúdo não pode mais ser editado.`}
+                  confirmLabel="Publicar e enviar"
+                  successMessage="Publicado e enviado por e-mail."
+                  variant="primary"
+                />
+              )}
+              </>
               )}
             </div>
           )
@@ -213,6 +232,7 @@ export default async function EnvioPage({
                 documentId={document.id}
                 companyId={companyId}
                 companyEmail={company.email}
+                contatos={contatos}
                 lembrete={document.reminderSentAt ? false : { dias: document.reminderDays }}
               />
             </Card>
@@ -241,7 +261,7 @@ export default async function EnvioPage({
             )}
 
             {document.recipients.length === 0 ? (
-              <p className="text-fs-3 text-fg-muted">{publicado ? "Ninguém abriu ainda." : agendado ? "Ainda não enviado (agendado)." : "Ainda não publicado."}</p>
+              <p className="text-fs-3 text-fg-muted">{publicado ? `Ninguém abriu ainda. Nenhum e-mail foi enviado${canManage ? ": use “Enviar por e-mail”" : ""}.` : agendado ? "Ainda não enviado (agendado)." : "Ainda não publicado."}</p>
             ) : (
               <div className="space-y-4">
                 {document.recipients.map((r) => {

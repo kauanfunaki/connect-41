@@ -55,6 +55,17 @@ describe("destinoDaPrimeiraPasta: o de-para das decisões de 06/12", () => {
     expect(destinoDaPrimeiraPasta("CONTÁBIL")).toMatchObject({ destino: [PASTA.contabil], manterNome: false });
   });
 
+  it("pastas soltas de 16/12/2026: faturamento no Contábil; protestos, matrículas, procurações e filiais no Societário", () => {
+    for (const p of ["FATURAMENTO", "PLANILHA TAC, RECIBO, SEM NOTAS"]) {
+      expect(destinoDaPrimeiraPasta(p)).toEqual({ destino: [PASTA.contabil], manterNome: true, prioridade: 2 });
+    }
+    for (const p of ["PROTESTOS", "ANUÊNCIA PROTESTOS", "MATRÍCULAS", "PROCURAÇÕES", "02 - Procuração", "FILIAIS FORA DO ESTADO"]) {
+      expect(destinoDaPrimeiraPasta(p)).toEqual({ destino: [PASTA.societario], manterNome: true, prioridade: 1 });
+    }
+    expect(destinoDaPrimeiraPasta("MEIs da EMPRESA")).toMatchObject({ destino: null, motivo: expect.stringContaining("MEIs") });
+    expect(decidir("FATURAMENTO/ANTIGOS/2023.pdf")).toMatchObject({ entra: true, pastas: [PASTA.contabil, "FATURAMENTO", "ANTIGOS"] });
+  });
+
   it("não tem destino para certificado, implantação, pasta a avaliar e pasta desconhecida", () => {
     expect(destinoDaPrimeiraPasta("CERTIFICADO DIGITAL").destino).toBeNull();
     expect(destinoDaPrimeiraPasta("IMPLANTAÇÃO DOMÍNIO").destino).toBeNull();

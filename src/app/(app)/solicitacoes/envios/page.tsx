@@ -108,7 +108,7 @@ export default async function EnviosPage({
   const naoPublicado = (s: SituacaoDoEnvio) => s === "rascunho" || s === "agendado";
 
   const destinatarios = (n: number, viram: number) =>
-    n === 0 ? "Ninguém abriu ainda" : `${viram} de ${n} ${n === 1 ? "destinatário viu" : "destinatários viram"}`;
+    n === 0 ? "Ninguém abriu ainda · sem e-mail enviado" : `${viram} de ${n} ${n === 1 ? "destinatário viu" : "destinatários viram"}`;
 
   return (
     <PageContainer>

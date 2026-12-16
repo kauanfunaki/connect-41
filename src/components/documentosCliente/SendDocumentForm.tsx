@@ -9,12 +9,15 @@ import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Select } from "@/components/ui/Select";
 import { OPCOES_DO_LEMBRETE } from "@/lib/envios/lembrete";
+import type { ContatoDoEnvio } from "@/lib/envios/contatosDoEnvio";
 
 type Props = {
   action: (prev: ClientDocumentState, form: FormData) => Promise<ClientDocumentState>;
   documentId: string;
   companyId: string;
   companyEmail?: string | null;
+  /** Os contatos da empresa com e-mail; quem "Recebe guias" já vem marcado (16/12/2026). */
+  contatos?: ContatoDoEnvio[];
   /**
    * O lembrete de não lido do envio (22/10/2026): o prazo atual, para o campo
    * vir escolhido. `false` quando o lembrete já saiu — não se programa outro.
@@ -22,8 +25,11 @@ type Props = {
   lembrete?: { dias: number | null } | false;
 };
 
-export function SendDocumentForm({ action, documentId, companyId, companyEmail, lembrete }: Props) {
+export function SendDocumentForm({ action, documentId, companyId, companyEmail, contatos = [], lembrete }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
+  // O e-mail da ficha que também é de um contato aparece uma vez só, no contato.
+  const emailDaFicha = companyEmail && !contatos.some((c) => c.email === companyEmail.trim().toLowerCase()) ? companyEmail : null;
+  const alguemRecebe = contatos.some((c) => c.recebeGuias);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -37,12 +43,22 @@ export function SendDocumentForm({ action, documentId, companyId, companyEmail, 
         <Aviso tom="sucesso">Documento enviado.</Aviso>
       )}
 
-      <Checkbox
-        name="useCompanyEmail"
-        defaultChecked={!!companyEmail}
-        disabled={!companyEmail}
-        label={companyEmail ? `Enviar para ${companyEmail} (e-mail cadastrado da empresa)` : "Empresa sem e-mail cadastrado"}
-      />
+      <fieldset className="space-y-2">
+        <legend className="mb-1 text-label font-medium text-fg-secondary">Enviar para</legend>
+        {contatos.map((c) => (
+          <Checkbox
+            key={c.id}
+            name="contatoId"
+            value={c.id}
+            defaultChecked={c.recebeGuias}
+            label={`${c.nome} · ${c.email}${c.recebeGuias ? " (recebe guias)" : ""}`}
+          />
+        ))}
+        {emailDaFicha && (
+          <Checkbox name="useCompanyEmail" defaultChecked={!alguemRecebe} label={`${emailDaFicha} (e-mail cadastrado da empresa)`} />
+        )}
+        {contatos.length === 0 && !emailDaFicha && <p className="text-ui text-fg-muted">A empresa não tem contato com e-mail. Informe o endereço abaixo.</p>}
+      </fieldset>
 
       <CampoForm label="E-mails avulsos" htmlFor="extraEmails" dica="Digite um e-mail e aperte Enter ou vírgula para adicionar.">
         <EmailChipsInput id="extraEmails" name="extraEmails" />

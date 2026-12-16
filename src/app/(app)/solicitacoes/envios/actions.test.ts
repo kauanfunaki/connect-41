@@ -21,6 +21,7 @@ const m = vi.hoisted(() => ({
   entregar: vi.fn(),
   anexoDosArquivos: vi.fn(),
   ligarGuia: vi.fn(),
+  contatos: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => m.db }));
@@ -38,6 +39,7 @@ vi.mock("@/lib/clientDocuments", () => ({ sanitizeDocumentHtml: (h: string) => h
 vi.mock("@/lib/email/sendMail", () => ({ sendClientDocumentEmail: vi.fn() }));
 vi.mock("@/generated/prisma/client", () => ({ Prisma: { DbNull: "DbNull" } }));
 vi.mock("@/lib/envios/agendador", () => ({ publicarEnvioAgendado: m.publicar, entregarPorEmail: m.entregar }));
+vi.mock("@/lib/envios/contatosDoEnvio", () => ({ buscarContatosDoEnvio: m.contatos }));
 vi.mock("@/lib/guias/servidor", () => ({ ligarGuiaAoEnvio: m.ligarGuia }));
 vi.mock("@/lib/envios/anexoDosArquivos", () => ({ anexoDosArquivos: m.anexoDosArquivos, arquivosParaOEnvio: vi.fn() }));
 
@@ -60,6 +62,10 @@ beforeEach(() => {
   m.db.clientDocument.create.mockResolvedValue({ id: "d1" });
   m.db.clientDocument.updateMany.mockResolvedValue({ count: 1 });
   m.db.user.findUnique.mockResolvedValue({ name: "Ana" });
+  m.contatos.mockResolvedValue([
+    { id: "k1", nome: "Bia", email: "bia@padaria.com", recebeGuias: true },
+    { id: "k2", nome: "Caio", email: "caio@padaria.com", recebeGuias: false },
+  ]);
   m.entregar.mockResolvedValue({ enviados: [], falhas: [] });
   m.publicar.mockResolvedValue({ publicado: true, enviados: [], falhas: [] });
 });
@@ -138,6 +144,46 @@ describe("cancelarAgendamento e enviarAgendadoAgora", () => {
     m.db.clientDocument.findFirst.mockResolvedValue({ id: "d1", status: "DRAFT", scheduledFor: null });
     await publicarDocumento("d1", "c1");
     expect(m.db.clientDocument.updateMany).toHaveBeenCalledWith({ where: { id: "d1", status: "DRAFT" }, data: { status: "PUBLISHED", publishedAt: expect.any(Date) } });
+  });
+});
+
+describe("os contatos da empresa como destinatários (16/12/2026)", () => {
+  const emailsEntregues = () => [...m.entregar.mock.calls[0]![0].emails];
+
+  it("publicar e enviar manda só aos contatos que a tela mostrou, e ignora id de fora", async () => {
+    m.db.clientDocument.findFirst.mockResolvedValue({ id: "d1", status: "DRAFT", scheduledFor: null, title: "Guia", fileUrl: null });
+    await publicarDocumento("d1", "c1", ["k1", "de-outra-empresa"]);
+    expect(emailsEntregues()).toEqual(["bia@padaria.com"]);
+  });
+
+  it("só publicar não manda e-mail", async () => {
+    m.db.clientDocument.findFirst.mockResolvedValue({ id: "d1", status: "DRAFT", scheduledFor: null });
+    await publicarDocumento("d1", "c1");
+    expect(m.entregar).not.toHaveBeenCalled();
+  });
+
+  it("o e-mail que não sai volta como erro, e o envio continua publicado", async () => {
+    m.db.clientDocument.findFirst.mockResolvedValue({ id: "d1", status: "DRAFT", scheduledFor: null });
+    m.entregar.mockResolvedValue({ enviados: [], falhas: ["bia@padaria.com: sem SMTP"] });
+    expect(await publicarDocumento("d1", "c1", ["k1"])).toEqual({ error: expect.stringContaining("Publicado, mas o e-mail não saiu") });
+  });
+
+  it("outra aba publicou antes: não manda de novo", async () => {
+    m.db.clientDocument.findFirst.mockResolvedValue({ id: "d1", status: "DRAFT", scheduledFor: null });
+    m.db.clientDocument.updateMany.mockResolvedValue({ count: 0 });
+    await publicarDocumento("d1", "c1", ["k1"]);
+    expect(m.entregar).not.toHaveBeenCalled();
+  });
+
+  it("enviar por e-mail aceita os contatos marcados", async () => {
+    m.db.clientDocument.findFirst.mockResolvedValue({ id: "d1", status: "PUBLISHED" });
+    expect(await enviarDocumento(null, form({ documentId: "d1", companyId: "c1", contatoId: "k2" }))).toEqual({ success: true });
+    expect(emailsEntregues()).toEqual(["caio@padaria.com"]);
+  });
+
+  it("agendado: inclui só os contatos que recebem guias", async () => {
+    await expect(criarDocumento(null, form({ ...BASE, agendar: "on", agendarData: "2026-10-23", agendarContatos: "on" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect(m.db.clientDocument.create.mock.calls[0]![0].data.scheduledEmails).toEqual(["bia@padaria.com"]);
   });
 });
 
