@@ -93,6 +93,16 @@ type Props = {
    * abaixo é o principal da tela (Resumo do Controle interno).
    */
   compacto?: boolean;
+  /**
+   * O desenho do cartão numa faixa de totais sem corte (16/12/2026, MEL-1380):
+   * - `faixa`: o destaque na largura toda — rótulo e detalhe à esquerda, o
+   *   valor à direita, do `sm` em diante; no celular, o cartão de sempre;
+   * - `linha`: no celular, rótulo à esquerda e valor à direita; do `sm` em
+   *   diante, o cartão de sempre, na grade de `gradeDosTotais`.
+   * Com `forma`, o valor nunca corta com "…" nem quebra linha: quem monta a
+   * fileira garante a largura (`gradeDosTotais`).
+   */
+  forma?: "faixa" | "linha";
   /** Atraso do stagger de entrada, em ms. */
   delay?: number;
 };
@@ -116,6 +126,34 @@ function iconeDoTom(tom: TomDaMetrica | undefined): React.ReactNode {
 }
 
 const NUMERO = new Intl.NumberFormat("pt-BR");
+
+/**
+ * Onde cada parte vai quando o cartão vira duas colunas (`forma`): rótulo em
+ * cima à esquerda, detalhe embaixo dele, valor à direita ocupando as duas
+ * linhas. Classes por extenso, uma tabela por prefixo, para o Tailwind
+ * enxergar.
+ */
+const PARTES_DA_FORMA = {
+  faixa: {
+    cartao: "sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-6 sm:gap-y-1 sm:px-5 sm:py-4",
+    rotulo: "sm:col-start-1 sm:row-start-1",
+    valor: "sm:col-start-2 sm:row-start-1 sm:row-span-2 sm:justify-end",
+    detalhe: "sm:col-start-1 sm:row-start-2 sm:mt-0",
+    // Sozinha na linha, a faixa não tem valor vizinho para alinhar.
+    reserva: "",
+    comCanto: "sm:pr-12",
+    tamanho: "text-[clamp(1.0625rem,4.6vw,1.25rem)] sm:text-metric",
+  },
+  linha: {
+    cartao: "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-0.5",
+    rotulo: "max-sm:col-start-1 max-sm:row-start-1",
+    valor: "max-sm:col-start-2 max-sm:row-start-1 max-sm:row-span-2 max-sm:justify-end",
+    detalhe: "max-sm:col-start-1 max-sm:row-start-2 max-sm:mt-0",
+    reserva: "sm:min-h-[2lh]",
+    comCanto: "max-sm:pr-12",
+    tamanho: "text-[clamp(1.0625rem,4.6vw,1.25rem)] sm:text-title 2xl:text-metric",
+  },
+} as const;
 
 /**
  * O cartão de número — o único desenho de total do Connect.
@@ -158,8 +196,10 @@ export function MetricCard({
   rodape,
   canto,
   compacto = false,
+  forma,
   delay = 0,
 }: Props) {
+  const partes = forma ? PARTES_DA_FORMA[forma] : null;
   const tomEfetivo: TomDaMetrica | undefined = tom ?? (highlight ? "atencao" : undefined);
   const cores = destaque ? DESTAQUE : tomEfetivo ? COR_DO_TOM[tomEfetivo] : PADRAO;
   // Branco a 90% no rótulo e no detalhe: 4,7:1 no começo do degradê (brand-600).
@@ -169,7 +209,7 @@ export function MetricCard({
   const seloDoIcone = !destaque && corDoIcone ? COR_DO_TOM[corDoIcone].selo : cores.selo;
   const content = (
     <>
-      <div className="flex items-center gap-2 min-w-0">
+      <div className={`flex items-center gap-2 min-w-0 ${partes?.rotulo ?? ""}`}>
         {/* O quadradinho tingido (Notion 07/12, MEL-1202, opção B): raio `md`,
             e não mais o `lg`, que a 28 px fazia dele um círculo. */}
         {iconeFinal && (
@@ -181,7 +221,7 @@ export function MetricCard({
         )}
         <p
           className={`min-w-0 text-helper leading-snug ${corDoRotulo} ${canto ? "pr-8" : ""} ${
-            rotuloInteiro ? "min-h-[2lh] whitespace-normal break-words" : "line-clamp-2 break-words"
+            rotuloInteiro ? `${partes?.reserva ?? "min-h-[2lh]"} whitespace-normal break-words` : "line-clamp-2 break-words"
           }`}
         >
           {label}
@@ -190,10 +230,11 @@ export function MetricCard({
       {/* `min-w-0` + `truncate`: um valor em reais passava da borda do cartão
           numa grade de quatro colunas (visto em Indicadores de RH, 30/09). O
           valor encolhe de 30 para 22px até `2xl`, e no celular para 17-20px;
-          o que ainda cortar ganha a dica. */}
-      <div className="flex items-baseline gap-2 min-w-0">
+          o que ainda cortar ganha a dica. Com `forma` (16/12/2026, MEL-1380),
+          o valor não corta nem quebra: a grade dá a largura dele. */}
+      <div className={`flex items-baseline gap-2 ${partes ? partes.valor : "min-w-0"}`}>
         <p
-          className={`font-display ${compacto ? "text-card-title" : "text-[clamp(1.0625rem,4.6vw,1.25rem)] sm:text-title 2xl:text-metric"} font-semibold tnum leading-none min-w-0 truncate c41-cortavel ${cores.valor}`}
+          className={`font-display ${compacto ? "text-card-title" : (partes?.tamanho ?? "text-[clamp(1.0625rem,4.6vw,1.25rem)] sm:text-title 2xl:text-metric")} font-semibold tnum leading-none ${partes ? "whitespace-nowrap" : "min-w-0 truncate c41-cortavel"} ${cores.valor}`}
         >
           {typeof value === "number" ? NUMERO.format(value) : value}
         </p>
@@ -205,7 +246,7 @@ export function MetricCard({
           R$ 100,00 no mês", e a dica só aparecia passando o mouse. Na grade
           da faixa os cartões esticam juntos, então o valor de todos continua
           na mesma altura. */}
-      {detalhe && <p className={`-mt-0.5 text-micro ${corDoApoio} line-clamp-2 break-words`}>{detalhe}</p>}
+      {detalhe && <p className={`-mt-0.5 text-micro ${corDoApoio} line-clamp-2 break-words ${partes?.detalhe ?? ""}`}>{detalhe}</p>}
       {rodape}
     </>
   );
@@ -221,7 +262,7 @@ export function MetricCard({
       : "bg-surface border-border";
   // Com ação no canto, o cartão mora dentro de uma caixa que é o item da grade:
   // ele estica até a altura dela, para os cartões da faixa ficarem iguais.
-  const cls = `reveal-in min-w-0 border rounded-lg ${compacto ? "px-3.5 py-2.5 gap-1" : "px-4 py-3.5 gap-2"} flex flex-col shadow-xs transition-[border-color,box-shadow,transform] duration-150 ${canto ? "h-full" : ""} ${fundo}`;
+  const cls = `reveal-in min-w-0 border rounded-lg ${compacto ? "px-3.5 py-2.5 gap-1" : "px-4 py-3.5 gap-2"} flex flex-col shadow-xs transition-[border-color,box-shadow,transform] duration-150 ${canto ? "h-full" : ""} ${partes?.cartao ?? ""} ${partes && canto ? partes.comCanto : ""} ${fundo}`;
   const atual = ativo ? ("true" as const) : undefined;
 
   // Sem anel de foco próprio: o `:focus-visible` global já desenha o dele.
