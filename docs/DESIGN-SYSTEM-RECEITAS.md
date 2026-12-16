@@ -210,7 +210,9 @@ números, o cartão como atalho do recorte com `href` e `ativo`; o destaque na
 faixa larga e a grade pela largura do maior valor, sem cortar o número, desde
 16/12/2026, MEL-1380), `FaixaDaTira`
 (a `TiraDeDias` no centro, com o resumo por escrito), `Aviso` para a frase de
-situação. Abaixo vem a receita 1 ou a 5.
+situação, `ColunasDoPeriodo` para a evolução mês a mês (eixos com nome e
+escala, mês sem valor como vaga; 16/12/2026, MEL-1382). Abaixo vem a
+receita 1 ou a 5.
 
 **Tela real:** `src/app/(app)/admin/backup/page.tsx` (frase, quatro números,
 tira e abas) e `src/app/(app)/estoque/page.tsx` (faixa que recorta a lista).
