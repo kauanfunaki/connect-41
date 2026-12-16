@@ -7,6 +7,7 @@ import {
   erroNaTrocaDeSetores,
   faixaDoVencimento,
   listasDoCaminho,
+  mesmosSetores,
   MODELO_PADRAO,
   normalizarSetores,
   lerVencimento,
@@ -15,7 +16,8 @@ import {
   moverCriaCiclo,
   ordenarPastas,
   podeMexerNoCaminho,
-  podeRestringirAoSetor,
+  podeTirarSetor,
+  podeTrocarSetoresDaPasta,
   podeVerCaminho,
   raizesDoCliente,
   situacaoDoVencimento,
@@ -96,10 +98,10 @@ describe("quem vê e quem mexe", () => {
   });
 
   it("só restringe a pasta a um setor quem age nele", () => {
-    expect(podeRestringirAoSetor(quem("SECTOR_USER", ["dp"]), "dp")).toBe(true);
-    expect(podeRestringirAoSetor(quem("SECTOR_USER", ["dp"]), "fiscal")).toBe(false);
-    expect(podeRestringirAoSetor(quem("ADMIN"), "fiscal")).toBe(true);
-    expect(podeRestringirAoSetor(quem("READONLY"), "fiscal")).toBe(false);
+    expect(podeTirarSetor(quem("SECTOR_USER", ["dp"]), "dp")).toBe(true);
+    expect(podeTirarSetor(quem("SECTOR_USER", ["dp"]), "fiscal")).toBe(false);
+    expect(podeTirarSetor(quem("ADMIN"), "fiscal")).toBe(true);
+    expect(podeTirarSetor(quem("READONLY"), "fiscal")).toBe(false);
   });
 });
 
@@ -180,10 +182,12 @@ describe("pasta com uma lista de setores", () => {
 describe("trocar a lista de setores", () => {
   const caminhoDe = (setores: string[]) => [pasta("x", null, { setores })];
 
-  it("pôr ou tirar um setor pede agir nele", () => {
+  it("pôr qualquer setor pode, com o seu na lista; tirar pede agir nele (MEL-1394)", () => {
     const societario = quem("SECTOR_USER", ["societario"]);
     expect(erroNaTrocaDeSetores(societario, caminhoDe([]), ["societario"])).toBeNull();
-    expect(erroNaTrocaDeSetores(societario, caminhoDe([]), ["societario", "fiscal"])).toMatch(/setor em que trabalha/);
+    expect(erroNaTrocaDeSetores(societario, caminhoDe([]), ["societario", "fiscal"])).toBeNull();
+    expect(erroNaTrocaDeSetores(societario, caminhoDe(["societario"]), ["societario", "fiscal", "contabil"])).toBeNull();
+    expect(erroNaTrocaDeSetores(societario, caminhoDe([]), ["fiscal"])).toMatch(/sem acesso/);
     expect(erroNaTrocaDeSetores(societario, caminhoDe(["controladoria", "societario"]), ["societario"])).toMatch(/setor em que trabalha/);
   });
 
@@ -203,6 +207,25 @@ describe("trocar a lista de setores", () => {
     expect(erroNaTrocaDeSetores(fiscalESocietario, caminhoDe(["societario", "fiscal"]), ["societario"])).toBeNull();
     // Quem é só do Fiscal tira o Fiscal e ficaria de fora: não pode.
     expect(erroNaTrocaDeSetores(quem("SECTOR_USER", ["fiscal"]), caminhoDe(["societario", "fiscal"]), ["societario"])).toMatch(/sem acesso/);
+  });
+
+  it("a pasta do modelo, só o administrador; a dos envios, ninguém", () => {
+    const comum = { systemKey: null };
+    const doModelo = { systemKey: "modelo:1" };
+    const enviados = { systemKey: CHAVE_ENVIADOS };
+    expect(podeTrocarSetoresDaPasta(quem("SECTOR_USER", ["fiscal"]), comum)).toBe(true);
+    expect(podeTrocarSetoresDaPasta(quem("SECTOR_ADMIN", ["fiscal"]), doModelo)).toBe(false);
+    expect(podeTrocarSetoresDaPasta(quem("ADMIN"), doModelo)).toBe(true);
+    expect(podeTrocarSetoresDaPasta(quem("ADMIN"), enviados)).toBe(false);
+    expect(podeTrocarSetoresDaPasta(quem("READONLY"), comum)).toBe(false);
+    expect(podeTrocarSetoresDaPasta(quem("ADMIN", [], true), doModelo)).toBe(false);
+  });
+
+  it("compara as listas sem olhar a ordem", () => {
+    expect(mesmosSetores(["fiscal", "dp"], ["dp", "fiscal"])).toBe(true);
+    expect(mesmosSetores([], [])).toBe(true);
+    expect(mesmosSetores(["fiscal"], ["fiscal", "dp"])).toBe(false);
+    expect(mesmosSetores(["fiscal"], ["dp"])).toBe(false);
   });
 
   it("o administrador troca qualquer lista; a Diretoria e a assinatura vencida não trocam", () => {

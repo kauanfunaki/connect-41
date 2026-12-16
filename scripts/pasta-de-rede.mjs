@@ -189,6 +189,12 @@ async function regrasDoServidor(config) {
 
 /** "ok" | "duplicado" | { recusado: string } | { falha: string } */
 async function enviar(config, { cnpj, empresaId, escritorio, caminho, absoluto, sha256 }) {
+  let conteudo;
+  try {
+    conteudo = await readFile(absoluto);
+  } catch (e) {
+    return { falha: e.code || e.message };
+  }
   const corpo = new FormData();
   corpo.set("cnpj", cnpj ?? "");
   if (empresaId) corpo.set("empresaId", empresaId);
@@ -199,7 +205,7 @@ async function enviar(config, { cnpj, empresaId, escritorio, caminho, absoluto, 
   }
   corpo.set("caminho", caminho);
   corpo.set("sha256", sha256);
-  corpo.set("arquivo", new Blob([await readFile(absoluto)]), basename(absoluto));
+  corpo.set("arquivo", new Blob([conteudo]), basename(absoluto));
   try {
     const r = await fetch(`${config.baseUrl}/api/ops/watchers/${encodeURIComponent(config.slug)}/arquivos`, {
       method: "POST",
@@ -266,7 +272,14 @@ async function volta(config) {
         contagem.esperando++;
         continue;
       }
-      const sha256 = await sha256DoArquivo(absoluto);
+      let sha256;
+      try {
+        sha256 = await sha256DoArquivo(absoluto);
+      } catch (e) {
+        contagem.falhas++;
+        log(`não consegui abrir, tento na próxima volta: ${chave} — ${e.code || e.message}`);
+        continue;
+      }
       if (ja?.sha256 === sha256 && (ja.enviado || ja.recusado)) {
         state.arquivos[chave] = { ...ja, marca };
         continue;
@@ -461,7 +474,14 @@ async function cargaDeUmArquivo(config, volta, { chave, absoluto, info, caminho,
     contagem.esperando++;
     return;
   }
-  const sha256 = await sha256DoArquivo(absoluto);
+  let sha256;
+  try {
+    sha256 = await sha256DoArquivo(absoluto);
+  } catch (e) {
+    contagem.falhas++;
+    log(`não consegui abrir, tento na próxima volta: ${paraLog} — ${e.code || e.message}`);
+    return;
+  }
   if (ja?.sha256 === sha256 && (ja.enviado || ja.recusado)) {
     state.arquivos[chave] = { ...ja, marca };
     return;
@@ -501,6 +521,13 @@ async function voltaDaCarga(config) {
   for await (const item of arquivosDaCarga(config)) {
     const empresa = empresas.get(item.empresa);
     if (!empresa?.empresaId || !empresa.ligada) continue;
+    // Fora pelo caminho ou pelo tipo: nem pergunta o tamanho. São os XML do
+    // Fiscal, centenas de milhares, e cada pergunta é uma ida à rede.
+    const peloCaminho = decidir(item, 1, limite);
+    if (!peloCaminho.entra) {
+      if (!peloCaminho.ignorar) contagem.fora++;
+      continue;
+    }
     let info;
     try {
       info = await stat(item.absoluto);

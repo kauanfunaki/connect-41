@@ -50,10 +50,8 @@ import {
   type NavegadorNaTela,
   type PastaNaTela,
   type ResultadoDaBusca,
-  type SetorNaTela,
 } from "@/lib/drive/tela";
 import {
-  alterarSetoresDaPasta,
   compartilharPasta,
   criarPasta,
   definirVencimento,
@@ -69,7 +67,7 @@ import { IconeDoArquivo } from "./IconeDoArquivo";
 import { EnvioDeArquivos } from "./EnvioDeArquivos";
 import { useBaixarPastaEmZip } from "./BaixarPastaEmZip";
 import { BuscaDaPasta } from "./BuscaDaPasta";
-import { DialogoDeCompartilhar, DialogoDeMover, DialogoDeNome, DialogoDeSetor, DialogoDeVencimento } from "./DialogosDoDrive";
+import { DialogoDeCompartilhar, DialogoDeMover, DialogoDeNome, DialogoDeVencimento } from "./DialogosDoDrive";
 import { SeloDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
 import { DialogoDaNotaSigilosa } from "./NotaSigilosa";
 import { RegrasDaPasta, SeloDaSituacao } from "./RegrasDaPasta";
@@ -93,7 +91,6 @@ type Props = {
 type Dialogo =
   | { tipo: "novaPasta" }
   | { tipo: "renomearPasta"; pasta: PastaNaTela }
-  | { tipo: "setorPasta"; pasta: { id: string; setores: SetorNaTela[] } }
   | { tipo: "moverPasta"; pasta: { id: string; parentId: string | null } }
   | { tipo: "compartilhar"; pasta: PastaDoQuemVe; hrefDaPastaDeCima: string | null }
   | { tipo: "renomearArquivo"; arquivo: ArquivoNaTela }
@@ -105,7 +102,7 @@ type Dialogo =
 const QUANDO: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
 
 /** Onde se troca quem vê, para a dica do selo dentro da pasta. */
-const ONDE_TROCAR = "Para trocar, use “⋯ › Compartilhar” na linha desta pasta, na tela de cima.";
+const ONDE_TROCAR = "Para trocar, use “⋯ › Compartilhar”.";
 
 /** Abrir no navegador (PDF, imagem) ou baixar. */
 function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = false): string {
@@ -121,8 +118,8 @@ function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = false): 
  *   "+ Nova pasta", que saiu da barra do alto;
  * - itens, "vazia", quem vê e "Cliente abriu" são `Contador` e `Selo`, não texto
  *   solto;
- * - dentro da pasta, quem vê é um selo (a troca é no "⋯ › Compartilhar" da tela
- *   de cima), o .zip foi para o "⋯" da pasta — para não confundir com o
+ * - dentro da pasta, quem vê é um selo (a troca é no "⋯ › Compartilhar", na
+ *   linha da pasta e, desde 16/12/2026, MEL-1394, também dentro dela), o .zip foi para o "⋯" da pasta — para não confundir com o
  *   "Enviar arquivos" — e o envio abre numa janela no centro.
  */
 export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTela = false, busca }: Props) {
@@ -198,7 +195,28 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
   // As regras automáticas (15/12/2026, FUN-1335): o "Regras desta pasta" no "⋯" para quem as vê.
   const regras = dados.regras ?? null;
   const verRegras = comPastaAberta && regras !== null && (regras.podeConfigurar || regras.daPasta !== null || regras.herdada !== null);
-  const temMenuDaPasta = comPastaAberta && (!vazio || (podeMexer && !pasta.daCasa) || verRegras);
+  const temMenuDaPasta = comPastaAberta && (!vazio || podeMexer || verRegras);
+
+  /** O "Compartilhar" de uma pasta: a aberta ou uma da lista. */
+  function abrirCompartilhar(p: Pick<PastaNaTela, "id" | "nome" | "setores" | "daCasa" | "enviados" | "compartilhada">, levadaPor: string | null, levadaPorId: string | null) {
+    abrir({
+      tipo: "compartilhar",
+      pasta: {
+        id: p.id,
+        nome: p.nome,
+        compartilhada: p.compartilhada,
+        compartilhadaPor: levadaPor,
+        enviados: p.enviados,
+        daEmpresa: naEmpresa,
+        setores: p.setores,
+        opcoesDeSetor: dados.setores,
+        podeTirar: dados.setoresQuePodeTirar,
+        podeTrocarSetores: !p.enviados && (!p.daCasa || dados.podeSetorDaCasa),
+        deCima: dados.listasDoCaminho.filter((l) => l.id !== p.id),
+      },
+      hrefDaPastaDeCima: levadaPorId ? enderecoDaPasta(base, levadaPorId) : null,
+    });
+  }
 
   const novaPasta = podeMexer && !busca && (
     <Button type="button" variant="secondary" size="xs" onClick={() => abrir({ tipo: "novaPasta" })}>
@@ -230,7 +248,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                 {dados.uso.arquivos === 1 ? "1 arquivo" : `${dados.uso.arquivos} arquivos`} · {formatarBytes(dados.uso.bytes)}
               </span>
             )}
-            {/* Quem vê é rótulo (06/12/2026, MEL-1139): a troca é na tela de cima. */}
+            {/* Quem vê é rótulo (06/12/2026, MEL-1139): a troca é no “⋯ › Compartilhar”. */}
             {comPastaAberta && naEmpresa && !(pasta.setores.length > 0 && !aPastaNoPortal && !pasta.enviados) && (
               <SeloDeQuemVe
                 longo
@@ -288,6 +306,14 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                       Regras desta pasta
                     </ItemDoMenu>
                   )}
+                  {podeMexer && (
+                    <ItemDoMenu
+                      icone={<Share2 size={14} />}
+                      onClick={() => abrirCompartilhar(pasta, pasta.compartilhadaPor, pasta.compartilhadaPorId)}
+                    >
+                      Compartilhar
+                    </ItemDoMenu>
+                  )}
                   {podeMexer && !pasta.daCasa && (
                     <>
                       <ItemDoMenu icone={<Pencil size={14} />} onClick={() => abrir({ tipo: "renomearPasta", pasta: { id: pasta.id, nome: pasta.nome, setores: pasta.setores, daCasa: false, enviados: false, compartilhada: pasta.compartilhada, itens: 0 } })}>
@@ -296,11 +322,6 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                       <ItemDoMenu icone={<MoveRight size={14} />} onClick={() => abrir({ tipo: "moverPasta", pasta: { id: pasta.id, parentId: paiDaAtual } })}>
                         Mover
                       </ItemDoMenu>
-                      {dados.setores.length > 0 && (
-                        <ItemDoMenu icone={<FolderLock size={14} />} onClick={() => abrir({ tipo: "setorPasta", pasta: { id: pasta.id, setores: pasta.setores } })}>
-                          Quem vê
-                        </ItemDoMenu>
-                      )}
                       <ItemDoMenu
                         icone={<Trash2 size={14} />}
                         danger
@@ -350,19 +371,12 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                     podeMexer={podeMexer}
                     naEmpresa={naEmpresa}
                     portalPor={portalPor}
-                    temSetores={dados.setores.length > 0}
                     onRenomear={() => abrir({ tipo: "renomearPasta", pasta: p })}
                     onMover={() => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: pasta?.id ?? null } })}
-                    onSetor={() => abrir({ tipo: "setorPasta", pasta: { id: p.id, setores: p.setores } })}
                     onCompartilhar={() => {
                       // A pasta aberta leva a subpasta ao portal quando ela mesma está lá,
                       // ou quando a de cima dela está.
-                      const deCimaId = pasta?.compartilhada ? pasta.id : pasta?.compartilhadaPorId ?? null;
-                      abrir({
-                        tipo: "compartilhar",
-                        pasta: { id: p.id, nome: p.nome, compartilhada: p.compartilhada, compartilhadaPor: portalPor, enviados: p.enviados },
-                        hrefDaPastaDeCima: deCimaId ? enderecoDaPasta(base, deCimaId) : null,
-                      });
+                      abrirCompartilhar(p, portalPor, pasta?.compartilhada ? pasta.id : pasta?.compartilhadaPorId ?? null);
                     }}
                     onExcluir={() => confirmarExclusao("pasta", p.id, p.nome)}
                   />
@@ -516,17 +530,6 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
           onSalvar={(data) => executar(() => definirVencimento(dialogo.arquivo.id, data), data ? "Vencimento salvo." : "Vencimento retirado.")}
         />
       )}
-      {dialogo?.tipo === "setorPasta" && (
-        <DialogoDeSetor
-          open
-          onClose={() => setDialogo(null)}
-          setores={dados.setores}
-          atual={dialogo.pasta.setores}
-          erro={erro}
-          pendente={pendente}
-          onSalvar={(setores) => executar(() => alterarSetoresDaPasta(dialogo.pasta.id, setores), "Pronto.")}
-        />
-      )}
       {dialogo?.tipo === "moverPasta" && (
         <DialogoDeMover
           open
@@ -558,7 +561,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
           onClose={() => setDialogo(null)}
           pasta={dialogo.pasta}
           hrefDaPastaDeCima={dialogo.hrefDaPastaDeCima}
-          salvar={(compartilhar, avisar) => compartilharPasta(dialogo.pasta.id, compartilhar, avisar)}
+          salvar={(escolha) => compartilharPasta(dialogo.pasta.id, escolha)}
         />
       )}
       {dialogo?.tipo === "notaSigilosa" && notaSigilosa && (
@@ -581,10 +584,8 @@ function LinhaDaPasta({
   podeMexer,
   naEmpresa,
   portalPor,
-  temSetores,
   onRenomear,
   onMover,
-  onSetor,
   onCompartilhar,
   onExcluir,
 }: {
@@ -594,10 +595,8 @@ function LinhaDaPasta({
   naEmpresa: boolean;
   /** A pasta de cima que já leva esta ao portal, quando há. */
   portalPor: string | null;
-  temSetores: boolean;
   onRenomear: () => void;
   onMover: () => void;
-  onSetor: () => void;
   onCompartilhar: () => void;
   onExcluir: () => void;
 }) {
@@ -640,11 +639,9 @@ function LinhaDaPasta({
       )}
       {podeMexer && (
         <MenuDeMaisAcoes rotulo={`Ações da pasta ${pasta.nome}`}>
-          {naEmpresa && (
-            <ItemDoMenu icone={<Share2 size={14} />} onClick={onCompartilhar}>
-              Compartilhar
-            </ItemDoMenu>
-          )}
+          <ItemDoMenu icone={<Share2 size={14} />} onClick={onCompartilhar}>
+            Compartilhar
+          </ItemDoMenu>
           {!pasta.daCasa && (
             <>
               <ItemDoMenu icone={<Pencil size={14} />} onClick={onRenomear}>
@@ -653,11 +650,6 @@ function LinhaDaPasta({
               <ItemDoMenu icone={<MoveRight size={14} />} onClick={onMover}>
                 Mover
               </ItemDoMenu>
-              {temSetores && (
-                <ItemDoMenu icone={<FolderLock size={14} />} onClick={onSetor}>
-                  Quem vê
-                </ItemDoMenu>
-              )}
               <ItemDoMenu icone={<Trash2 size={14} />} danger onClick={onExcluir}>
                 Mandar para a lixeira
               </ItemDoMenu>

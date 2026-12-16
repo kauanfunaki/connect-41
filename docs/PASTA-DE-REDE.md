@@ -171,6 +171,8 @@ As pastas da Contabilidade não seguem o modelo dos Arquivos e não têm o CNPJ 
 
 **Recusa por formato** (16/12/2026). O mesmo `GET` diz a versão da lista de formatos aceitos (`VERSAO_DOS_FORMATOS`, em `src/lib/drive/tipoDoArquivo.ts`). O que foi recusado por formato com outra versão vai de novo, uma vez, sem mexer no arquivo de estado. Quem fizer um formato novo entrar muda essa versão no mesmo PR.
 
+**Arquivo bloqueado** (16/12/2026). O arquivo aberto por alguém, ou apagado no meio da volta, conta como falha e é tentado na volta seguinte. Antes, ele parava a volta inteira.
+
 ## Como funciona por dentro
 
 - O robô está em `scripts/pasta-de-rede.mjs`.

@@ -651,15 +651,25 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Abra a pasta e clique em “Enviar arquivos”. Arraste os arquivos ou clique para escolher, e depois em “Enviar”. O tamanho máximo de cada arquivo aparece na área de envio: 100 MB, ou 10 MB no escritório que guarda os arquivos no próprio servidor.",
           "Entram PDF, imagem, XML, Word, Excel (também com macro, .xlsm), PowerPoint, RTF, ZIP, texto (TXT, CSV, OFX, SPED, retorno do banco) e os arquivos dos programas da Receita (.REC, .DEC, .DBK). Só PDF e imagem abrem na tela; os outros são baixados, e nada roda dentro do Connect.",
           "Para criar uma pasta, clique em “Nova pasta”. Em “Quem vê”, escolha um ou mais setores quando a pasta for só deles: quem é de um dos setores escolhidos vê a pasta e tudo que estiver dentro. Em branco, todos que veem a empresa.",
-          "Para trocar quem vê uma pasta, use “Quem vê” no “⋯” dela. Você põe ou tira da lista só os setores em que trabalha.",
-          "No “⋯” de cada pasta ou arquivo, use “Renomear”, “Mover” ou “Mandar para a lixeira”. As pastas do modelo e “Enviados pelo cliente” não têm essas opções nem “Quem vê”: nas do modelo, os setores são escolhidos pelo administrador em “Modelo de pastas”.",
+          "Para trocar quem vê uma pasta, use “Compartilhar” no “⋯” dela.",
+          "No “⋯” de cada pasta ou arquivo, use “Renomear”, “Mover” ou “Mandar para a lixeira”. As pastas do modelo e “Enviados pelo cliente” não têm essas opções.",
           "O que vai para a lixeira fica 30 dias em “Lixeira”, no início dos Arquivos, e dá para restaurar: volta ao lugar de onde saiu. Depois disso some de vez.",
+        ],
+      },
+      {
+        titulo: "Como compartilhar uma pasta só com alguns setores",
+        passos: [
+          "Clique no “⋯” da pasta, na linha dela ou com ela aberta, e em “Compartilhar”.",
+          "Em “Na equipe”, escolha “Só alguns setores”, marque os setores e clique em “Salvar”. Quem é de um deles vê a pasta e tudo que está dentro; os outros não a encontram. Para abrir de novo, escolha “Toda a equipe”.",
+          "Você pode incluir qualquer setor, e um setor em que você trabalha precisa continuar na lista. Tirar um setor, só quem é dele ou o administrador.",
+          "Se a janela avisar que um setor não vê uma pasta de cima, compartilhe a de cima com ele também: sem isso, ele não chega na de dentro.",
+          "Nas pastas do modelo, como “Fiscal” e “Contábil”, só o administrador muda os setores. A mudança vale para aquela empresa e continua valendo se o modelo mudar depois.",
         ],
       },
       {
         titulo: "Como compartilhar uma pasta com o cliente",
         passos: [
-          "Sem abrir a pasta, clique no “⋯” da linha dela e em “Compartilhar”. Escolha “A equipe e o cliente, no portal” e clique em “Salvar”. Para tirar do portal, escolha “Só a equipe”.",
+          "Clique no “⋯” da pasta e em “Compartilhar”. Marque “O cliente também vê, no portal” e clique em “Salvar”. Para tirar do portal, desmarque.",
           "O cliente vê a pasta e tudo que está dentro dela, e baixa os arquivos. Ele não muda nem apaga nada.",
           "Para avisar, marque “Avisar o cliente agora” na mesma janela e clique em “Salvar e avisar”: vai um e-mail para quem tem acesso ao portal da empresa e um aviso no celular de quem ativou.",
           "Na linha de cada arquivo de uma pasta compartilhada aparece se o cliente abriu, quantas vezes e quando foi a última.",
@@ -715,7 +725,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "Com os Arquivos ligados, a aba “Documentos” da ficha da empresa dá lugar à aba “Arquivos”. Os documentos que estavam lá aparecem em “Do Connect”, e os vencimentos deles continuam avisando.",
       "As “Pastas do escritório” são os arquivos da casa, fora das empresas: não aparecem no portal do cliente.",
       // Vieram do artigo de Configurações com a tela, em 02/12/2026 (MEL-945).
-      "Modelo de pastas (botão no topo dos Arquivos, para Administrador e Super Admin): são as pastas que toda empresa ganha nos Arquivos. Mudar nome ou setor vale na hora para todas; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
+      "Modelo de pastas (botão no topo dos Arquivos, para Administrador e Super Admin): são as pastas que toda empresa ganha nos Arquivos. Mudar o nome vale na hora para todas, e mudar os setores, para as que ainda seguem o modelo; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
       "“Nasce compartilhada com o cliente”, no modelo de pastas, vale para as empresas que ganharem a pasta daqui em diante; em cada empresa a equipe pode mudar.",
       "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali: uma por uma em “Ligar no piloto”, ou em “Ligar várias”, que aceita a busca, a escolha de várias e “Todas as ativas”, e pede confirmação. Desligar é no interruptor de cada empresa.",
     ],

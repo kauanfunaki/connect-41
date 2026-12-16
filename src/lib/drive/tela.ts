@@ -70,6 +70,25 @@ export function juntarRotulos(rotulos: readonly string[]): string {
   return `${rotulos.slice(0, -1).join(", ")} e ${rotulos.at(-1)}`;
 }
 
+/** Uma pasta do caminho que só alguns setores veem. */
+export type ListaDeCima = { id: string; nome: string; setores: SetorNaTela[] };
+
+/**
+ * O aviso de que um setor escolhido não veria a pasta (16/12/2026, MEL-1394):
+ * cada pasta do caminho com lista exige a sua, e quem não passa por uma de
+ * cima não chega na de baixo. `null` quando todos passam.
+ */
+export function avisoDosDeCima(escolhidos: readonly SetorNaTela[], deCima: readonly Omit<ListaDeCima, "id">[]): string | null {
+  for (const lista of deCima) {
+    const fora = escolhidos.filter((s) => !lista.setores.some((l) => l.code === s.code));
+    if (fora.length === 0) continue;
+    const quem = juntarRotulos(fora.map((s) => s.label));
+    const umSo = fora.length === 1;
+    return `${quem} não ${umSo ? "vê" : "veem"} “${lista.nome}”, acima desta, e por isso não ${umSo ? "chega" : "chegam"} aqui. Compartilhe “${lista.nome}” também.`;
+  }
+  return null;
+}
+
 /** O selo da pasta de setor: "Só Fiscal", "Só Controladoria e Societário". */
 export function seloDosSetores(setores: readonly SetorNaTela[]): string {
   return `Só ${juntarRotulos(setores.map((s) => s.label))}`;
@@ -144,8 +163,14 @@ export type NavegadorNaTela = {
   paginacao: Paginacao;
   /** Pode enviar, criar pasta, renomear, mover e excluir aqui. */
   podeMexer: boolean;
-  /** Setores que quem vê pode pôr na lista de uma pasta (ou tirar dela). */
+  /** Os setores ativos, com que dá para compartilhar uma pasta; vazia para quem não mexe. */
   setores: SetorNaTela[];
+  /** Os códigos dos setores que quem vê pode tirar da lista de uma pasta. */
+  setoresQuePodeTirar: string[];
+  /** Muda os setores das pastas do modelo, empresa por empresa: só o administrador. */
+  podeSetorDaCasa: boolean;
+  /** As pastas do caminho que têm lista de setores, de cima para baixo, com a aberta. */
+  listasDoCaminho: ListaDeCima[];
   destinos: DestinoNaTela[];
   uso: { arquivos: number; bytes: number };
   /**
