@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -31,8 +31,8 @@ export function EnviarGuias({ guias, onClose }: { guias: GuiaParaEnviar[]; onClo
   const router = useRouter();
   const [respostas, setRespostas] = useState<Record<string, Resposta>>({});
   const [enviando, setEnviando] = useState(false);
-  // Um objeto que não muda: o laço lê o valor de agora, não o do clique.
-  const [controle] = useState(() => ({ parar: false }));
+  // Num ref: o laço lê o valor de agora, não o do clique.
+  const parar = useRef(false);
   const comecou = Object.keys(respostas).length > 0;
   const feitas = guias.filter((g) => respostas[g.id] && respostas[g.id].situacao !== "enviando").length;
   const enviadas = guias.filter((g) => respostas[g.id]?.situacao === "enviada").length;
@@ -51,10 +51,10 @@ export function EnviarGuias({ guias, onClose }: { guias: GuiaParaEnviar[]; onClo
   }
 
   async function enviarTodas() {
-    controle.parar = false;
+    parar.current = false;
     setEnviando(true);
     for (const g of guias) {
-      if (controle.parar) break;
+      if (parar.current) break;
       await enviarUma(g);
     }
     setEnviando(false);
@@ -70,7 +70,7 @@ export function EnviarGuias({ guias, onClose }: { guias: GuiaParaEnviar[]; onClo
 
   function fechar() {
     // Fechar no meio para depois da guia que está saindo.
-    controle.parar = true;
+    parar.current = true;
     router.refresh();
     onClose();
   }
@@ -132,7 +132,7 @@ export function EnviarGuias({ guias, onClose }: { guias: GuiaParaEnviar[]; onClo
             submitLabel="Fechar"
             onSubmit={fechar}
             nota={enviando && guias.length > 1 ? `${feitas} de ${guias.length}` : undefined}
-            secundaria={enviando && guias.length > 1 ? { rotulo: "Parar depois desta", onClick: () => (controle.parar = true), noEnvio: true } : undefined}
+            secundaria={enviando && guias.length > 1 ? { rotulo: "Parar depois desta", onClick: () => (parar.current = true), noEnvio: true } : undefined}
           />
         )}
       </div>
