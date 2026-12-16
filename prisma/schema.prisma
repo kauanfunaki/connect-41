@@ -2972,6 +2972,10 @@ model Company {
   /// Arquivos (21/10/2026). Desligado por padrão: o piloto liga empresa a
   /// empresa em Administração › Arquivos. Ver src/lib/drive/pastaDeRede.ts.
   pastaDeRedeNoDrive    Boolean       @default(false)
+  /// Desde quando as guias novas desta empresa vão sozinhas, por e-mail, aos
+  /// contatos "Recebe guias" (16/12/2026, FUN-1373). Nula = uma pessoa envia. A
+  /// guia de antes desta data nunca sai sozinha. Ver src/lib/guias/porEmail.ts.
+  guiasPorEmailDesde    DateTime?
   /// A virada do Omie para o Connect (lote E, 20/10/2026): desde quando o
   /// Connect é a fonte do financeiro desta empresa. Nula enquanto as contas
   /// vêm do Omie — até a virada, a conta que veio de lá é do Omie: o Connect
@@ -12684,6 +12688,9 @@ model Guia {
   driveFileId     String?
   /// O envio ao cliente que levou a guia, quando houve.
   clientDocumentId String?
+  /// Quando o e-mail com o PDF saiu para o primeiro contato (16/12/2026,
+  /// FUN-1373). O registro de cada tentativa está em `GuiaEnvio`.
+  enviadaPorEmailEm DateTime?
   pagaEm          DateTime?
   pagaPorId       String?
   emitidaPorId    String?
@@ -12693,13 +12700,67 @@ model Guia {
   company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driveFile      DriveFile?      @relation(fields: [driveFileId], references: [id], onDelete: SetNull)
   clientDocument ClientDocument? @relation(fields: [clientDocumentId], references: [id], onDelete: SetNull)
+  enviosPorEmail GuiaEnvio[]
 
   @@index([tenantId, companyId, competencia])
+  @@index([tenantId, enviadaPorEmailEm])
   @@index([tenantId, vencimento])
   @@index([driveFileId])
   // A leitura pela API (08/12/2026, fase 5, FUN-1220): updated_since e o cursor.
   @@index([tenantId, updatedAt, id])
   @@map("guias")
+}
+
+/// Cada tentativa de mandar a guia ao cliente por e-mail (16/12/2026, FUN-1373),
+/// inclusive a automática que alguém cancelou. Ver src/lib/guias/porEmailServidor.ts.
+model GuiaEnvio {
+  id       String @id @default(uuid())
+  tenantId String
+  guiaId   String
+  /// "ENVIANDO", "ENVIADO", "PARCIAL", "FALHOU", "CONFERIR" ou "CANCELADO".
+  situacao String @db.VarChar(12)
+  automatico Boolean @default(false)
+  /// O id da guia enquanto o envio está em curso: dois cliques, ou duas
+  /// passadas do agendador, disputam esta chave e só um manda.
+  chaveAberta String? @db.VarChar(36)
+  /// O id da guia na vez automática dela, usada uma vez só: pelo envio sozinho
+  /// ou pelo "Cancelar envio".
+  chaveAutomatica String? @db.VarChar(36)
+  /// O e-mail disse que esta guia substitui outra já enviada.
+  substitui Boolean @default(false)
+  motivo String? @db.VarChar(255)
+  /// Quem enviou ou cancelou. Nulo no automático.
+  feitoPorId String?
+  iniciadoEm DateTime @default(now())
+  concluidoEm DateTime?
+
+  guia Guia @relation(fields: [guiaId], references: [id], onDelete: Cascade)
+  destinatarios GuiaEnvioDestinatario[]
+
+  @@unique([chaveAberta])
+  @@unique([chaveAutomatica])
+  @@index([guiaId, iniciadoEm])
+  @@index([tenantId, situacao, iniciadoEm])
+  @@map("guia_envios")
+}
+
+/// Para quem cada tentativa foi: um e-mail por contato, com o que o servidor respondeu.
+model GuiaEnvioDestinatario {
+  id       String @id @default(uuid())
+  envioId  String
+  /// O contato na hora do envio. Sem FK: o registro fica se o contato sair.
+  contatoId String?
+  nome     String @db.VarChar(180)
+  email    String @db.VarChar(120)
+  /// "PENDENTE", "ENVIANDO", "ENVIADO", "RECUSADO", "FALHOU" ou "CONFERIR".
+  situacao String @default("PENDENTE") @db.VarChar(12)
+  motivo   String? @db.VarChar(255)
+  enviadoEm DateTime?
+
+  envio GuiaEnvio @relation(fields: [envioId], references: [id], onDelete: Cascade)
+
+  @@index([envioId])
+  @@map("guia_envio_destinatarios")
 }
 
 // As certidões da carteira (Certidões pelo Connect, 28/10/2026): cada consulta

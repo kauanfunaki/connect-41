@@ -649,6 +649,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "ContabilContaSaida", coluna: "updatedById", tratamento: "manter", motivo: "quem gravou as contas das saídas" },
   { modelo: "Guia", coluna: "pagaPorId", tratamento: "manter", motivo: "quem marcou a guia como paga; a tela não expõe o id" },
   { modelo: "SectorQuadrosBloqueados", coluna: "createdById", tratamento: "manter", motivo: "quem bloqueou o Quadro de tarefas do setor; a tela não expõe o id, e a auditoria guarda o nome" },
+  { modelo: "GuiaEnvio", coluna: "feitoPorId", tratamento: "manter", motivo: "quem enviou ou cancelou a guia por e-mail; a tela mostra o nome, não o id" },
   { modelo: "Guia", coluna: "emitidaPorId", tratamento: "manter", motivo: "quem emitiu a guia; a tela não expõe o id" },
   { modelo: "FiscalReinfFechamento", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou o fechamento da Reinf; a tela mostra o nome, não o id" },
   { modelo: "Certidao", coluna: "pedidaPorId", tratamento: "manter", motivo: "quem pediu a certidão; a tela não expõe o id" },

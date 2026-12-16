@@ -788,6 +788,24 @@ export async function checkAutorizacoes(tenantId: string, today: Date): Promise<
   return sent;
 }
 
+/**
+ * As guias das empresas com o envio automático ligado (16/12/2026, FUN-1373). O
+ * que falhou ou ficou sem resposta avisa o setor: sozinho, ninguém saberia.
+ */
+async function enviarGuiasNaVez(tenantId: string): Promise<number> {
+  const { enviarGuiasAutomaticas, soltarEnviosPresos } = await import("@/lib/guias/porEmailServidor");
+  // Com o módulo desligado nada sai, mas o envio à mão que caiu no meio ainda é solto.
+  const ligado = await isModuleEnabled(tenantId, MODULO_AUTORIZACOES);
+  const { aConferir } = ligado ? await enviarGuiasAutomaticas(tenantId) : { aConferir: await soltarEnviosPresos(tenantId) };
+  if (aConferir === 0) return 0;
+  await notifySector(await setorDasAutorizacoes(tenantId), {
+    tenantId,
+    type: "GUIA_POR_EMAIL_CONFERIR",
+    message: aConferir === 1 ? "1 guia por e-mail precisa de conferência" : `${aConferir} guias por e-mail precisam de conferência`,
+  });
+  return 1;
+}
+
 // ─── Gestão: processo ou card parado, prazo vencendo ─────────────────────────
 //
 // Veio do painel 41-gestao (29/09). A regra de "parado" e de "prazo" é a de
@@ -1034,6 +1052,8 @@ async function runForTenant(tenantId: string, today: Date): Promise<TenantResult
     ["serpro sitfis", () => processarPedidosDoSitfis(tenantId)],
     // A DCTFWeb do mês (17/11/2026): recibo e DARF das empresas marcadas.
     ["serpro dctfweb", () => rotinaDaDctfweb(tenantId)],
+    // A guia que vai sozinha ao cliente por e-mail, 15 minutos depois de criada (16/12/2026, FUN-1373).
+    ["guias por e-mail", () => enviarGuiasNaVez(tenantId)],
     // Nem esta: a rotina das certidões do trimestre, um lote por passada (28/10/2026).
     ["certidões", () => rotinaDasCertidoes(tenantId)],
     // O e-mail diário de vencimentos do Societário (12/11/2026), o que o Radar

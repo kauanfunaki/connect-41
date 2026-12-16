@@ -65,6 +65,8 @@ export type GuiaNaTela = {
   situacao: SituacaoDaGuia;
   arquivoId: string | null;
   envioId: string | null;
+  /** Quando foi por e-mail, com o PDF anexo (FUN-1373). */
+  porEmailEm: Date | null;
   pagaEm: Date | null;
   emitidaEm: Date;
 };
@@ -115,6 +117,7 @@ export async function guiasDoMes(
       validoAte: true,
       valor: true,
       pagaEm: true,
+      enviadaPorEmailEm: true,
       clientDocument: { select: { status: true, recipients: { where: { firstViewedAt: { not: null } }, select: { id: true }, take: 1 } } },
     },
     orderBy: [{ vencimento: "asc" }, { createdAt: "asc" }, { id: "asc" }],
@@ -128,6 +131,7 @@ export async function guiasDoMes(
         validoAte: g.validoAte,
         pagaEm: g.pagaEm,
         envio: g.clientDocument ? { publicado: g.clientDocument.status === "PUBLISHED", abertoPeloCliente: g.clientDocument.recipients.length > 0 } : null,
+        porEmail: !!g.enviadaPorEmailEm,
       },
       hoje
     ),
@@ -157,6 +161,7 @@ export async function guiasDoMes(
             driveFileId: true,
             clientDocumentId: true,
             pagaEm: true,
+            enviadaPorEmailEm: true,
             createdAt: true,
             company: { select: { name: true, displayName: true } },
           },
@@ -179,6 +184,7 @@ export async function guiasDoMes(
       situacao: leve.situacao,
       arquivoId: g.driveFileId,
       envioId: g.clientDocumentId,
+      porEmailEm: g.enviadaPorEmailEm,
       pagaEm: g.pagaEm,
       emitidaEm: g.createdAt,
     });
