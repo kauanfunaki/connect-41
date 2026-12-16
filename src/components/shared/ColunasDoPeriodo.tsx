@@ -133,7 +133,7 @@ export function ColunasDoPeriodo({
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-helper text-fg-muted">
           {series?.map((s) => (
             <li key={s.rotulo} className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-[3px]" style={{ background: s.cor }} aria-hidden />
+              <span className="size-2.5 rounded-sm" style={{ background: s.cor }} aria-hidden />
               {s.rotulo}
             </li>
           ))}
@@ -142,7 +142,7 @@ export function ColunasDoPeriodo({
       )}
 
       {/* `pt-4`: o lugar do rótulo da coluna mais alta, que sobe acima da área. */}
-      <div className="grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-2 pt-4">
+      <div className="grid gap-x-2 pt-4" style={{ gridTemplateColumns: "auto auto minmax(0, 1fr)" }}>
         {/* O nome do eixo vertical, de baixo para cima. */}
         <p className="row-span-1 [writing-mode:vertical-rl] rotate-180 text-center text-micro text-fg-muted">{eixoVertical}</p>
         <div className="relative h-48 w-11 text-right text-micro text-fg-muted tnum" aria-hidden>
@@ -168,7 +168,7 @@ export function ColunasDoPeriodo({
                   data-dica-rapida=""
                 >
                   {m.valor === null ? (
-                    <span className="flex h-full w-full max-w-10 items-center justify-center rounded-t-[6px] border border-b-0 border-dashed border-border-strong">
+                    <span className="flex h-full w-full max-w-10 items-center justify-center rounded-t-sm border border-b-0 border-dashed border-border-strong">
                       <span className="[writing-mode:vertical-rl] rotate-180 text-micro text-fg-muted whitespace-nowrap">{m.vazio ?? "sem valor"}</span>
                     </span>
                   ) : (
@@ -179,7 +179,7 @@ export function ColunasDoPeriodo({
                         </span>
                       )}
                       <span
-                        className="flex w-[62%] max-w-10 flex-col-reverse overflow-hidden rounded-t-[6px] transition-opacity duration-150 group-hover/colunas:opacity-45 group-hover/col:opacity-100!"
+                        className="flex w-3/5 max-w-10 flex-col-reverse overflow-hidden rounded-t-sm transition-opacity duration-150 group-hover/colunas:opacity-45 group-hover/col:opacity-100!"
                         style={{ height: `${altura}%`, background: series && m.partes ? undefined : COR_UNICA }}
                       >
                         {series &&

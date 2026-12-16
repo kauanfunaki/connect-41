@@ -133,25 +133,28 @@ const NUMERO = new Intl.NumberFormat("pt-BR");
  * linhas. Classes por extenso, uma tabela por prefixo, para o Tailwind
  * enxergar.
  */
+/** O valor no celular: de 17 a 20px, pela largura da tela. */
+const TAMANHO_NO_CELULAR = "text-[clamp(1.0625rem,4.6vw,1.25rem)]";
+
 const PARTES_DA_FORMA = {
   faixa: {
-    cartao: "sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-6 sm:gap-y-1 sm:px-5 sm:py-4",
+    cartao: "sm:grid sm:grid-cols-[var(--colunas-do-cartao-em-linha)] sm:items-center sm:gap-x-6 sm:gap-y-1 sm:px-5 sm:py-4",
     rotulo: "sm:col-start-1 sm:row-start-1",
     valor: "sm:col-start-2 sm:row-start-1 sm:row-span-2 sm:justify-end",
     detalhe: "sm:col-start-1 sm:row-start-2 sm:mt-0",
     // Sozinha na linha, a faixa não tem valor vizinho para alinhar.
     reserva: "",
     comCanto: "sm:pr-12",
-    tamanho: "text-[clamp(1.0625rem,4.6vw,1.25rem)] sm:text-metric",
+    tamanho: `${TAMANHO_NO_CELULAR} sm:text-metric`,
   },
   linha: {
-    cartao: "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-0.5",
+    cartao: "max-sm:grid max-sm:grid-cols-[var(--colunas-do-cartao-em-linha)] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-0.5",
     rotulo: "max-sm:col-start-1 max-sm:row-start-1",
     valor: "max-sm:col-start-2 max-sm:row-start-1 max-sm:row-span-2 max-sm:justify-end",
     detalhe: "max-sm:col-start-1 max-sm:row-start-2 max-sm:mt-0",
-    reserva: "sm:min-h-[2lh]",
+    reserva: "sm:min-h-[var(--altura-de-duas-linhas)]",
     comCanto: "max-sm:pr-12",
-    tamanho: "text-[clamp(1.0625rem,4.6vw,1.25rem)] sm:text-title 2xl:text-metric",
+    tamanho: `${TAMANHO_NO_CELULAR} sm:text-title 2xl:text-metric`,
   },
 } as const;
 
@@ -234,7 +237,7 @@ export function MetricCard({
           o valor não corta nem quebra: a grade dá a largura dele. */}
       <div className={`flex items-baseline gap-2 ${partes ? partes.valor : "min-w-0"}`}>
         <p
-          className={`font-display ${compacto ? "text-card-title" : (partes?.tamanho ?? "text-[clamp(1.0625rem,4.6vw,1.25rem)] sm:text-title 2xl:text-metric")} font-semibold tnum leading-none ${partes ? "whitespace-nowrap" : "min-w-0 truncate c41-cortavel"} ${cores.valor}`}
+          className={`font-display ${compacto ? "text-card-title" : (partes?.tamanho ?? `${TAMANHO_NO_CELULAR} sm:text-title 2xl:text-metric`)} font-semibold tnum leading-none ${partes ? "whitespace-nowrap" : "min-w-0 truncate c41-cortavel"} ${cores.valor}`}
         >
           {typeof value === "number" ? NUMERO.format(value) : value}
         </p>
