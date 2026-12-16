@@ -19,7 +19,7 @@
 // (controladoria, societário) a Controladoria e o Societário veem. Lista vazia
 // = aberta a quem vê a empresa.
 
-import { canAct, canActOnSector, canViewSector } from "@/lib/auth/papeis";
+import { canAct, canActOnSector, canViewSector, isFullWrite } from "@/lib/auth/papeis";
 import type { AuthContext } from "@/lib/auth/context";
 
 export const MODULO_ARQUIVOS = "arquivos";
@@ -127,8 +127,8 @@ export function podeMexerNoDrive(quem: QuemPede): boolean {
   return !quem.subscriptionReadOnly && canAct(quem.role);
 }
 
-/** Pode pôr o setor X na lista de uma pasta (ou tirar dela): precisa poder agir no setor X. */
-export function podeRestringirAoSetor(quem: QuemPede, setor: string): boolean {
+/** Pode tirar o setor X da lista de uma pasta: precisa poder agir no setor X. */
+export function podeTirarSetor(quem: QuemPede, setor: string): boolean {
   return podeMexerNoDrive(quem) && canActOnSector(quem, setor);
 }
 
@@ -138,30 +138,46 @@ export function normalizarSetores(setores: readonly (string | null | undefined)[
 }
 
 /**
- * Troca a lista de setores de uma pasta (decisão de 11/12/2026, MIG-1120):
- * - pôr um setor na lista ou tirar dele exige agir nesse setor — quem é do
- *   Fiscal não abre nem fecha a pasta para o Societário;
- * - os setores que ficam como estavam não pedem nada: quem é do Societário e
- *   do Fiscal põe o Fiscal em "Contrato com a 41" sem precisar ser da
- *   Controladoria, que fica na lista;
+ * Troca a lista de setores de uma pasta. Desde 16/12/2026 (MEL-1394) quem mexe
+ * na pasta a compartilha com qualquer setor; até então só punha os setores em
+ * que trabalha:
+ * - pôr um setor não pede nada além de mexer na pasta: é dar acesso a ela;
+ * - tirar um setor pede agir nele — quem é do Fiscal não tira a pasta do
+ *   Societário (decisão de 11/12/2026, MIG-1120);
  * - depois da troca, quem trocou continua mexendo na pasta: ninguém se tranca
  *   para fora sem querer. Quem quer entregar a pasta a outro setor pede a quem
  *   é dos dois, ou ao administrador.
  * Devolve a frase do erro, ou `null` quando pode. Quem chama já conferiu
- * que a pessoa mexe na pasta de hoje (`podeMexerNoCaminho`).
+ * que a pessoa mexe na pasta de hoje (`podeMexerNoCaminho`) e, na pasta da
+ * casa, `podeTrocarSetoresDaPasta`.
  */
 export function erroNaTrocaDeSetores(quem: QuemPede, caminho: readonly PastaDoDrive[], novos: readonly string[]): string | null {
   const pasta = caminho.at(-1);
   if (!pasta) return "Pasta não encontrada.";
-  const antes = new Set(pasta.setores);
   const depois = new Set(novos);
-  const mudam = [...[...depois].filter((s) => !antes.has(s)), ...[...antes].filter((s) => !depois.has(s))];
-  if (mudam.some((s) => !podeRestringirAoSetor(quem, s))) {
-    return "Você só pode pôr ou tirar da lista um setor em que trabalha.";
+  if (pasta.setores.some((s) => !depois.has(s) && !podeTirarSetor(quem, s))) {
+    return "Você só pode tirar da lista um setor em que trabalha.";
   }
   const novoCaminho = [...caminho.slice(0, -1), { ...pasta, setores: [...depois] }];
   if (!podeMexerNoCaminho(quem, novoCaminho)) return "Assim você ficaria sem acesso à pasta. Deixe na lista um setor em que você trabalha.";
   return null;
+}
+
+/**
+ * Quem troca os setores desta pasta (16/12/2026, MEL-1394): na pasta comum,
+ * quem mexe nela; na do modelo ("Fiscal", "Contábil"), só o administrador, e a
+ * troca vale para aquela empresa; em "Enviados pelo cliente", ninguém.
+ */
+export function podeTrocarSetoresDaPasta(quem: QuemPede, pasta: Pick<PastaDoDrive, "systemKey">): boolean {
+  if (!podeMexerNoDrive(quem) || pasta.systemKey === CHAVE_ENVIADOS) return false;
+  return !ehPastaDaCasa(pasta) || isFullWrite(quem.role);
+}
+
+/** As duas listas têm os mesmos setores, em qualquer ordem? */
+export function mesmosSetores(a: readonly string[], b: readonly string[]): boolean {
+  const deA = new Set(a);
+  const deB = new Set(b);
+  return deA.size === deB.size && [...deA].every((s) => deB.has(s));
 }
 
 /** Pasta da casa (modelo ou "Enviados pelo cliente"): não muda de nome, de lugar, nem vai para a lixeira. */

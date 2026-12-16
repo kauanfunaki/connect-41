@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth/context";
+import { isFullWrite } from "@/lib/auth/papeis";
 import { criarArmazenamento, type ArquivoParaGravar } from "@/lib/financeiro/pendencias/armazenamento";
 import { getAllSectors } from "@/lib/sectors";
 import { nomeExibicao } from "@/lib/companyName";
@@ -40,7 +41,7 @@ import {
   ordenarPastas,
   podeMexerNoCaminho,
   podeMexerNoDrive,
-  podeRestringirAoSetor,
+  podeTirarSetor,
   podeVerCaminho,
   raizesDoCliente,
   type PastaDoDrive,
@@ -442,8 +443,9 @@ export async function navegadorDaEquipe(
   const destinos = destinosDoEscopo(ctx, pastas, mapa);
 
   const setores = todosOsSetores
-    .filter((s) => s.active && podeRestringirAoSetor(ctx, s.code))
+    .filter((s) => s.active && podeMexerNoDrive(ctx))
     .map((s) => ({ code: s.code, label: s.label }));
+  const setoresQuePodeTirar = todosOsSetores.filter((s) => podeTirarSetor(ctx, s.code)).map((s) => s.code);
 
   const deCima = atual && !atual.sharedWithPortal ? caminho.find((p) => p.sharedWithPortal) ?? null : null;
   const compartilhadaPor = deCima?.name ?? null;
@@ -493,6 +495,11 @@ export async function navegadorDaEquipe(
     paginacao: daPagina.paginacao,
     podeMexer: atual ? podeMexerNoCaminho(ctx, caminho) : podeMexerNoDrive(ctx),
     setores,
+    setoresQuePodeTirar,
+    podeSetorDaCasa: podeMexerNoDrive(ctx) && isFullWrite(ctx.role),
+    listasDoCaminho: caminho
+      .filter((p) => p.setores.length > 0)
+      .map((p) => ({ id: p.id, nome: p.name, setores: setoresNaTela(p.setores, rotulos) })),
     destinos,
     uso: { arquivos: uso._count._all, bytes: uso._sum.sizeBytes ?? 0 },
     notaSigilosa: podeVerNotaSigilosa(ctx) ? { podeEditar: podeEditarNotaSigilosa(ctx) } : null,

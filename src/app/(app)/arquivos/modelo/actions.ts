@@ -5,10 +5,11 @@
 //
 // O que muda no modelo chega às empresas assim:
 // - pasta nova: aparece na próxima vez que alguém abrir os Arquivos de cada empresa;
-// - nome e setores: mudam na hora em todas as empresas (as pastas da casa não se
-//   renomeiam por empresa, então não há o que preservar). Desde 11/12/2026
-//   (MIG-1120) a pasta tem uma lista de setores, e a lista do modelo substitui
-//   a de cada pasta da casa;
+// - nome: muda na hora em todas as empresas (as pastas da casa não se renomeiam
+//   por empresa, então não há o que preservar);
+// - setores: mudam na hora nas empresas em que a pasta ainda segue o modelo.
+//   Onde o administrador escolheu outros setores, pelo "Compartilhar" da pasta
+//   (16/12/2026, MEL-1394), a escolha fica;
 // - "compartilhada": é só o começo de cada pasta nova — compartilhar é decisão
 //   por empresa, e mudar o modelo não mexe no que a equipe decidiu;
 // - desligar: empresa nova não ganha mais; quem já tem continua com a pasta.
@@ -25,7 +26,7 @@ import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { getActiveSectors } from "@/lib/sectors";
 import { logAudit } from "@/lib/audit";
 import { nomeExibicao } from "@/lib/companyName";
-import { chaveDoModelo, normalizarSetores, validarNomeDaPasta } from "@/lib/drive/regras";
+import { chaveDoModelo, mesmosSetores, normalizarSetores, validarNomeDaPasta } from "@/lib/drive/regras";
 import { FALTA_ATUALIZAR_O_BANCO_DA_REDE } from "@/lib/drive/pastaDeRede";
 
 export type ResultadoDoModelo = { error: string } | { ok: true };
@@ -109,11 +110,19 @@ export async function editarPastaDoModelo(id: string, dados: Dados): Promise<Res
           sectors: { deleteMany: {}, create: v.setores.map((sectorCode) => ({ sectorCode })) },
         },
       });
-      // Nome e setores valem para a pasta de cada empresa, que é a mesma pasta da casa.
+      // O nome vale para a pasta de cada empresa, que é a mesma pasta da casa.
       await tx.driveFolder.updateMany({ where: { tenantId, systemKey: chaveDoModelo(id) }, data: { name: v.nome } });
+      const setoresDeAntes = atual.sectors.map((s) => s.sectorCode);
+      if (mesmosSetores(setoresDeAntes, v.setores)) return;
+      // Os setores, só onde a pasta ainda tem os do modelo.
       const dasEmpresas = (
-        await tx.driveFolder.findMany({ where: { tenantId, systemKey: chaveDoModelo(id) }, select: { id: true } })
-      ).map((p) => p.id);
+        await tx.driveFolder.findMany({
+          where: { tenantId, systemKey: chaveDoModelo(id) },
+          select: { id: true, sectors: { select: { sectorCode: true } } },
+        })
+      )
+        .filter((p) => mesmosSetores(p.sectors.map((s) => s.sectorCode), setoresDeAntes))
+        .map((p) => p.id);
       if (dasEmpresas.length > 0) {
         await tx.driveFolderSector.deleteMany({ where: { tenantId, folderId: { in: dasEmpresas } } });
         if (v.setores.length > 0) {

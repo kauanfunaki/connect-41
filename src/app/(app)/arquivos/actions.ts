@@ -11,7 +11,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, type AuthContext } from "@/lib/auth/context";
+import { canActOnSector, getAuthContext, type AuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
 import { logAudit } from "@/lib/audit";
 import { getActiveSectors } from "@/lib/sectors";
@@ -22,13 +22,14 @@ import {
   caminhoNaLixeira,
   ehPastaDaCasa,
   erroNaTrocaDeSetores,
+  mesmosSetores,
   lerVencimento,
   mapaDePastas,
   moverCriaCiclo,
   normalizarSetores,
   podeMexerNoCaminho,
   podeMexerNoDrive,
-  podeRestringirAoSetor,
+  podeTrocarSetoresDaPasta,
   podeVerCaminho,
   validarNomeDaPasta,
   validarNomeDoArquivo,
@@ -109,7 +110,10 @@ export async function criarPasta(input: {
   }
 
   const setores = normalizarSetores(Array.isArray(input.setores) ? input.setores : []);
-  if (setores.some((s) => !podeRestringirAoSetor(ctx, s))) return { error: "Você só pode pôr na lista um setor em que trabalha." };
+  // Quem cria tem de continuar mexendo na pasta (16/12/2026, MEL-1394: antes só punha os setores dele).
+  if (setores.length > 0 && !setores.some((s) => canActOnSector(ctx, s))) {
+    return { error: "Assim você ficaria sem acesso à pasta. Deixe na lista um setor em que você trabalha." };
+  }
   if (await setorDesconhecido(ctx.tenantId, setores)) return { error: "Setor não encontrado." };
   if (await nomeOcupado(ctx.tenantId, companyId, input.parentId, v.nome)) return { error: "Já existe uma pasta com esse nome aqui." };
 
@@ -168,36 +172,6 @@ export async function renomearPasta(id: string, nome: string): Promise<Resultado
   return { ok: true };
 }
 
-/**
- * Troca a lista de setores que veem a pasta (11/12/2026, MIG-1120); lista
- * vazia abre a pasta para quem vê a empresa. Pasta da casa segue o modelo. A
- * régua (pôr e tirar setor pede agir nele; ninguém se tranca para fora) está
- * em `erroNaTrocaDeSetores` (src/lib/drive/regras.ts).
- */
-export async function alterarSetoresDaPasta(id: string, setores: string[]): Promise<ResultadoDaAcao> {
-  const ctx = await contexto();
-  if ("error" in ctx) return ctx;
-  const alvo = await pastaParaMexer(ctx, id, { foraDaCasa: true });
-  if ("error" in alvo) return alvo;
-  const novos = normalizarSetores(Array.isArray(setores) ? setores : []);
-  const erro = erroNaTrocaDeSetores(ctx, alvo.caminho, novos);
-  if (erro) return { error: erro };
-  const antes = new Set(alvo.pasta.setores);
-  if (await setorDesconhecido(ctx.tenantId, novos.filter((s) => !antes.has(s)))) return { error: "Setor não encontrado." };
-  const tenantId = ctx.tenantId;
-  await getPrisma().$transaction((tx) => gravarSetoresDaPasta(tx, tenantId, id, novos));
-  await logAudit({
-    tenantId: ctx.tenantId,
-    userId: ctx.userId,
-    action: "drive.folder_sector",
-    entityType: "DriveFolder",
-    entityId: id,
-    metadata: { de: { setores: [...alvo.pasta.setores] }, para: { setores: novos } },
-  });
-  revalidar(alvo.pasta.companyId);
-  return { ok: true };
-}
-
 export async function moverPasta(id: string, destinoId: string | null): Promise<ResultadoDaAcao> {
   const ctx = await contexto();
   if ("error" in ctx) return ctx;
@@ -248,25 +222,64 @@ export async function excluirPasta(id: string): Promise<ResultadoDaAcao> {
   return { ok: true };
 }
 
+export type Compartilhamento = {
+  /** O cliente vê a pasta no portal. Nas pastas do escritório, sempre falso. */
+  noPortal: boolean;
+  /** Avisa o cliente por e-mail e no celular, quando ele vê a pasta. */
+  avisar: boolean;
+  /** Os setores que veem a pasta; vazia = toda a equipe. Sem o campo, os setores ficam como estão. */
+  setores?: string[];
+};
+
 /**
- * Compartilha (ou deixa de compartilhar) a pasta com o cliente no portal e,
- * se pedido, avisa por e-mail e no celular. Só pasta de empresa: as internas
- * não têm cliente. "Enviados pelo cliente" fica sempre compartilhada — é por
- * ela que o cliente manda arquivos.
+ * Quem vê a pasta (16/12/2026, MEL-1394: o "Quem vê" dos setores se juntou a
+ * ele): os setores da equipe e o cliente, no portal, gravados de uma vez. A
+ * régua dos setores está em `erroNaTrocaDeSetores` e
+ * `podeTrocarSetoresDaPasta` (src/lib/drive/regras.ts). As pastas do
+ * escritório não têm cliente, e "Enviados pelo cliente" fica sempre no
+ * portal — é por ela que o cliente manda arquivos.
  */
-export async function compartilharPasta(id: string, compartilhar: boolean, avisar: boolean): Promise<ResultadoDaAcao> {
+export async function compartilharPasta(id: string, { noPortal, avisar, setores }: Compartilhamento): Promise<ResultadoDaAcao> {
   const ctx = await contexto();
   if ("error" in ctx) return ctx;
   const alvo = await pastaParaMexer(ctx, id);
   if ("error" in alvo) return alvo;
   const { pasta } = alvo;
-  if (!pasta.companyId) return { error: "Pastas internas do escritório não vão para o portal." };
+  const compartilhar = noPortal === true;
+  if (!pasta.companyId && compartilhar) return { error: "Pastas internas do escritório não vão para o portal." };
   if (pasta.systemKey === CHAVE_ENVIADOS && !compartilhar) {
     return { error: "“Enviados pelo cliente” fica sempre compartilhada: é por ela que o cliente manda arquivos." };
   }
 
-  if (pasta.sharedWithPortal !== compartilhar) {
-    await getPrisma().driveFolder.update({ where: { id }, data: { sharedWithPortal: compartilhar } });
+  const novos = setores === undefined ? null : normalizarSetores(Array.isArray(setores) ? setores : []);
+  const trocaSetores = novos !== null && !mesmosSetores(novos, pasta.setores);
+  if (trocaSetores) {
+    if (!podeTrocarSetoresDaPasta(ctx, pasta)) return { error: "Só o administrador muda os setores de uma pasta do modelo." };
+    const erro = erroNaTrocaDeSetores(ctx, alvo.caminho, novos);
+    if (erro) return { error: erro };
+    const antes = new Set(pasta.setores);
+    if (await setorDesconhecido(ctx.tenantId, novos.filter((s) => !antes.has(s)))) return { error: "Setor não encontrado." };
+  }
+  const trocaPortal = pasta.sharedWithPortal !== compartilhar;
+
+  if (trocaSetores || trocaPortal) {
+    const tenantId = ctx.tenantId;
+    await getPrisma().$transaction(async (tx) => {
+      if (trocaSetores) await gravarSetoresDaPasta(tx, tenantId, id, novos);
+      if (trocaPortal) await tx.driveFolder.update({ where: { id }, data: { sharedWithPortal: compartilhar } });
+    });
+  }
+  if (trocaSetores) {
+    await logAudit({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "drive.folder_sector",
+      entityType: "DriveFolder",
+      entityId: id,
+      metadata: { de: { setores: [...pasta.setores] }, para: { setores: novos } },
+    });
+  }
+  if (trocaPortal) {
     await logAudit({
       tenantId: ctx.tenantId,
       userId: ctx.userId,
@@ -279,7 +292,7 @@ export async function compartilharPasta(id: string, compartilhar: boolean, avisa
 
   let aviso: string | null = null;
   const vistaPeloCliente = compartilhar || alvo.caminho.some((p) => p.id !== id && p.sharedWithPortal);
-  if (avisar && vistaPeloCliente) {
+  if (avisar && vistaPeloCliente && pasta.companyId) {
     const empresa = await empresaDoDrive(ctx.tenantId, pasta.companyId);
     if (empresa) {
       const r = await avisarClienteDaPasta({

@@ -8,8 +8,8 @@ import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { EscolhaMultipla } from "@/components/shared/EscolhaMultipla";
-import { juntarRotulos, type DestinoNaTela, type SetorNaTela } from "@/lib/drive/tela";
-import type { ResultadoDaAcao } from "@/app/(app)/arquivos/actions";
+import type { DestinoNaTela, SetorNaTela } from "@/lib/drive/tela";
+import type { Compartilhamento, ResultadoDaAcao } from "@/app/(app)/arquivos/actions";
 import { FormularioDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
 
 type Fechar = { open: boolean; onClose: () => void };
@@ -27,7 +27,7 @@ function Rodape({ onClose, pendente, rotulo, desabilitado }: { onClose: () => vo
   );
 }
 
-/** Quem vê a pasta, na criação e na troca: vazio = todos que veem a empresa. */
+/** Quem vê a pasta nova: vazio = todos que veem a empresa. */
 const DICA_DOS_SETORES = "Só quem é de um dos setores escolhidos vê a pasta, e tudo que estiver dentro dela. Em branco, todos que veem a empresa.";
 
 /** Criar pasta ou renomear (pasta ou arquivo). Os setores só aparecem ao criar, quando há setor a escolher. */
@@ -110,54 +110,6 @@ export function DialogoDeVencimento({
         >
           <CampoData id="drive-vencimento" value={data} onChange={setData} />
         </CampoForm>
-        {erro && <p className="text-fs-3 text-danger" role="alert">{erro}</p>}
-        <Rodape onClose={onClose} pendente={pendente} rotulo="Salvar" />
-      </form>
-    </Modal>
-  );
-}
-
-/**
- * Os setores que veem a pasta (11/12/2026, MIG-1120): um ou mais, ou nenhum
- * para abrir a todos que veem a empresa. Só entram na escolha os setores em
- * que quem troca trabalha; os outros que já estão na lista ficam, e a janela
- * diz quais são.
- */
-export function DialogoDeSetor({
-  open,
-  onClose,
-  setores,
-  atual,
-  erro,
-  pendente,
-  onSalvar,
-}: Fechar & { setores: SetorNaTela[]; atual: SetorNaTela[]; erro: string | null; pendente: boolean; onSalvar: (setores: string[]) => void }) {
-  const naEscolha = new Set(setores.map((s) => s.code));
-  const ficam = atual.filter((s) => !naEscolha.has(s.code));
-  const [escolhidos, setEscolhidos] = useState<string[]>(atual.filter((s) => naEscolha.has(s.code)).map((s) => s.code));
-  return (
-    <Modal open={open} onClose={onClose} title="Quem vê esta pasta">
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSalvar([...ficam.map((s) => s.code), ...escolhidos]);
-        }}
-      >
-        <CampoForm label="Setores" htmlFor="drive-setor-pasta" dica={DICA_DOS_SETORES}>
-          <EscolhaMultipla
-            id="drive-setor-pasta"
-            opcoes={setores.map((s) => ({ value: s.code, label: s.label }))}
-            valores={escolhidos}
-            onChange={setEscolhidos}
-            placeholder={ficam.length > 0 ? "Nenhum outro setor" : "Todos que veem a empresa"}
-          />
-        </CampoForm>
-        {ficam.length > 0 && (
-          <p className="text-helper text-fg-secondary">
-            {juntarRotulos(ficam.map((s) => s.label))} {ficam.length === 1 ? "continua" : "continuam"} na lista: só quem é do setor tira.
-          </p>
-        )}
         {erro && <p className="text-fs-3 text-danger" role="alert">{erro}</p>}
         <Rodape onClose={onClose} pendente={pendente} rotulo="Salvar" />
       </form>
@@ -262,15 +214,9 @@ export function DialogoDeGuardar({
 }
 
 /**
- * Compartilhar com o cliente no portal. Herda para baixo: compartilhar
- * "Fiscal" mostra ao cliente "Fiscal" e tudo que está dentro. Avisar é
- * opcional e sai por e-mail (com o nome da pasta) e no celular (só a empresa).
- */
-/**
- * Quem vê uma subpasta, pelo "Compartilhar" do "⋯" da linha (04/12/2026,
- * MEL-1065): a mesma escolha do balão do botão da barra, numa janela — o menu
- * não tem onde pendurar o balão. Desde 06/12/2026 (MEL-1139) é o único lugar
- * da troca: dentro da pasta, quem vê é só um selo (`SeloDeQuemVe`).
+ * Quem vê uma pasta, pelo "Compartilhar" do "⋯" (04/12/2026, MEL-1065): na
+ * linha da pasta e, desde 16/12/2026 (MEL-1394), também dentro dela. Herda
+ * para baixo: o que se escolhe em "Fiscal" vale para tudo que está dentro.
  */
 export function DialogoDeCompartilhar({
   open,
@@ -281,11 +227,11 @@ export function DialogoDeCompartilhar({
 }: Fechar & {
   pasta: PastaDoQuemVe;
   hrefDaPastaDeCima: string | null;
-  salvar: (compartilhar: boolean, avisar: boolean) => Promise<ResultadoDaAcao>;
+  salvar: (escolha: Compartilhamento) => Promise<ResultadoDaAcao>;
 }) {
   return (
     <Modal open={open} onClose={onClose} title={`Quem vê “${pasta.nome}”`} maxWidth="max-w-lg">
-      <FormularioDeQuemVe pasta={pasta} hrefDaPastaDeCima={hrefDaPastaDeCima} podeMexer salvar={salvar} onFechar={onClose} onCancelar={onClose} />
+      <FormularioDeQuemVe pasta={pasta} hrefDaPastaDeCima={hrefDaPastaDeCima} salvar={salvar} onFechar={onClose} onCancelar={onClose} />
     </Modal>
   );
 }

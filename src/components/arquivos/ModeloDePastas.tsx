@@ -219,7 +219,7 @@ function FormularioDoModelo({
         <CampoForm
           label="Quem vê"
           htmlFor="modelo-setor"
-          dica="Só quem é de um dos setores escolhidos vê a pasta, em todas as empresas. Em branco, todos que veem a empresa."
+          dica="Só quem é de um dos setores escolhidos vê a pasta. Em branco, todos que veem a empresa. Não muda a empresa em que os setores foram trocados no “Compartilhar” da pasta."
         >
           <EscolhaMultipla id="modelo-setor" opcoes={opcoes} valores={escolhidos} onChange={setEscolhidos} placeholder="Todos que veem a empresa" />
         </CampoForm>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enderecoDaPasta, estadoDeQuemVe, fraseDosAbertos, paginaPedida, paginaValida, totalDePaginas } from "./tela";
+import { avisoDosDeCima, enderecoDaPasta, estadoDeQuemVe, fraseDosAbertos, paginaPedida, paginaValida, totalDePaginas } from "./tela";
 
 // O botão "Quem vê" da pasta (04/12/2026, MEL-1065): o estado e a linha dos abertos.
 describe("quem vê a pasta", () => {
@@ -20,6 +20,25 @@ describe("quem vê a pasta", () => {
     expect(fraseDosAbertos(0, 8)).toBe("O cliente ainda não abriu nenhum dos 8 arquivos.");
     expect(fraseDosAbertos(1, 1)).toBe("O cliente abriu o arquivo desta pasta.");
     expect(fraseDosAbertos(0, 1)).toBe("O cliente ainda não abriu o arquivo desta pasta.");
+  });
+});
+
+// O aviso do "Compartilhar" (16/12/2026, MEL-1394).
+describe("setor que não vê a pasta de cima", () => {
+  const s = (code: string) => ({ code, label: code.toUpperCase() });
+  const deCima = [{ nome: "Pessoal", setores: [s("dp"), s("bpo")] }];
+
+  it("sem pasta restrita acima, ou com todos nela, não avisa", () => {
+    expect(avisoDosDeCima([s("fiscal")], [])).toBeNull();
+    expect(avisoDosDeCima([s("dp"), s("bpo")], deCima)).toBeNull();
+    expect(avisoDosDeCima([], deCima)).toBeNull();
+  });
+
+  it("diz quem não chega e em qual pasta", () => {
+    expect(avisoDosDeCima([s("dp"), s("fiscal")], deCima)).toBe(
+      "FISCAL não vê “Pessoal”, acima desta, e por isso não chega aqui. Compartilhe “Pessoal” também."
+    );
+    expect(avisoDosDeCima([s("contabil"), s("fiscal")], deCima)).toMatch(/^CONTABIL e FISCAL não veem “Pessoal”.*não chegam/);
   });
 });
 
