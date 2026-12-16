@@ -8,6 +8,10 @@
 // vez por dia útil no fim da tarde, para quem está em "Quem recebe". O envio
 // mora em paraDiretoriaServidor.ts (`enviarResumoDaDiretoria`).
 //
+// Desde 16/12/2026 (MEL-1370, pedido do Kauan): em qualquer tarefa do quadro, e
+// quem comenta escolhe quem recebe, entre os de "Quem recebe". O resumo sai por
+// pessoa, só com o que é para ela.
+//
 // Regra pura, sem banco.
 
 export type AvisoDoResumo = {
@@ -25,6 +29,7 @@ export type ResumoDaDiretoria = {
   assunto: string;
   texto: string;
   html: string;
+  /** Quantas tarefas e processos: um grupo por cartão. */
   processos: number;
   avisos: number;
 };
@@ -45,6 +50,42 @@ export function textoDoComentario(conteudo: string): string {
 export function lerDiretoria(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
   return [...new Set(v.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 191))];
+}
+
+/**
+ * Quem recebe um aviso (16/12/2026, MEL-1370): os escolhidos no comentário, só
+ * entre os que ainda estão em "Quem recebe". Sem escolha gravada (os avisos de
+ * antes), todos.
+ */
+export function quemRecebe(destinatarios: unknown, diretoria: readonly string[]): string[] {
+  if (destinatarios === null || destinatarios === undefined) return [...diretoria];
+  const escolhidos = new Set(lerDiretoria(destinatarios));
+  return diretoria.filter((id) => escolhidos.has(id));
+}
+
+type AvisoPendente = { destinatarios: unknown; resumidoPara: unknown };
+
+/** Os avisos que faltam mandar a esta pessoa. */
+export function pendentesDaPessoa<T extends AvisoPendente>(avisos: readonly T[], pessoa: string, diretoria: readonly string[]): T[] {
+  return avisos.filter((a) => quemRecebe(a.destinatarios, diretoria).includes(pessoa) && !lerDiretoria(a.resumidoPara).includes(pessoa));
+}
+
+/** Todos os que recebem o aviso já receberam? Sem ninguém para receber, ainda não. */
+export function avisoCompleto(a: AvisoPendente, diretoria: readonly string[]): boolean {
+  const para = quemRecebe(a.destinatarios, diretoria);
+  const ja = new Set(lerDiretoria(a.resumidoPara));
+  return para.length > 0 && para.every((id) => ja.has(id));
+}
+
+/**
+ * A escolha do formulário do comentário: `null` grava "todos" (ninguém
+ * configurado em "Quem recebe", ou tela antiga sem o campo); lista vazia é
+ * recusa — marcou "Avisar" e não escolheu ninguém.
+ */
+export function destinatariosDoFormulario(pedidos: readonly unknown[] | null, diretoria: readonly string[]): string[] | null {
+  if (diretoria.length === 0 || pedidos === null) return null;
+  const pedidosSet = new Set(pedidos);
+  return diretoria.filter((id) => pedidosSet.has(id));
 }
 
 /** Segunda a sexta (os feriados ficam com a jornada do escritório, decisão 23). */
@@ -94,10 +135,11 @@ export function montarResumoDaDiretoria(avisos: readonly AvisoDoResumo[], dia: s
   const grupos = agruparPorProcesso(avisos);
   const base = baseUrl.replace(/\/+$/, "");
   const nomeDoGrupo = (g: (typeof grupos)[number]) => (g.numero != null ? `Processo nº ${g.numero} — ${g.titulo}` : g.titulo);
-  const assunto = `Societário para a diretoria · ${dia} · ${grupos.length} ${grupos.length === 1 ? "processo" : "processos"}`;
+  // Qualquer tarefa do quadro desde 16/12/2026 (MEL-1370): o assunto conta comentários, não processos.
+  const assunto = `Para a diretoria · ${dia} · ${avisos.length} ${avisos.length === 1 ? "comentário" : "comentários"}`;
 
   const texto = [
-    `Atualizações do Societário marcadas para a diretoria (${dia}).`,
+    `Comentários marcados para a diretoria (${dia}).`,
     "",
     ...grupos.flatMap((g) => [
       nomeDoGrupo(g),
@@ -109,7 +151,7 @@ export function montarResumoDaDiretoria(avisos: readonly AvisoDoResumo[], dia: s
   ].join("\n");
 
   const html = [
-    `<p>Atualizações do Societário marcadas para a diretoria (${escapar(dia)}).</p>`,
+    `<p>Comentários marcados para a diretoria (${escapar(dia)}).</p>`,
     ...grupos.map(
       (g) =>
         `<h3 style="margin:16px 0 4px"><a href="${escapar(base + g.href)}">${escapar(nomeDoGrupo(g))}</a></h3><ul>${g.avisos

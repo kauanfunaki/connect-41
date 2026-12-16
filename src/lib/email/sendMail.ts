@@ -1094,7 +1094,7 @@ export async function sendResumoDaDiretoriaEmail(input: {
   assunto: string;
   corpoHtml: string;
 }): Promise<ResultadoDoAviso> {
-  const html = emailShell(input.corpoHtml, "Societário");
+  const html = emailShell(input.corpoHtml, "Para a diretoria");
   return enviarAvisoIndividual(
     input.tenantId,
     "sendResumoDaDiretoriaEmail",

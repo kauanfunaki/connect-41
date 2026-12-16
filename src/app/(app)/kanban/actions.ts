@@ -32,6 +32,8 @@ import { conferirMovimentoDoCartaoDoProcesso } from "@/lib/kanban/cartaoDoProces
 import { recusaDoMovimento } from "@/lib/kanban/cartaoDoProcesso";
 import { nivelDaTarefa, rotuloDaPrioridade } from "@/lib/prioridade";
 import { dadosDaTarefa, registrarEvento } from "@/lib/webhooks/eventos";
+import { destinatariosDoFormulario } from "@/lib/societario/paraDiretoria";
+import { diretoriaDoResumo } from "@/lib/societario/paraDiretoriaServidor";
 
 export type PipelineState = { error: string } | null;
 
@@ -592,8 +594,15 @@ export async function adicionarNota(
   // Sem o cartão nesta lista não há onde comentar (TES-1028: a nota ia para o cartão de outro escritório).
   if (!item) return { error: "Tarefa não encontrada." };
   // "Avisar a diretoria" (02/12/2026, funcionalidade-989): só no comentário de
-  // cima do cartão de processo — resposta não entra no resumo dos sócios.
-  const avisarDiretoria = form.get("avisarDiretoria") === "1" && !validParentId && !!item?.processId;
+  // cima — resposta não entra no resumo dos sócios. Em qualquer tarefa do
+  // quadro, e para quem foi escolhido, desde 16/12/2026 (MEL-1370).
+  const avisarDiretoria = form.get("avisarDiretoria") === "1" && !validParentId;
+  let destinatarios: string[] | null = null;
+  if (avisarDiretoria) {
+    const diretoria = (await diretoriaDoResumo(tenantId)).map((p) => p.id);
+    destinatarios = destinatariosDoFormulario(form.has("escolheuDiretoria") ? form.getAll("diretoria") : null, diretoria);
+    if (destinatarios?.length === 0) return { error: "Escolha quem da diretoria recebe, ou desmarque “Avisar a diretoria”." };
+  }
 
   try {
     const nota = await prisma.activity.create({
@@ -609,7 +618,7 @@ export async function adicionarNota(
     });
     if (avisarDiretoria) {
       await prisma.avisoParaDiretoria.create({
-        data: { tenantId, activityId: nota.id, pipelineItemId: itemId, processId: item!.processId, autorId: userId },
+        data: { tenantId, activityId: nota.id, pipelineItemId: itemId, processId: item.processId, autorId: userId, ...(destinatarios ? { destinatarios } : {}) },
       });
     }
   } catch (err) {

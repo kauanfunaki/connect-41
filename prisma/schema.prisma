@@ -9680,8 +9680,14 @@ model AvisoParaDiretoria {
   /// Quem marcou; solta, sem relação (a auditoria guarda o nome).
   autorId        String?
   createdAt      DateTime  @default(now())
-  /// Quando entrou num resumo enviado; nulo = ainda não foi.
+  /// Quando entrou num resumo enviado; nulo = ainda não foi. Com destinatários
+  /// diferentes, é a hora em que o último deles recebeu.
   resumidoEm     DateTime?
+  /// Os ids de quem recebe (16/12/2026, MEL-1370). Nulo = todos os de "Quem
+  /// recebe": os avisos de antes, e os marcados sem ninguém configurado.
+  destinatarios  Json?
+  /// Os ids de quem já recebeu este aviso num resumo (16/12/2026, MEL-1370).
+  resumidoPara   Json?
 
   @@index([tenantId, createdAt])
   @@index([tenantId, resumidoEm])

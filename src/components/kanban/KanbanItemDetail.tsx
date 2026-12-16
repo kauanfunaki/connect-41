@@ -71,6 +71,8 @@ import { formatCalendarDate, formatInstantDate, formatInstantDateTime } from "@/
 import { duracaoDoLancamento } from "@/lib/horas/edicao";
 import { alvoDoEndereco, endereco, enderecoDe, idCurto, segmentoDaTarefa } from "@/lib/enderecoCurto";
 import { EnderecoCurtoDaTarefa } from "./EnderecoCurtoDaTarefa";
+import { lerDiretoria } from "@/lib/societario/paraDiretoria";
+import { diretoriaDoResumo } from "@/lib/societario/paraDiretoriaServidor";
 
 const ACTIVITY_LABEL: Record<string, string> = {
   NOTE: "Nota",
@@ -329,11 +331,23 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
     return podeComentar && noteUserId === ctx.userId;
   }
   // Os comentários marcados "Avisar a diretoria" (02/12/2026, funcionalidade-989).
-  const paraDiretoria = processo
-    ? new Set(
-        (await prisma.avisoParaDiretoria.findMany({ where: { tenantId, pipelineItemId: itemId }, select: { activityId: true } })).map((a) => a.activityId),
-      )
-    : new Set<string>();
+  // Em qualquer tarefa, com os nomes de quem recebe, desde 16/12/2026 (MEL-1370).
+  const [avisosDaDiretoria, diretoria] = await Promise.all([
+    prisma.avisoParaDiretoria.findMany({ where: { tenantId, pipelineItemId: itemId }, select: { activityId: true, destinatarios: true } }),
+    diretoriaDoResumo(tenantId),
+  ]);
+  const idsEscolhidos = [...new Set(avisosDaDiretoria.flatMap((a) => lerDiretoria(a.destinatarios)))];
+  const foraDaLista = idsEscolhidos.filter((id) => !diretoria.some((p) => p.id === id));
+  const nomeDaDiretoria = new Map(
+    [
+      ...diretoria,
+      // Quem saiu de "Quem recebe" depois do comentário continua com o nome nele.
+      ...(foraDaLista.length > 0 ? await prisma.user.findMany({ where: { tenantId, id: { in: foraDaLista } }, select: { id: true, name: true } }) : []),
+    ].map((p) => [p.id, p.name]),
+  );
+  const paraDiretoria = new Map(
+    avisosDaDiretoria.map((a) => [a.activityId, lerDiretoria(a.destinatarios).map((id) => nomeDaDiretoria.get(id)).filter((n): n is string => !!n)]),
+  );
   const repliesByParent = new Map<string, typeof activities>();
   for (const a of activities) {
     if (a.parentActivityId) {
@@ -359,7 +373,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
       edited: a.editedAt != null,
       canEdit: a.type === "NOTE" && canEditNote(a.user.id),
       canDelete: a.type === "NOTE" && canDelete,
-      paraDiretoria: paraDiretoria.has(a.id),
+      paraDiretoria: paraDiretoria.get(a.id) ?? null,
       replies: (repliesByParent.get(a.id) ?? [])
         .slice()
         .sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())
@@ -790,7 +804,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
               addNoteAction={addNoteAction}
               editAction={editNoteAction}
               deleteAction={deleteNoteAction}
-              podeAvisarDiretoria={!!processo}
+              diretoria={diretoria}
             />
           </div>
         </div>

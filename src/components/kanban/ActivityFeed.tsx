@@ -47,9 +47,14 @@ export type FeedItem = {
   canEdit: boolean;
   canDelete: boolean;
   replies: FeedReply[];
-  /** Marcado "Avisar a diretoria" (02/12/2026, funcionalidade-989). */
-  paraDiretoria?: boolean;
+  /**
+   * Marcado "Avisar a diretoria" (02/12/2026, funcionalidade-989): os nomes de
+   * quem recebe; lista vazia = todos (16/12/2026, MEL-1370). Nulo: não marcado.
+   */
+  paraDiretoria?: string[] | null;
 };
+
+export type PessoaDaDiretoria = { id: string; name: string };
 
 export type TaskMentionCandidate = { id: string; name: string; href: string };
 
@@ -62,11 +67,18 @@ type Props = {
   addNoteAction: (prev: PipelineState, form: FormData) => Promise<PipelineState>;
   editAction: (activityId: string, content: string) => Promise<void>;
   deleteAction: (activityId: string) => Promise<void>;
-  /** O cartão é de processo: o comentário pode "Avisar a diretoria". */
-  podeAvisarDiretoria?: boolean;
+  /** Quem está em "Quem recebe" (Gestão › Para a diretoria). Sem a prop, o comentário não tem o "Avisar a diretoria". */
+  diretoria?: PessoaDaDiretoria[];
   /** Classes da caixa — o detalhe da tarefa passa o `sticky` e o teto de altura. */
   className?: string;
 };
+
+/** "Ana", "Ana e Beto" ou "Ana, Beto e mais 2" no selo do comentário. */
+function nomesEmFrase(nomes: string[]): string {
+  if (nomes.length === 1) return nomes[0];
+  if (nomes.length === 2) return `${nomes[0]} e ${nomes[1]}`;
+  return `${nomes[0]}, ${nomes[1]} e mais ${nomes.length - 2}`;
+}
 
 function TaskMentionPicker({ candidates, onPick }: { candidates: TaskMentionCandidate[]; onPick: (c: TaskMentionCandidate) => void }) {
   const [open, setOpen] = useState(false);
@@ -159,10 +171,10 @@ function Composer({
   defaultValue = "",
   onSubmit,
   onCancel,
-  podeAvisarDiretoria = false,
+  diretoria,
 }: {
-  /** O "Avisar a diretoria" no comentário de cima do cartão de processo (funcionalidade-989). */
-  podeAvisarDiretoria?: boolean;
+  /** O "Avisar a diretoria" no comentário de cima da tarefa (funcionalidade-989, MEL-1370). */
+  diretoria?: PessoaDaDiretoria[];
   mentionUsers: MentionUser[];
   taskCandidates: TaskMentionCandidate[];
   pipelineItemId: string;
@@ -175,6 +187,10 @@ function Composer({
 }) {
   const [value, setValue] = useState(defaultValue);
   const [avisarDiretoria, setAvisarDiretoria] = useState(false);
+  // Começa com todos marcados (16/12/2026, MEL-1370): guarda quem saiu da escolha.
+  const [semReceber, setSemReceber] = useState<ReadonlySet<string>>(new Set());
+  const recebem = (diretoria ?? []).filter((p) => !semReceber.has(p.id));
+  const faltaEscolher = avisarDiretoria && !!diretoria && diretoria.length > 0 && recebem.length === 0;
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [mentionedTasks, setMentionedTasks] = useState<TaskMentionCandidate[]>([]);
   const [isPending, startTransition] = useTransition();
@@ -186,17 +202,23 @@ function Composer({
 
   function submit() {
     if (!value.trim() && attachments.length === 0 && mentionedTasks.length === 0) return;
+    if (faltaEscolher) return;
     const attachmentText = attachments.map((a) => `[${a.fileName}](${a.url})`).join(" ");
     const mentionText = mentionedTasks.map((t) => `[${t.name}](${t.href})`).join(" ");
     const content = [value.trim(), attachmentText, mentionText].filter(Boolean).join(" ");
     const form = new FormData();
     form.set("content", content);
     if (parentActivityId) form.set("parentActivityId", parentActivityId);
-    if (podeAvisarDiretoria && avisarDiretoria) form.set("avisarDiretoria", "1");
+    if (diretoria && avisarDiretoria) {
+      form.set("avisarDiretoria", "1");
+      form.set("escolheuDiretoria", "1");
+      for (const p of recebem) form.append("diretoria", p.id);
+    }
     startTransition(() => {
       onSubmit(form);
       setValue("");
       setAvisarDiretoria(false);
+      setSemReceber(new Set());
       setAttachments([]);
       setMentionedTasks([]);
     });
@@ -282,6 +304,40 @@ function Composer({
           ))}
         </div>
       )}
+      {avisarDiretoria && diretoria && (
+        // Quem recebe, entre os de Gestão › Para a diretoria (16/12/2026, MEL-1370).
+        <div role="group" aria-label="Quem da diretoria recebe" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-md border border-border bg-subtle px-3 py-2">
+          {diretoria.length === 0 ? (
+            <p className="text-helper text-fg-muted">
+              Ninguém está em “Quem recebe” ainda. O comentário aparece em Gestão › Para a diretoria, e o e-mail vai quando o administrador escolher as pessoas lá.
+            </p>
+          ) : (
+            <>
+              <span className="text-helper font-medium text-fg-secondary">Recebe o e-mail:</span>
+              {diretoria.map((p) => (
+                <Checkbox
+                  key={p.id}
+                  label={p.name}
+                  checked={!semReceber.has(p.id)}
+                  onChange={(e) =>
+                    setSemReceber((antes) => {
+                      const n = new Set(antes);
+                      if (e.target.checked) n.delete(p.id);
+                      else n.add(p.id);
+                      return n;
+                    })
+                  }
+                />
+              ))}
+              {faltaEscolher && (
+                <p role="alert" className="w-full text-helper text-danger">
+                  Escolha ao menos uma pessoa, ou desmarque “Avisar a diretoria”.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div className="flex items-center gap-1">
         <IconButton
           type="button"
@@ -321,9 +377,9 @@ function Composer({
         />
 
         <div className="flex-1" />
-        {/* Só o que o Societário escolhe vai para os sócios: o resumo diário e a
-            visão "Para a diretoria" da Gestão (02/12/2026, funcionalidade-989). */}
-        {podeAvisarDiretoria && (
+        {/* Só o marcado vai para os sócios: o resumo diário e a visão "Para a
+            diretoria" da Gestão (02/12/2026, funcionalidade-989). */}
+        {diretoria && (
           <Checkbox
             label="Avisar a diretoria"
             checked={avisarDiretoria}
@@ -445,7 +501,7 @@ function Comment({
             <CartaoDaPessoa usuarioId={item.userId} nome={item.userName}>
               {item.userName}
             </CartaoDaPessoa>
-            {item.paraDiretoria && <Selo tom="marca">Para a diretoria</Selo>}
+            {item.paraDiretoria && <Selo tom="marca">{item.paraDiretoria.length > 0 ? `Para ${nomesEmFrase(item.paraDiretoria)}` : "Para a diretoria"}</Selo>}
           </p>
           <span className="font-mono text-fs-1 text-fg-muted whitespace-nowrap flex-shrink-0">
             {item.createdAtLabel}{item.edited && " · editado"}
@@ -577,7 +633,7 @@ function summarize(items: FeedItem[]): FeedItem[] {
 const ANEXO_ACCEPT = ".jpg,.jpeg,.png,.webp,.pdf";
 const ANEXO_MAX_MB = 20;
 
-export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, taskCandidates, addNoteAction, editAction, deleteAction, podeAvisarDiretoria = false, className = "" }: Props) {
+export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, taskCandidates, addNoteAction, editAction, deleteAction, diretoria, className = "" }: Props) {
   const [detailed, setDetailed] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -689,7 +745,7 @@ export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, task
             placeholder="Escrever um comentário… use @ para mencionar"
             submitLabel="Comentar"
             onSubmit={(form) => addNoteAction(null, form)}
-            podeAvisarDiretoria={podeAvisarDiretoria}
+            diretoria={diretoria}
           />
         </div>
       )}

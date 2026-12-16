@@ -8,13 +8,17 @@ import { boardPath } from "@/lib/kanbanPaths";
 import { nomeExibicao } from "@/lib/companyName";
 import { saoPauloParts } from "@/lib/agenda";
 import { sendResumoDaDiretoriaEmail } from "@/lib/email/sendMail";
-import { diaDoResumo, ehHoraDoResumo, lerDiretoria, montarResumoDaDiretoria, textoDoComentario, type AvisoDoResumo } from "./paraDiretoria";
+import { avisoCompleto, diaDoResumo, ehHoraDoResumo, lerDiretoria, montarResumoDaDiretoria, pendentesDaPessoa, textoDoComentario, type AvisoDoResumo } from "./paraDiretoria";
 
 export type AvisoNaTela = AvisoDoResumo & {
   id: string;
   /** O cartão do processo no Quadro, onde o comentário mora. */
   hrefDoCartao: string;
   resumidoEm: Date | null;
+  /** Os ids escolhidos no comentário; nulo = todos (16/12/2026, MEL-1370). */
+  destinatarios: string[] | null;
+  /** Quem já recebeu este aviso num resumo. */
+  resumidoPara: string[];
 };
 
 /** Os avisos dos últimos `dias` (e, com `soPendentes`, só os que ainda não entraram num resumo). */
@@ -25,7 +29,7 @@ export async function avisosParaDiretoria(tenantId: string, opcoes: { dias: numb
     where: { tenantId, createdAt: { gte: desde }, ...(opcoes.soPendentes ? { resumidoEm: null } : {}) },
     orderBy: { createdAt: "desc" },
     take: 500,
-    select: { id: true, activityId: true, pipelineItemId: true, processId: true, resumidoEm: true },
+    select: { id: true, activityId: true, pipelineItemId: true, processId: true, resumidoEm: true, destinatarios: true, resumidoPara: true },
   });
   if (avisos.length === 0) return [];
 
@@ -65,6 +69,8 @@ export async function avisosParaDiretoria(tenantId: string, opcoes: { dias: numb
       href: p ? enderecoDe("processo", p) : hrefDoCartao,
       hrefDoCartao,
       resumidoEm: a.resumidoEm,
+      destinatarios: a.destinatarios == null ? null : lerDiretoria(a.destinatarios),
+      resumidoPara: lerDiretoria(a.resumidoPara),
     });
   }
   return lista;
@@ -85,14 +91,17 @@ export const DIAS_DO_RESUMO = 30;
 /**
  * O envio do resumo (02/12/2026, funcionalidade-989), na passada do agendador
  * dos alertas (a cada 15 minutos): em dia útil, a partir das 17h de Brasília,
- * um e-mail por pessoa de "Quem recebe", com os comentários marcados que ainda
- * não entraram num resumo. Devolve quantos comentários saíram (0 quando não era
- * hora, não havia o que mandar ou o envio falhou).
+ * um e-mail por pessoa de "Quem recebe", só com os comentários para ela que ela
+ * ainda não recebeu (16/12/2026, MEL-1370). Devolve quantos comentários saíram
+ * para alguém (0 quando não era hora, não havia o que mandar ou o envio falhou).
  *
  * Como o e-mail de vencimentos do Societário: a trava do dia
- * (`DIRETORIA_RESUMO:DIA:<dia>`) impede dois resumos no mesmo dia; o comentário
- * só fica marcado como resumido depois que o e-mail saiu para ao menos um sócio.
- * Com o SMTP fora do ar, a trava é solta e a passada seguinte tenta de novo.
+ * (`DIRETORIA_RESUMO:DIA:<dia>`) impede dois resumos no mesmo dia. A marca é por
+ * pessoa (`resumidoPara`), gravada logo depois do e-mail dela: se o de uma
+ * falhar, só o dela fica para o próximo dia útil, e as outras não recebem de
+ * novo. O aviso ganha o `resumidoEm` quando todos os dele receberam. Sem nenhum
+ * e-mail entregue (SMTP fora do ar), a trava é solta e a passada seguinte tenta
+ * de novo.
  */
 export async function enviarResumoDaDiretoria(tenantId: string, today: Date, agora: Date = new Date()): Promise<number> {
   const { hour, dateKey: hoje } = saoPauloParts(agora);
@@ -111,19 +120,32 @@ export async function enviarResumoDaDiretoria(tenantId: string, today: Date, ago
   const soltar = () => prisma.alertDispatch.deleteMany({ where: { tenantId, alertKey: trava } });
 
   try {
-    const pendentes = await avisosParaDiretoria(tenantId, { dias: DIAS_DO_RESUMO, soPendentes: true });
-    const resumo = montarResumoDaDiretoria(pendentes, diaDoResumo(hoje), process.env.APP_PUBLIC_URL ?? "");
-    if (!resumo) return 0;
-    const emails = await prisma.user.findMany({ where: { tenantId, id: { in: diretoria.map((p) => p.id) } }, select: { email: true } });
-    const para = [...new Set(emails.map((u) => u.email.trim()).filter(Boolean))];
-    if (para.length === 0) return 0;
-    const r = await sendResumoDaDiretoriaEmail({ tenantId, para, assunto: resumo.assunto, corpoHtml: resumo.html });
-    if (r.enviados === 0) {
-      await soltar();
-      return 0;
+    const avisos = await avisosParaDiretoria(tenantId, { dias: DIAS_DO_RESUMO, soPendentes: true });
+    if (avisos.length === 0) return 0;
+    const ids = diretoria.map((p) => p.id);
+    const pessoas = await prisma.user.findMany({ where: { tenantId, active: true, id: { in: ids } }, select: { id: true, email: true } });
+
+    const enviados = new Set<string>();
+    let tentou = false;
+    for (const pessoa of pessoas) {
+      const para = pessoa.email.trim();
+      const dela = para ? pendentesDaPessoa(avisos, pessoa.id, ids) : [];
+      const resumo = montarResumoDaDiretoria(dela, diaDoResumo(hoje), process.env.APP_PUBLIC_URL ?? "");
+      if (!resumo) continue;
+      tentou = true;
+      const r = await sendResumoDaDiretoriaEmail({ tenantId, para: [para], assunto: resumo.assunto, corpoHtml: resumo.html });
+      if (r.enviados === 0) continue;
+      for (const a of dela) {
+        a.resumidoPara = [...a.resumidoPara, pessoa.id];
+        enviados.add(a.id);
+        await prisma.avisoParaDiretoria.updateMany({
+          where: { tenantId, id: a.id },
+          data: { resumidoPara: a.resumidoPara, ...(avisoCompleto(a, ids) ? { resumidoEm: agora } : {}) },
+        });
+      }
     }
-    await prisma.avisoParaDiretoria.updateMany({ where: { tenantId, id: { in: pendentes.map((a) => a.id) }, resumidoEm: null }, data: { resumidoEm: agora } });
-    return pendentes.length;
+    if (tentou && enviados.size === 0) await soltar();
+    return enviados.size;
   } catch (err) {
     await soltar();
     throw err;
