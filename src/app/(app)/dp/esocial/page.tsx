@@ -36,9 +36,8 @@ import { colaboradoresDaEmpresa } from "@/lib/dp2/servidor";
 import { semVinculo } from "@/lib/dp2/categorias";
 import { gerarAdmissaoAction, gerarPeriodicosEsocialAction, gerarTabelasEsocialAction } from "../actions";
 import { AcoesDoEvento } from "./AcoesDoEvento";
-import { MenuGerarEvento, type ItemDoGerar } from "./MenuGerarEvento";
 import { JanelaDoEventoPedido } from "./janelas";
-import { abaDoEsocial, enderecoDoEsocial, EVENTOS_DO_CATALOGO, nomeDoEvento, recorteDaFila, SITUACOES_DO_RECORTE, type RecorteDaFila } from "./catalogo";
+import { abaDoEsocial, enderecoDoEsocial, EVENTOS_DO_CATALOGO, nomeDoEvento, recorteDaFila, SITUACOES_DO_RECORTE, type ItemDoGerar, type RecorteDaFila } from "./catalogo";
 
 const NOME_DA_SITUACAO: Record<string, string> = {
   PENDENCIA: "Com pendência",
@@ -91,9 +90,10 @@ type Params = Record<string, string | undefined>;
  * Desde 09/12/2026 (MEL-1280, escolhas E1, E2, E4 e E5 da página de opções do
  * DP) a tela começa pelo que pede ação. Abas por endereço (`?aba=`): a Fila de
  * eventos (o padrão), O que falta no cadastro e Gerar. "Enviar N prontos" é a
- * ação principal do cabeçalho, ao lado do "Gerar evento ▾", que abre cada não
- * periódico numa janela (`?gerar=S-2230`, com `&pessoa=` já escolhida — o
- * caminho da ficha da pessoa e do Painel do DP). A fila recorta pela situação
+ * ação principal do cabeçalho. Cada não periódico se gera pela aba Gerar,
+ * numa janela (`?gerar=S-2230`, com `&pessoa=` já escolhida — o caminho da
+ * ficha da pessoa e do Painel do DP); o menu "Gerar evento ▾" do cabeçalho
+ * saiu em 17/12/2026, porque repetia a aba. A fila recorta pela situação
  * nos cartões da faixa (`?situacao=`) e pelo Tipo e o Colaborador no Filtros
  * (`?tipo=`, `?pessoa=`); o Ver/Baixar XML, o recibo manual, o
  * descarte do que não foi enviado (BUG-1365) e o S-3000 moram no "⋯" da linha. Antes eram ~15 formulários abertos, com a fila no fim.
@@ -162,7 +162,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
     { chave: "gerar", rotulo: "Gerar", href: href({ aba: "gerar", situacao: null, tipo: null, pessoa: null, gerar: null }), icone: <FilePlus2 /> },
   ];
 
-  // O menu "Gerar evento ▾" (E2): o que depende de cadastro aparece apagado, com o motivo (X5).
+  // Os não periódicos da aba Gerar: o que depende de cadastro aparece apagado, com o motivo (X5).
   const motivoSemPessoa = (lista: unknown[], texto: string) => (lista.length === 0 ? texto : undefined);
   const itensDoGerar: ItemDoGerar[] = EVENTOS_DO_CATALOGO.map((e) => ({
     chave: e.chave,
@@ -181,7 +181,6 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
   const totalProntos = prontosNoGrupo("1") + prontosNoGrupo("2") + prontosNoGrupo("3");
   const acoesDoCabecalho = (
     <div className="flex flex-wrap items-center gap-2">
-      {(tela.podeAgir || tela.semFolha) && <MenuGerarEvento itens={itensDoGerar} bloqueado={tela.podeAgir ? null : tela.semFolha} />}
       {tela.podeAgir && (
         <EnvioAoEsocial
           companyId={empresaId}

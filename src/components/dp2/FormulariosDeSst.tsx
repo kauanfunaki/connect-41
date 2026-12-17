@@ -3,8 +3,8 @@
 // códigos das tabelas do eSocial vêm do PCMSO, do LTCAT ou do atestado; o
 // Connect confere o formato e aponta o que faltar.
 //
-// Desde 09/12/2026 (MEL-1280, escolhas E2 e X10) são os campos das janelas do
-// menu "Gerar evento ▾" da tela do eSocial, e não mais três formulários
+// Desde 09/12/2026 (MEL-1280, escolhas E2 e X10) são os campos das janelas da
+// aba Gerar da tela do eSocial (não periódicos), e não mais três formulários
 // abertos na tela. O raro de cada um (o médico digitado, o endereço e o
 // atendimento da CAT) fica num recolhível fechado, com o resumo na linha.
 

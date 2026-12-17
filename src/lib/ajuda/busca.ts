@@ -28,7 +28,7 @@ export type SecaoIndexada = {
   resumo: string;
   passos: readonly string[];
   dicas: readonly string[];
-  /** Montada do código da tela (o catálogo do "Gerar evento ▾"), e não do texto do artigo. */
+  /** Montada do código da tela (o catálogo dos não periódicos da aba Gerar), e não do texto do artigo. */
   doCodigo?: true;
 };
 
@@ -60,7 +60,7 @@ function secoesDoArtigo(a: ArtigoDeAjuda): SecaoIndexada[] {
 }
 
 /**
- * Os eventos do menu "Gerar evento ▾" do eSocial, cada um como uma seção do
+ * Os não periódicos da aba Gerar do eSocial, cada um como uma seção do
  * artigo do eSocial: "término de sócio" e "2399" caem no mesmo lugar, com o link
  * que já abre a janela do evento.
  */
@@ -74,7 +74,7 @@ function secoesDoEsocial(): SecaoIndexada[] {
     resumo: `${e.nome} (${e.codigo}): ${e.descricao}.`,
     passos: [
       `No menu do DP, abra Operação › eSocial e confira a empresa na faixa da empresa, no alto da tela.`,
-      `Abra o menu “Gerar evento ▾”, no alto da tela, e escolha “${e.nome} · ${e.codigo}” (${e.descricao.toLowerCase()}).`,
+      `Abra a aba “Gerar” e, no quadro “Não periódicos”, clique em “Gerar” na linha “${e.nome} · ${e.codigo}” (${e.descricao.toLowerCase()}).`,
       e.daPessoa
         ? "Na janela, escolha o colaborador, preencha o que o evento pede e gere: o evento entra na fila do eSocial para enviar."
         : "Na janela, preencha o que o evento pede e gere: o evento entra na fila do eSocial para enviar.",
@@ -161,7 +161,7 @@ export function buscarNaAjuda(termo: string, podeVer: PodeVer, limite = 5): Resu
     // No empate, a seção que vem do código da tela ganha da do artigo: ela tem o link que abre a janela.
     .sort((a, b) => b.pontos - a.pontos || Number(b.n.s.doCodigo ?? false) - Number(a.n.s.doCodigo ?? false));
   const melhor = pontuadas[0]?.pontos ?? 0;
-  // Quando a melhor vem do código da tela (o catálogo do "Gerar evento ▾"), o
+  // Quando a melhor vem do código da tela (o catálogo dos não periódicos), o
   // texto do mesmo artigo sai: ele pode estar defasado (15/12/2026: o artigo do
   // DP ainda mandava o S-2399 para "Trabalhadores", que o menu substituiu).
   const primeira = pontuadas[0];
