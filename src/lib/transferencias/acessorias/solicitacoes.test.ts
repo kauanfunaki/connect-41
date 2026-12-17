@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acharEmpresa, dataDeLa, espalhar, lerSolicitacao, medir, pareceTransferencia } from "./solicitacoes";
+import { acharEmpresa, dataDeLa, lerSolicitacao, medir, pareceTransferencia } from "./solicitacoes";
 
 const crua = (mais: Record<string, unknown> = {}) => ({
   SolID: 10,
@@ -68,10 +68,4 @@ describe("medir", () => {
 it("pareceTransferencia compara sem acento nem caixa", () => {
   expect(pareceTransferencia("ALTERAÇÃO CONTRATUAL")).toBe(true);
   expect(pareceTransferencia("Segunda via de boleto")).toBe(false);
-});
-
-it("espalhar pega da lista inteira, sem repetir", () => {
-  const r = espalhar(Array.from({ length: 1000 }, (_, i) => i), 10);
-  expect(r).toEqual([0, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
-  expect(espalhar([1, 2], 10)).toEqual([1, 2]);
 });

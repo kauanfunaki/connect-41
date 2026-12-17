@@ -14,7 +14,9 @@
 //   --escritorio=<slug>  quando mais de um escritório tem a integração ligada
 //   --pasta=<pasta>      onde guardar a leitura (padrão: .local/acessorias-solicitacoes)
 //   --reler              lê tudo de novo, em vez de continuar a leitura guardada
-//   --amostra-anexos=N   de quantos anexos pedir o tamanho (padrão 200; 0 pula)
+//   --detalhes           lê também as mensagens e os anexos, que a listagem não traz: uma
+//                        chamada por solicitação (cerca de 85 por minuto). Mede cada anexo sem
+//                        baixar. Se cair, continua de onde parou
 //
 // A pasta guarda dado de cliente: fica fora do git. O medicao.json tem só contagens, e é o que
 // o terminal mostra.
@@ -22,9 +24,10 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getPrisma } from "../../src/lib/prisma";
-import { conexaoDoEscritorio, INTEGRACAO_ACESSORIAS, listarSolicitacoesFinalizadas, type ConexaoAcessorias } from "../../src/lib/honorarios/servidor/acessoriasClient";
-import { espalhar, lerSolicitacao, medir, type Recorte, type SolicitacaoDeLa } from "../../src/lib/transferencias/acessorias/solicitacoes";
+import { conexaoDoEscritorio, INTEGRACAO_ACESSORIAS, buscarSolicitacao, listarSolicitacoesFinalizadas, type ConexaoAcessorias } from "../../src/lib/honorarios/servidor/acessoriasClient";
+import { lerSolicitacao, medir, type Recorte, type SolicitacaoDeLa } from "../../src/lib/transferencias/acessorias/solicitacoes";
 
+const COM_DETALHES = process.argv.includes("--detalhes");
 const argumento = (nome: string) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3).trim() || null;
 /** 20 por página: 5 mil páginas são 100 mil solicitações. */
 const PAGINAS_NO_MAXIMO = 5000;
@@ -45,7 +48,7 @@ type Linha = { pagina: number; itens: unknown[] };
 async function ler(conexao: ConexaoAcessorias, pasta: string): Promise<SolicitacaoDeLa[]> {
   const arquivo = join(pasta, "leitura.jsonl");
   const pronta = join(pasta, "leitura-completa.txt");
-  if (process.argv.includes("--reler")) for (const f of [arquivo, pronta]) rmSync(f, { force: true });
+  if (process.argv.includes("--reler")) for (const f of [arquivo, pronta, join(pasta, "detalhes.jsonl")]) rmSync(f, { force: true });
   const guardadas = (): Linha[] => (existsSync(arquivo) ? readFileSync(arquivo, "utf8").split("\n").flatMap((l) => {
     try {
       return l ? [JSON.parse(l) as Linha] : [];
@@ -99,15 +102,58 @@ async function tamanho(url: string): Promise<number | null> {
   }
 }
 
-async function pesar(lista: readonly SolicitacaoDeLa[], quantos: number) {
-  const todos = lista.flatMap((s) => s.interacoes.flatMap((i) => i.anexos.map((a) => a.url)));
-  const amostra = espalhar(todos, quantos);
-  const pesos: number[] = [];
-  for (let i = 0; i < amostra.length; i += 5) {
-    pesos.push(...(await Promise.all(amostra.slice(i, i + 5).map(tamanho))).filter((n): n is number => n !== null));
+type Detalhe = { id: string; item: unknown; pesos: (number | null)[] };
+const anexosDe = (s: SolicitacaoDeLa) => s.interacoes.flatMap((i) => i.anexos);
+
+/**
+ * O detalhe de cada solicitação, guardado um por linha. O tamanho dos anexos é
+ * pedido na hora, porque o link deles vence.
+ */
+async function lerDetalhes(conexao: ConexaoAcessorias, lista: readonly SolicitacaoDeLa[], pasta: string): Promise<Map<string, Detalhe>> {
+  const arquivo = join(pasta, "detalhes.jsonl");
+  const lidos = new Map<string, Detalhe>();
+  for (const l of existsSync(arquivo) ? readFileSync(arquivo, "utf8").split("\n") : []) {
+    try {
+      if (l) {
+        const d = JSON.parse(l) as Detalhe;
+        lidos.set(d.id, d);
+      }
+    } catch {
+      // linha cortada por uma queda: a solicitação é lida de novo
+    }
   }
-  const media = pesos.length ? pesos.reduce((a, b) => a + b, 0) / pesos.length : null;
-  return { total: todos.length, pedidos: amostra.length, responderam: pesos.length, mediaKB: media && Math.round(media / 1024), estimativaMB: media && Math.round((media * todos.length) / 1024 / 1024) };
+  if (!COM_DETALHES) return lidos;
+  const faltam = lista.filter((s) => !lidos.has(s.id));
+  if (faltam.length) console.log(`Lendo o detalhe de ${faltam.length} solicitações, cerca de ${Math.ceil((faltam.length * 0.75) / 60)} min…`);
+  let falhas = 0;
+  let seguidas = 0;
+  for (const [n, s] of faltam.entries()) {
+    let item: unknown;
+    try {
+      item = await buscarSolicitacao(conexao, s.id);
+      seguidas = 0;
+    } catch (e) {
+      // Uma que o Acessórias não entrega não segura as outras; várias seguidas são queda.
+      falhas++;
+      if (++seguidas >= 5) throw e;
+      continue;
+    }
+    const lida = lerSolicitacao(item);
+    if (item && lida?.id !== s.id) throw new Error(`O detalhe da solicitação ${s.id} veio em outro formato. A leitura parou.`);
+    const d: Detalhe = { id: s.id, item, pesos: lida ? await Promise.all(anexosDe(lida).map((a) => tamanho(a.url))) : [] };
+    appendFileSync(arquivo, `\n${JSON.stringify(d)}`);
+    lidos.set(s.id, d);
+    if ((n + 1) % 100 === 0) console.log(`  ${n + 1} de ${faltam.length}`);
+  }
+  if (falhas) console.log(`${falhas} não responderam. Rode de novo para tentar só essas.`);
+  return lidos;
+}
+
+function pesar(detalhes: Iterable<Detalhe>) {
+  const pesos = [...detalhes].flatMap((d) => d.pesos);
+  const medidos = pesos.filter((n): n is number => n !== null);
+  const mb = (n: number) => Math.round((n / 1024 / 1024) * 10) / 10;
+  return { total: pesos.length, medidos: medidos.length, totalMB: mb(medidos.reduce((a, b) => a + b, 0)), maiorMB: mb(medidos.reduce((a, b) => Math.max(a, b), 0)) };
 }
 
 function tabela(titulo: string, recortes: Record<string, Recorte>, ordem: (a: [string, Recorte], b: [string, Recorte]) => number) {
@@ -128,24 +174,30 @@ async function main() {
   console.log(`Escritório ${tenant.slug}. Lendo as solicitações finalizadas (só leitura)…`);
   const inicio = Date.now();
   const lista = await ler(conexao.conexao, pasta);
+  const detalhes = await lerDetalhes(conexao.conexao, lista, pasta);
+  const completas = lista.map((s) => lerSolicitacao(detalhes.get(s.id)?.item) ?? s);
   const segundos = Math.round((Date.now() - inicio) / 1000);
   const [empresas, usuarios] = await Promise.all([
     prisma.company.findMany({ where: { tenantId: tenant.id }, select: { id: true, cnpj: true, externalId: true } }),
     prisma.user.findMany({ where: { tenantId: tenant.id }, select: { email: true } }),
   ]);
-  const m = medir(lista, empresas, new Set(usuarios.map((u) => u.email.trim().toLowerCase())));
-  const anexos = await pesar(lista, Number(argumento("amostra-anexos") ?? 200));
+  const m = medir(completas, empresas, new Set(usuarios.map((u) => u.email.trim().toLowerCase())));
+  const anexos = pesar(detalhes.values());
 
   tabela("Total", { todas: m.geral }, () => 0);
   tabela("Por ano da finalização", m.porAno, (a, b) => a[0].localeCompare(b[0]));
   tabela("Por departamento", m.porDepartamento, (a, b) => b[1].total - a[1].total);
-  console.log(`\nMensagens: ${m.mensagens} (${m.mensagensPrivadas} privadas), em ${m.comInteracoes} solicitações`);
+  if (detalhes.size === 0) console.log("\nMensagens e anexos: a listagem não traz. Rode com --detalhes para contar.");
+  else {
+    console.log(`\nDetalhe lido de ${detalhes.size} de ${lista.length}`);
+    console.log(`Mensagens: ${m.mensagens} (${m.mensagensPrivadas} privadas), em ${m.comInteracoes} solicitações`);
+    console.log(`Anexos: ${anexos.total}, ${anexos.totalMB} MB no total, o maior com ${anexos.maiorMB} MB (tamanho conhecido de ${anexos.medidos})`);
+  }
   console.log(`Empresas que não estão no Connect: ${m.empresasForaDoConnect}`);
   console.log(`Pessoas que abriram ou finalizaram: ${m.pessoas.total} (${m.pessoas.comUsuario} com usuário no Connect)`);
   console.log(`Sem data de finalização: ${m.semFinalizacao} · sem data de abertura: ${m.semAbertura}`);
-  console.log(`Anexos: ${anexos.total}; tamanho medido em ${anexos.responderam} de ${anexos.pedidos}; média ${anexos.mediaKB ?? "?"} KB; estimativa do total ${anexos.estimativaMB ?? "?"} MB`);
   console.log(`Leitura: ${segundos} s`);
-  writeFileSync(join(pasta, "medicao.json"), JSON.stringify({ em: new Date().toISOString(), ...m, anexos, segundos }, null, 2));
+  writeFileSync(join(pasta, "medicao.json"), JSON.stringify({ em: new Date().toISOString(), ...m, detalhes: detalhes.size, anexos, segundos }, null, 2));
   console.log(`\nNada foi gravado no Connect. A contagem está em ${join(pasta, "medicao.json")}`);
 }
 

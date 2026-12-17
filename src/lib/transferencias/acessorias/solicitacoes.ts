@@ -153,9 +153,3 @@ export function medir(lista: readonly SolicitacaoDeLa[], empresas: readonly Empr
   m.pessoas = { total: emails.size, comUsuario: [...emails].filter((e) => emailsDosUsuarios.has(e)).length };
   return m;
 }
-
-/** Até `quantos` itens espalhados pela lista inteira, para a amostra não pegar só o começo. */
-export function espalhar<T>(lista: readonly T[], quantos: number): T[] {
-  if (lista.length <= quantos) return [...lista];
-  return Array.from({ length: quantos }, (_, i) => lista[Math.floor((i * lista.length) / quantos)]);
-}
