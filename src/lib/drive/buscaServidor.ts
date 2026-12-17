@@ -1,10 +1,11 @@
 // Arquivos — a busca em todas as empresas (09/11/2026): o que toca o banco. As
 // regras (quem vê, o que cada palavra procura, o tipo) estão em ./busca.ts.
 //
-// Três idas ao banco por busca: a árvore de pastas do escritório junto com as
-// empresas de cada palavra, os arquivos (já com a régua e o limite) e o nome
-// das empresas dos arquivos que voltaram. A busca do topo (Ctrl+K) tem
-// caminho próprio, sem a árvore: `arquivosParaABuscaDoTopo`.
+// Com texto, a busca parte do nome do arquivo e lê só as pastas do que achou
+// (17/12/2026, BUG-1419), como a busca do topo (`arquivosParaABuscaDoTopo`).
+// Antes toda busca lia a árvore de pastas do escritório inteiro e listava os
+// milhares de arquivos da empresa digitada. Só o filtro por tipo, sem texto ou
+// numa pasta do modelo, ainda parte da árvore: aí é ela que estreita.
 
 import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
@@ -13,7 +14,7 @@ import { isModuleEnabled } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { caminhoDaPasta, equipeAlcancaCaminho, MODULO_ARQUIVOS, PROFUNDIDADE_MAXIMA, type PastaDoDrive } from "./regras";
 import { SELECT_PASTA, comSetores, lerPastas, temPrevia } from "./servidor";
-import { clausulaDaBusca, empresasDaPalavra, lerFiltroDaBusca, nomeTemAPalavra, opcoesDoTipo, type FiltroDaBusca, type OpcaoDoTipo } from "./busca";
+import { clausulaDaBusca, empresasDaPalavra, fraseDoIndice, lerFiltroDaBusca, nomeTemAPalavra, opcoesDoTipo, type FiltroDaBusca, type OpcaoDoTipo } from "./busca";
 import { ROTULO_DAS_INTERNAS, enderecoDoAchado, type ArquivoAchado } from "./tela";
 
 export type ResultadoDaBuscaGeral = { itens: ArquivoAchado[]; temMais: boolean };
@@ -27,6 +28,7 @@ export async function buscarEmTodasAsEmpresas(
   ctx: AuthContext,
   filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "limite">
 ): Promise<ResultadoDaBuscaGeral> {
+  if (filtro.palavras.length > 0 && !(filtro.tipo && "pasta" in filtro.tipo)) return buscarPeloNome(ctx, filtro);
   const prisma = getPrisma();
   const tenantId = ctx.tenantId;
   const [pastas, empresasPorPalavra] = await Promise.all([
@@ -56,45 +58,138 @@ export async function buscarEmTodasAsEmpresas(
     // ele o "Mostrar mais" poderia repetir um e pular outro.
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: filtro.limite + 1,
-    select: {
-      id: true,
-      name: true,
-      sizeBytes: true,
-      mimeType: true,
-      createdAt: true,
-      folderId: true,
-      _count: { select: { guias: { where: { tenantId } }, certidoes: { where: { tenantId } } } },
-    },
+    select: selectDoAchado(tenantId),
   });
   const temMais = achados.length > filtro.limite;
   // A consulta já veio pela régua. Esta conferência pega a pasta criada entre
   // a leitura da árvore e a dos arquivos, que a régua não conhecia.
   const vistos = achados.slice(0, filtro.limite).filter((a) => escopo.caminhos.has(a.folderId));
 
-  const ids = [...new Set(vistos.map((a) => escopo.caminhos.get(a.folderId)!.at(-1)!.companyId).filter((c): c is string => !!c))];
+  return { temMais, itens: await paraATela(tenantId, vistos, escopo.caminhos) };
+}
+
+const selectDoAchado = (tenantId: string) =>
+  ({
+    id: true,
+    name: true,
+    sizeBytes: true,
+    mimeType: true,
+    createdAt: true,
+    modifiedAt: true,
+    folderId: true,
+    _count: { select: { guias: { where: { tenantId } }, certidoes: { where: { tenantId } } } },
+  }) as const;
+
+type AchadoDoBanco = {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+  createdAt: Date;
+  modifiedAt: Date | null;
+  folderId: string;
+  _count: { guias: number; certidoes: number };
+};
+
+async function paraATela(tenantId: string, vistos: AchadoDoBanco[], caminhos: ReadonlyMap<string, PastaDoDrive[]>): Promise<ArquivoAchado[]> {
+  const ids = [...new Set(vistos.map((a) => caminhos.get(a.folderId)!.at(-1)!.companyId).filter((c): c is string => !!c))];
   const empresas = ids.length
-    ? await prisma.company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true, cnpj: true } })
+    ? await getPrisma().company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true, cnpj: true } })
     : [];
   const empresaPorId = new Map(empresas.map((e) => [e.id, { id: e.id, nome: nomeExibicao(e), cnpj: e.cnpj }]));
+  return vistos.map((a) => {
+    const caminho = caminhos.get(a.folderId)!;
+    const companyId = caminho.at(-1)!.companyId;
+    return {
+      id: a.id,
+      nome: a.name,
+      tamanho: a.sizeBytes,
+      previa: temPrevia(a.mimeType, a.name),
+      modificadoEm: (a.modifiedAt ?? a.createdAt).toISOString(),
+      empresa: companyId ? (empresaPorId.get(companyId) ?? { id: companyId, nome: "Empresa", cnpj: null }) : null,
+      pastaId: a.folderId,
+      pastaRotulo: caminho.map((p) => p.name).join(" › "),
+      vinculo: a._count.guias > 0 ? "guia" : a._count.certidoes > 0 ? "certidao" : null,
+    };
+  });
+}
 
-  return {
-    temMais,
-    itens: vistos.map((a) => {
-      const caminho = escopo.caminhos.get(a.folderId)!;
-      const companyId = caminho.at(-1)!.companyId;
-      return {
-        id: a.id,
-        nome: a.name,
-        tamanho: a.sizeBytes,
-        previa: temPrevia(a.mimeType, a.name),
-        enviadoEm: a.createdAt.toISOString(),
-        empresa: companyId ? (empresaPorId.get(companyId) ?? { id: companyId, nome: "Empresa", cnpj: null }) : null,
-        pastaId: a.folderId,
-        pastaRotulo: caminho.map((p) => p.name).join(" › "),
-        vinculo: a._count.guias > 0 ? "guia" : a._count.certidoes > 0 ? "certidao" : null,
-      };
-    }),
+/** Quantas levas de candidatos a busca pelo nome lê antes de parar: quem só vê um setor descarta muitos. */
+const LEVAS_DE_CANDIDATOS = 4;
+
+/**
+ * A busca com texto (17/12/2026, BUG-1419). Pelo menos uma palavra tem de estar
+ * no **nome do arquivo**; as outras, no nome ou na empresa dona — "contrato
+ * padaria" acha o contrato da padaria, e só "padaria" não traz os milhares de
+ * arquivos dela: a empresa já vem no grupo "Empresas".
+ *
+ * A régua das pastas vem depois, sobre as pastas dos candidatos, com as de
+ * cima. Os candidatos vêm em levas crescentes até encher o limite.
+ */
+async function buscarPeloNome(ctx: AuthContext, filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "limite">): Promise<ResultadoDaBuscaGeral> {
+  const prisma = getPrisma();
+  const tenantId = ctx.tenantId;
+  const { palavras, limite } = filtro;
+  const vinculo = filtro.tipo && "vinculo" in filtro.tipo ? filtro.tipo.vinculo : null;
+
+  let condicao: Prisma.DriveFileWhereInput[];
+  if (palavras.length === 1) condicao = [nomeTemAPalavra(palavras[0])];
+  else {
+    const donas = await Promise.all(
+      palavras.map(async (p) => (await prisma.company.findMany({ where: empresasDaPalavra(tenantId, p), select: { id: true } })).map((e) => e.id))
+    );
+    const frases = palavras.map(fraseDoIndice);
+    condicao = [
+      // Uma das palavras no nome: com o índice, uma consulta só para todas (sem o "+", o MATCH é "qualquer uma").
+      frases.every((f) => f !== null)
+        ? { name: { search: frases.map((f) => (f!.includes(" ") ? `(${f})` : f!.slice(1))).join(" ") } }
+        : { OR: palavras.map((p) => ({ name: { contains: p } })) },
+      ...palavras.map((p, i) => (donas[i].length > 0 ? { OR: [{ name: { contains: p } }, { folder: { companyId: { in: donas[i] } } }] } : { name: { contains: p } })),
+    ];
+  }
+  const where: Prisma.DriveFileWhereInput = {
+    tenantId,
+    deletedAt: null,
+    AND: condicao,
+    ...(vinculo === "guia" ? { guias: { some: { tenantId } } } : {}),
+    ...(vinculo === "certidao" ? { certidoes: { some: { tenantId } } } : {}),
   };
+
+  const caminhos = new Map<string, PastaDoDrive[]>();
+  const vistos: AchadoDoBanco[] = [];
+  const lidas = new Map<string, PastaDoDrive>();
+  let pular = 0;
+  let acabou = false;
+  for (let leva = 0; leva < LEVAS_DE_CANDIDATOS && vistos.length <= limite && !acabou; leva++) {
+    const take = (limite + 1) * (leva === 0 ? 2 : 6);
+    const candidatos = await candidatosDaBusca(tenantId, palavras, vinculo === null && palavras.length === 1, where, pular, take);
+    acabou = candidatos.length < take;
+    pular += candidatos.length;
+    const novas = [...new Set(candidatos.map((a) => a.folderId))].filter((id) => !lidas.has(id));
+    for (const [id, p] of await pastasComAsDeCima(tenantId, novas, lidas)) lidas.set(id, p);
+    for (const a of candidatos) {
+      const caminho = caminhos.get(a.folderId) ?? caminhoDaPasta(a.folderId, lidas);
+      if (!caminho || !equipeAlcancaCaminho(ctx, caminho)) continue;
+      caminhos.set(a.folderId, caminho);
+      vistos.push(a);
+    }
+  }
+  return { temMais: vistos.length > limite || !acabou, itens: await paraATela(tenantId, vistos.slice(0, limite), caminhos) };
+}
+
+/**
+ * Uma leva de candidatos, mais novos primeiro. Com uma palavra só, a primeira
+ * leva tenta os arquivos mais novos do escritório (`JANELA_DOS_RECENTES`): termo
+ * comum ("balancete") enche ali, sem ordenar dezenas de milhares de achados.
+ */
+async function candidatosDaBusca(tenantId: string, palavras: string[], comJanela: boolean, where: Prisma.DriveFileWhereInput, skip: number, take: number): Promise<AchadoDoBanco[]> {
+  const prisma = getPrisma();
+  const orderBy = [{ createdAt: "desc" as const }, { id: "desc" as const }];
+  if (comJanela) {
+    const ids = (await idsNosRecentes(tenantId, palavras, skip + take)).slice(skip);
+    if (ids.length === take) return prisma.driveFile.findMany({ where: { tenantId, id: { in: ids } }, orderBy, select: selectDoAchado(tenantId) });
+  }
+  return prisma.driveFile.findMany({ where, orderBy, skip, take, select: selectDoAchado(tenantId) });
 }
 
 /** As opções do filtro "Tipo" deste escritório, para quem pede. */
@@ -137,27 +232,33 @@ type Candidato = { id: string; name: string; folderId: string };
 /** O `%`, o `_` e a barra do termo valem como letra no LIKE, como no `contains` do Prisma. */
 const comoLetra = (t: string) => t.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-/**
- * Os candidatos da busca do topo, mais novos primeiro: a janela dos recentes
- * pelo índice de data; se ela não der `CANDIDATOS_NA_BUSCA_DO_TOPO`, o índice
- * FULLTEXT em todos os arquivos (`nomeTemAPalavra`).
- */
-async function candidatosDoTopo(tenantId: string, palavras: string[]): Promise<Candidato[]> {
-  const prisma = getPrisma();
+/** Os arquivos da janela dos recentes com todas as palavras no nome, mais novos primeiro. */
+async function nosRecentes(tenantId: string, palavras: string[], limite: number): Promise<Candidato[]> {
   const todas = Prisma.join(
     palavras.map((p) => Prisma.sql`r.name LIKE ${`%${comoLetra(p)}%`}`),
     " AND "
   );
-  const recentes = await prisma.$queryRaw<Candidato[]>`
+  return getPrisma().$queryRaw<Candidato[]>`
     SELECT r.id, r.name, r.folderId FROM (
       SELECT id, name, folderId, createdAt FROM drive_files
        WHERE tenantId = ${tenantId} AND deletedAt IS NULL
        ORDER BY createdAt DESC, id DESC LIMIT ${JANELA_DOS_RECENTES}
     ) r
      WHERE ${todas}
-     ORDER BY r.createdAt DESC, r.id DESC LIMIT ${CANDIDATOS_NA_BUSCA_DO_TOPO}`;
+     ORDER BY r.createdAt DESC, r.id DESC LIMIT ${limite}`;
+}
+
+const idsNosRecentes = async (tenantId: string, palavras: string[], limite: number) => (await nosRecentes(tenantId, palavras, limite)).map((a) => a.id);
+
+/**
+ * Os candidatos da busca do topo, mais novos primeiro: a janela dos recentes
+ * pelo índice de data; se ela não der `CANDIDATOS_NA_BUSCA_DO_TOPO`, o índice
+ * FULLTEXT em todos os arquivos (`nomeTemAPalavra`).
+ */
+async function candidatosDoTopo(tenantId: string, palavras: string[]): Promise<Candidato[]> {
+  const recentes = await nosRecentes(tenantId, palavras, CANDIDATOS_NA_BUSCA_DO_TOPO);
   if (recentes.length >= CANDIDATOS_NA_BUSCA_DO_TOPO) return recentes;
-  return prisma.driveFile.findMany({
+  return getPrisma().driveFile.findMany({
     where: { tenantId, deletedAt: null, AND: palavras.map(nomeTemAPalavra) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: CANDIDATOS_NA_BUSCA_DO_TOPO,
@@ -169,8 +270,8 @@ async function candidatosDoTopo(tenantId: string, palavras: string[]): Promise<C
  * As pastas dadas e todas as de cima delas, subindo pelo `parentId` — no
  * máximo `PROFUNDIDADE_MAXIMA` idas ao banco, quase sempre duas ou três.
  */
-async function pastasComAsDeCima(tenantId: string, ids: string[]): Promise<Map<string, PastaDoDrive>> {
-  const mapa = new Map<string, PastaDoDrive>();
+export async function pastasComAsDeCima(tenantId: string, ids: string[], jaLidas: ReadonlyMap<string, PastaDoDrive> = new Map()): Promise<Map<string, PastaDoDrive>> {
+  const mapa = new Map(jaLidas);
   let faltam = [...new Set(ids)];
   for (let nivel = 0; faltam.length > 0 && nivel <= PROFUNDIDADE_MAXIMA; nivel++) {
     const [linhas, setores] = await Promise.all([

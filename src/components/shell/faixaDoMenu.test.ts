@@ -463,12 +463,13 @@ describe("o Apoio no Geral", () => {
   it("a ordem do Geral: Cadastros, Quadro de tarefas, … e o Apoio no fim", () => {
     const aside = lateral(casco(false, { telasFixadas: [], apoioLigado: { senhas: true, manuais: true }, chamadosLigados: true, solicitacoesLigadas: true, arquivosLigados: true }));
     const geral = itensDoGeral(aside, "dp");
-    expect(geral.slice(0, 2)).toEqual(["Cadastros", "Quadro de tarefas"]);
+    // Os Arquivos logo depois dos Cadastros desde 17/12/2026 (MEL-1418).
+    expect(geral.slice(0, 3)).toEqual(["Cadastros", "Arquivos", "Quadro de tarefas"]);
     expect(geral.at(-1)).toBe("Apoio");
-    // Os outros seguem com as cores juntas, entre os dois — Solicitações e
-    // Arquivos no grupo Atendimento desde 26/11/2026 (melhoria-871).
-    expect(geral).toContain("Atendimento");
-    expect(geral.indexOf("Atendimento")).toBeLessThan(geral.indexOf("Apoio"));
+    // Os outros seguem com as cores juntas, entre os dois — Solicitações solta,
+    // sem o Atendimento ligado para formar o grupo.
+    expect(geral).toContain("Solicitações");
+    expect(geral.indexOf("Solicitações")).toBeLessThan(geral.indexOf("Apoio"));
   });
 
   it("com uma aba só no Apoio, o item continua \"Apoio\", no fim do Geral", () => {
@@ -659,16 +660,17 @@ describe("Cadastros no Geral", () => {
 describe("Atendimento no Geral", () => {
   const TODAS = { solicitacoesLigadas: true, atendimentoLigado: true, arquivosLigados: true } as const;
 
-  it("as três na janela do grupo, no lugar em que ficavam — depois dos azuis, antes do Apoio", () => {
+  it("as duas na janela do grupo, depois dos azuis e antes do Apoio; os Arquivos soltos, depois dos Cadastros", () => {
     const aside = lateral(casco(false, { telasFixadas: [], ...TODAS, chamadosLigados: true, apoioLigado: { senhas: true, manuais: true } }));
-    expect(itensDoGeral(aside, "dp")).toEqual(["Cadastros", "Quadro de tarefas", "Transferências", "Chamados", "Agenda", "Atendimento", "Apoio"]);
-    expect(botaoComJanela(aside, "Atendimento").telas).toBe(3);
+    expect(itensDoGeral(aside, "dp")).toEqual(["Cadastros", "Arquivos", "Quadro de tarefas", "Transferências", "Chamados", "Agenda", "Atendimento", "Apoio"]);
+    expect(botaoComJanela(aside, "Atendimento").telas).toBe(2);
     // As telas ficam na janela, que começa fechada.
-    for (const href of ["/solicitacoes", "/atendimento", "/arquivos"]) expect(aside).not.toContain(`href="${href}"`);
+    for (const href of ["/solicitacoes", "/atendimento"]) expect(aside).not.toContain(`href="${href}"`);
+    expect(aside).toContain('href="/arquivos"');
   });
 
-  it("aceso na tela de qualquer uma das três, e nas telas do BPO que moram nas Solicitações", () => {
-    for (const caminho of ["/solicitacoes", "/atendimento", "/arquivos", "/pendencias"]) {
+  it("aceso na tela de qualquer uma das duas, e nas telas do BPO que moram nas Solicitações", () => {
+    for (const caminho of ["/solicitacoes", "/atendimento", "/pendencias"]) {
       rota.atual = caminho;
       expect(botaoComJanela(lateral(casco(false, { telasFixadas: [], ...TODAS })), "Atendimento").tag, caminho).toContain('aria-current="true"');
     }
@@ -690,7 +692,7 @@ describe("Atendimento no Geral", () => {
   it("o grupo se chama Atendimento, como a tela de dentro, e a linha não conta as telas", () => {
     const aberto = botaoComJanela(lateral(casco(false, { telasFixadas: [], ...TODAS })), "Atendimento");
     expect(aberto.texto).toBe("Atendimento›");
-    expect(aberto.telas).toBe(3);
+    expect(aberto.telas).toBe(2);
     const comNovas = botaoComJanela(lateral(casco(false, { telasFixadas: [], ...TODAS, atendimentoNovos: 4 })), "Atendimento");
     expect(comNovas.texto).toBe("Atendimento4, 4 novas›");
     const faixa = botaoComJanela(lateral(casco(true, { telasFixadas: [], ...TODAS })), "Atendimento");

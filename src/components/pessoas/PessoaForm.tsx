@@ -374,7 +374,9 @@ export function PessoaForm({
   // EmpresaForm: dispara quando o CEP fica com 8 dígitos e não repete a busca
   // pro mesmo CEP. Escreve tanto no nó do form quanto em `values` — este
   // último é o que alimenta os campos e a etapa de Revisão.
-  const lastFetchedCepRef = useRef<string | null>(null);
+  // Na edição, o CEP gravado não é buscado ao abrir (BUG-1424): trocaria o
+  // endereço na tela sem avisar.
+  const lastFetchedCepRef = useRef<string | null>(defaultValues?.zipCode?.replace(/\D/g, "") || null);
 
   useEffect(() => {
     const clean = values.zipCode?.replace(/\D/g, "") ?? "";

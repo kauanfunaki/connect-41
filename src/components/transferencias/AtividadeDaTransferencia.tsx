@@ -1,4 +1,4 @@
-import { Check, CircleDot, CornerUpLeft, PencilLine, Play, Plus, RotateCcw, SendHorizontal, UserPlus, type LucideIcon } from "lucide-react";
+import { Check, CircleDot, CornerUpLeft, Paperclip, PencilLine, Play, Plus, RotateCcw, SendHorizontal, UserPlus, type LucideIcon } from "lucide-react";
 import type { HandoffEventType } from "@/generated/prisma/enums";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import type { TrechoDoTexto } from "@/lib/handoffAtividade";
@@ -32,6 +32,7 @@ const ICONE: Record<HandoffEventType, LucideIcon> = {
   ASSIGNEES_CHANGED: UserPlus,
   EDITED: PencilLine,
   REOPENED: RotateCcw,
+  ATTACHED: Paperclip,
 };
 
 // A cor do círculo do evento: a mesma do sinal da situação que ele produz.

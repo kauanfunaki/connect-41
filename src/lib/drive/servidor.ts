@@ -59,8 +59,11 @@ import {
   type Paginacao,
   type PastaNaTela,
   type ResultadoDaBusca,
+  maisNovoDasPastas,
+  ordenarSubpastas,
   setoresNaTela,
 } from "./tela";
+import type { ColunaDaPasta, Ordem } from "./ordem";
 
 /**
  * Um arquivo por envio: o Drive manda arquivo a arquivo, com progresso de cada
@@ -256,6 +259,7 @@ const SELECT_ARQUIVO = {
   sizeBytes: true,
   mimeType: true,
   createdAt: true,
+  modifiedAt: true,
   expiresAt: true,
   folderId: true,
   uploadedByPortalUserId: true,
@@ -269,6 +273,7 @@ type ArquivoDoBanco = {
   sizeBytes: number;
   mimeType: string;
   createdAt: Date;
+  modifiedAt: Date | null;
   expiresAt: Date | null;
   uploadedByPortalUserId: string | null;
   uploadedByUser: { name: string } | null;
@@ -310,6 +315,7 @@ function arquivoNaTela(a: ArquivoDoBanco, acessos: ReadonlyMap<string, AcessosDo
     tamanho: a.sizeBytes,
     mime: a.mimeType,
     previa: temPrevia(a.mimeType, a.name),
+    modificadoEm: (a.modifiedAt ?? a.createdAt).toISOString(),
     enviadoEm: a.createdAt.toISOString(),
     enviadoPor: a.uploadedByPortal?.name ?? a.uploadedByUser?.name ?? null,
     peloCliente: a.uploadedByPortalUserId !== null,
@@ -351,7 +357,8 @@ export async function navegadorDaEquipe(
   ctx: AuthContext,
   companyId: string | null,
   pastaId: string | null,
-  pagina = 1
+  pagina = 1,
+  ordem: Ordem<ColunaDaPasta> | null = null
 ): Promise<NavegadorNaTela | null> {
   const prisma = getPrisma();
   const tenantId = ctx.tenantId;
@@ -401,8 +408,7 @@ export async function navegadorDaEquipe(
           (skip, take) =>
             prisma.driveFile.findMany({
               where: naPasta,
-              // O id desempata nomes iguais: sem ele, um arquivo pode pular de página.
-              orderBy: [{ name: "asc" }, { id: "asc" }],
+              orderBy: ordemNoBanco(ordem),
               skip,
               take,
               select: SELECT_ARQUIVO,
@@ -411,7 +417,7 @@ export async function navegadorDaEquipe(
       : semArquivos<ArquivoDoBanco>(ARQUIVOS_POR_PAGINA_DA_EQUIPE),
     // Todas as pastas da empresa de uma vez: a conta de cada pasta desce até o fim.
     filhas.length
-      ? prisma.driveFile.groupBy({ by: ["folderId"], where: { tenantId, deletedAt: null, folder: { companyId, deletedAt: null } }, _count: { _all: true } })
+      ? prisma.driveFile.groupBy({ by: ["folderId"], where: { tenantId, deletedAt: null, folder: { companyId, deletedAt: null } }, _count: { _all: true }, _max: { modifiedAt: true } })
       : Promise.resolve([]),
     // Com os inativos: uma pasta pode ser de um setor que foi desligado.
     getAllSectors(tenantId),
@@ -424,9 +430,11 @@ export async function navegadorDaEquipe(
 
   const rotulos = new Map(todosOsSetores.map((s) => [s.code, s.label]));
   const arquivosPorPasta = new Map(contagem.map((c) => [c.folderId, c._count._all]));
-  const conteudo = conteudoDasPastas(filhas.map((f) => f.id), pastas.filter(visivel), arquivosPorPasta);
+  const visiveis = pastas.filter(visivel);
+  const conteudo = conteudoDasPastas(filhas.map((f) => f.id), visiveis, arquivosPorPasta);
+  const maisNovo = maisNovoDasPastas(filhas.map((f) => f.id), visiveis, new Map(contagem.map((c) => [c.folderId, c._max.modifiedAt])));
 
-  const subpastas: PastaNaTela[] = filhas.map((p) => ({
+  const naOrdemDeSempre: PastaNaTela[] = filhas.map((p) => ({
     id: p.id,
     nome: p.name,
     setores: setoresNaTela(p.setores, rotulos),
@@ -434,7 +442,9 @@ export async function navegadorDaEquipe(
     enviados: p.systemKey === CHAVE_ENVIADOS,
     compartilhada: p.sharedWithPortal,
     conteudo: conteudo.get(p.id)!,
+    modificadoEm: maisNovo.get(p.id)?.toISOString() ?? null,
   }));
+  const subpastas = ordenarSubpastas(naOrdemDeSempre, ordem);
 
   const destinos = destinosDoEscopo(ctx, pastas, mapa);
 
@@ -483,6 +493,7 @@ export async function navegadorDaEquipe(
       abertosPeloCliente,
     },
     caminho: caminho.map((p) => ({ id: p.id, nome: p.name })),
+    ordem,
     subpastas: comRegra ? subpastas.map((p) => ({ ...p, comRegra: comRegra.has(p.id) })) : subpastas,
     arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => {
       const s = situacoes?.get(a.id);
@@ -503,6 +514,14 @@ export async function navegadorDaEquipe(
     hoje: saoPauloParts(new Date()).dateKey,
     tamanhoMaximo: tamanhoMaximoNoDrive(),
   };
+}
+
+/** A coluna clicada na consulta. O nome e o id desempatam: sem eles, um arquivo pode pular de página. */
+function ordemNoBanco(ordem: Ordem<ColunaDaPasta> | null): Prisma.DriveFileOrderByWithRelationInput[] {
+  const sentido = ordem?.sentido ?? "asc";
+  const pelaColuna = { data: { modifiedAt: sentido }, tipo: { mimeType: sentido }, tamanho: { sizeBytes: sentido } } as const;
+  if (!ordem || ordem.por === "nome") return [{ name: sentido }, { id: "asc" }];
+  return [pelaColuna[ordem.por], { name: "asc" }, { id: "asc" }];
 }
 
 /** As pastas do escopo onde quem pede pode pôr arquivo, com o caminho para reconhecer ("Fiscal › 2026"). */
@@ -628,6 +647,8 @@ export async function guardarArquivo(input: {
   origem?: OrigemDoEnvio;
   /** O envio feito junto: os arquivos de um lote viram um resumo só. */
   loteId?: string | null;
+  /** A data de modificação no computador ou na rede de quem mandou (MEL-1418); sem ela, a de agora. */
+  modificadoEm?: Date | null;
 }): Promise<ResultadoDoEnvio> {
   // O tamanho do `File` é conhecido antes de ler: acima do limite, nem lê.
   const limite = tamanhoMaximoNoDrive();
@@ -651,6 +672,7 @@ export async function guardarArquivo(input: {
         storageKey: g.fileUrl,
         mimeType: g.mimeType,
         sizeBytes: g.sizeBytes,
+        modifiedAt: input.modificadoEm ?? new Date(),
         uploadedByUserId: input.uploadedByUserId ?? null,
         uploadedByPortalUserId: input.uploadedByPortalUserId ?? null,
         ...(input.notaSigilosa ? dadosDaNotaSigilosa(input.notaSigilosa) : {}),
@@ -882,61 +904,3 @@ export async function lixeiraDaEquipe(ctx: AuthContext): Promise<ItemDaLixeira[]
   return itens.sort((x, y) => y.excluidoEm.localeCompare(x.excluidoEm));
 }
 
-
-// ─── Início dos Arquivos ─────────────────────────────────────────────────────
-
-export type EnvioRecenteDoCliente = {
-  id: string;
-  nome: string;
-  previa: boolean;
-  enviadoEm: string;
-  quem: string | null;
-  empresa: { id: string; nome: string };
-};
-
-/**
- * O que os clientes mandaram pelo portal nos últimos 30 dias, mais novo
- * primeiro, só do que quem pede vê (setores do caminho, fora da lixeira).
- */
-export async function chegouDoCliente(ctx: AuthContext, limite = 12): Promise<EnvioRecenteDoCliente[]> {
-  const prisma = getPrisma();
-  const desde = new Date(Date.now() - 30 * 86_400_000);
-  const recentes = await prisma.driveFile.findMany({
-    where: { tenantId: ctx.tenantId, uploadedByPortalUserId: { not: null }, deletedAt: null, createdAt: { gte: desde } },
-    orderBy: { createdAt: "desc" },
-    take: limite * 4,
-    select: {
-      id: true,
-      name: true,
-      mimeType: true,
-      createdAt: true,
-      folderId: true,
-      folder: { select: { companyId: true } },
-      uploadedByPortal: { select: { name: true } },
-    },
-  });
-  const ids = [...new Set(recentes.map((r) => r.folder.companyId).filter((c): c is string => !!c))];
-  if (ids.length === 0) return [];
-  const [pastas, empresas] = await Promise.all([
-    lerPastas({ tenantId: ctx.tenantId, companyId: { in: ids } }),
-    prisma.company.findMany({ where: { tenantId: ctx.tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true } }),
-  ]);
-  const mapa = mapaDePastas(pastas);
-  const nome = new Map(empresas.map((e) => [e.id, nomeExibicao(e)]));
-  const vistos: EnvioRecenteDoCliente[] = [];
-  for (const r of recentes) {
-    const companyId = r.folder.companyId;
-    const c = caminhoDaPasta(r.folderId, mapa);
-    if (!companyId || !c || caminhoNaLixeira(c) || !podeVerCaminho(ctx, c)) continue;
-    vistos.push({
-      id: r.id,
-      nome: r.name,
-      previa: temPrevia(r.mimeType, r.name),
-      enviadoEm: r.createdAt.toISOString(),
-      quem: r.uploadedByPortal?.name ?? null,
-      empresa: { id: companyId, nome: nome.get(companyId) ?? "Empresa" },
-    });
-    if (vistos.length >= limite) break;
-  }
-  return vistos;
-}

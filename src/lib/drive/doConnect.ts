@@ -23,9 +23,14 @@ import { podeAbrirPendencia, reguaDasPendencias, type ReguaDasPendencias } from 
 import { arquivosDoProcesso } from "@/lib/societario/conversa";
 import { lerArquivoDoDocumento } from "@/lib/clientDocuments";
 import { anexosDaConversa } from "@/lib/financeiro/comunicacao/armazenamento";
-import { temPrevia } from "./servidor";
+import { accessiblePipelineWhere, scopedHandoffWhere } from "@/lib/auth/scope";
+import { enderecoDe } from "@/lib/enderecoCurto";
+import { podeVerOTipo } from "@/lib/financeiro/acessoDaConta";
+import { armazenamentoDosAnexos } from "@/lib/financeiro/anexos";
+import { tituloDaTransferencia } from "@/lib/handoffs";
+import { armazenamentoDoDrive, temPrevia } from "./servidor";
 
-export const ORIGENS_DO_CONNECT = ["documentos", "solicitacoes", "pendencias", "processos", "envios", "conversa"] as const;
+export const ORIGENS_DO_CONNECT = ["documentos", "solicitacoes", "pendencias", "processos", "envios", "conversa", "transferencias", "tarefas", "contas"] as const;
 export type OrigemDoConnect = (typeof ORIGENS_DO_CONNECT)[number];
 
 export const ROTULO_DA_ORIGEM: Record<OrigemDoConnect, string> = {
@@ -35,6 +40,9 @@ export const ROTULO_DA_ORIGEM: Record<OrigemDoConnect, string> = {
   processos: "Processos do Societário",
   envios: "Envios ao cliente",
   conversa: "Conversa",
+  transferencias: "Transferências entre setores",
+  tarefas: "Tarefas do quadro",
+  contas: "Contas a pagar e a receber",
 };
 
 export type ItemDoConnect = {
@@ -66,22 +74,38 @@ async function setoresDe(tenantId: string, modulo: string): Promise<string[]> {
  * confere. Junto vai a régua das pendências, que (como as solicitações) são
  * conferidas uma a uma: o setor é o de cada pendência, não o do módulo.
  */
-async function origensAoAlcance(ctx: AuthContext): Promise<{ ok: Set<OrigemDoConnect>; pendencias: ReguaDasPendencias }> {
+async function origensAoAlcance(ctx: AuthContext): Promise<{ ok: Set<OrigemDoConnect>; pendencias: ReguaDasPendencias; contas: ("PAGAR" | "RECEBER")[] }> {
   const t = ctx.tenantId;
-  const [solicitacoes, pendencias, processos, conversa] = await Promise.all([
+  const [solicitacoes, pendencias, processos, conversa, pagar, receber] = await Promise.all([
     isModuleEnabled(t, "portal_solicitacoes"),
     reguaDasPendencias(t),
     isModuleEnabled(t, "societario_processos"),
     isModuleEnabled(t, "bpo_comunicacao"),
+    podeVerOTipo(ctx, "PAGAR"),
+    podeVerOTipo(ctx, "RECEBER"),
   ]);
-  const ok = new Set<OrigemDoConnect>(["documentos"]);
+  // A transferência e o cartão do quadro são conferidos na consulta, um a um
+  // (17/12/2026, FUN-1421): quem vê a transferência, quem alcança o quadro.
+  const ok = new Set<OrigemDoConnect>(["documentos", "transferencias", "tarefas"]);
+  const contas = [...(pagar ? (["PAGAR"] as const) : []), ...(receber ? (["RECEBER"] as const) : [])];
+  if (contas.length > 0) ok.add("contas");
   // As solicitações são conferidas uma a uma (setor ou responsável); os envios,
   // como na rota deles, só pelo escritório.
   if (solicitacoes) ok.add("solicitacoes").add("envios");
   if (pendencias.ligados) ok.add("pendencias");
   if (processos && canActOnSector(ctx, await setoresDe(t, "societario_processos"))) ok.add("processos");
   if (conversa && canViewSector(ctx, await setoresDe(t, "bpo_comunicacao"))) ok.add("conversa");
-  return { ok, pendencias };
+  return { ok, pendencias, contas };
+}
+
+/** Os cartões do quadro de uma ou mais empresas, com as subtarefas, nos quadros que a pessoa alcança. */
+async function cartoesDasEmpresas(ctx: AuthContext, companyIds: string[]) {
+  const daEmpresa = { entityType: "COMPANY" as const, entityId: { in: companyIds } };
+  const cartoes = await getPrisma().pipelineItem.findMany({
+    where: { tenantId: ctx.tenantId, pipeline: accessiblePipelineWhere(ctx), OR: [daEmpresa, { parent: daEmpresa }] },
+    select: { id: true, number: true, title: true, entityType: true, entityId: true, parent: { select: { entityId: true } } },
+  });
+  return new Map(cartoes.map((c) => [c.id, { id: c.id, number: c.number, titulo: c.title, companyId: (c.entityType === "COMPANY" ? c.entityId : c.parent?.entityId) ?? null }]));
 }
 
 const iso = (d: Date) => d.toISOString();
@@ -90,10 +114,11 @@ const iso = (d: Date) => d.toISOString();
 export async function anexosDoConnect(ctx: AuthContext, companyId: string): Promise<GrupoDoConnect[]> {
   const prisma = getPrisma();
   const t = ctx.tenantId;
-  const { ok, pendencias: regua } = await origensAoAlcance(ctx);
+  const { ok, pendencias: regua, contas: tiposDeConta } = await origensAoAlcance(ctx);
   const LIMITE = 200;
+  const cartoes = await cartoesDasEmpresas(ctx, [companyId]);
 
-  const [documentos, solicitacoes, pendencias, processos, envios, conversa] = await Promise.all([
+  const [documentos, solicitacoes, pendencias, processos, envios, conversa, transferencias, tarefas, contas] = await Promise.all([
     prisma.document.findMany({
       where: { tenantId: t, entityType: "COMPANY", entityId: companyId },
       orderBy: { createdAt: "desc" },
@@ -152,6 +177,34 @@ export async function anexosDoConnect(ctx: AuthContext, companyId: string): Prom
           select: {
             id: true, fileName: true, sizeBytes: true, mimeType: true, createdAt: true,
             message: { select: { authorPortalUserId: true, authorUser: { select: { name: true } }, authorPortal: { select: { name: true } } } },
+          },
+        })
+      : Promise.resolve([]),
+    prisma.handoffAttachment.findMany({
+      where: { tenantId: t, handoff: { AND: [scopedHandoffWhere(ctx), { entityType: "COMPANY", entityId: companyId }] } },
+      orderBy: { createdAt: "desc" },
+      take: LIMITE,
+      select: {
+        id: true, fileName: true, sizeBytes: true, mimeType: true, createdAt: true, uploadedByUser: { select: { name: true } },
+        handoff: { select: { id: true, number: true, subject: true } },
+      },
+    }),
+    cartoes.size > 0
+      ? prisma.document.findMany({
+          where: { tenantId: t, entityType: "PIPELINE_ITEM", entityId: { in: [...cartoes.keys()] } },
+          orderBy: { createdAt: "desc" },
+          take: LIMITE,
+          select: { id: true, entityId: true, fileName: true, fileSize: true, createdAt: true, uploadedBy: { select: { name: true } } },
+        })
+      : Promise.resolve([]),
+    ok.has("contas")
+      ? prisma.financeEntryAttachment.findMany({
+          where: { tenantId: t, entry: { companyId, kind: { in: tiposDeConta } } },
+          orderBy: { createdAt: "desc" },
+          take: LIMITE,
+          select: {
+            id: true, fileName: true, sizeBytes: true, mimeType: true, createdAt: true, uploadedByUser: { select: { name: true } },
+            entry: { select: { description: true, kind: true } },
           },
         })
       : Promise.resolve([]),
@@ -264,6 +317,60 @@ export async function anexosDoConnect(ctx: AuthContext, companyId: string): Prom
         previa: false,
       })),
     },
+    {
+      origem: "transferencias",
+      rotulo: ROTULO_DA_ORIGEM.transferencias,
+      itens: transferencias.map((a) => ({
+        origem: "transferencias",
+        id: a.id,
+        nome: a.fileName,
+        tamanho: a.sizeBytes,
+        enviadoEm: iso(a.createdAt),
+        enviadoPor: a.uploadedByUser?.name ?? null,
+        peloCliente: false,
+        contexto: `Transferência nº ${a.handoff.number} · ${tituloDaTransferencia(a.handoff)}`,
+        baixar: `/api/transferencias/anexos/${a.id}`,
+        abrirNaOrigem: enderecoDe("transferencia", a.handoff),
+        previa: temPrevia(a.mimeType, a.fileName),
+      })),
+    },
+    {
+      origem: "tarefas",
+      rotulo: ROTULO_DA_ORIGEM.tarefas,
+      itens: tarefas.map((d) => {
+        const cartao = cartoes.get(d.entityId)!;
+        return {
+          origem: "tarefas",
+          id: d.id,
+          nome: d.fileName,
+          tamanho: d.fileSize,
+          enviadoEm: iso(d.createdAt),
+          enviadoPor: d.uploadedBy?.name ?? null,
+          peloCliente: false,
+          contexto: `Tarefa nº ${cartao.number}${cartao.titulo ? ` · ${cartao.titulo}` : ""}`,
+          baixar: `/api/documents/${d.id}`,
+          abrirNaOrigem: enderecoDe("tarefa", cartao),
+          previa: false,
+        };
+      }),
+    },
+    {
+      origem: "contas",
+      rotulo: ROTULO_DA_ORIGEM.contas,
+      itens: contas.map((a) => ({
+        origem: "contas",
+        id: a.id,
+        nome: a.fileName,
+        tamanho: a.sizeBytes,
+        enviadoEm: iso(a.createdAt),
+        enviadoPor: a.uploadedByUser?.name ?? null,
+        peloCliente: false,
+        contexto: [a.entry.kind === "PAGAR" ? "Conta a pagar" : "Conta a receber", a.entry.description].filter(Boolean).join(" · "),
+        baixar: `/api/financeiro/anexos/${a.id}`,
+        abrirNaOrigem: a.entry.kind === "PAGAR" ? "/pagar" : "/receber",
+        previa: false,
+      })),
+    },
   ];
   return grupos.filter((g) => g.itens.length > 0);
 }
@@ -279,12 +386,13 @@ export async function totaisDoConnect(ctx: AuthContext, companyIds: string[]): P
   if (companyIds.length === 0) return total;
   const prisma = getPrisma();
   const t = ctx.tenantId;
-  const { ok, pendencias: regua } = await origensAoAlcance(ctx);
+  const { ok, pendencias: regua, contas: tiposDeConta } = await origensAoAlcance(ctx);
+  const cartoes = await cartoesDasEmpresas(ctx, companyIds);
   const somar = (companyId: string | null | undefined, n = 1) => {
     if (companyId) total.set(companyId, (total.get(companyId) ?? 0) + n);
   };
 
-  const [documentos, solicitacoes, pendencias, processos, envios, conversa] = await Promise.all([
+  const [documentos, solicitacoes, pendencias, processos, envios, conversa, transferencias, tarefas, contas] = await Promise.all([
     prisma.document.groupBy({ by: ["entityId"], where: { tenantId: t, entityType: "COMPANY", entityId: { in: companyIds } }, _count: { _all: true } }),
     ok.has("solicitacoes")
       ? prisma.serviceRequestAttachment.findMany({
@@ -307,6 +415,16 @@ export async function totaisDoConnect(ctx: AuthContext, companyIds: string[]): P
     ok.has("conversa")
       ? prisma.companyMessageAttachment.findMany({ where: { tenantId: t, message: { companyId: { in: companyIds } } }, select: { message: { select: { companyId: true } } } })
       : Promise.resolve([]),
+    prisma.handoffAttachment.findMany({
+      where: { tenantId: t, handoff: { AND: [scopedHandoffWhere(ctx), { entityType: "COMPANY", entityId: { in: companyIds } }] } },
+      select: { handoff: { select: { entityId: true } } },
+    }),
+    cartoes.size > 0
+      ? prisma.document.groupBy({ by: ["entityId"], where: { tenantId: t, entityType: "PIPELINE_ITEM", entityId: { in: [...cartoes.keys()] } }, _count: { _all: true } })
+      : Promise.resolve([]),
+    ok.has("contas")
+      ? prisma.financeEntryAttachment.findMany({ where: { tenantId: t, entry: { companyId: { in: companyIds }, kind: { in: tiposDeConta } } }, select: { entry: { select: { companyId: true } } } })
+      : Promise.resolve([]),
   ]);
   for (const d of documentos) somar(d.entityId, d._count._all);
   for (const a of solicitacoes) if (podeVerSolicitacao(ctx, a.request)) somar(a.request.companyId);
@@ -314,6 +432,9 @@ export async function totaisDoConnect(ctx: AuthContext, companyIds: string[]): P
   for (const a of processos) somar(a.process.companyId);
   for (const d of envios) somar(d.companyId, d._count._all);
   for (const a of conversa) somar(a.message.companyId);
+  for (const a of transferencias) somar(a.handoff.entityId);
+  for (const d of tarefas) somar(cartoes.get(d.entityId)?.companyId, d._count._all);
+  for (const a of contas) somar(a.entry.companyId);
   return total;
 }
 
@@ -334,7 +455,7 @@ export async function lerDoConnect(
 ): Promise<{ nome: string; mime: string; conteudo: Buffer; companyId: string } | null> {
   const prisma = getPrisma();
   const t = ctx.tenantId;
-  const { ok, pendencias: regua } = await origensAoAlcance(ctx);
+  const { ok, pendencias: regua, contas: tiposDeConta } = await origensAoAlcance(ctx);
   if (!ok.has(origem)) return null;
 
   switch (origem) {
@@ -393,6 +514,40 @@ export async function lerDoConnect(
       if (!a) return null;
       const conteudo = await anexosDaConversa.lerAnexo(a.fileUrl);
       return conteudo ? { nome: a.fileName, mime: a.mimeType, conteudo, companyId: a.message.companyId } : null;
+    }
+    case "transferencias": {
+      const a = await prisma.handoffAttachment.findFirst({
+        where: { id, tenantId: t, handoff: { AND: [scopedHandoffWhere(ctx), { entityType: "COMPANY" }] } },
+        select: { fileName: true, fileUrl: true, mimeType: true, handoff: { select: { entityId: true } } },
+      });
+      if (!a) return null;
+      const conteudo = await armazenamentoDoDrive.lerAnexo(a.fileUrl);
+      return conteudo ? { nome: a.fileName, mime: a.mimeType, conteudo, companyId: a.handoff.entityId } : null;
+    }
+    case "tarefas": {
+      const d = await prisma.document.findFirst({
+        where: { id, tenantId: t, entityType: "PIPELINE_ITEM" },
+        select: { fileName: true, fileUrl: true, mimeType: true, category: true, sensitive: true, entityId: true },
+      });
+      if (!d) return null;
+      const cartao = await prisma.pipelineItem.findFirst({
+        where: { id: d.entityId, tenantId: t, pipeline: accessiblePipelineWhere(ctx) },
+        select: { entityType: true, entityId: true, parent: { select: { entityType: true, entityId: true } } },
+      });
+      const dono = cartao?.entityType === "COMPANY" ? cartao : cartao?.parent?.entityType === "COMPANY" ? cartao.parent : null;
+      const grupo = grupoSensivelDoDocumento(d.category, d.sensitive);
+      if (!dono?.entityId || (grupo && !(await canViewSensitiveField(ctx, grupo)))) return null;
+      const conteudo = await lerArquivoDoDocumentoDaFicha(d.fileUrl);
+      return conteudo ? { nome: d.fileName, mime: d.mimeType, conteudo, companyId: dono.entityId } : null;
+    }
+    case "contas": {
+      const a = await prisma.financeEntryAttachment.findFirst({
+        where: { id, tenantId: t, entry: { kind: { in: tiposDeConta } } },
+        select: { fileName: true, fileUrl: true, mimeType: true, entry: { select: { companyId: true } } },
+      });
+      if (!a?.entry.companyId) return null;
+      const conteudo = await armazenamentoDosAnexos.lerAnexo(a.fileUrl);
+      return conteudo ? { nome: a.fileName, mime: a.mimeType, conteudo, companyId: a.entry.companyId } : null;
     }
   }
 }

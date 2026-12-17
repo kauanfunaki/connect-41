@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, Paperclip, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { extensaoDe, formatarBytes, formatosDoAccept } from "@/lib/fileSize";
 import { ACCEPT_DOS_ANEXOS, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO_DO_ANEXO } from "@/lib/financeiro/pendencias/anexo";
-import { juntarAnexos } from "@/lib/financeiro/pendencias/juntarAnexos";
+import { juntarAnexos, type RegrasDosAnexos } from "@/lib/financeiro/pendencias/juntarAnexos";
 
-const REGRAS = { accept: ACCEPT_DOS_ANEXOS, maxBytes: TAMANHO_MAXIMO_DO_ANEXO, maximo: MAXIMO_DE_ANEXOS };
-const LIMITE_EM_MB = Math.round(TAMANHO_MAXIMO_DO_ANEXO / (1024 * 1024));
+const REGRAS: RegrasDosAnexos = { accept: ACCEPT_DOS_ANEXOS, maxBytes: TAMANHO_MAXIMO_DO_ANEXO, maximo: MAXIMO_DE_ANEXOS };
 
 /** O navegador deixa montar a lista do campo de arquivo (`DataTransfer`)? */
 function montaLista(): boolean {
@@ -36,15 +35,37 @@ function montaLista(): boolean {
  * O `id` do campo segue `${idBase}-0`, o que os rótulos (`htmlFor`) de quem
  * usa já apontam. A conferência de verdade (assinatura, tamanho) é no
  * servidor; o `accept` aqui só poupa a viagem.
+ *
+ * `regras` troca os formatos e os limites (a transferência aceita os formatos
+ * dos Arquivos, 17/12/2026), e `aoMudar` conta o que está escolhido.
  */
-export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; variante?: "faixa" | "botao" }) {
+export function CampoDeAnexos({
+  idBase,
+  variante = "faixa",
+  regras = REGRAS,
+  aoMudar,
+}: {
+  idBase: string;
+  variante?: "faixa" | "botao";
+  regras?: RegrasDosAnexos;
+  aoMudar?: (arquivos: File[]) => void;
+}) {
   const campo = useRef<HTMLInputElement>(null);
-  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [arquivos, guardarArquivos] = useState<File[]>([]);
+  const avisar = useRef(aoMudar);
+  useEffect(() => {
+    avisar.current = aoMudar;
+  });
+  const setArquivos = useCallback((lista: File[]) => {
+    guardarArquivos(lista);
+    avisar.current?.(lista);
+  }, []);
+  const limiteEmMb = Math.round(regras.maxBytes / (1024 * 1024));
   const [recusados, setRecusados] = useState<string[]>([]);
   const [sobre, setSobre] = useState(false);
   const inputId = `${idBase}-0`;
   const ajudaId = `${idBase}-ajuda`;
-  const cheio = arquivos.length >= MAXIMO_DE_ANEXOS;
+  const cheio = arquivos.length >= regras.maximo;
 
   // O formulário limpo (o React 19 limpa o `<form action>` depois da ação, e
   // o `reset()` também) esvazia o campo: a lista acompanha, para nunca mostrar
@@ -58,7 +79,7 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
     };
     form.addEventListener("reset", limpar);
     return () => form.removeEventListener("reset", limpar);
-  }, []);
+  }, [setArquivos]);
 
   function gravarNoCampo(lista: File[]) {
     if (!campo.current) return;
@@ -71,13 +92,13 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
     if (!files || files.length === 0) return;
     if (!montaLista()) {
       // Sem `DataTransfer`, o campo fica com a última escolha: a lista também.
-      const r = juntarAnexos([], Array.from(files), REGRAS);
+      const r = juntarAnexos([], Array.from(files), regras);
       if (r.recusados.length > 0 && campo.current) campo.current.value = "";
       setArquivos(r.recusados.length > 0 ? [] : r.arquivos);
       setRecusados(r.recusados);
       return;
     }
-    const r = juntarAnexos(arquivos, Array.from(files), REGRAS);
+    const r = juntarAnexos(arquivos, Array.from(files), regras);
     setArquivos(r.arquivos);
     setRecusados(r.recusados);
     gravarNoCampo(r.arquivos);
@@ -93,7 +114,7 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
     campo.current?.focus();
   }
 
-  const formatos = formatosDoAccept(ACCEPT_DOS_ANEXOS);
+  const formatos = formatosDoAccept(regras.accept);
 
   // A variante da caixa de escrever das conversas (06/12/2026, MEL-1138): o
   // "Anexar" na linha das ferramentas, com os arquivos escolhidos em etiquetas
@@ -109,7 +130,7 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
           name="anexos"
           type="file"
           multiple
-          accept={ACCEPT_DOS_ANEXOS}
+          accept={regras.accept}
           aria-describedby={ajudaId}
           tabIndex={cheio ? -1 : undefined}
           className="peer sr-only"
@@ -117,7 +138,7 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
         />
         <label
           htmlFor={inputId}
-          data-dica={cheio ? `Limite de ${MAXIMO_DE_ANEXOS} arquivos por envio` : `${formatos} · até ${LIMITE_EM_MB} MB cada · até ${MAXIMO_DE_ANEXOS} arquivos`}
+          data-dica={cheio ? `Limite de ${regras.maximo} arquivos por envio` : `${formatos} · até ${limiteEmMb} MB cada · até ${regras.maximo} arquivos`}
           onDragOver={(e) => {
             e.preventDefault();
             setSobre(true);
@@ -139,7 +160,7 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
           <Paperclip size={14} aria-hidden /> Anexar
         </label>
         <span id={ajudaId} className="sr-only">
-          {formatos} · até {LIMITE_EM_MB} MB cada · até {MAXIMO_DE_ANEXOS} arquivos
+          {formatos} · até {limiteEmMb} MB {regras.maxTotal ? "somados" : "cada"} · até {regras.maximo} arquivos
         </span>
         {arquivos.length > 0 && (
           <ul aria-label="Arquivos escolhidos" className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -176,7 +197,7 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
         name="anexos"
         type="file"
         multiple
-        accept={ACCEPT_DOS_ANEXOS}
+        accept={regras.accept}
         aria-describedby={ajudaId}
         tabIndex={cheio ? -1 : undefined}
         className="peer sr-only"
@@ -185,7 +206,7 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
 
       {cheio ? (
         <p id={ajudaId} className="text-helper text-fg-muted">
-          Limite de {MAXIMO_DE_ANEXOS} arquivos por envio. Para trocar um, toque em Tirar.
+          Limite de {regras.maximo} arquivos por envio. Para trocar um, toque em Tirar.
         </p>
       ) : (
         <label
@@ -223,7 +244,7 @@ export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; 
               </span>
             </span>
             <span id={ajudaId} className="block text-helper text-fg-muted">
-              {formatos} · até {LIMITE_EM_MB} MB cada · até {MAXIMO_DE_ANEXOS} arquivos
+              {formatos} · até {limiteEmMb} MB {regras.maxTotal ? "somados" : "cada"} · até {regras.maximo} arquivos
             </span>
           </span>
         </label>

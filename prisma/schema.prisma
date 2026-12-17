@@ -1502,6 +1502,8 @@ enum HandoffEventType {
   ASSIGNEES_CHANGED
   EDITED
   REOPENED
+  /// Documento anexado (17/12/2026, FUN-1421); o texto é a lista dos nomes.
+  ATTACHED
 }
 
 enum AiProvider {
@@ -2642,6 +2644,7 @@ model User {
   clientRequestMessages       ClientRequestMessage[]     @relation("ClientRequestMessageAuthorUser")
   clientRequestAttachments    ClientRequestAttachment[]  @relation("ClientRequestAttachmentUser")
   financeEntryAttachments     FinanceEntryAttachment[]   @relation("FinanceEntryAttachmentUser")
+  handoffAttachments HandoffAttachment[] @relation("HandoffAttachmentUser")
   companyMessages             CompanyMessage[]           @relation("CompanyMessageAuthorUser")
   serviceRequestsAssigned     ServiceRequest[]           @relation("ServiceRequestAssignee")
   serviceRequestsClosed       ServiceRequest[]           @relation("ServiceRequestClosedBy")
@@ -8901,6 +8904,7 @@ model Handoff {
   views     HandoffView[]
   sectors   HandoffSector[]
   events    HandoffEvent[]
+  attachments HandoffAttachment[]
 
   @@unique([tenantId, number])
   @@index([tenantId, createdAt])
@@ -9029,6 +9033,30 @@ model HandoffEvent {
 
   @@index([tenantId, handoffId, createdAt])
   @@map("handoff_events")
+}
+
+/// Documento anexado a uma transferência (17/12/2026, FUN-1421): subido do
+/// computador ou copiado dos Arquivos da empresa. Fica no mesmo armazenamento
+/// dos Arquivos (bucket ou storage/drive) e aparece em "Do Connect".
+model HandoffAttachment {
+  id               String   @id @default(uuid())
+  tenantId         String
+  handoffId        String
+  uploadedByUserId String?
+  fileName         String   @db.VarChar(255)
+  /// "<tenantId>/<uuid>.<ext>" sob storage/drive, ou "s3:…" no bucket — nunca vem do usuário.
+  fileUrl          String   @db.VarChar(255)
+  mimeType         String   @db.VarChar(120)
+  sizeBytes        Int
+  createdAt        DateTime @default(now())
+
+  handoff        Handoff @relation(fields: [handoffId], references: [id], onDelete: Cascade)
+  uploadedByUser User?   @relation("HandoffAttachmentUser", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([handoffId, createdAt])
+  @@index([tenantId])
+  @@index([uploadedByUserId])
+  @@map("handoff_attachments")
 }
 
 // Trilha de auditoria — quem fez o quê, quando. Somente leitura pela UI
@@ -13497,6 +13525,10 @@ model DriveFile {
   /// DRIVE_FILE_EXPIRING (src/lib/alerts.ts). Veio com a aba Documentos da
   /// empresa, que se juntou aos Arquivos em 09/10/2026.
   expiresAt   DateTime?
+  /// A "Data de modificação" da lista, como no Explorador (17/12/2026, MEL-1418):
+  /// a do arquivo no computador ou na rede de quem mandou. Sem ela, vale a do
+  /// envio (`createdAt`). Renomear e mover não mudam.
+  modifiedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?

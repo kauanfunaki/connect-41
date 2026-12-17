@@ -131,6 +131,17 @@ export function CascoDaTabela({
 }
 
 /**
+ * A barra do casco sem a tabela pronta (17/12/2026, MEL-1418): para a lista cuja
+ * barra não é "busca, Filtros e contagem" — a barra de endereço dos Arquivos.
+ * Fica dentro de uma `<section className="c41-casco">`, com a tabela logo depois.
+ */
+export function BarraDoCasco({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`c41-casco-barra flex gap-x-4 gap-y-2 min-h-13 px-4 py-2.5 mb-2 bg-surface border border-border rounded-lg shadow-xs ${className}`.trim()}>{children}</div>
+  );
+}
+
+/**
  * A busca e, logo depois dela, o Filtros (08/12/2026, MEL-1266, opção A
  * escolhida pelo Kauan). A largura da busca é a que a tela dá à `CampoDeBusca`
  * (256, 288, 320px…, pelo que dá para buscar ali), e o Filtros vem a 8px dela.

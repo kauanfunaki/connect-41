@@ -18,7 +18,7 @@ export const PASSO_DOS_DETALHES = 2;
 export const PASSO_DA_REVISAO = 3;
 
 /** Os campos que o servidor pode apontar no erro (`CampoDaTransferencia`, sem o "geral"). */
-export type CampoDoPasso = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo";
+export type CampoDoPasso = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo" | "documentos";
 
 /** Em que passo mora cada campo: o erro do servidor volta a pessoa para ele. */
 export const PASSO_DO_CAMPO: Record<CampoDoPasso, number> = {
@@ -28,6 +28,7 @@ export const PASSO_DO_CAMPO: Record<CampoDoPasso, number> = {
   origem: PASSO_DOS_SETORES,
   setores: PASSO_DOS_SETORES,
   prazo: PASSO_DOS_DETALHES,
+  documentos: PASSO_DOS_DETALHES,
 };
 
 export type DadosDoAssistente = {

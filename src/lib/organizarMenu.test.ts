@@ -83,7 +83,7 @@ describe("o Geral e o que fica dentro de cada menu (09/11/2026)", () => {
     expect(lerOrdemDoMenu('{"grupos":[],"telas":[],"geral":["agenda"],"dentro":{"tech_ops_center":["sub:Apps","sub:Robôs",3],"vazio":[],"ruim":"x"}}')).toEqual({
       grupos: [],
       telas: [],
-      geral: ["agenda"],
+      geral: ["arquivos", "agenda"],
       dentro: { tech_ops_center: ["sub:Apps", "sub:Robôs"] },
     });
     expect(ordemEhPadrao({ grupos: [], telas: [], dentro: { apoio: ["manuais"] } })).toBe(false);
@@ -119,12 +119,12 @@ describe("ordem gravada com o Quadro de tarefas dentro do Apoio", () => {
 
   it("o item entra no Geral logo depois de Cadastros, e o Apoio fica onde o setor o pôs", () => {
     const lida = ler({ geral: ["apoio", "cadastros", "transferencias", "agenda"], dentro: { apoio: ["senhas", "quadros", "manuais"] } });
-    expect(lida.geral).toEqual(["apoio", "cadastros", "quadros", "transferencias", "agenda"]);
+    expect(lida.geral).toEqual(["apoio", "cadastros", "arquivos", "quadros", "transferencias", "agenda"]);
     expect(lida.dentro).toEqual({ apoio: ["senhas", "manuais"] });
   });
 
   it("sem Cadastros na ordem, entra onde estava o Apoio", () => {
-    expect(ler({ geral: ["transferencias", "apoio", "agenda"] }).geral).toEqual(["transferencias", "quadros", "apoio", "agenda"]);
+    expect(ler({ geral: ["transferencias", "apoio", "agenda"] }).geral).toEqual(["arquivos", "transferencias", "quadros", "apoio", "agenda"]);
   });
 
   it("escondido pelo olho dentro do Apoio continua escondido, agora no Geral", () => {
@@ -134,7 +134,7 @@ describe("ordem gravada com o Quadro de tarefas dentro do Apoio", () => {
   });
 
   it("a ordem que já conhece o item, ou sem ordem do Geral, não muda", () => {
-    const nova = { grupos: [], telas: [], geral: ["cadastros", "agenda", "quadros", "apoio"], ocultasGeral: ["quadros"] };
+    const nova = { grupos: [], telas: [], geral: ["cadastros", "arquivos", "agenda", "quadros", "apoio"], ocultasGeral: ["quadros"] };
     expect(lerOrdemDoMenu(JSON.stringify(nova))).toEqual(nova);
     expect(ler({ ocultas: ["x"] })).toEqual({ grupos: [], telas: [], ocultas: ["x"] });
     // Só a posição no Apoio: sai, e a ordem volta a ser a padrão.
@@ -155,8 +155,8 @@ describe("o olho do Ordem no menu", () => {
   it("o Geral traz só o que pode aparecer, e os grupos com as telas de dentro", () => {
     const ligados = new Set(["portal_solicitacoes", "arquivos", "bpo_manual"]);
     const itens = itensDoGeralNoOlho({ ligado: (c) => ligados.has(c), quadros: "Quadro de tarefas", chamadosNoGeral: false });
-    expect(itens.map((i) => i.chave)).toEqual(["cadastros", "quadros", "transferencias", "clientes", "agenda", "apoio"]);
-    expect(itens.find((i) => i.chave === "clientes")?.filhos?.map((f) => f.chave)).toEqual(["solicitacoes", "arquivos"]);
+    expect(itens.map((i) => i.chave)).toEqual(["cadastros", "arquivos", "quadros", "transferencias", "clientes", "agenda", "apoio"]);
+    expect(itens.find((i) => i.chave === "clientes")?.filhos?.map((f) => f.chave)).toEqual(["solicitacoes"]);
     expect(itens.find((i) => i.chave === "apoio")?.filhos?.map((f) => f.chave)).toEqual(["manuais"]);
     expect(itens.find((i) => i.chave === "cadastros")?.filhos?.map((f) => f.chave)).toEqual(["empresas", "pessoas"]);
   });

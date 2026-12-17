@@ -35,7 +35,9 @@ import {
   rotuloDoSped,
   tituloDasContasDoDia,
   tituloDaTarefaDaPessoa,
+  PRIORIDADE_DA_TRANSFERENCIA,
   tituloDaTarefaDaSolicitacao,
+  tituloDaTarefaDaTransferencia,
   tituloDaTarefaDeVencimento,
   tituloDaTarefaDoChamado,
   trechoDoPedido,
@@ -43,6 +45,8 @@ import {
 } from "./gatilhos";
 import { EVENTO_POR_DATA, ORIGEM_DA_DATA, ajusteDaRegra, lerRegraDaData, ocorrenciaDevida, quandoDaRegra, tituloDaOcorrencia } from "./gatilhoPorData";
 import { feriadosDoEscritorio } from "@/lib/feriados";
+import { tituloDaTransferencia } from "@/lib/handoffs";
+import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { sanitizeDocumentHtml } from "@/lib/clientDocuments";
 import { lerDadosDoModelo } from "./novaTarefa";
 
@@ -184,8 +188,19 @@ async function abrirTarefa(
   g: GatilhoAtivo,
   destino: { stageId: string; responsavelId: string | null },
   origem: { tipo: string; id: string },
-  tarefa: { title: string; description: string; dueDate?: Date | null; priority?: number; tagIds?: string[] },
+  tarefa: {
+    title: string;
+    description: string;
+    dueDate?: Date | null;
+    priority?: number;
+    tagIds?: string[];
+    /** A empresa ou a pessoa do cartão, quando a origem tem uma. */
+    entidade?: { tipo: "COMPANY" | "PERSON"; id: string };
+    /** Quem já cuida da origem: vale no lugar do responsável do gatilho. */
+    responsaveis?: string[];
+  },
 ): Promise<boolean> {
+  const responsaveis = tarefa.responsaveis?.length ? tarefa.responsaveis : destino.responsavelId ? [destino.responsavelId] : [];
   try {
     await criarComNumero("tarefa", g.tenantId, async (tx, number) => {
       const item = await tx.pipelineItem.create({
@@ -199,7 +214,8 @@ async function abrirTarefa(
           dueDate: tarefa.dueDate ?? null,
           priority: tarefa.priority ?? 0,
           tags: tarefa.tagIds && tarefa.tagIds.length > 0 ? { create: tarefa.tagIds.map((tagId) => ({ tagId })) } : undefined,
-          assignees: destino.responsavelId ? { create: [{ userId: destino.responsavelId }] } : undefined,
+          assignees: responsaveis.length > 0 ? { create: responsaveis.map((userId) => ({ userId })) } : undefined,
+          ...(tarefa.entidade ? { entityType: tarefa.entidade.tipo, entityId: tarefa.entidade.id } : {}),
         },
         select: { id: true },
       });
@@ -357,7 +373,15 @@ async function dispararCertidoes(g: GatilhoAtivo): Promise<number> {
 // O mesmo molde do chamado: o que foi criado depois de ligado o gatilho e nos
 // últimos 30 dias, uma tarefa por registro. Cada evento diz só como buscar.
 
-type OrigemNova = { id: string; titulo: string; descricao: string; prazo?: Date | null };
+type OrigemNova = {
+  id: string;
+  titulo: string;
+  descricao: string;
+  prazo?: Date | null;
+  prioridade?: number;
+  entidade?: { tipo: "COMPANY" | "PERSON"; id: string };
+  responsaveis?: string[];
+};
 
 async function dispararNovos(g: GatilhoAtivo, codigo: string, buscar: (desde: Date, jaAbertos: string[]) => Promise<OrigemNova[]>): Promise<number> {
   const evento = eventoDoGatilho(codigo)!;
@@ -372,7 +396,14 @@ async function dispararNovos(g: GatilhoAtivo, codigo: string, buscar: (desde: Da
   if (!destino) return 0;
   let abertas = 0;
   for (const o of origens) {
-    const ok = await abrirTarefa(g, destino, { tipo: evento.origemTipo, id: o.id }, { title: o.titulo, description: o.descricao, dueDate: o.prazo ?? null });
+    const ok = await abrirTarefa(g, destino, { tipo: evento.origemTipo, id: o.id }, {
+      title: o.titulo,
+      description: o.descricao,
+      dueDate: o.prazo ?? null,
+      priority: o.prioridade,
+      entidade: o.entidade,
+      responsaveis: o.responsaveis,
+    });
     if (ok) abertas++;
   }
   if (abertas > 0) revalidar(g.pipelineId);
@@ -402,6 +433,53 @@ async function dispararSolicitacoes(g: GatilhoAtivo): Promise<number> {
       titulo: tituloDaTarefaDaSolicitacao(s.number, s.subject.label, nomeExibicao(s.company)),
       descricao: descricaoDaOrigem("o cliente abriu a solicitação pelo portal", { href: endereco("solicitacao", s.number), rotulo: `Abrir a solicitação nº ${s.number}` }, trechoDoPedido(s.description)),
       prazo: s.responseDue,
+    }));
+  });
+}
+
+/**
+ * "Transferência chegou ao setor" (17/12/2026, FUN-1425): as partes que
+ * esperam o setor do gatilho. A tarefa leva a empresa (ou a pessoa), a
+ * prioridade, o prazo e quem já responde pela parte; a instrução do setor e as
+ * tarefas da parte vão na descrição. Finalizar continua sendo na transferência.
+ */
+async function dispararTransferencias(g: GatilhoAtivo): Promise<number> {
+  return dispararNovos(g, "transferencia.no_setor", async (desde, ja) => {
+    const prisma = getPrisma();
+    const partes = await prisma.handoffSector.findMany({
+      where: { tenantId: g.tenantId, sectorCode: g.sectorCode, status: { in: ["NEW", "IN_PROGRESS"] }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: {
+        id: true,
+        instruction: true,
+        assignees: { select: { userId: true } },
+        tasks: { orderBy: { position: "asc" }, select: { title: true } },
+        handoff: { select: { number: true, subject: true, description: true, fromSector: true, priority: true, prazo: true, entityType: true, entityId: true } },
+      },
+    });
+    if (partes.length === 0) return [];
+    const ids = (tipo: "COMPANY" | "PERSON") => [...new Set(partes.filter((p) => p.handoff.entityType === tipo).map((p) => p.handoff.entityId))];
+    const [empresas, pessoas, { labels }] = await Promise.all([
+      prisma.company.findMany({ where: { tenantId: g.tenantId, id: { in: ids("COMPANY") } }, select: { id: true, name: true, displayName: true } }),
+      prisma.person.findMany({ where: { tenantId: g.tenantId, id: { in: ids("PERSON") } }, select: { id: true, name: true } }),
+      getSectorMaps(g.tenantId),
+    ]);
+    const nomes = new Map([...empresas.map((e) => [e.id, nomeExibicao(e)] as const), ...pessoas.map((p) => [p.id, p.name] as const)]);
+    return partes.map(({ id, instruction, assignees, tasks, handoff: h }) => ({
+      id,
+      titulo: tituloDaTarefaDaTransferencia(h.number, tituloDaTransferencia(h), nomes.get(h.entityId) ?? null),
+      descricao:
+        descricaoDaOrigem(
+          `transferência pedida pelo setor ${sectorLabel(labels, h.fromSector)}`,
+          { href: endereco("transferencia", h.number), rotulo: `Abrir a transferência nº ${h.number}` },
+          trechoDoPedido(instruction || h.description || "") || undefined,
+        ) + (tasks.length > 0 ? `<ul>${tasks.map((t) => `<li>${escapar(t.title)}</li>`).join("")}</ul>` : ""),
+      prazo: h.prazo,
+      prioridade: PRIORIDADE_DA_TRANSFERENCIA[h.priority],
+      // A empresa ou pessoa excluída não vira vínculo do cartão.
+      entidade: nomes.has(h.entityId) ? { tipo: h.entityType, id: h.entityId } : undefined,
+      responsaveis: assignees.map((a) => a.userId),
     }));
   });
 }
@@ -787,6 +865,7 @@ const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
   "dp.afastamento": dispararAfastamentos,
   "solicitacao.no_setor": dispararSolicitacoes,
   "chamado.no_setor": dispararChamados,
+  "transferencia.no_setor": dispararTransferencias,
   "licenca.vencendo": dispararLicencas,
   "certidao.vencendo": dispararCertidoes,
   [EVENTO_POR_DATA]: dispararPorData,

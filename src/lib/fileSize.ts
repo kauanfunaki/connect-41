@@ -96,3 +96,8 @@ export function formatosDoAccept(accept: string): string {
   );
   return [...new Set(rotulos)].join(", ");
 }
+
+const ABREM_NO_NAVEGADOR = new Set(["PDF", "PNG", "JPG", "JPEG", "GIF", "WEBP"]);
+
+/** PDF e imagem abrem na aba do navegador; o resto baixa. */
+export const abreNoNavegador = (nomeArquivo: string): boolean => ABREM_NO_NAVEGADOR.has(extensaoDe(nomeArquivo));

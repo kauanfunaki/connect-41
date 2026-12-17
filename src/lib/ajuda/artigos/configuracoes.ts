@@ -271,7 +271,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Na barra lateral, abra o grupo “Atendimento” e escolha “Atendimento”; no grupo ficam também Solicitações e Arquivos. O número no grupo soma o que espera você nas três; dentro dele, cada tela mostra o seu.",
+      "Na barra lateral, abra o grupo “Atendimento” e escolha “Atendimento”; no grupo fica também Solicitações. O número no grupo soma o que espera você nas duas; dentro dele, cada tela mostra o seu.",
       "“Métricas” mostra os atendimentos abertos no período. Os tempos são a mediana: o do meio, que um atendimento esquecido não distorce.",
       "No alto da lista, “Todas”, “Sem setor” e “Minhas”; os outros recortes (Pedidos, Aguardando, Encerradas…) ficam no seletor ao lado da busca. O filete à esquerda de cada conversa tem a cor do setor, e é cinza-escuro enquanto ela ainda não tem setor.",
       "As configurações ficam em Configurações › Atendimento. A aba “Canais” mostra os dois números, o do escritório e o do Recrutamento, com a situação de cada um; as outras abas (Horário, Equipe e setores, Desfechos, Mensagens prontas) valem para o WhatsApp do escritório. O número em si se conecta na tela de WhatsApp.",

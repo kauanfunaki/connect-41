@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
 import { logAudit } from "@/lib/audit";
-import { MODULO_ARQUIVOS, podeMexerNoCaminho } from "@/lib/drive/regras";
+import { MODULO_ARQUIVOS, lerDataDeModificacao, podeMexerNoCaminho } from "@/lib/drive/regras";
 import { guardarArquivo, pastaParaAEquipe } from "@/lib/drive/servidor";
 import { FOLGA_DO_ENVELOPE, tamanhoMaximoNoDrive } from "@/lib/drive/limiteServidor";
 import { rotuloDoLimite } from "@/lib/drive/tipoDoArquivo";
@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
       uploadedByUserId: ctx.userId,
       origem: "tela",
       loteId: lerLote(form.get("lote")),
+      modificadoEm: lerDataDeModificacao(form.get("modificadoEm")),
     });
     if (!r.ok) return NextResponse.json({ error: r.erro }, { status: 400 });
     await logAudit({

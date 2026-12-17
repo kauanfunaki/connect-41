@@ -44,7 +44,7 @@ O robô **só lê** a rede. Ele não apaga, não move e não renomeia nada lá.
 
 ## 4. Ligar as empresas do piloto
 
-Em **Administração › Arquivos › Pasta de rede**, escolha 2 ou 3 empresas e clique em **Ligar no piloto**. Para um lote (16/12/2026), **Ligar várias** aceita a busca, a escolha de várias e “Todas as ativas”, e pede confirmação; fica uma linha só na Auditoria, com os nomes.
+Em **Arquivos › ⋯ › Pasta de rede** (tela própria desde 17/12/2026), ligue o interruptor de 2 ou 3 empresas. Para um lote, **Ligar empresas** aceita a busca, a escolha de várias e “Todas as ativas”, e pede confirmação; fica uma linha só na Auditoria, com os nomes.
 
 A lista mostra quantos arquivos já vieram de cada empresa e quando chegou o último. Para tirar uma empresa do piloto, desligue o interruptor. Vale na hora.
 
@@ -148,7 +148,7 @@ As pastas da Contabilidade não seguem o modelo dos Arquivos e não têm o CNPJ 
 **Roteiro:**
 1. `node scripts/pasta-de-rede.mjs --config=<arquivo> --previa`. Só lê. No terminal saem só contagens: o que entra, o que fica de fora por motivo, as pastas sem empresa e as empresas fora do piloto. O relatório com os nomes vai para `<arquivo>-previa.json`, só nesta máquina.
 2. Aval do Kauan na prévia.
-3. Ligar as empresas do lote no piloto (Administração › Arquivos).
+3. Ligar as empresas do lote (Arquivos › ⋯ › Pasta de rede).
 4. `--once` duas vezes: a primeira volta só marca os arquivos (o robô espera o arquivo parar de mudar), e a segunda envia. Ou `--watch`.
 5. Conferir o lote na tela e no Ops Center, e passar ao lote seguinte trocando `pastasDeEmpresa` ou `prioridades`.
 
@@ -183,3 +183,13 @@ As pastas da Contabilidade não seguem o modelo dos Arquivos e não têm o CNPJ 
 - Respostas de erro:
   - 401 (chave), 409 (o mesmo arquivo já está sendo recebido) e 5xx: o robô tenta de novo na volta seguinte;
   - os outros 4xx são recusa do conteúdo: o robô só tenta de novo quando o arquivo muda (ou, na recusa por tamanho e por formato, quando a regra do Connect muda).
+
+## A data de modificação (17/12/2026, MEL-1418)
+
+A lista dos Arquivos mostra a data de modificação do arquivo na rede. O robô manda essa data junto de cada arquivo. O que já tinha entrado antes aparece com a data do envio até rodar, uma vez, na pasta do Connect:
+
+```powershell
+node scripts/datas-da-rede.mjs
+```
+
+Ele lê as datas dos arquivos de estado do robô (`.local/**/*-estado.json`), não abre a rede nem reenvia nada, e pode repetir.

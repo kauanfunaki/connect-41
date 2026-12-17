@@ -14,6 +14,10 @@ const estado = {
   processos: [] as unknown[],
   documento: null as unknown,
   pendencia: null as unknown,
+  transferencias: [] as unknown[],
+  filtroDasTransferencias: null as unknown,
+  cartoes: [] as unknown[],
+  contas: [] as unknown[],
 };
 
 vi.mock("@/lib/prisma", () => ({
@@ -24,6 +28,9 @@ vi.mock("@/lib/prisma", () => ({
     processDocument: { findMany: async () => estado.processos },
     clientDocument: { findMany: async () => [], groupBy: async () => [] },
     companyMessageAttachment: { findMany: async () => [] },
+    handoffAttachment: { findMany: async (a: { where: { handoff: { AND: unknown[] } } }) => (estado.filtroDasTransferencias = a.where.handoff.AND[0], estado.transferencias) },
+    pipelineItem: { findMany: async () => estado.cartoes },
+    financeEntryAttachment: { findMany: async (a: { where: { entry: { kind: { in: string[] } } } }) => (estado.contas as { entry: { kind: string } }[]).filter((c) => a.where.entry.kind.in.includes(c.entry.kind)) },
   }),
 }));
 vi.mock("@/lib/modules", () => {
@@ -81,9 +88,29 @@ beforeEach(() => {
   estado.processos = [{ ...anexoBase, id: "d1", description: null, process: { id: "pr1", title: null, type: { name: "Alteração" } } }];
   estado.documento = null;
   estado.pendencia = null;
+  estado.transferencias = [];
+  estado.cartoes = [];
+  estado.contas = [];
 });
 
 const ids = async (c: AuthContext) => (await anexosDoConnect(c, "emp")).flatMap((g) => g.itens.map((i) => i.id)).sort();
+
+describe("as origens de 17/12/2026 (FUN-1421)", () => {
+  const conta = (id: string, kind: string) => ({ ...anexoBase, id, entry: { kind, description: "Aluguel" } });
+
+  it("transferência: quem pergunta ao banco é a régua da própria transferência", async () => {
+    estado.transferencias = [{ ...anexoBase, id: "t1", handoff: { id: "h1", number: 8, subject: "Baixa de CNPJ" } }];
+    const grupos = await anexosDoConnect(ctx("SECTOR_USER", ["dp"], "outro"), "emp");
+    expect(grupos.find((g) => g.origem === "transferencias")?.itens[0]).toMatchObject({ id: "t1", contexto: "Transferência nº 8 · Baixa de CNPJ", baixar: "/api/transferencias/anexos/t1" });
+    expect(JSON.stringify(estado.filtroDasTransferencias)).toContain("requestedBy");
+  });
+
+  it("conta: só para quem vê o setor das contas", async () => {
+    estado.contas = [conta("c1", "PAGAR"), conta("c2", "RECEBER")];
+    expect(await ids(ctx("SECTOR_USER", ["bpo"], "outro"))).toEqual(expect.arrayContaining(["c1", "c2"]));
+    expect(await ids(ctx("SECTOR_USER", ["fiscal"], "outro"))).not.toContain("c1");
+  });
+});
 
 describe("anexosDoConnect", () => {
   it("solicitação: só do setor de quem vê, ou da qual a pessoa é responsável", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { novosPorPasta, ordenarEmpresas, paginar, type EmpresaNaLista } from "./listaDeEmpresas";
+import { EMPRESAS_POR_PAGINA, novosPorPasta, ordenarEmpresas, ordenarPelaColuna, paginar, type EmpresaNaLista } from "./listaDeEmpresas";
 
 const AGORA = new Date("2026-10-09T15:00:00Z");
 const dias = (n: number) => new Date(AGORA.getTime() - n * 86_400_000);
@@ -48,23 +48,28 @@ describe("a ordem e a página", () => {
     ...e,
   });
 
-  it("novidade primeiro, depois movimento recente, depois o nome", () => {
-    const lista = [
-      empresa("Alfa"),
-      empresa("Beta", { ultimoMovimento: dias(1) }),
-      empresa("Gama", { novos: 1, ultimoNovo: dias(3) }),
-      empresa("Delta", { novos: 2, ultimoNovo: dias(1) }),
-      empresa("Épsilon", { ultimoMovimento: dias(9) }),
-    ];
-    expect(ordenarEmpresas(lista, false).map((e) => e.nome)).toEqual(["Delta", "Gama", "Beta", "Épsilon", "Alfa"]);
-    // Com busca, o movimento não manda: nome.
-    expect(ordenarEmpresas(lista, true).map((e) => e.nome)).toEqual(["Delta", "Gama", "Alfa", "Beta", "Épsilon"]);
+  const lista = [
+    empresa("Beta", { ultimoMovimento: dias(1), arquivos: 5 }),
+    empresa("Alfa"),
+    empresa("Gama", { novos: 1, ultimoNovo: dias(3), arquivos: 2 }),
+    empresa("Delta", { novos: 2, ultimoNovo: dias(1) }),
+    empresa("Épsilon", { ultimoMovimento: dias(9), arquivos: 40 }),
+  ];
+
+  it("sem coluna escolhida: novidade primeiro, depois o nome", () => {
+    expect(ordenarEmpresas(lista).map((e) => e.nome)).toEqual(["Delta", "Gama", "Alfa", "Beta", "Épsilon"]);
+  });
+
+  it("pela coluna clicada (MEL-1418), com o nome desempatando", () => {
+    expect(ordenarPelaColuna(lista, "nome", "desc").map((e) => e.nome)).toEqual(["Gama", "Épsilon", "Delta", "Beta", "Alfa"]);
+    expect(ordenarPelaColuna(lista, "arquivos", "desc").map((e) => e.nome)).toEqual(["Épsilon", "Beta", "Gama", "Alfa", "Delta"]);
+    expect(ordenarPelaColuna(lista, "data", "asc").map((e) => e.nome)).toEqual(["Alfa", "Delta", "Gama", "Épsilon", "Beta"]);
   });
 
   it("pagina e corrige página fora do intervalo", () => {
-    const lista = Array.from({ length: 30 }, (_, i) => i);
-    expect(paginar(lista, 1)).toMatchObject({ pagina: 1, paginas: 3, total: 30, itens: lista.slice(0, 12) });
-    expect(paginar(lista, 3).itens).toEqual(lista.slice(24));
+    const lista = Array.from({ length: EMPRESAS_POR_PAGINA * 2 + 6 }, (_, i) => i);
+    expect(paginar(lista, 1)).toMatchObject({ pagina: 1, paginas: 3, total: lista.length, itens: lista.slice(0, EMPRESAS_POR_PAGINA) });
+    expect(paginar(lista, 3).itens).toEqual(lista.slice(EMPRESAS_POR_PAGINA * 2));
     expect(paginar(lista, 9).pagina).toBe(3);
     expect(paginar(lista, 0).pagina).toBe(1);
     expect(paginar([], 1)).toMatchObject({ pagina: 1, paginas: 1, total: 0, itens: [] });

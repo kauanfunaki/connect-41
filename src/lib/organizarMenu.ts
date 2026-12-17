@@ -1,5 +1,7 @@
 import { GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, telasDoBloco, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu, type TelaDoMenu } from "./menuDoSetor";
 
+import { NOME_DOS_ARQUIVOS } from "./drive/nome";
+
 // Organizar no próprio menu (09/11/2026, desenho "A · Organizar no próprio
 // menu"): as contas do arrastar e do olho, sem tela. O modo de edição da
 // lateral (`OrganizarMenuNaLateral`) só chama estas funções e grava o
@@ -29,7 +31,7 @@ export type ListaDoMenu =
  * melhoria-871): Solicitações, Atendimento e Arquivos, que eram itens soltos —
  * a ordem gravada com elas é convertida na leitura (`comAtendimentoAoClienteEmGrupo`).
  */
-export const CHAVES_DO_GERAL = ["cadastros", "quadros", "transferencias", "chamados", "agenda", "clientes", "apoio"] as const;
+export const CHAVES_DO_GERAL = ["cadastros", "arquivos", "quadros", "transferencias", "chamados", "agenda", "clientes", "apoio"] as const;
 
 /**
  * Os itens do Geral que são grupo, com telas dentro que o organizador ordena e
@@ -153,12 +155,12 @@ export function itensDoGeralNoOlho(o: {
       { chave: "empresas", label: "Empresas" },
       { chave: "pessoas", label: "Pessoas" },
     ]),
+    ...(o.ligado("arquivos") ? [{ chave: "arquivos", label: NOME_DOS_ARQUIVOS }] : []),
     { chave: "quadros", label: o.quadros },
     { chave: "transferencias", label: "Transferências" },
     ...grupo(GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, [
       o.ligado("portal_solicitacoes") && { chave: "solicitacoes", label: "Solicitações" },
       o.ligado("atendimento") && { chave: "atendimento", label: "Atendimento" },
-      o.ligado("arquivos") && { chave: "arquivos", label: "Arquivos" },
     ]),
     ...(o.chamadosNoGeral ? [{ chave: "chamados", label: "Chamados" }] : []),
     { chave: "agenda", label: "Agenda" },

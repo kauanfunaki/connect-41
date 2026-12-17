@@ -145,10 +145,13 @@ export const PLANO_DA_PESSOA: readonly Passo<AlvoPessoas>[] = [
 export async function arquivosDasPessoas(tx: Tx, a: AlvoPessoas): Promise<ArquivosDoCadastro> {
   const arquivos = semArquivos();
   if (a.ids.length === 0) return arquivos;
-  const [documentos, candidaturas] = await juntos(tx, [
+  const [documentos, candidaturas, transferencias] = await juntos(tx, [
     () => tx.document.findMany({ where: daEntidade(a), select: { fileUrl: true } }),
     () => tx.candidatura.findMany({ where: daPessoa(a), select: { resumeUrl: true } }),
+    // Os documentos das transferências da pessoa (FUN-1421): a linha sai em cascata; o arquivo, por aqui.
+    () => tx.handoffAttachment.findMany({ where: { tenantId: a.tenantId, handoff: daEntidade(a) }, select: { fileUrl: true } }),
   ]);
+  anotar(arquivos, "drive", transferencias.map((d) => d.fileUrl));
   anotar(arquivos, "documents", documentos.map((d) => d.fileUrl));
   arquivos.curriculos.push(...candidaturas.map((c) => c.resumeUrl).filter((u): u is string => !!u));
   return arquivos;

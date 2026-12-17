@@ -124,7 +124,7 @@ export function lerOrdemDoMenu(json: string | null | undefined): OrdemDoMenu {
     const dentro = porMenu(o.dentro);
     const ocultasDentro = porMenu(o.ocultasDentro);
     const ocultasGeral = lista(o.ocultasGeral);
-    return comAtendimentoAoClienteEmGrupo(comQuadroForaDoApoio({
+    return comArquivosForaDoAtendimento(comAtendimentoAoClienteEmGrupo(comQuadroForaDoApoio({
       grupos: lista(o.grupos),
       telas: lista(o.telas),
       ...(ocultas.length ? { ocultas } : {}),
@@ -132,7 +132,7 @@ export function lerOrdemDoMenu(json: string | null | undefined): OrdemDoMenu {
       ...(Object.keys(dentro).length ? { dentro } : {}),
       ...(ocultasGeral.length ? { ocultasGeral } : {}),
       ...(Object.keys(ocultasDentro).length ? { ocultasDentro } : {}),
-    }));
+    })));
   } catch {
     return ORDEM_PADRAO;
   }
@@ -211,17 +211,51 @@ export const GRUPO_DO_CLIENTE = "clientes";
 export const NOME_DO_GRUPO_DO_CLIENTE = "Atendimento";
 
 /** As telas que entraram no grupo, na ordem de sempre do menu. */
-export const TELAS_DO_GRUPO_DO_CLIENTE = ["solicitacoes", "atendimento", "arquivos"] as const;
+export const TELAS_DO_GRUPO_DO_CLIENTE = ["solicitacoes", "atendimento"] as const;
+
+/** Os Arquivos no Geral: soltos desde 17/12/2026 (MEL-1418), logo depois dos Cadastros. */
+const ARQUIVOS = "arquivos";
 
 /**
- * A ordem gravada antes de Solicitações, Atendimento e Arquivos virarem o
+ * A ordem gravada com os Arquivos dentro do grupo "Atendimento" (de 26/11 a
+ * 17/12/2026), lida no jeito novo (MEL-1418): a equipe não achava a tela dentro
+ * do grupo, e ela voltou a ser um item do Geral. Entra logo depois dos
+ * Cadastros — sem eles, no começo —, e a escondida continua escondida.
+ */
+export function comArquivosForaDoAtendimento(ordem: OrdemDoMenu): OrdemDoMenu {
+  const escondido = !!ordem.ocultasDentro?.[GRUPO_DO_CLIENTE]?.includes(ARQUIVOS);
+  const noGrupo = escondido || !!ordem.dentro?.[GRUPO_DO_CLIENTE]?.includes(ARQUIVOS);
+  const faltaNaOrdem = !!ordem.geral?.length && !ordem.geral.includes(ARQUIVOS);
+  if (!noGrupo && !faltaNaOrdem) return ordem;
+
+  const geral = ordem.geral?.length ? [...ordem.geral] : undefined;
+  if (geral && faltaNaOrdem) geral.splice(geral.indexOf("cadastros") + 1, 0, ARQUIVOS);
+  const semArquivos = (x: Record<string, string[]> | undefined) => {
+    const lista = Object.entries(x ?? {}).map(([mae, l]) => [mae, mae === GRUPO_DO_CLIENTE ? l.filter((c) => c !== ARQUIVOS) : l] as const).filter(([, l]) => l.length > 0);
+    return lista.length ? Object.fromEntries(lista) : undefined;
+  };
+  const { dentro: _dentro, ocultasDentro: _ocultas, ...resto } = ordem;
+  const dentro = semArquivos(_dentro);
+  const ocultasDentro = semArquivos(_ocultas);
+  return {
+    ...resto,
+    ...(geral ? { geral } : {}),
+    ...(dentro ? { dentro } : {}),
+    ...(ocultasDentro ? { ocultasDentro } : {}),
+    ...(escondido && !ordem.ocultasGeral?.includes(ARQUIVOS) ? { ocultasGeral: [...(ordem.ocultasGeral ?? []), ARQUIVOS] } : {}),
+  };
+}
+
+/**
+ * A ordem gravada antes de Solicitações e Atendimento (e, até 17/12/2026, os
+ * Arquivos) virarem o
  * grupo "Atendimento" do Geral (26/11/2026, melhoria-871), lida no
  * jeito novo — como a `comQuadroForaDoApoio`, sem script de banco: vale na
  * leitura e fica gravada no próximo "Concluir" do organizador.
  *
- * - Na ordem do Geral, o grupo entra no lugar da primeira das três, e as
- *   outras saem. A ordem em que elas estavam vira a ordem de dentro do grupo.
- * - Sem nenhuma das três na ordem do Geral (os módulos estavam desligados
+ * - Na ordem do Geral, o grupo entra no lugar da primeira delas, e a outra
+ *   sai. A ordem em que elas estavam vira a ordem de dentro do grupo.
+ * - Sem nenhuma na ordem do Geral (os módulos estavam desligados
  *   quando o setor gravou), o grupo vai para o fim, como qualquer item novo
  *   (`pelaOrdem`) — onde as três iriam antes.
  * - Escondida pelo olho no Geral continua escondida, agora dentro do grupo.

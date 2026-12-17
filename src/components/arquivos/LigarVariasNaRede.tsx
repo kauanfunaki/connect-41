@@ -1,18 +1,20 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Modal } from "@/components/ui/Modal";
+import { useToast } from "@/components/ui/Toast";
 import { normalizar } from "@/lib/buscaDeTelas";
-import type { EmpresaDaRede } from "@/lib/drive/pastaDeRedeServidor";
+import { empresasParaLigarNaRede, ligarPastaDeRedeEmLote } from "@/app/(app)/arquivos/modelo/actions";
 
-type Lote = (ids: string[]) => Promise<{ ligadas: string[] } | { erro: string }>;
+type EmpresaParaLigar = { id: string; nome: string; cnpj: string | null };
 
 /** As empresas da busca: pelo nome, sem acento, ou por parte do CNPJ. */
-export function empresasDaBusca(empresas: readonly EmpresaDaRede[], busca: string): EmpresaDaRede[] {
+export function empresasDaBusca(empresas: readonly EmpresaParaLigar[], busca: string): EmpresaParaLigar[] {
   const termo = normalizar(busca);
   const digitos = busca.replace(/\D/g, "");
   if (!termo) return [...empresas];
@@ -24,23 +26,27 @@ export function empresasDaBusca(empresas: readonly EmpresaDaRede[], busca: strin
  * de centenas de empresas, e o piloto ligava uma por vez. Marcar, ou "Todas as
  * ativas", e confirmar numa segunda tela, que diz quantas e o que acontece.
  */
-export function LigarVariasNaRede({ desligadas, ligarAction, aoLigar }: { desligadas: EmpresaDaRede[]; ligarAction: Lote; aoLigar: (ids: string[]) => void }) {
-  const [aberta, setAberta] = useState(false);
+export function LigarVariasNaRede({ haDesligadas }: { haDesligadas: boolean }) {
+  const router = useRouter();
+  const toast = useToast();
+  // As centenas de empresas só vêm quando a janela abre (17/12/2026, BUG-1419).
+  const [desligadas, setDesligadas] = useState<EmpresaParaLigar[] | null>(null);
+  const [abrindo, startAbrindo] = useTransition();
   return (
     <>
-      <Button variant="secondary" onClick={() => setAberta(true)} disabled={desligadas.length === 0}>
-        Ligar várias
+      <Button onClick={() => startAbrindo(async () => setDesligadas(await empresasParaLigarNaRede()))} disabled={!haDesligadas} loading={abrindo} loadingLabel="Abrindo…">
+        Ligar empresas
       </Button>
-      <Modal open={aberta} onClose={() => setAberta(false)} title="Ligar várias empresas" maxWidth="max-w-xl">
-        {aberta && (
+      <Modal open={desligadas !== null} onClose={() => setDesligadas(null)} title="Ligar empresas na pasta de rede" maxWidth="max-w-xl">
+        {desligadas && (
           <Escolha
             desligadas={desligadas}
-            ligarAction={ligarAction}
             aoLigar={(ids) => {
-              aoLigar(ids);
-              setAberta(false);
+              setDesligadas(null);
+              toast.success(`Pasta de rede ligada para ${ids.length} ${ids.length === 1 ? "empresa" : "empresas"}.`);
+              router.refresh();
             }}
-            aoFechar={() => setAberta(false)}
+            aoFechar={() => setDesligadas(null)}
           />
         )}
       </Modal>
@@ -48,7 +54,7 @@ export function LigarVariasNaRede({ desligadas, ligarAction, aoLigar }: { deslig
   );
 }
 
-function Escolha({ desligadas, ligarAction, aoLigar, aoFechar }: { desligadas: EmpresaDaRede[]; ligarAction: Lote; aoLigar: (ids: string[]) => void; aoFechar: () => void }) {
+function Escolha({ desligadas, aoLigar, aoFechar }: { desligadas: EmpresaParaLigar[]; aoLigar: (ids: string[]) => void; aoFechar: () => void }) {
   const [busca, setBusca] = useState("");
   const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(new Set());
   const [confirmando, setConfirmando] = useState(false);
@@ -66,7 +72,7 @@ function Escolha({ desligadas, ligarAction, aoLigar, aoFechar }: { desligadas: E
         if (marcadas.size === 0) return setErro("Escolha ao menos uma empresa.");
         if (!confirmando) return setConfirmando(true);
         startTransition(async () => {
-          const r = await ligarAction([...marcadas]);
+          const r = await ligarPastaDeRedeEmLote([...marcadas]);
           if ("erro" in r) return setErro(r.erro);
           aoLigar(r.ligadas);
         });
