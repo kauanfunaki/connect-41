@@ -1968,4 +1968,59 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Ao atualizar o honorário no Acessórias, o Connect lê a ficha da empresa lá antes e depois do envio. Se outro campo mudar, os envios travam até alguém conferir. O limite da API do Acessórias dá cerca de 2 segundos por empresa.",
     ],
   },
+
+  // ─── Painel da Controladoria (17/12/2026, FUN-1427 a FUN-1432) ────────────
+  {
+    chave: "controladoria_painel",
+    titulo: "Painel da Controladoria",
+    caminhos: ["/controladoria"],
+    resumo:
+      "A situação do escritório num lugar só: quantos clientes há, quanto entra de honorário, quais reajustes venceram, quem entrou e quem saiu, o que foi entregue no prazo, quanto cada setor demora para responder e o relatório mensal da diretoria.",
+    secoes: [
+      {
+        titulo: "Ver o que pede ação",
+        passos: [
+          "Na aba “Visão geral”, olhe a lista “Pede ação”. Cada linha diz quantos casos há e leva à tela onde se resolve.",
+          "Os gráficos de baixo mostram os clientes e os honorários nos últimos 12 meses. Passe o mouse em cada mês para ver o número.",
+        ],
+      },
+      {
+        titulo: "Gravar os reajustes",
+        passos: [
+          "Abra a aba “Reajustes”. Aparecem os contratos cuja data-base já passou e os que vencem em 60 dias, com o valor novo calculado pelo IPCA, pelo IGP-M ou pelo INPC dos 12 meses anteriores. O índice vem do Banco Central.",
+          "Marque os clientes ou clique em “Selecionar os que já têm índice”. Clique em “Gravar reajustes” e confirme.",
+          "A coluna “Vale desde” diz quando o valor novo começa. No reajuste vencido é o dia 1º do mês que vem: nada é cobrado para trás.",
+          "Quando o índice ainda não saiu ou não subiu, a linha diz o motivo e não pode ser marcada. Para usar outro percentual, clique em “Reajustar por mês”.",
+        ],
+      },
+      {
+        titulo: "Registrar a saída de um cliente",
+        passos: [
+          "No cadastro da empresa, mude o “Status” para “Inativo” ou “Cancelado”. Aparecem os campos “Saiu em” e “Motivo da saída”. Salve.",
+          "A empresa inativada direto na lista fica sem o motivo. Abra a aba “Entrada e saída” e clique em “Completar”, na lista “Saídas a completar”.",
+          "Quem saiu antes de 17/12/2026 também está nessa lista. Sem a data, a saída não entra nos gráficos.",
+        ],
+      },
+      {
+        titulo: "Conferir as entregas e o tempo de resposta",
+        passos: [
+          "Na aba “Entregas no prazo”, escolha o mês em “Filtros”. O mês é o do prazo, então o que venceu e ninguém entregou também conta.",
+          "A obrigação conta pelo prazo legal. A tarefa, o processo e a transferência contam pelo prazo deles. Embaixo, “O que atrasou” lista cada uma.",
+          "Na aba “Tempo de resposta”, compare os setores nas solicitações, no WhatsApp, nos chamados e nas transferências. Os tempos são de relógio corrido, com noite e fim de semana.",
+        ],
+      },
+      {
+        titulo: "Enviar o relatório à diretoria",
+        passos: [
+          "Na aba “Relatório”, escolha o mês. A tela abre no mês passado.",
+          "Escreva o “Comentário da Controladoria” e clique em “Salvar comentário”. Use “Baixar PDF” para conferir.",
+          "Clique em “Enviar à diretoria”. Recebe quem está escolhido em Gestão, na aba “Para a diretoria”. Os números ficam guardados como saíram.",
+        ],
+      },
+    ],
+    dicas: [
+      "As abas “Reajustes” e “Relatório” e os valores em reais só aparecem para quem também abre “Contratos e honorários”.",
+      "Cliente é a empresa com o status “Ativo”. A empresa do próprio escritório não entra na conta.",
+    ],
+  },
 ];

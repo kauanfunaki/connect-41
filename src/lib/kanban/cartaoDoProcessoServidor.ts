@@ -12,6 +12,7 @@
 // Nada aqui derruba quem chamou: o processo já está gravado quando o cartão
 // anda, e a falha fica no log.
 
+import { conclusaoPelaColuna } from "@/lib/kanban/conclusao";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
@@ -312,7 +313,7 @@ async function ajustarCartao(p: ProcessoDoCartao, userId: string | null): Promis
 
   const prisma = getPrisma();
   await prisma.$transaction(async (tx) => {
-    if (Object.keys(ajuste.dados).length > 0) await tx.pipelineItem.update({ where: { id: cartao.id }, data: ajuste.dados });
+    if (Object.keys(ajuste.dados).length > 0) await tx.pipelineItem.update({ where: { id: cartao.id }, data: { ...ajuste.dados, ...(ajuste.dados.stageId && destino ? conclusaoPelaColuna(destino.type) : {}) } });
     if (ajuste.tirar.length > 0) await tx.pipelineItemAssignee.deleteMany({ where: { pipelineItemId: cartao.id, userId: { in: ajuste.tirar } } });
     for (const userIdNovo of ajuste.por) {
       await tx.pipelineItemAssignee.upsert({

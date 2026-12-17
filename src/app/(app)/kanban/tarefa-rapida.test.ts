@@ -55,7 +55,7 @@ describe("criarTarefaRapida", () => {
     await criarTarefaRapida("pl1", "st2", "  Conferir extrato de outubro  ");
     expect(pipelineItem.create).toHaveBeenCalledTimes(1);
     expect(pipelineItem.create).toHaveBeenCalledWith({
-      data: { tenantId: "t1", number: 1, pipelineId: "pl1", stageId: "st2", title: "Conferir extrato de outubro" },
+      data: { tenantId: "t1", number: 1, pipelineId: "pl1", stageId: "st2", concludedAt: null, title: "Conferir extrato de outubro" },
     });
     // O histórico diz onde ela nasceu.
     expect(activity.create).toHaveBeenCalledWith({

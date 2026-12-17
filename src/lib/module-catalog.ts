@@ -510,6 +510,19 @@ export const MODULE_CATALOG: ModuleDef[] = [
     group: "Documentos",
   },
   {
+    // A área da Controladoria (17/12/2026, FUN-1427 a FUN-1432): o painel, os
+    // reajustes a vencer, a entrada e a saída de clientes, as entregas no prazo,
+    // o tempo de resposta e o relatório da diretoria. Os valores de honorário
+    // só aparecem para quem também abre Contratos e honorários.
+    code: "controladoria_painel",
+    label: "Painel da Controladoria",
+    sectorCode: "controladoria",
+    description: "A situação do escritório: clientes, honorários, reajustes a vencer, entregas no prazo, tempo de resposta e o relatório mensal da diretoria",
+    defaultEnabled: true,
+    icon: "ChartColumn",
+    group: "Relatórios",
+  },
+  {
     // Contratos e honorários (11/11/2026, migracao-622): a auditoria que vivia
     // no Aditiva Pronto. O robô de um PC da rede lê as pastas de contrato de
     // cada empresa, e a tela mostra o honorário de cada uma, o contrato e o
@@ -1400,6 +1413,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   helpdesk: "/chamados",
   controladoria_conversas: "/conversas",
   controladoria_honorarios: "/honorarios",
+  controladoria_painel: "/controladoria",
   atendimento:             "/atendimento",
   portal_solicitacoes:     "/solicitacoes",
   societario_painel: "/processos/painel",

@@ -101,7 +101,7 @@ describe("moverCartaoDaSolicitacao", () => {
     pipelineItem.findFirst.mockResolvedValue(cartao("nova", "AGUARDANDO_CLIENTE"));
     await moverCartaoDaSolicitacao("t1", "sr1", "eu");
     expect(pipelineItem.findFirst.mock.calls[0][0].where).toEqual({ tenantId: "t1", serviceRequestId: "sr1" });
-    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "aguardando" } });
+    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "aguardando", concludedAt: null } });
     expect(activity.create.mock.calls[0][0].data).toMatchObject({
       tenantId: "t1",
       pipelineItemId: "i1",
@@ -114,7 +114,7 @@ describe("moverCartaoDaSolicitacao", () => {
   it("quando foi o cliente, move sem histórico (o histórico exige um usuário do escritório)", async () => {
     pipelineItem.findFirst.mockResolvedValue(cartao("resolvida", "EM_ANDAMENTO"));
     await moverCartaoDaSolicitacao("t1", "sr1", null);
-    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "atendimento" } });
+    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "atendimento", concludedAt: null } });
     expect(activity.create).not.toHaveBeenCalled();
   });
 

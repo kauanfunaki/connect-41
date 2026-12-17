@@ -6,6 +6,7 @@
 // quem chamou: o cliente que abriu a solicitação não pode receber erro porque a
 // lista do quadro foi apagada. A falha fica no log.
 
+import { conclusaoPelaColuna } from "@/lib/kanban/conclusao";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
@@ -110,6 +111,7 @@ export async function moverCartaoDaSolicitacao(tenantId: string, requestId: stri
         id: true,
         pipelineId: true,
         stageId: true,
+        concludedAt: true,
         stage: { select: { name: true } },
         serviceRequest: { select: { number: true, status: true } },
         pipeline: { select: { stages: { select: { id: true, name: true, order: true, type: true } } } },
@@ -119,7 +121,7 @@ export async function moverCartaoDaSolicitacao(tenantId: string, requestId: stri
     const destino = destinoDoCartao(cartao.pipeline.stages, cartao.stageId, cartao.serviceRequest.status);
     if (!destino) return;
 
-    await prisma.pipelineItem.update({ where: { id: cartao.id }, data: { stageId: destino.id } });
+    await prisma.pipelineItem.update({ where: { id: cartao.id }, data: { stageId: destino.id, ...conclusaoPelaColuna(destino.type, cartao.concludedAt) } });
     if (userId) {
       await prisma.activity.create({
         data: {

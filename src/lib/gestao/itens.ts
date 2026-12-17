@@ -13,6 +13,7 @@
 // trazia todas as etapas, protocolos e mensagens. A segunda, `comTitulos`,
 // monta o título (empresa, tipo, quadro) só dos itens que a tela mostra.
 
+import { dataDaConclusao } from "@/lib/kanban/conclusao";
 import { getPrisma } from "@/lib/prisma";
 import { isModuleEnabled, setorDoModulo } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
@@ -163,7 +164,11 @@ async function cards(tenantId: string, agora: Date, filtro: FiltroDeItens): Prom
       // funcionalidade-844) também: o processo já conta na Gestão.
       processId: null,
       pipeline: { active: true, ...(setores ? { sectorCode: { in: setores } } : {}) },
-      OR: [{ stage: { type: { not: "DONE" } } }, { updatedAt: { gte: inicioDosConcluidos(agora, filtro) } }],
+      OR: [
+        { stage: { type: { not: "DONE" } } },
+        { concludedAt: { gte: inicioDosConcluidos(agora, filtro) } },
+        { concludedAt: null, updatedAt: { gte: inicioDosConcluidos(agora, filtro) } },
+      ],
     },
     select: {
       id: true,
@@ -172,6 +177,7 @@ async function cards(tenantId: string, agora: Date, filtro: FiltroDeItens): Prom
       entityId: true,
       dueDate: true,
       updatedAt: true,
+      concludedAt: true,
       pipelineId: true,
       pipeline: { select: { sectorCode: true } },
       stage: { select: { type: true } },
@@ -200,7 +206,7 @@ async function cards(tenantId: string, agora: Date, filtro: FiltroDeItens): Prom
       estado,
       ultimaMovimentacao: maisRecente(c.updatedAt, ultimaAtividade.get(c.id)),
       prazo: c.dueDate,
-      concluidoEm: estado === "CONCLUIDO" ? c.updatedAt : null,
+      concluidoEm: dataDaConclusao(c, c.stage.type),
       href: enderecoDaTarefa(c.pipelineId, c),
       empresaId: c.entityType === "COMPANY" ? c.entityId : null,
     };

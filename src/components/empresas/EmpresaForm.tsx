@@ -1,5 +1,7 @@
 "use client";
 
+import { MOTIVOS_DA_SAIDA, ROTULO_DO_MOTIVO } from "@/lib/controladoria/clientes";
+import { hojeIso } from "@/lib/datas/calendario";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import type { EmpresaState } from "@/app/(app)/empresas/actions";
 import { CompanyStatus } from "@/generated/prisma/enums";
@@ -392,6 +394,23 @@ export function EmpresaForm({
                   ))}
                 </Select>
               </CampoForm>
+              {/* Deixou de ser cliente (17/12/2026, FUN-1429): a data e o motivo
+                  entram em Controladoria › Entrada e saída. */}
+              {isEdit && defaultValues?.status === "ACTIVE" && (values.status === "INACTIVE" || values.status === "CHURNED") && (
+                <>
+                  <CampoForm label="Saiu em" htmlFor="saidaEm" required>
+                    <CampoData id="saidaEm" name="saidaEm" defaultValue={hojeIso()} max={hojeIso()} required />
+                  </CampoForm>
+                  <CampoForm label="Motivo da saída" htmlFor="saidaMotivo" dica="Aparece em Controladoria › Entrada e saída. Dá para informar depois.">
+                    <Select id="saidaMotivo" name="saidaMotivo" defaultValue="">
+                      <option value="">Informar depois</option>
+                      {MOTIVOS_DA_SAIDA.map((m) => (
+                        <option key={m} value={m}>{ROTULO_DO_MOTIVO[m]}</option>
+                      ))}
+                    </Select>
+                  </CampoForm>
+                </>
+              )}
               <CampoForm label="ID" htmlFor="externalId" dica="Referência manual (ex.: o ID do Acessorias), sem sincronização automática.">
                 <Input id="externalId" name="externalId" type="text" value={values.externalId} placeholder="Ex: 12345" />
               </CampoForm>

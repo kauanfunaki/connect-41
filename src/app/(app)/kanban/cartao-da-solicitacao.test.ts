@@ -64,7 +64,7 @@ describe("moverItem — cartão de solicitação", () => {
     serviceRequest.findFirst.mockResolvedValue(solicitacao("EM_ANDAMENTO"));
     expect(await moverItem("i1", "resolvida")).toBeUndefined();
     expect(serviceRequest.findFirst.mock.calls[0][0].where).toEqual({ id: "sr1", tenantId: "t1" });
-    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "resolvida" } });
+    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "resolvida", concludedAt: expect.any(Date) } });
     expect(concluirSolicitacao).toHaveBeenCalledWith("sr1");
   });
 
@@ -72,7 +72,7 @@ describe("moverItem — cartão de solicitação", () => {
     pipelineItem.findFirst.mockResolvedValue({ ...CARTAO, stageId: "nova" });
     serviceRequest.findFirst.mockResolvedValue(solicitacao("ABERTA"));
     expect(await moverItem("i1", "atendimento")).toBeUndefined();
-    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "atendimento" } });
+    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "atendimento", concludedAt: null } });
     expect(concluirSolicitacao).not.toHaveBeenCalled();
   });
 
@@ -106,7 +106,7 @@ describe("moverItem — cartão de solicitação", () => {
     });
     const r = await moverItem("i1", "resolvida");
     expect(r).toEqual({ error: "A solicitação acabou de mudar — atualize a página." });
-    expect(pipelineItem.update).toHaveBeenLastCalledWith({ where: { id: "i1" }, data: { stageId: "atendimento" } });
+    expect(pipelineItem.update).toHaveBeenLastCalledWith({ where: { id: "i1" }, data: { stageId: "atendimento", concludedAt: null } });
   });
 
   it("cartão sem solicitação: nada muda no caminho de sempre", async () => {
@@ -122,7 +122,7 @@ describe("concluirTarefa e reabrirTarefa — cartão de solicitação", () => {
     pipelineStage.findFirst.mockResolvedValue(COLUNAS.resolvida);
     serviceRequest.findFirst.mockResolvedValue(solicitacao("AGUARDANDO_CLIENTE"));
     expect(await concluirTarefa("pl1", "i1")).toBeUndefined();
-    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "resolvida" } });
+    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "resolvida", concludedAt: expect.any(Date) } });
     expect(concluirSolicitacao).toHaveBeenCalledWith("sr1");
   });
 

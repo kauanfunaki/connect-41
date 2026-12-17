@@ -1,5 +1,7 @@
 "use server";
 
+import { registrarTrocaDeSituacao } from "@/lib/controladoria/clientesServidor";
+import { lerSaidaDoFormulario } from "@/lib/controladoria/saidaDoFormulario";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
@@ -173,9 +175,13 @@ export async function atualizarEmpresa(
 
   const existing = await prisma.company.findFirst({
     where: { id, ...(await scopedCompanyWhere(ctx)) },
-    select: { id: true, number: true },
+    select: { id: true, number: true, status: true },
   });
   if (!existing) return { error: "Empresa não encontrada ou fora do seu escopo." };
+  // A saída da carteira (17/12/2026, FUN-1429): os campos só aparecem quando a
+  // situação deixa de ser Ativo.
+  const saida = lerSaidaDoFormulario(form);
+  if ("erro" in saida) return { error: saida.erro };
 
   const matrizError = await validarMatriz(ctx.tenantId, id, data.parentCompanyId);
   if (matrizError) return { error: matrizError };
@@ -190,6 +196,7 @@ export async function atualizarEmpresa(
     const tenantId = ctx.tenantId;
     contatosCriados = await prisma.$transaction(async (tx) => {
       await tx.company.update({ where: { id }, data });
+      await registrarTrocaDeSituacao(tx, { tenantId, userId: ctx.userId, companyId: id, antes: existing.status, depois: data.status, ...saida });
       return criarContatosDaEmpresa(tx, tenantId, id, lidos.contatos);
     });
   } catch (err) {
@@ -238,11 +245,18 @@ export async function atualizarStatusEmMassa(ids: string[], status: CompanyStatu
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !canWriteEntity(ctx) || ids.length === 0) return;
 
+  const tenantId = ctx.tenantId;
   const prisma = getPrisma();
-  await prisma.company.updateMany({
-    where: { id: { in: ids }, ...(await scopedCompanyWhere(ctx)) },
-    data: { status },
-  });
+  const escopo = await scopedCompanyWhere(ctx);
+  // A entrada e a saída da carteira ficam registradas (17/12/2026, FUN-1429); a
+  // saída em lote nasce sem motivo, e a Controladoria completa depois.
+  const mudam = await prisma.company.findMany({ where: { id: { in: ids }, ...escopo, status: { not: status } }, select: { id: true, status: true } });
+  if (mudam.length > 0) {
+    await prisma.$transaction(async (tx) => {
+      await tx.company.updateMany({ where: { id: { in: mudam.map((e) => e.id) }, tenantId }, data: { status } });
+      for (const e of mudam) await registrarTrocaDeSituacao(tx, { tenantId, userId: ctx.userId, companyId: e.id, antes: e.status, depois: status });
+    });
+  }
 
   revalidatePath("/empresas");
 }

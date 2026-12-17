@@ -95,6 +95,6 @@ describe("cartão de processo no quadro", () => {
   it("cartão comum segue movendo como antes", async () => {
     pipelineItem.findFirst.mockResolvedValue({ ...CARTAO, processId: null });
     expect(await moverItem("i1", "concluido")).toBeUndefined();
-    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "concluido" } });
+    expect(pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "concluido", concludedAt: expect.any(Date) } });
   });
 });

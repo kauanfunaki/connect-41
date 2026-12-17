@@ -14,6 +14,7 @@
 // cartão diz "Não deu para carregar" e oferece tentar de novo; o erro vai ao
 // log, como nos painéis.
 
+import { contarReajustes } from "@/lib/controladoria/reajustesServidor";
 import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
@@ -459,6 +460,8 @@ const itensEmValidacao = cache((tenantId: string) =>
   tentar("controle interno", () => getPrisma().techInternalItem.count({ where: { tenantId, status: "VALIDATION" } }))
 );
 
+const reajustesVencidos = cache((tenantId: string) => tentar("reajustes", async () => (await contarReajustes(tenantId)).vencidos));
+
 const leads = cache((tenantId: string) =>
   tentar("leads", async () => {
     const linhas = await getPrisma().lead.groupBy({
@@ -614,6 +617,8 @@ async function numeroDoCartao(
       const l = await m("leads", () => leads(t));
       return l ? { valor: chave === "leads_novos" ? l.novos : l.emContato } : null;
     }
+    case "reajustes_vencidos":
+      return so(await reajustesVencidos(t));
     case "academia_desafio_do_dia":
       return ctx.userId ? cartaoDaAcademia(ctx) : null;
     default:
