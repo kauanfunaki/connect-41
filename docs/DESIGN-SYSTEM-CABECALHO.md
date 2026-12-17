@@ -59,22 +59,36 @@ até sete.
 - Exemplos: `src/app/(app)/documentos-fiscais/page.tsx` e
   `src/components/autorizacoes/DialogosDaAutorizacao.tsx`.
 
-## Ação que apaga, no "⋯"
+### Onde cada coisa fica (17/12/2026, MEL-1416)
 
-06/12/2026, decisão **D1** do Kauan na varredura de design (MEL-1083).
+Escolhas do Kauan na página "Topos com botões demais", todas na alternativa A.
+Antes de pôr um botão no alto, veja em qual destes ele cai:
 
-- Nas ações do cabeçalho, o que apaga ou encerra o registro (excluir,
-  inativar, arquivar) **não fica à vista**: vai no "⋯" (`MenuDeMaisAcoes`),
-  como último item, em vermelho (`ItemDoMenu danger`), e abre a confirmação de
-  sempre. Fica no "⋯" mesmo sendo a única ação do menu (regra do
-  `MenuDeMaisAcoes`, D3 de 15/10/2026).
-- Nas fichas de empresa e de pessoa: `MaisAcoesDoCadastro`
-  (`src/components/exclusao/ExcluirCadastro.tsx`), com "Excluir empresa" ou
-  "Excluir pessoa". À vista ficam as ações do dia a dia ("Solicitar
-  transferência", "Editar").
-- Por quê: o "Excluir" vermelho ao lado do "Editar" dava à ação mais rara e
-  mais perigosa da tela o mesmo peso das outras, e no celular descia sozinho
-  para uma linha própria.
+| O que é | Onde fica | Exemplo |
+|---|---|---|
+| A ação do dia a dia | À direita do título, primário. Uma só. | "Abrir processo", "+ Nova licença" |
+| Criar um item da lista ("+ Novo") | **Sempre no alto, à direita**, nunca na barra da lista. Com abas, é o da aba aberta. | Rubricas: "+ Nova rubrica" na primeira aba, "+ Nova base" em Bases |
+| O que chegou e espera alguém | A linha `EsperandoVoce`, embaixo do título, só quando há algo | Avisos da Junta e propostas da Ceci |
+| A mesma lista desenhada de outro jeito | `SegmentedControl` na barra, depois do Filtros (`acoes` do casco) | Processos: "Lista \| Kanban" (`VisaoDosProcessos`) |
+| Outra lista do mesmo assunto | Aba | Licenças: "Inscrição estadual" |
+| O que se está vendo (mês, obrigação, visão) | Na linha do título, antes do "⋯" | SPED: competência e obrigação; DRE: "Equipe \| Cliente" no fim das abas |
+| Mudar a situação de um registro | Na própria situação: o `SeloComMenu`, com "▾", abre o menu | Ficha do processo (`SituacaoDoProcesso`) |
+| Ir para uma tela ligada ao registro | Na lista de atalhos do Resumo | Ficha do processo: visão societária, cadastro, cartão |
+| O resto: importar, exportar, configurar, outra tela | No "⋯", com a `descricao` | Valora, Lançamentos, Meu dia, vaga |
+
+- O "⋯" vem **antes** da ação principal, que fica na ponta direita, e tem a
+  altura do botão ao lado (`size="md"`; com botão de 36px, `classeDoGatilho="h-9! w-9!"`).
+- Botão que nasce dentro da aba (a janela lê as opções dela): o cabeçalho
+  reserva o lugar com `LugarDaAcao` e a aba usa `AcaoNoAlto`
+  (`components/shared/AcaoNoAlto.tsx`). Se a página já tem os dados, passe o
+  botão direto no `action`.
+- **Exceção do "+ Novo":** tela com mais de uma lista ou seção ao mesmo tempo
+  (Cadastros da configuração do DP: cargos, horários e níveis). Ali o botão fica
+  com a lista dele, porque no alto não daria para saber de qual é.
+- Escolha de muitas opções que se ligam e desligam (as fontes da Agenda) não é
+  fileira de etiquetas: é um "Mostrar ▾" com a contagem (`MostrarFontes`).
+- O mês aplica sozinho (`PilulaDeCompetencia`); "Aplicar" só onde há mais de um
+  campo no mesmo formulário.
 
 ## Faixa de fatos da ficha da empresa
 

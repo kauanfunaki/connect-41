@@ -7,7 +7,7 @@
 // e cola. A primeira linha é o cabeçalho.
 //
 // - A pessoa é achada pelo CPF (coluna "CPF") ou, sem CPF, pelo nome exato.
-// - Cada outra coluna vira uma rubrica pelo código ("002"), pelo nome
+// - Cada outra coluna vira uma rubrica pelo código ("1100"), pelo nome
 //   ("Horas extras 50%") ou por um apelido comum ("HE 50", "Extra 50%",
 //   "Noturno", "Faltas"). Coluna que não casa com nada é listada e ignorada.
 // - Horas aceitam "10:30" (o formato do Pontomais) ou "10,5". Valores em
@@ -99,7 +99,11 @@ export function rubricaDaColuna(cabecalho: string, rubricas: readonly RubricaPar
   for (const x of candidatas) {
     if (x.papel && APELIDOS[x.papel]?.includes(c)) return x;
   }
-  return null;
+  // O começo do nome da tabela do eSocial (MEL-1422): "Comissões" casa com
+  // "Comissões, percentagens ou produção". Só quando um nome só começa assim:
+  // "INSS" não vira "INSS - SENAT" nem "INSS - SEST".
+  const peloComeco = candidatas.filter((x) => normalizar(x.nome.split(/,| - /)[0]) === c);
+  return peloComeco.length === 1 ? peloComeco[0] : null;
 }
 
 export function importarEventos(texto: string, rubricas: readonly RubricaParaImportar[], pessoas: readonly PessoaParaImportar[]): ResultadoDaImportacao {

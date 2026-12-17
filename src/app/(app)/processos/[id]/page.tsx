@@ -2,12 +2,10 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EtiquetaDaCor } from "@/components/kanban/CapaDoCartao";
 import { corDaCapa } from "@/lib/kanban/capa";
-import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
 import { getAuthContext, canViewSector, podeExcluir } from "@/lib/auth/context";
-import { SquareKanban } from "lucide-react";
 import { cartaoDoProcesso } from "@/lib/kanban/cartaoDoProcessoServidor";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getPrisma } from "@/lib/prisma";
@@ -28,7 +26,7 @@ import { rastroDoDia, seloDaOrigem } from "@/lib/horas/regras";
 import { ResumoDoProcesso } from "@/components/societario/ResumoDoProcesso";
 import { ConversaEmPainel } from "@/components/societario/ConversaEmPainel";
 import { SITUACAO_LABEL, SITUACAO_VARIANTE } from "@/components/societario/ProcessosFila";
-import { SituacaoDoProcesso } from "@/components/societario/SituacaoDoProcesso";
+import { RetomarProcesso, SituacaoDoProcesso } from "@/components/societario/SituacaoDoProcesso";
 import { RoteiroDoProcesso, type EtapaNaTela } from "@/components/societario/RoteiroDoProcesso";
 import { TaxasDoProcesso } from "@/components/societario/TaxasDoProcesso";
 import { taxasDoProcesso } from "@/lib/societario/licencas-data";
@@ -364,6 +362,9 @@ export default async function ProcessoDetalhePage({
           .join(" · ");
 
   const corDoTipo = corDaCapa(processo.type.color);
+  const rotuloDaSituacao = encerradoSemConclusao ? (processo.status === "CANCELADO" ? "Cancelado" : "Indeferido") : SITUACAO_LABEL[situacao];
+  const tomDaSituacao = encerradoSemConclusao ? "neutro" : tomDaVariante(SITUACAO_VARIANTE[situacao]);
+  const podeRetomar = agePorModulo && ["AGUARDANDO_CLIENTE", "SUSPENSO", "CANCELADO", "INDEFERIDO"].includes(processo.status);
 
   return (
     <PageContainer>
@@ -385,36 +386,21 @@ export default async function ProcessoDetalhePage({
         title={`${processo.type.name} — ${empresaNome}`}
         subtitle={[idCurto("processo", numeroDoProcesso), processo.title].filter(Boolean).join(" · ")}
         action={
-          // Os atalhos e o "Editar dados" numa fileira só, à direita (pente fino
-          // de 05/12/2026, BUG-1078): os atalhos iam no fim da linha dos dados
-          // e desciam para outra linha, longe do "Editar dados". Com o
-          // `flex-wrap`, a fileira quebra no celular.
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {/* Revisão de 05/10: botão não é link — os dois atalhos eram texto azul. */}
-            <Button href={`/processos/empresas/${processo.company.id}`} variant="secondary" size="sm">
-              Visão societária
-            </Button>
-            <Button href={enderecoDe("empresa", processo.company)} variant="secondary" size="sm">
-              Abrir empresa
-            </Button>
-            {verNoQuadro && (
-              <Button href={verNoQuadro} variant="secondary" size="sm">
-                <SquareKanban size={14} aria-hidden /> Ver no quadro
-              </Button>
-            )}
-            {agePorModulo && (
-              <EditarDadosDoProcesso
-                processoId={processo.id}
-                responsaveis={responsaveis}
-                valores={{
-                  titulo: processo.title ?? "",
-                  responsavelId: processo.ownerUserId ?? "",
-                  prioridade: processo.priority,
-                  prazoCombinado: campoDaData(processo.dueAt),
-                }}
-              />
-            )}
-          </div>
+          // Só o "Editar dados" (17/12/2026, "A situação é o botão", MEL-1416):
+          // os três atalhos para outras telas desceram para o Resumo, e as
+          // ações de situação abrem na própria situação, na linha de baixo.
+          agePorModulo && (
+            <EditarDadosDoProcesso
+              processoId={processo.id}
+              responsaveis={responsaveis}
+              valores={{
+                titulo: processo.title ?? "",
+                responsavelId: processo.ownerUserId ?? "",
+                prioridade: processo.priority,
+                prazoCombinado: campoDaData(processo.dueAt),
+              }}
+            />
+          )
         }
         meta={
           <>
@@ -423,10 +409,10 @@ export default async function ProcessoDetalhePage({
           {corDoTipo && <EtiquetaDaCor cor={corDoTipo}>{processo.type.name}</EtiquetaDaCor>}
           {/* Situação em Selo: é a situação da ficha (regra de 02/10 no
               Selo; auditoria de 07/10/2026). */}
-          {encerradoSemConclusao ? (
-            <Selo tom="neutro">{processo.status === "CANCELADO" ? "Cancelado" : "Indeferido"}</Selo>
+          {agePorModulo ? (
+            <SituacaoDoProcesso processoId={processo.id} status={processo.status} rotulo={rotuloDaSituacao} tom={tomDaSituacao} mudar={mudarSituacaoDoProcesso} />
           ) : (
-            <Selo tom={tomDaVariante(SITUACAO_VARIANTE[situacao])}>{SITUACAO_LABEL[situacao]}</Selo>
+            <Selo tom={tomDaSituacao}>{rotuloDaSituacao}</Selo>
           )}
 
           {prazo.situacao === "sem_previsao" ? (
@@ -480,24 +466,28 @@ export default async function ProcessoDetalhePage({
         }
       />
 
-      {/* Motivo e ações de situação são do processo inteiro: na largura toda,
-          acima das colunas. Concluído e sem motivo, a faixa fica vazia e some
-          (`empty:hidden`), sem deixar a margem. */}
-      <div className="mb-6 flex flex-col gap-3 empty:hidden">
-        {/* No `Aviso` neutro (15/10/2026): era uma caixa cinza montada à mão. A
-            cor fica com o selo da situação, no topo. */}
-        {processo.statusReason && (
-          <Aviso tom="neutro">
-            <p className="text-fg break-words">
-              <span className="font-medium">Motivo:</span> {processo.statusReason}
+      {/* O processo parado diz por quê e traz o "Retomar" ao lado: é do processo
+          inteiro, na largura toda, acima das colunas. No `Aviso` neutro
+          (15/10/2026); a cor fica com a situação, no topo. */}
+      {(processo.statusReason || podeRetomar) && (
+        <Aviso tom="neutro" className="mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-fg break-words min-w-0 flex-1 basis-60">
+              {processo.statusReason ? (
+                <>
+                  <span className="font-medium">Motivo:</span> {processo.statusReason}
+                </>
+              ) : (
+                "Processo parado."
+              )}
               {processo.statusChangedAt && (
                 <span className="text-fg-muted"> · desde {formatInstantDate(processo.statusChangedAt)}</span>
               )}
             </p>
-          </Aviso>
-        )}
-        {agePorModulo && <SituacaoDoProcesso processoId={processo.id} status={processo.status} mudar={mudarSituacaoDoProcesso} />}
-      </div>
+            {podeRetomar && <RetomarProcesso processoId={processo.id} mudar={mudarSituacaoDoProcesso} />}
+          </div>
+        </Aviso>
+      )}
 
       {/* Duas colunas no computador (escolha do Kauan na página de decisões,
           08/10/2026 — 10A): o roteiro à esquerda, e à direita o que se consulta
@@ -563,6 +553,11 @@ export default async function ProcessoDetalhePage({
             aPagarCentavos={custo.totalCentavos - custo.pagoCentavos}
             minutos={totalDeMinutos}
             proximoPrazo={proximoPrazo}
+            atalhos={[
+              { rotulo: "Visão societária", href: `/processos/empresas/${processo.company.id}` },
+              { rotulo: "Cadastro da empresa", href: enderecoDe("empresa", processo.company) },
+              ...(verNoQuadro ? [{ rotulo: "Cartão no quadro", href: verNoQuadro }] : []),
+            ]}
           />
 
           <TaxasDoProcesso

@@ -97,7 +97,7 @@ export default async function AnalisesPage({
       />
       <AbasDaDre ativa="analises" companyId={companyId} mes={mes} />
       {/* A empresa navega sozinha (e vira a última aberta); a análise também,
-          ao escolher; o mês, com "Aplicar". */}
+          ao escolher, e o mês também. */}
       <FiltroDaEmpresa foco={foco}>
         <SeletorDeAnalise
           ativa={aba}

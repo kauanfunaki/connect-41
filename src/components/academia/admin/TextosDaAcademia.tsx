@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Switch } from "@/components/ui/Switch";
 import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { AcaoNoAlto } from "@/components/shared/AcaoNoAlto";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { useToast } from "@/components/ui/Toast";
 import { excluirTextoAction, salvarTextoAction } from "@/app/(app)/academia/actions";
@@ -97,7 +98,7 @@ export function TextosDaAcademia({ textos, podeExcluir }: { textos: TextoNaTela[
           contagem={contarItens(visiveis.length, "texto", "textos")}
           total={<AtivosPorNivel itens={textos} minimo={MINIMO_DE_TEXTOS_POR_NIVEL} />}
           filtros={<FiltrosDoBanco filtro={filtro} onChange={setFiltro} />}
-          acoes={novo}
+          acoes={<AcaoNoAlto>{novo}</AcaoNoAlto>}
         >
           <BancoPorNivel
             itens={visiveis}

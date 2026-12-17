@@ -37,6 +37,7 @@ import { entraNoDecimoAnual } from "./categorias";
 import { diasUteisDoValeTransporte, periodoDaSuspensao } from "./valeTransporte";
 import { mediaDeVariaveis, type MesDaMedia, type TipoDeMedia } from "./medias";
 import { NATUREZA_DO_PAPEL } from "./esocial/leitorDeRubricas";
+import { passarParaTabelaDoEsocial } from "./passagemParaTabelaServidor";
 import { ehPapel, rubricasQueFaltam, type LancamentoDaRubrica, type PapelDaRubrica, type RubricaDoMotor, type TipoDaRubrica } from "./rubricas";
 import { competenciaDe, lerDadosDaTabela, tabelasDaCompetencia, TIPOS_DE_TABELA, type TipoDeTabela, type VersaoDaTabela } from "./tabelas";
 
@@ -92,9 +93,11 @@ export async function rubricasComBase(tenantId: string): Promise<(r: LinhaDeRubr
   };
 }
 
-/** Cria as rubricas do motor que faltam (no primeiro acesso, a lista padrão inteira). */
+/** Cria as rubricas do motor que faltam (no primeiro acesso, a lista padrão inteira: a tabela do eSocial). */
 export async function garantirRubricas(tenantId: string): Promise<void> {
   const prisma = getPrisma();
+  // Quem ainda usa a lista padrão antiga passa para a tabela do eSocial (MEL-1422).
+  await passarParaTabelaDoEsocial(tenantId);
   const existentes = await prisma.dp2Rubrica.findMany({ where: { tenantId }, select: { codigo: true, papel: true } });
   const faltam = rubricasQueFaltam(existentes);
   if (faltam.length === 0) return;
@@ -108,7 +111,11 @@ export async function garantirRubricas(tenantId: string): Promise<void> {
       tipo: r.tipo,
       papel: r.papel,
       // A natureza da Tabela 3 quando o papel não deixa dúvida (07/12/2026): sem ela o S-1010 trava.
-      naturezaEsocial: (r.papel && NATUREZA_DO_PAPEL[r.papel]) || null,
+      naturezaEsocial: r.naturezaEsocial ?? ((r.papel && NATUREZA_DO_PAPEL[r.papel]) || null),
+      // Os códigos de incidência da tabela do eSocial (MEL-1422); nulo = o Connect sugere.
+      codIncCP: r.codIncCP,
+      codIncIRRF: r.codIncIRRF,
+      codIncFGTS: r.codIncFGTS,
       lancamento: r.lancamento,
       incideInss: r.incideInss,
       incideFgts: r.incideFgts,

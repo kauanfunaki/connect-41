@@ -48,11 +48,13 @@ export async function prepararTelaLocal(params: Record<string, string | string[]
   // Onde a pessoa escolhe entre só a empresa e o grupo da raiz; no Gerar, Contribuições é sempre da raiz.
   const comAbrangencia = aba === "fechamento" || aba === "apuracao" && contribuicoes;
   const consolidado = comAbrangencia && params.escopo === "raiz" || aba === "gerar" && contribuicoes;
+  // Sem filial, "só esta empresa" e "matriz e filiais" são a mesma coisa: o seletor não aparece (17/12/2026, MEL-1416).
+  const escolheAbrangencia = comAbrangencia && !!empresa && (consolidado || empresas.filter(e => e.cnpj.slice(0, 8) === empresa.cnpj.slice(0, 8)).length > 1);
   const grupo = empresa ? empresas.filter(e => consolidado ? e.cnpj.slice(0, 8) === empresa.cnpj.slice(0, 8) : e.id === empresa.id) : [];
   const root = empresa ? await getPrisma().spedFiscalRoot.findUnique({ where: { tenantId_raiz: { tenantId: ctx.tenantId, raiz: empresa.cnpj.slice(0, 8) } } }) : null;
   const contexto: ContextoLocal | null = empresa ? { tenantId: ctx.tenantId, companyId: empresa.id, cnpj: empresa.cnpj, raiz: empresa.cnpj.slice(0, 8), competencia, consolidado, revisao: root?.revision ?? 0 } : null;
   const pode = (await Promise.all(MODULOS_DA_ABA[aba].map(m => podeNoModulo(ctx, m, "agir")))).some(Boolean);
-  return { ctx, empresa, empresas: selecao.noSeletor, escolha: selecao.escolha, foco: selecao.foco, grupo, contexto, competencia, abas, aba, modulos, pode, comAbrangencia };
+  return { ctx, empresa, empresas: selecao.noSeletor, escolha: selecao.escolha, foco: selecao.foco, grupo, contexto, competencia, abas, aba, modulos, pode, escolheAbrangencia };
 }
 export type TelaLocal = Awaited<ReturnType<typeof prepararTelaLocal>>;
 export async function carregarBase(tela: TelaLocal) {

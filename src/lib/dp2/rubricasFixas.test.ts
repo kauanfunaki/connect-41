@@ -82,7 +82,7 @@ describe("rubricas fixas do contrato (funcionalidade-767)", () => {
     const t = tabelasDaCompetencia("2026-11");
     if (!t.ok) throw new Error("tabelas");
     const porPapel = new Map(RUBRICAS_PADRAO.filter((r) => r.papel).map((r) => [r.papel as PapelDaRubrica, r]));
-    const grat = RUBRICAS_PADRAO.find((r) => r.codigo === "010") as RubricaDoMotor;
+    const grat = RUBRICAS_PADRAO.find((r) => r.codigo === "1410") as RubricaDoMotor;
     const eventos: EventoDoMotor[] = [
       { rubrica: grat, quantidade: null, valor: 350, origem: "FIXA" },
       { rubrica: porPapel.get("HE50")!, quantidade: 10, valor: null, origem: "FIXA" },
@@ -95,8 +95,8 @@ describe("rubricas fixas do contrato (funcionalidade-767)", () => {
       empresa: { patronalNoDas: false, ratAliquota: 2, fap: 1, terceirosAliquota: 5.8 }, diasUteis: 20, diasDeDescanso: 10,
     });
     const memoria = (codigo: string) => c.itens.find((i) => i.codigo === codigo)!.memoria;
-    expect(memoria("010")).toBe(`Valor informado · ${MARCA_DA_FIXA}`);
-    expect(memoria("002")).toContain(`× 1,5 · ${MARCA_DA_FIXA}`);
-    expect(memoria("003")).not.toContain(MARCA_DA_FIXA);
+    expect(memoria("1410")).toBe(`Valor informado · ${MARCA_DA_FIXA}`);
+    expect(memoria("1100")).toContain(`× 1,5 · ${MARCA_DA_FIXA}`);
+    expect(memoria("1102")).not.toContain(MARCA_DA_FIXA);
   });
 });

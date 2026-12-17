@@ -10,6 +10,7 @@
 
 import Link from "next/link";
 import { Flag } from "lucide-react";
+import { AcaoNoAlto } from "@/components/shared/AcaoNoAlto";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { TabelaPadrao, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
@@ -728,6 +729,11 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
           </div>
         </BlocoRecolhivel>
       )}
+      {(tela.podeAgir || tela.semFolha) && (
+        <AcaoNoAlto>
+          <MenuDeRegistro tipos={tipos} inicial={params.registrar} />
+        </AcaoNoAlto>
+      )}
       <CascoDaTabela
         contagem={contarItens(visiveis.length, "ocorrência", "ocorrências")}
         filtros={
@@ -744,7 +750,6 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
             ]}
           />
         }
-        acoes={tela.podeAgir || tela.semFolha ? <MenuDeRegistro tipos={tipos} inicial={params.registrar} /> : undefined}
       >
         {visiveis.length === 0 ? (
           <EmptyState

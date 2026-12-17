@@ -1,6 +1,9 @@
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { notFound } from "next/navigation";
-import { List, SquareKanban } from "lucide-react";
+import { Plus, SquareKanban } from "lucide-react";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
+import { VisaoDosProcessos } from "@/components/societario/VisaoDosProcessos";
 import { listaDosProcessosParaVer } from "@/lib/kanban/cartaoDoProcessoServidor";
 import { boardPath } from "@/lib/kanbanPaths";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -10,7 +13,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Button } from "@/components/ui/Button";
-import { getAuthContext, canViewSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
 import { getPrisma } from "@/lib/prisma";
@@ -36,13 +39,15 @@ export default async function KanbanDeProcessosPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canViewSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  if (!ctx.tenantId) notFound();
+  const setoresDaTela = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
+  if (!canViewSector(ctx, setoresDaTela)) notFound();
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
 
   const params = await searchParams;
   const prisma = getPrisma();
   const [responsaveis, tipos, feriados] = await Promise.all([
-    getSectorUsers(ctx.tenantId, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR),
+    getSectorUsers(ctx.tenantId, setoresDaTela),
     prisma.processType.findMany({
       where: { tenantId: ctx.tenantId, active: true },
       orderBy: { name: "asc" },
@@ -87,13 +92,17 @@ export default async function KanbanDeProcessosPage({
         action={
           <div className="flex flex-wrap items-center gap-2">
             {verNoQuadro && (
-              <Button href={verNoQuadro} variant="secondary">
-                <SquareKanban size={14} aria-hidden /> Ver no quadro
+              <MenuDeMaisAcoes rotulo="Mais ações do kanban" size="md" width={260} sempreMenu classeDoGatilho="h-9! w-9!">
+                <ItemDoMenu href={verNoQuadro} icone={<SquareKanban />} descricao="A lista dos Quadros em que os processos viram cartão.">
+                  Ver no quadro
+                </ItemDoMenu>
+              </MenuDeMaisAcoes>
+            )}
+            {canActOnSector(ctx, setoresDaTela) && (
+              <Button href="/processos/novo">
+                <Plus size={14} /> Abrir processo
               </Button>
             )}
-            <Button href="/processos" variant="secondary">
-              <List size={14} /> Ver como lista
-            </Button>
           </div>
         }
       />
@@ -135,6 +144,7 @@ export default async function KanbanDeProcessosPage({
               { chave: "tipo", rotulo: "Tipo", vazioLabel: "Todos", opcoes: tipos.map((t) => ({ value: t.id, label: t.name })) },
             ]}
           />
+          <VisaoDosProcessos ativa="kanban" filtros={{ responsavel: filtro.responsavelId, prioridade: filtro.prioridade, q: busca }} />
         </div>
         <p className="ml-auto text-ui font-semibold text-fg min-w-0">{contarItens(noQuadro.length, "processo", "processos")}</p>
       </div>

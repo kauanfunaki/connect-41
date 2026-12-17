@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { BookOpen, CreditCard, FileCheck, FileText, Inbox, LayoutDashboard, Receipt, Scale, SlidersHorizontal, Tags, TrendingUp, Users, Zap } from "lucide-react";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { LugarDaAcao } from "@/components/shared/AcaoNoAlto";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -211,7 +212,13 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
       <PageHeader
         title="Contábil Core"
         subtitle={`${nomeExibicao(empresa.company)} · ${formatCnpj(empresa.cnpj)} · ${ROTULO_DO_REGIME[empresa.regimeTributario] ?? empresa.regimeTributario}`}
-        action={ligar || undefined}
+        // A ação da aba (17/12/2026, MEL-1416): em Regras e em Contrapartes, o "Nova" de cada uma.
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {ligar}
+            <LugarDaAcao />
+          </div>
+        }
       />
       {aviso}
       <FiltroDaEmpresa foco={foco} />

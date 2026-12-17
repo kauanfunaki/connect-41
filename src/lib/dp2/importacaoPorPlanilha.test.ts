@@ -3,7 +3,7 @@ import { cpfConfere, lerData, MODELO_DE_CADASTROS, MODELO_DE_LANCAMENTOS, prever
 import type { RubricaParaImportar } from "./importacaoDeEventos";
 
 const rubrica = (id: string, codigo: string, nome: string, papel: RubricaParaImportar["papel"], lancamento: RubricaParaImportar["lancamento"], tipo: RubricaParaImportar["tipo"] = "PROVENTO"): RubricaParaImportar => ({ id, codigo, nome, tipo, papel, lancamento, ativa: true });
-const RUBRICAS = [rubrica("r2", "002", "Horas extras 50%", "HE50", "HORAS"), rubrica("r9", "009", "Comissões", null, "VALOR"), rubrica("r50", "050", "Faltas", "FALTA", "DIAS", "DESCONTO"), rubrica("r53", "053", "INSS", "INSS", "VALOR", "DESCONTO")];
+const RUBRICAS = [rubrica("r2", "1100", "Horas extras 50%", "HE50", "HORAS"), rubrica("r9", "1020", "Comissões", null, "VALOR"), rubrica("r50", "5060", "Faltas", "FALTA", "DIAS", "DESCONTO"), rubrica("r53", "5180", "INSS", "INSS", "VALOR", "DESCONTO")];
 const PESSOAS = [
   { id: "p1", nome: "Joana Ribeiro", cpf: "123.456.789-09", matricula: "15" },
   { id: "p2", nome: "Carlos Lima", cpf: "529.982.247-25", matricula: null },
@@ -24,7 +24,7 @@ describe("importação por planilha (funcionalidade-860)", () => {
 
   it("formato de linhas: casa pessoa por CPF, matrícula ou nome; quantidade ou valor pela rubrica; soma repetidos", () => {
     const t = tabelaDoTexto(
-      ["CPF;Matrícula;Nome;Rubrica;Quantidade;Valor", "12345678909;;;002;10:30;", ";15;;009;;250,00", ";;Carlos Lima;050;1;", ";;Carlos Lima;050;2;", "99999999999;;;002;1;", "12345678909;;;777;1;", "12345678909;;;053;;10", ";15;;002;;"].join("\n")
+      ["CPF;Matrícula;Nome;Rubrica;Quantidade;Valor", "12345678909;;;1100;10:30;", ";15;;1020;;250,00", ";;Carlos Lima;5060;1;", ";;Carlos Lima;5060;2;", "99999999999;;;1100;1;", "12345678909;;;777;1;", "12345678909;;;5180;;10", ";15;;1100;;"].join("\n")
     );
     const p = preverLancamentos(t, RUBRICAS, PESSOAS);
     expect(p.formato).toBe("LINHAS");

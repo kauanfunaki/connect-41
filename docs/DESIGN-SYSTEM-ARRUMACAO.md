@@ -54,10 +54,10 @@ um bloco para a outra coluna.
   a **única** configuração do Meu dia: saiu o "**Configurar**", em que o
   coordenador e o admin configuravam o Meu dia da equipe e o padrão do setor
   (com o cadeado), porque brigava com a escolha de cada um. O "Personalizar"
-  ficou no lugar do botão que saiu: no cabeçalho, depois da troca
-  **Meu dia / Meu time** e antes da **Agenda** (`Button` secundário `sm`, ícone
-  `SlidersHorizontal`, o texto some no celular). No Meu time e no "Ver todas"
-  de um bloco não há arrumação, e o cabeçalho fica com a troca e a Agenda.
+  fica no "⋯" do cabeçalho, com a **Agenda**, depois da troca **Meu dia / Meu
+  time** (17/12/2026, **MEL-1416**; eram dois botões à vista). Editando, o "⋯"
+  dá lugar ao "Sair da edição". No Meu time e no "Ver todas" de um bloco não há
+  arrumação, e o "⋯" fica só com a Agenda.
 - Regra: uma tela de blocos tem **uma** porta de configuração, a da pessoa.
   Padrão para os outros (equipe, setor) não convive com o "Personalizar" da
   mesma tela.

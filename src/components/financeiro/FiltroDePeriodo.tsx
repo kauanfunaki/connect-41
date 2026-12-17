@@ -69,9 +69,9 @@ export function FiltroDePeriodo({
   const periodo = anoInteiro && ano !== undefined ? ano : mes;
   // Só o mês, na tela da equipe: a pílula de Competência, que navega sozinha
   // (17/12/2026, MEL-1404; a regra é de 08/12, MEL-1214). O "Aplicar" fica onde
-  // há mais de um campo no mesmo formulário, na DRE e no portal.
-  if (mes && !empresas && !children && !anoInteiro && !mesEmNumero && !acao.startsWith("/portal")) {
-    const pilula = <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />;
+  // há mais de um campo no mesmo formulário e no portal.
+  if (mes && !empresas && !children && !anoInteiro && !acao.startsWith("/portal")) {
+    const pilula = <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" mesEmNumero={mesEmNumero} ligada />;
     return naFileira ? pilula : <div className="mb-4 flex flex-wrap items-center gap-2">{pilula}</div>;
   }
   return (

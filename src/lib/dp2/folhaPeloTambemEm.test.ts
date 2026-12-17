@@ -99,7 +99,7 @@ describe("onde a regra vale", () => {
     // Desde 09/12/2026 (MEL-1280) a ocorrência é um tipo do "+ Registrar ▾" da aba Ocorrências, e o atestado, a janela da aba.
     const ocorrencias = ler("src", "app", "(app)", "dp", "colaboradores", "AbaOcorrencias.tsx");
     expect(ocorrencias).toMatch(/acao: registrarOcorrenciaAction,[^}]*bloqueado: tela\.semFolha \?\? undefined/);
-    expect(ocorrencias).toMatch(/tela\.podeAgir \|\| tela\.semFolha \? <MenuDeRegistro/);
+    expect(ocorrencias).toMatch(/\(tela\.podeAgir \|\| tela\.semFolha\) && \(\s*<AcaoNoAlto>\s*<MenuDeRegistro/);
     expect(ler("src", "app", "(app)", "dp", "colaboradores", "page.tsx")).toMatch(/semFolha=\{tela\.semFolha\}/);
     expect(ler("src", "app", "(app)", "dp", "colaboradores", "AbaColaboradores.tsx")).toMatch(/bloqueado: tela\.podeAgir \? null : tela\.semFolha/);
     expect(ler("src", "components", "dp2", "AtestadosEFaltas.tsx")).toMatch(/acao=\{registrarAusenciaAction\}[^>]*bloqueado=/);

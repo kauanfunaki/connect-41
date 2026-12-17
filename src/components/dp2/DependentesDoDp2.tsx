@@ -1,4 +1,5 @@
 import { Plus, Users } from "lucide-react";
+import { AcaoNoAlto } from "@/components/shared/AcaoNoAlto";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { TabelaPadrao, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
@@ -103,7 +104,8 @@ export function DependentesDoDp2({
   // As ferramentas da lista no "⋯" da barra (MEL-1349, 15/12/2026): o
   // "Atualizar os contratos" era um formulário solto na barra, com a margem de
   // cima do botão do formulário, e ficava mais baixo que o Filtros. Na barra
-  // ficam o Filtros e o "+ Cadastrar dependente"; a contagem, à direita.
+  // fica o Filtros; a contagem, à direita. O "+ Cadastrar dependente" vai ao
+  // alto da tela (17/12/2026, MEL-1416).
   const ferramentas: ItemDaLinha[] = [
     ...(renovaveis.length > 0
       ? [
@@ -154,44 +156,46 @@ export function DependentesDoDp2({
         podeAgir ? (
           <>
             {colaboradores.length > 0 && (
-              <JanelaDeAcaoDoDp2
-                acao={cadastrarDependenteAction}
-                titulo="Cadastrar dependente"
-                apoio="Quem entra no plano de saúde, na ficha de registro e no S-1210. Para o IRRF e o salário-família, o eSocial pede o CPF."
-                rotulo="Cadastrar o dependente"
-                botao={{ rotulo: "Cadastrar dependente", variante: "primary", tamanho: "sm", icone: <Plus size={14} aria-hidden="true" /> }}
-                ocultos={{ companyId: empresaId }}
-              >
-                <div className="flex flex-col gap-4">
-                  <CampoForm label="Colaborador" htmlFor="dep-personId" required>
-                    <EscolhaComBusca id="dep-personId" name="personId" required defaultValue={inicial} placeholder="Digite o nome…" opcoes={colaboradores.map((c) => ({ value: c.id, label: c.nome }))} />
-                  </CampoForm>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <CampoForm label="Nome do dependente" htmlFor="dep-nome" required className="sm:col-span-2">
-                      <Input id="dep-nome" name="nome" maxLength={180} required />
+              <AcaoNoAlto>
+                <JanelaDeAcaoDoDp2
+                  acao={cadastrarDependenteAction}
+                  titulo="Cadastrar dependente"
+                  apoio="Quem entra no plano de saúde, na ficha de registro e no S-1210. Para o IRRF e o salário-família, o eSocial pede o CPF."
+                  rotulo="Cadastrar o dependente"
+                  botao={{ rotulo: "Cadastrar dependente", variante: "primary", tamanho: "sm", icone: <Plus size={14} aria-hidden="true" /> }}
+                  ocultos={{ companyId: empresaId }}
+                >
+                  <div className="flex flex-col gap-4">
+                    <CampoForm label="Colaborador" htmlFor="dep-personId" required>
+                      <EscolhaComBusca id="dep-personId" name="personId" required defaultValue={inicial} placeholder="Digite o nome…" opcoes={colaboradores.map((c) => ({ value: c.id, label: c.nome }))} />
                     </CampoForm>
-                    <CampoForm label="Parentesco" htmlFor="dep-parentesco">
-                      <Select id="dep-parentesco" name="parentesco" defaultValue="FILHO">
-                        {Object.entries(PARENTESCOS).map(([k, v]) => (
-                          <option key={k} value={k}>
-                            {v}
-                          </option>
-                        ))}
-                      </Select>
-                    </CampoForm>
-                    <CampoForm label="Nascimento" htmlFor="dep-nascimento">
-                      <CampoData id="dep-nascimento" name="nascimento" />
-                    </CampoForm>
-                    <CampoForm label="CPF" htmlFor="dep-cpf" dica="Obrigatório para o IRRF e o salário-família.">
-                      <CampoComMascara id="dep-cpf" name="cpf" mascara="cpf" />
-                    </CampoForm>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <CampoForm label="Nome do dependente" htmlFor="dep-nome" required className="sm:col-span-2">
+                        <Input id="dep-nome" name="nome" maxLength={180} required />
+                      </CampoForm>
+                      <CampoForm label="Parentesco" htmlFor="dep-parentesco">
+                        <Select id="dep-parentesco" name="parentesco" defaultValue="FILHO">
+                          {Object.entries(PARENTESCOS).map(([k, v]) => (
+                            <option key={k} value={k}>
+                              {v}
+                            </option>
+                          ))}
+                        </Select>
+                      </CampoForm>
+                      <CampoForm label="Nascimento" htmlFor="dep-nascimento">
+                        <CampoData id="dep-nascimento" name="nascimento" />
+                      </CampoForm>
+                      <CampoForm label="CPF" htmlFor="dep-cpf" dica="Obrigatório para o IRRF e o salário-família.">
+                        <CampoComMascara id="dep-cpf" name="cpf" mascara="cpf" />
+                      </CampoForm>
+                    </div>
+                    <div className="flex flex-wrap gap-x-6 gap-y-2">
+                      <Checkbox id="dep-irrf" name="irrf" label="Dependente no IRRF" />
+                      <Checkbox id="dep-salarioFamilia" name="salarioFamilia" label="Salário-família (filho até 14 anos)" />
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-x-6 gap-y-2">
-                    <Checkbox id="dep-irrf" name="irrf" label="Dependente no IRRF" />
-                    <Checkbox id="dep-salarioFamilia" name="salarioFamilia" label="Salário-família (filho até 14 anos)" />
-                  </div>
-                </div>
-              </JanelaDeAcaoDoDp2>
+                </JanelaDeAcaoDoDp2>
+              </AcaoNoAlto>
             )}
             <MenuDeAcoesDaLinha rotulo="Mais ações dos dependentes" itens={ferramentas} />
           </>

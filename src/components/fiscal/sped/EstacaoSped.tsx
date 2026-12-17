@@ -3,7 +3,11 @@ import { iconeDaAbaFiscal } from "@/components/fiscal/iconeDaAbaFiscal";
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArchiveRestore, ArrowDownToLine, ArrowUpFromLine, BookOpen, Download, ListChecks, Plus, Ruler, Settings2, Upload } from "lucide-react";
+import { AcaoNoAlto } from "@/components/shared/AcaoNoAlto";
+import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
@@ -87,8 +91,9 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
   const faltasDoArquivo = obrigacao === "icms_ipi" ? geracao.faltas : [];
   // O andamento das gerações pela fila do Connect (06/11/2026): relido enquanto há uma aberta.
   const vivas = useGeracoes(geracao, { empresa: empresa.id, competencia: contexto.competencia }, aba === "gerar");
+  const comObrigacao = aba === "apuracao" || aba === "gerar" && !contribuicoes;
   const href = (mudancas: Record<string, string>) => { const q = new URLSearchParams(params); q.set("empresa", empresa.id); q.set("competencia", contexto.competencia); for (const [k, v] of Object.entries(mudancas)) { if (v) q.set(k, v); else q.delete(k); } return `${caminho}?${q}`; };
-  const exportar = (formato: string) => `/api/fiscal/sped/local/exportar?empresa=${empresa.id}&competencia=${contexto.competencia}&aba=${aba}&obrigacao=${obrigacao}&escopo=${contexto.consolidado ? "raiz" : "empresa"}&vista=${vista ?? ""}&cfop=${params.get("cfop") ?? ""}&formato=${formato}`;
+  const exportar = () => `/api/fiscal/sped/local/exportar?empresa=${empresa.id}&competencia=${contexto.competencia}&aba=${aba}&obrigacao=${obrigacao}&escopo=${contexto.consolidado ? "raiz" : "empresa"}&vista=${vista ?? ""}&cfop=${params.get("cfop") ?? ""}`;
   async function executar(acao: string, dados: Record<string, unknown>, atualizar = true) {
     setErro(null);
     const r = await fetch("/api/fiscal/sped/local/acao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ empresa: empresa.id, competencia: contexto.competencia, revisao: base.revisao, aba, acao, dados }) });
@@ -208,15 +213,14 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
   const documento = base.documentos.find(d => d.id === detalhe);
   const categoriaPedida = params.get("categoria");
   return <div data-testid="sped-estacao" data-hidratado={hidratado} className="space-y-5 min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-helper text-fg-secondary">{empresa.nome} · {formatCnpj(empresa.cnpj)} · revisão {base.revisao}</p>
-      <div className="flex flex-wrap gap-2">
-        {direitos.configurar && <Button variant="ghost" size="sm" title="Obrigações da empresa; o resto vem do cadastro" onClick={abrirPerfil}><Settings2 size={14} /> Editar perfil fiscal</Button>}
-        {aba !== "gerar" && <><Button variant="secondary" size="sm" href={exportar("xlsx")} download title="Baixa a visão aberta desta competência numa planilha Excel"><Download size={14} /> Exportar em Excel</Button><Button variant="ghost" size="sm" href={exportar("csv")} download title="Baixa a visão aberta desta competência num arquivo CSV"><Download size={14} /> Exportar em CSV</Button></>}
-      </div>
-    </div>
+    {/* O que se está vendo, na linha do título (17/12/2026, MEL-1416): ver `AreaLocalSped`. */}
+    <AcaoNoAlto>
+      {comObrigacao && <Select aria-label="Obrigação" compact className="w-44" value={obrigacao} onChange={e => { const valor = e.target.value as Obrigacao; setObrigacao(valor); router.replace(href({ obrigacao: valor })); }}>{direitos.icms && <option value="icms_ipi">EFD ICMS/IPI</option>}{direitos.contribuicoes && <option value="contribuicoes">PIS e COFINS</option>}</Select>}
+      {aba !== "gerar" && <BotaoDeExportar href={exportar()} descricoes={{ xlsx: "A visão aberta desta competência, numa planilha." }} />}
+      {direitos.configurar && <MenuDeMaisAcoes rotulo="Mais ações do SPED" size="md" width={270} sempreMenu>{({ close }) => <ItemDoMenu icone={<Settings2 />} descricao="As obrigações da empresa. O resto vem do cadastro." onClick={() => { close(); abrirPerfil(); }}>Editar perfil fiscal</ItemDoMenu>}</MenuDeMaisAcoes>}
+    </AcaoNoAlto>
     {!!perfil?.faltando.length && <Aviso tom="atencao">Complete no <a className="underline" href={`/empresas/${empresa.id}`}>cadastro da empresa</a>: {perfil.faltando.join(", ")}. Você já pode importar e conferir os documentos.</Aviso>}
-    {!perfil?.obrigacoes.length && <Aviso tom="atencao">Escolha no perfil fiscal as obrigações da empresa. Você já pode importar e conferir os documentos.</Aviso>}
+    {!perfil?.obrigacoes.length && <Aviso tom="atencao"><div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"><span className="min-w-0 flex-1 basis-80">Escolha no perfil fiscal as obrigações da empresa. Você já pode importar e conferir os documentos.</span>{direitos.configurar && <Button size="sm" variant="secondary" onClick={abrirPerfil}>Abrir o perfil fiscal</Button>}</div></Aviso>}
     {base.acervo.length > 0 && <Aviso tom="atencao"><div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <span className="min-w-0 flex-1 basis-80">Há {numero(base.acervo.length)} documento(s) no acervo do Connect ainda sem itens nesta escrituração. Eles aparecem no Fechamento e não entram nos valores apurados até a importação dos itens.{aba === "gerar" && direitos.importar && <> <a className="underline" href={hrefDoSped("fechamento", { empresa: empresa.id, competencia: contexto.competencia }, { escopo: contexto.consolidado ? "raiz" : null })}>Trazer do acervo no Fechamento</a>.</>}</span>
       {aba !== "gerar" && direitos.importar && botaoDoAcervo("secondary")}
@@ -225,7 +229,6 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
     {/* A escolha da abrangência fica junto da empresa e do período, no topo (AbrangenciaLocalSped). */}
     {(aba === "fechamento" || aba === "apuracao") && contexto.consolidado && <p className="text-ui text-fg-secondary">Somando a matriz e as filiais da raiz {formatarRaiz(contexto.raiz)}: {grupo.map(e => e.nome).join(", ")}</p>}
     {aba === "gerar" && obrigacao === "contribuicoes" && contexto.consolidado && <p className="text-ui text-fg-secondary">Consolidado da raiz {contexto.raiz}: {grupo.map(e => `${e.nome} (${e.cnpj})`).join(", ")}</p>}
-    {(aba === "apuracao" || aba === "gerar" && !contribuicoes) && <Select aria-label="Obrigação" compact className="w-56" value={obrigacao} onChange={e => { const valor = e.target.value as Obrigacao; setObrigacao(valor); router.replace(href({ obrigacao: valor })); }}>{direitos.icms && <option value="icms_ipi">EFD ICMS/IPI</option>}{direitos.contribuicoes && <option value="contribuicoes">PIS e COFINS</option>}</Select>}
     {aba === "apuracao" && <FaixaDaApuracao apuracao={apuracao} hrefConferencias={href({ vista: "conferencias" })} />}
     {/* Os Contratos e recibos são uma aba de Documentos desde 06/12/2026 (MEL-1132): no lugar deles na Classificação fica o link para lá. */}
     {VISTAS[aba].length > 0 && !vistaFixa && <AbasDeLink aria-label="Visões da área" ativa={vista} abas={VISTAS[aba].map(([chave, rotulo]) => aba === "classificacao" && chave === "apoio"

@@ -9,6 +9,7 @@ import { PAGINAS_FISCAIS } from "@/lib/fiscal/previa/cenario";
 import { hrefDoMotor } from "@/lib/fiscal/motor/url";
 import { FALHAS_DA_TELA_INTEIRA, type FocoDoMotor, type TelaDoMotor } from "@/lib/fiscal/motor/tela";
 import { Button } from "@/components/ui/Button";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { FiltroDoMotor } from "./FiltroDoMotor";
 
@@ -37,8 +38,8 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, cabecalho
   rotuloDeTodos?: string;
   /**
    * A faixa de abas de uma área que junta telas de rotas diferentes (as
-   * Contribuições, 04/12/2026, MIG-1056): entra abaixo do recorte, no lugar das
-   * fileiras de cima (telas do SPED, obrigação e seções).
+   * Contribuições, 04/12/2026, MIG-1056): entra na linha do título, no lugar das
+   * fileiras de abas (telas do SPED e seções).
    */
   faixaDeAbas?: ReactNode;
   /**
@@ -57,20 +58,25 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, cabecalho
   // A falha que vale para a tela inteira aparece uma vez, no aviso do casco.
   const telaInteiraFalhou = !!tela.erro && !!tela.codigoDoErro && FALHAS_DA_TELA_INTEIRA.has(tela.codigoDoErro);
   const ativa = telas.find((t) => t.href === `${caminho}?aba=${aba}`) ?? telas.find((t) => t.href === caminho);
+  // O que se está vendo fica na linha do título (17/12/2026, MEL-1416): a obrigação ou a parte das
+  // Contribuições, o recorte e a competência. Com o cabeçalho de outra tela, seguem embaixo das abas.
+  const recorte = <>
+    {trocaDeObrigacao && <SegmentedControl label="Obrigação da apuração" active={caminho} items={obrigacoes.map(([, href, rotulo]) => ({ key: href as string, label: rotulo, href: hrefDoMotor(href, contexto) }))} />}
+    {faixaDeAbas}
+    {contexto && <FiltroDoMotor raizes={motor.raizes} raiz={contexto.raiz} estabelecimentos={mapa.visiveis.map((e) => ({ id: e.id, rotulo: `${e.companyNome} · ${e.uf}${e.matriz ? " · matriz" : ""}${e.ativo ? "" : " · inativo"}` }))} estabelecimentoId={contexto.estabelecimentoId} competencia={contexto.competencia} semEstabelecimento={semEstabelecimento} rotuloDeTodos={rotuloDeTodos} peloFoco={!!tela.foco} />}
+  </>;
   return <>
-    {cabecalho ?? <PageHeader title={titulo} action={acao} />}
+    {cabecalho ?? <PageHeader title={titulo} action={<div className="flex flex-wrap items-center gap-2">{recorte}{acao}</div>} />}
     {menuPrincipal && <AbasDeLink className="mb-5" aria-label="Telas do SPED" ativa={caminho === "/sped-fiscal/motor/contribuicoes" ? "Apuração" : ativa?.label ?? ""} abas={telas.map((t) => {
       const [base, query] = t.href.split("?");
       const extra = Object.fromEntries(new URLSearchParams(query ?? ""));
       return { chave: t.label, rotulo: t.label, href: hrefDoMotor(base, contexto, extra), icone: iconeDaAbaFiscal(t.label) };
     })} />}
-    {trocaDeObrigacao && <AbasDeLink className="mb-5" aria-label="Obrigação da apuração" ativa={caminho} abas={obrigacoes.map(([, href, rotulo]) => ({ chave: href, rotulo, href: hrefDoMotor(href, contexto), icone: iconeDaAbaFiscal(rotulo) }))} />}
     {!faixaDeAbas && abas && abas.length > 1 && <AbasDeLink className="mb-5" aria-label={`Seções de ${titulo}`} ativa={aba ?? ""} abas={abas.map((a) => ({ chave: a.chave, rotulo: a.rotulo, href: hrefDoMotor(caminho, contexto, { aba: a.chave }), icone: iconeDaAbaFiscal(a.chave, a.rotulo), ...(a.contagem ? { contagem: a.contagem } : {}) }))} />}
-    {contexto && <FiltroDoMotor raizes={motor.raizes} raiz={contexto.raiz} estabelecimentos={mapa.visiveis.map((e) => ({ id: e.id, rotulo: `${e.companyNome} · ${e.uf}${e.matriz ? " · matriz" : ""}${e.ativo ? "" : " · inativo"}` }))} estabelecimentoId={contexto.estabelecimentoId} competencia={contexto.competencia} semEstabelecimento={semEstabelecimento} rotuloDeTodos={rotuloDeTodos} peloFoco={!!tela.foco} />}
+    {cabecalho && <div className="mb-4 flex flex-wrap items-center gap-2">{recorte}</div>}
     {/* Pela faixa (06/12/2026, MEL-1132): a tela confere a empresa com a faixa
         e avisa quando o endereço pedia outra, como as telas locais. */}
     {tela.foco && <FiltroDaEmpresa foco={tela.foco.naTela} />}
-    {faixaDeAbas}
     <div className="mb-5 flex flex-col gap-3">
       {tela.erro && <div role="alert"><Aviso tom="atencao">{tela.erro}</Aviso></div>}
       {!motor.escrita && !semEscritaNoMotor && <Aviso tom="info">Escrita do SPED não habilitada: o Connect só consulta o motor. As ações ficam desabilitadas até o token de escrita ser configurado na integração. O Gerar SPED não depende dele.</Aviso>}

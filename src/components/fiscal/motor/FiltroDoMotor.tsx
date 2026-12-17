@@ -10,8 +10,8 @@ export type OpcaoDeEstabelecimento = { id: number; rotulo: string };
 const DO_RECORTE_ANTERIOR = ["execucao", "arquivo", "importacao", "grupo", "cfop", "cst", "aliquota"];
 
 /**
- * Raiz, estabelecimento e competência do modo real, logo abaixo do cabeçalho —
- * o mesmo lugar do filtro da prévia. Só aparecem os estabelecimentos que a
+ * Raiz, estabelecimento e competência do modo real, na linha do título desde
+ * 17/12/2026 (MEL-1416), como no SPED local. Só aparecem os estabelecimentos que a
  * pessoa vê (os que têm empresa no escritório). Trocar o recorte volta a lista
  * para o começo (sai o cursor e o item aberto).
  *
@@ -21,7 +21,7 @@ const DO_RECORTE_ANTERIOR = ["execucao", "arquivo", "importacao", "grupo", "cfop
  * dois seletores e um campo de mês soltos, sem rótulo.
  *
  * `peloFoco` (06/12/2026, MEL-1132): a empresa vem da faixa "Trabalhando em", e
- * a fileira fica só com a competência. As telas por raiz dizem "Todas as
+ * fica só a competência. As telas por raiz dizem "Todas as
  * filiais" ao lado, para ninguém achar que veem só a empresa da faixa.
  */
 export function FiltroDoMotor({ raizes, estabelecimentos, competencia, semEstabelecimento = false, rotuloDeTodos = "Todos os estabelecimentos", peloFoco = false }: {
@@ -61,7 +61,7 @@ export function FiltroDoMotor({ raizes, estabelecimentos, competencia, semEstabe
         }]
       : []),
   ];
-  return <div className="mb-4 flex flex-wrap items-center gap-2">
+  return <div className="flex flex-wrap items-center gap-2">
     {campos.length > 0 && <FiltrosDaTela campos={campos} />}
     <PilulaDeCompetencia intervalo={false} de={competencia} nomeDe="competencia" tambemTira={DO_RECORTE_ANTERIOR} ligada />
     {peloFoco && semEstabelecimento && <span className="text-ui text-fg-secondary">Todas as filiais</span>}

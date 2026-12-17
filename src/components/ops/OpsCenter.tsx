@@ -32,7 +32,6 @@ import styles from "./OpsCenter.module.css";
 import { CartaoPequeno, GRADE_DE_CARTOES } from "./CartaoPequeno";
 import { CatalogoOps } from "./CatalogoOps";
 import { CadastroNoOrquestrador, type Cadastro } from "./CadastroNoOrquestrador";
-import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const COR: Record<EventoOps["status"], TomDoSelo> = { SUCCESS: "sucesso", ERROR: "perigo", WARNING: "atencao" };
 const data = (iso: string | null) => iso ? formatInstantDateTime(new Date(iso)) : "—";

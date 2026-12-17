@@ -77,7 +77,8 @@ export async function DoencaEmAcidente({
       })
     : [];
   const rotulo = (f: { ano: number; mes: number }) => `${String(f.mes).padStart(2, "0")}/${f.ano}`;
-  const comA091 = (itens: unknown) => Array.isArray(itens) && itens.some((i) => (i as { codigo?: string })?.codigo === "091");
+  // A base do FGTS no acidente: pelo papel (desde MEL-1422, rubrica 1740 da tabela do eSocial) ou pelo código antigo 091.
+  const comA091 = (itens: unknown) => Array.isArray(itens) && itens.some((i) => (i as { papel?: string })?.papel === "BASE_FGTS_ACIDENTE" || (i as { codigo?: string })?.codigo === "091");
   const pendencias = convertidos
     .map((c) => {
       const doAfastamento = folhas.filter((f) => c.meses.some((m) => m.ano === f.ano && m.mes === f.mes));

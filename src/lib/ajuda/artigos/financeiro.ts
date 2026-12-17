@@ -257,7 +257,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Importar lançamentos de uma planilha",
         passos: [
-          "Confira a empresa em “Empresa” e clique em “Importar CSV”, no topo da tela.",
+          "Confira a empresa em “Empresa” e, no alto da tela, abra o “⋯” e clique em “Importar CSV”.",
           "Monte a planilha com as colunas do modelo mostrado na tela e salve em CSV (texto separado por vírgula ou ponto e vírgula).",
           "Clique em “Escolher arquivo” ou arraste o arquivo para a faixa.",
           "Confira a prévia: cada linha aparece como válida, “Duplicada” ou “Erro”, com o motivo.",
@@ -277,7 +277,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: [
       "Cancelar não apaga: o lançamento sai dos totais e fica no histórico. Para desfazer, só com um lançamento novo.",
       "Lançamento já pago só é cancelado depois de desfazer a baixa em Contas a pagar ou a receber, que é onde também se registra o pagamento.",
-      "Os botões “Novo lançamento” e “Importar CSV” só aparecem para quem atua no setor. Em empresa com alçada de aprovação, a conta a pagar nasce aguardando aprovação.",
+      "“Novo lançamento” e “Importar CSV” só aparecem para quem atua no setor. Em empresa com alçada de aprovação, a conta a pagar nasce aguardando aprovação.",
       "Editar muda a classificação a qualquer momento; o valor e o vencimento, só com a conta em aberto.",
       "Na série que se repete, cada conta nasce em aberto, com o mesmo valor, contraparte e categoria, e a competência anda com o mês do vencimento; os feriados são os de Configurações › Feriados. Na série até uma data ou sem fim, o que você mudar numa conta vale para as que nascerem depois.",
       "Com retenção na fonte, o rateio e as parcelas são digitados sobre o bruto: cada parcela fica com a parte dela das retenções e paga o líquido dela, e o rateio guarda as linhas na proporção do líquido.",
@@ -1020,7 +1020,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Ver a DRE como o cliente vê",
         passos: [
-          "Em “Visão”, na fileira dos filtros, clique em “Cliente”. A tela mostra a DRE da empresa como aparece no portal do cliente, só para leitura.",
+          "No fim da linha das abas, clique em “Cliente”. A tela mostra a DRE da empresa como aparece no portal do cliente, só para leitura.",
           "Para o regime de competência do cliente, clique na aba “Competência”, no alto: a visão continua em “Cliente”.",
           "Para voltar, clique em “Equipe”. A empresa e o período continuam os mesmos.",
         ],
@@ -1084,7 +1084,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Ver o resultado do período",
         passos: [
-          "Escolha a empresa em “Empresa” (a tela troca sozinha); depois o mês, e clique em “Aplicar”.",
+          "Escolha a empresa na faixa “Trabalhando em” e o mês em “Competência”. A tela troca sozinha.",
           "Em “Filtros”, escolha o “Período”: “Mês” (o padrão), “Acumulado no ano” ou “Últimos 12 meses”.",
           "Leia os cartões do topo: “Receita bruta”, “Margem de contribuição”, “Resultado operacional (EBITDA)” e “Resultado do período”.",
           "No modelo padrão, para tirar os impostos sobre a receita do resultado, clique em “Impostos fora do resultado”, ao lado dos filtros. “Impostos no EBITDA” é o padrão.",
@@ -1094,7 +1094,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Ver por centro de custo",
         passos: [
-          "Se a empresa tem centros de custo, escolha um no seletor ao lado do mês (ou “Sem centro de custo”) e clique em “Aplicar”.",
+          "Se a empresa tem centros de custo, escolha um em “Filtros” (ou “Sem centro de custo”).",
           "Outra forma: no quadro “Resultado por centro de custo”, clique no nome do centro.",
           "Para voltar ao total, clique em “Ver a empresa inteira”.",
         ],
@@ -1112,7 +1112,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: [
       "Valores sem grupo ficam fora do resultado. Classifique na tela “DRE”, que usa o mesmo de-para.",
       "O que foi pago e recebido no mês está na “DRE” (caixa). A diferença entre os dois regimes está em “Análises gerenciais”.",
-      "Para ver a competência como aparece no portal do cliente, clique em “Cliente”, em “Visão”, na fileira dos filtros. “Equipe” volta para esta tela.",
+      "Para ver a competência como aparece no portal do cliente, clique em “Cliente”, no fim da linha das abas. “Equipe” volta para esta tela.",
       "Título renegociado ou perdido continua como receita na competência dele; parcela de acordo não é receita, é recebimento. Acréscimo de acordo entra em outras receitas; desconto e perda, em outras despesas.",
       "No “Resultado por centro de custo”, a conta rateada entra em cada centro pela parte dela, e as linhas somam a DRE da empresa sem filtro. A perda segue o centro do título; a diferença de acordo, o centro comum dos títulos renegociados.",
     ],
@@ -1129,7 +1129,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Abrir uma análise",
         passos: [
-          "Escolha a empresa em “Empresa” (a tela troca sozinha); depois o mês, e clique em “Aplicar”.",
+          "Escolha a empresa na faixa “Trabalhando em” e o mês em “Competência”. A tela troca sozinha.",
           "Em “Análise”, ao lado do mês, escolha a análise. Ela abre na hora, com a mesma empresa e o mesmo mês.",
           "“Econômico × financeiro” põe o resultado por competência ao lado do caixa e mostra os atrasos médios.",
           "“Reconciliação lucro → caixa” explica, passo a passo, por que o lucro do mês é diferente do caixa.",

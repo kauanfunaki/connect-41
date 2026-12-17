@@ -15,7 +15,7 @@ import { CampoNumero } from "@/components/ui/CampoNumero";
 import { Selo } from "@/components/ui/Selo";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { hojeIso } from "@/lib/datas/calendario";
-import { historicoDeFerias } from "@/lib/dp2/historicoAnteriorServidor";
+import { historicoDeFerias, semTabelaVazio } from "@/lib/dp2/historicoAnteriorServidor";
 import { periodosAquisitivos } from "@/lib/dp2/periodosDeFerias";
 import { brl } from "@/lib/dp2/tela";
 import { getPrisma } from "@/lib/prisma";
@@ -32,9 +32,17 @@ export async function SecaoDoHistorico({ tela, pessoas }: { tela: TelaDaEmpresa;
   const hoje = hojeIso();
   const ano = Number(hoje.slice(0, 4));
   const [saldos, periodos] = await Promise.all([
-    prisma.dp2SaldoInicialPessoa.findMany({ where: onde }),
-    prisma.dp2SaldoInicialFerias.findMany({ where: onde, orderBy: { aquisitivoInicio: "asc" } }),
+    semTabelaVazio(prisma.dp2SaldoInicialPessoa.findMany({ where: onde }), null),
+    semTabelaVazio(prisma.dp2SaldoInicialFerias.findMany({ where: onde, orderBy: { aquisitivoInicio: "asc" } }), null),
   ]);
+  // Sem a migration de 17/12/2026, a seção avisa em vez de derrubar a aba inteira (BUG-1415).
+  if (!saldos || !periodos) {
+    return (
+      <Secao titulo="Férias, 13º e FGTS de antes do DP" apoio="O que cada colaborador já gozou e recebeu no sistema de antes.">
+        <VazioDeSecao>Ainda não disponível: falta atualizar o banco do Connect. As férias seguem contadas desde a admissão.</VazioDeSecao>
+      </Secao>
+    );
+  }
   const ids = [...new Set([...saldos, ...periodos].map((l) => l.personId))];
   const [historico, gravadas] = await Promise.all([
     historicoDeFerias(tela.tenantId, ids, true),
