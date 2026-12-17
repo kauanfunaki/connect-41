@@ -110,7 +110,7 @@ describe("a avaliação da Ajuda", () => {
 
   it("o caso do 2399 confere que leu os artigos da Ajuda e o link do eSocial", () => {
     expect(caso.ferramenta).toBe("buscar_na_ajuda");
-    const certa = avaliarAjuda(caso, resposta(["buscar_na_ajuda"], "Em DP › eSocial, menu “Gerar evento ▾” › Término sem vínculo. [eSocial](/dp/esocial?gerar=S-2399)"));
+    const certa = avaliarAjuda(caso, resposta(["buscar_na_ajuda"], "Em DP › eSocial, aba Gerar › Não periódicos › Término sem vínculo. [eSocial](/dp/esocial?gerar=S-2399)"));
     expect(certa.ok).toBe(true);
   });
 

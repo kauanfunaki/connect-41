@@ -1,5 +1,5 @@
 // As janelas dos eventos do eSocial (09/12/2026, MEL-1280, escolha E2): uma
-// por evento do menu "Gerar evento ▾", aberta por `?gerar=`. As ações são as
+// por não periódico da aba Gerar, aberta por `?gerar=`. As ações são as
 // de antes (só mudaram de lugar): cada uma confere o acesso, grava na
 // Auditoria e devolve o resultado, que vai no aviso rápido.
 

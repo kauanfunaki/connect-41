@@ -19,17 +19,17 @@ describe("termos da busca", () => {
 });
 
 describe("buscar na ajuda", () => {
-  // O caminho vem do catálogo do menu "Gerar evento ▾" (`dp/esocial/catalogo.ts`),
+  // O caminho vem do catálogo dos não periódicos da aba Gerar (`dp/esocial/catalogo.ts`),
   // e não do texto do artigo: não envelhece quando a tela muda e o artigo fica para trás.
-  it("“Onde gero o evento 2399?” acha o eSocial › Gerar evento › S-2399, com o link que abre a janela", () => {
+  it("“Onde gero o evento 2399?” acha o eSocial › Gerar › S-2399, com o link que abre a janela", () => {
     const r = buscarNaAjuda("Onde gero o evento 2399?", todos);
     expect(r[0]).toMatchObject({ tela: "eSocial", caminho: "/dp/esocial?gerar=S-2399", artigo: "dp2_esocial" });
-    expect(r[0]!.passos.some((p) => p.includes("Gerar evento") && p.includes("S-2399"))).toBe(true);
+    expect(r[0]!.passos.some((p) => p.includes("Não periódicos") && p.includes("S-2399"))).toBe(true);
     // O texto defasado do artigo do DP não vem junto.
     expect(r.flatMap((x) => x.passos).some((p) => p.includes("Trabalhadores"))).toBe(false);
   });
 
-  it("todo evento do menu “Gerar evento ▾” tem a sua seção, com o link da janela", () => {
+  it("todo não periódico da aba Gerar tem a sua seção, com o link da janela", () => {
     for (const e of EVENTOS_DO_CATALOGO) {
       expect(INDICE_DA_AJUDA.some((s) => s.caminho === `/dp/esocial?gerar=${encodeURIComponent(e.chave)}`), e.codigo).toBe(true);
       expect(buscarNaAjuda(e.codigo, todos)[0]!.caminho, e.codigo).toBe(`/dp/esocial?gerar=${encodeURIComponent(e.chave)}`);
