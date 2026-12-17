@@ -359,7 +359,7 @@ function EmpresaDoArquivo({ a }: { a: ArquivoAchado }) {
 
 function AcoesDoArquivo({ a, grande = false }: { a: ArquivoAchado; grande?: boolean }) {
   return (
-    <MenuDeMaisAcoes rotulo={`Ações do arquivo ${a.nome}`} size={grande ? "md" : "sm"}>
+    <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações do arquivo ${a.nome}`} size={grande ? "md" : "sm"}>
       <ItemDoMenu icone={<Download size={14} />} href={enderecoDoArquivo(a, true)} download>
         Baixar
       </ItemDoMenu>

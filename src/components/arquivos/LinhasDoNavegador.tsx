@@ -92,7 +92,7 @@ function SelosDaPasta({ pasta, naEmpresa, portalPor }: Pick<DaPasta, "pasta" | "
 
 function MenuDaPasta({ pasta, onRenomear, onMover, onCompartilhar, onExcluir }: DaPasta) {
   return (
-    <MenuDeMaisAcoes rotulo={`Ações da pasta ${pasta.nome}`} sempreMenu>
+    <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações da pasta ${pasta.nome}`} sempreMenu>
       <ItemDoMenu icone={<Share2 size={14} />} onClick={onCompartilhar}>
         Compartilhar
       </ItemDoMenu>
@@ -238,7 +238,7 @@ function SelosDoArquivo({ arquivo, hoje, notaSigilosa, mostrarCliente }: Pick<Do
 
 function MenuDoArquivo({ arquivo, podeMexer, notaSigilosa, onNotaSigilosa, onRenomear, onVencimento, onMover, onExcluir, onTentarDeNovo }: DoArquivo) {
   return (
-    <MenuDeMaisAcoes rotulo={`Ações do arquivo ${arquivo.nome}`}>
+    <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações do arquivo ${arquivo.nome}`}>
       {arquivo.previa && (
         <ItemDoMenu icone={<Eye size={14} />} href={enderecoDoArquivo(arquivo)}>
           Abrir

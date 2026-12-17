@@ -20,6 +20,10 @@ type Props = {
   sempreMenu?: boolean;
   /** Classes extras do botão "⋯" — o alvo de 36px no celular do funil da vaga. */
   classeDoGatilho?: string;
+  /** Fecha o menu ao escolher um item (17/12/2026). Use quando a janela que o item
+   *  abre mora fora do menu: sem isto, o menu fica aberto por cima dela. Não use se
+   *  o item desenha a própria janela aqui dentro: ela fecharia junto. */
+  fechaAoEscolher?: boolean;
 };
 
 // Fragmentos e agrupadores não contam como ações; condições falsas também não.
@@ -50,6 +54,7 @@ export function MenuDeMaisAcoes({
   size = "sm",
   sempreMenu = false,
   classeDoGatilho = "",
+  fechaAoEscolher = false,
 }: Props) {
   const conteudo = typeof children === "function" ? children({ close: () => {} }) : children;
   const itens = itensVisiveis(conteudo);
@@ -92,7 +97,17 @@ export function MenuDeMaisAcoes({
         </button>
       )}
     >
-      {children}
+      {fechaAoEscolher
+        ? ({ close }) => (
+            <div
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("a, button")) close();
+              }}
+            >
+              {typeof children === "function" ? children({ close }) : children}
+            </div>
+          )
+        : children}
     </Popover>
   );
 }

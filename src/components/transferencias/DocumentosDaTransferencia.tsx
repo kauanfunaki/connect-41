@@ -92,7 +92,7 @@ export function DocumentosDaTransferencia({
                     {formatarBytes(a.tamanho)} · {a.enviadoPor ?? "Usuário removido"} · {formatInstantDateTime(new Date(a.enviadoEm), QUANDO)}
                   </p>
                 </div>
-                <MenuDeMaisAcoes rotulo={`Ações do documento ${a.nome}`}>
+                <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações do documento ${a.nome}`}>
                   {abre && (
                     <ItemDoMenu icone={<Eye size={14} />} href={`${href}?ver=1`}>
                       Abrir

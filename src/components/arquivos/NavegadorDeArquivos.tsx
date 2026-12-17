@@ -333,7 +333,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
                 // O download da pasta mora aqui (observação do Kauan, 06/12/2026):
                 // como botão solto, ao lado do "Enviar arquivos", confundia.
                 // `sempreMenu`: mesmo sozinho, o "Baixar" fica no "⋯".
-                <MenuDeMaisAcoes rotulo="Mais ações da pasta" size="md" width={210} sempreMenu>
+                <MenuDeMaisAcoes fechaAoEscolher rotulo="Mais ações da pasta" size="md" width={210} sempreMenu>
                   {!vazio && (
                     <ItemDoMenu icone={<FolderDown size={14} />} disabled={zip.conferindo} onClick={zip.baixar}>
                       Baixar pasta (.zip)

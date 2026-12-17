@@ -50,7 +50,7 @@ export function TabelaDeRegras({ regras }: { regras: RegraNaLista[] }) {
             <InfoDoCartao>{ultima(r) ? `Último arquivo em ${ultima(r)}` : "Nenhum arquivo ainda"}</InfoDoCartao>
             <PeDoCartao>
               <Situacao regra={r} />
-              {r.paraRevisar > 0 && <ParaRevisar regra={r} />}
+              {r.paraRevisar > 0 && <Selo tom="perigo">{r.paraRevisar} para revisar</Selo>}
               <span className="ml-auto">{abrir(r)}</span>
             </PeDoCartao>
           </Cartao>

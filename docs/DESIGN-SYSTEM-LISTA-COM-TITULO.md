@@ -49,12 +49,17 @@ Na linha de um item, contagem e estado são peças do design system:
   pasta, na tela de cima).
 - Enviar arquivos abre no `Modal`, no centro, e não fecha no meio do envio.
 
-## Cabeçalho do registro numa linha com a busca
+- O item do "⋯" que abre uma janela fecha o menu (`fechaAoEscolher`), para ele
+  não ficar por cima dela. A exceção é o item que desenha a própria janela
+  dentro do menu, que fecharia junto (17/12/2026).
 
-Nos Arquivos da empresa o cabeçalho é o da ficha (`PageHeader` com `imagem` e
-`meta`: logo ou iniciais, situação, documento para copiar, cidade e uso), e a
-busca e o "Ficha da empresa" vão no `action` dele — numa linha só, para
-economizar a fileira que a busca ocupava embaixo do título.
+## Cabeçalho do registro nos Arquivos
+
+O cabeçalho é o da ficha (`PageHeader` com `imagem` e `meta`: logo ou iniciais,
+situação, documento para copiar e cidade), com o "Ficha da empresa" no `action`.
+A busca, o caminho e o "Voltar" ficam na barra do casco, colados na lista
+(17/12/2026, MEL-1418): ver
+[a lista de arquivos](./DESIGN-SYSTEM-TABELAS.md).
 
 ## As abas da ficha da empresa abrem com o cartão de título
 
@@ -81,10 +86,11 @@ dela na linha de título, e não por título e botões soltos:
   embaixo; a contagem fica na barra da tabela.
 
 Vazio de grupo dentro do cartão é o `VazioDeSecao`.
+
 ## Onde já vale
 
-Arquivos: a empresa, as pastas do escritório e a aba Arquivos da ficha da
-empresa (`NavegadorDeArquivos`).
+As abas da ficha da empresa, os blocos do DP e os dos treinamentos.
+Nos Arquivos a lista passou a ser tabela em 17/12/2026 (MEL-1418).
 
 ## O "?" e o detalhe na linha de título (09/12/2026, MEL-1280)
 
