@@ -30,6 +30,11 @@ export const DEFAULT_SECTORS = [
   // têm o setor ficam com ele até a etapa 5 (docs/DP-UNICO.md).
 ];
 
+// De onde veio a transferência trazida de outro sistema, quando quem abriu não
+// tem setor no Connect (17/12/2026, MIG-1440). Não são setores: só dão nome ao
+// lado de origem, e ninguém é deles.
+export const ORIGENS_DE_FORA: Record<string, string> = { cliente: "Cliente", acessorias: "Acessórias" };
+
 // Label canônico por código de setor. Serve para telas GLOBAIS (não escopadas a
 // um tenant), como o editor de módulos de um plano — ali não dá pra usar
 // getSectorMaps, que lê a tabela `sectors` de um tenant específico, porque o

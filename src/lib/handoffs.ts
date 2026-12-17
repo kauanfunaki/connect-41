@@ -77,6 +77,16 @@ export function transferenciaParada(setores: { status: HandoffSectorStatus; crea
   return setores.some((s) => setorParado(s, agora));
 }
 
+/** A origem da solicitação finalizada trazida do Acessórias (17/12/2026, MIG-1440). */
+export const ORIGEM_ACESSORIAS = "acessorias";
+
+/**
+ * Só as transferências abertas no Connect. É o filtro dos indicadores da equipe
+ * (tempo de resposta, Gestão, resumo do dia): o histórico trazido de outro
+ * sistema aconteceu fora daqui e mudaria as contas do período.
+ */
+export const SO_DO_CONNECT = { origin: null } as const satisfies Prisma.HandoffWhereInput;
+
 /** O texto de quem não tem assunto: as transferências de antes de 10/11/2026. */
 export const SEM_ASSUNTO = "Sem assunto";
 

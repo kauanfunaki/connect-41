@@ -15,6 +15,8 @@ export type EventoGuardado = {
   userId: string;
   handoffSectorId: string | null;
   body: string | null;
+  /** O nome de quem agiu no sistema de origem, sem usuário no Connect (MIG-1440). */
+  originAuthor?: string | null;
   createdAt: Date;
 };
 
@@ -33,6 +35,8 @@ export type ItemDaAtividade = {
   quando: Date;
   /** Quem agiu; null no evento deduzido sem autor conhecido ("finalizada", das antigas). */
   autorId: string | null;
+  /** O nome de quem agiu fora do Connect; vence o `autorId`, que é de quem trouxe o histórico. */
+  autorDeFora: string | null;
   /** O setor da parte (código), nos eventos de uma parte. */
   setorDaParte: string | null;
   /** O comentário, o motivo, a resposta ou o resumo da mudança. */
@@ -62,6 +66,7 @@ export function itensDaAtividade(
     tipo: e.type,
     quando: e.createdAt,
     autorId: e.userId,
+    autorDeFora: e.originAuthor ?? null,
     setorDaParte: e.handoffSectorId ? (setorDe.get(e.handoffSectorId) ?? null) : null,
     texto: e.body,
     deduzido: false,
@@ -73,6 +78,7 @@ export function itensDaAtividade(
       tipo: "CREATED",
       quando: transferencia.createdAt,
       autorId: transferencia.requestedBy,
+      autorDeFora: null,
       setorDaParte: null,
       texto: null,
       deduzido: true,
@@ -86,6 +92,7 @@ export function itensDaAtividade(
       tipo: "DONE",
       quando: p.resolvedAt,
       autorId: null,
+      autorDeFora: null,
       setorDaParte: p.sectorCode,
       texto: null,
       deduzido: true,
@@ -206,7 +213,7 @@ export function resumoDaParte(
     case "DONE": {
       const fim = ultimo(eventos, parte.id, ["DONE"]);
       const quando = fim?.createdAt ?? parte.resolvedAt;
-      const quem = fim ? ` por ${nome(fim.userId)}` : "";
+      const quem = fim ? ` por ${fim.originAuthor ?? nome(fim.userId)}` : "";
       return { texto: `Finalizada${quem}${quando ? ` · ${dataCurta(quando)}` : ""}`, tom: "normal", parada: false };
     }
     case "RETURNED": {

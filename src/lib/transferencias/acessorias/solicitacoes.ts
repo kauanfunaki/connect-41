@@ -12,17 +12,24 @@ import { HANDOFF_TEMPLATES, normalizarTexto } from "@/lib/handoffTemplates";
 export type AnexoDeLa = { nome: string; url: string };
 export type InteracaoDeLa = { autor: string | null; em: Date | null; privada: boolean; texto: string; anexos: AnexoDeLa[] };
 
+export type PessoaDeLa = { nome: string | null; email: string | null };
+
 export type SolicitacaoDeLa = {
   id: string;
   tipo: "INTERNA" | "EXTERNA" | null;
   assunto: string;
   prioridade: string | null;
+  prazo: string | null;
+  avaliacao: string | null;
+  justificativa: string | null;
+  abertaPeloCliente: boolean;
   abertaEm: Date | null;
   finalizadaEm: Date | null;
   atualizadaEm: Date | null;
-  quemAbriu: { nome: string | null; email: string | null };
-  quemFinalizou: { nome: string | null; email: string | null };
+  quemAbriu: PessoaDeLa;
+  quemFinalizou: PessoaDeLa;
   responsaveis: string[];
+  contatosDoCliente: string[];
   departamento: { id: string | null; nome: string | null };
   empresa: { id: string | null; nome: string | null; cnpj: string | null };
   interacoes: InteracaoDeLa[];
@@ -74,12 +81,17 @@ export function lerSolicitacao(v: unknown): SolicitacaoDeLa | null {
     tipo: tipo.startsWith("i") ? "INTERNA" : tipo.startsWith("e") ? "EXTERNA" : null,
     assunto: texto(v.SolAssunto) ?? "",
     prioridade: texto(v.SolPrioridade),
+    prazo: texto(v.SolDTPrazo),
+    avaliacao: texto(v.SolAvaliacao),
+    justificativa: texto(v.SolJust),
+    abertaPeloCliente: normalizarTexto(texto(v.SolTipoUsuario) ?? "").startsWith("extern"),
     abertaEm: dataDeLa(v.SolDHAbertura),
     finalizadaEm: dataDeLa(v.SolDHFinalizacao),
     atualizadaEm: dataDeLa(v.SolDHUAt),
     quemAbriu: { nome: texto(v.SolUsuario), email: texto(v.SolUsuarioEmail)?.toLowerCase() ?? null },
     quemFinalizou: { nome: texto(v.SolUsuarioFinalizador), email: texto(v.SolUsuarioFinalizadorEmail)?.toLowerCase() ?? null },
     responsaveis: emLista(v.SolOfficeResp).map(texto).filter((n): n is string => !!n),
+    contatosDoCliente: emLista(v.SolEmpResp).map(texto).filter((n): n is string => !!n),
     departamento: { id: texto(v.DptoID), nome: texto(v.DptoNome) },
     empresa: { id: texto(v.EmpID), nome: texto(v.EmpNome), cnpj: texto(v.EmpCNPJ)?.replace(/\D/g, "") || null },
     interacoes: emLista(v.SolInteracoes).map(interacaoDeLa).filter((i): i is InteracaoDeLa => !!i),
@@ -152,4 +164,10 @@ export function medir(lista: readonly SolicitacaoDeLa[], empresas: readonly Empr
   m.empresasForaDoConnect = fora.size;
   m.pessoas = { total: emails.size, comUsuario: [...emails].filter((e) => emailsDosUsuarios.has(e)).length };
   return m;
+}
+
+/** Até `quantos` itens espalhados pela lista inteira, para a amostra não pegar só o começo. */
+export function espalhar<T>(lista: readonly T[], quantos: number): T[] {
+  if (lista.length <= quantos) return [...lista];
+  return Array.from({ length: quantos }, (_, i) => lista[Math.floor((i * lista.length) / quantos)]);
 }

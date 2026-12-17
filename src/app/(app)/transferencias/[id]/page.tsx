@@ -37,6 +37,7 @@ import {
   HANDOFF_STATUS_BADGE,
   HANDOFF_STATUS_LABEL,
   HANDOFF_STATUS_TOM,
+  ORIGEM_ACESSORIAS,
   tituloDaTransferencia,
 } from "@/lib/handoffs";
 import { acoesDaParte, aoSetor, podeComentar, podeEditarATransferencia, podeMarcarTarefa, podeMudarResponsaveis } from "@/lib/handoffTransicoes";
@@ -100,6 +101,7 @@ export default async function HandoffDetailPage({
           userId: true,
           handoffSectorId: true,
           body: true,
+          originAuthor: true,
           createdAt: true,
           user: { select: { sectors: { select: { sectorCode: true } } } },
         },
@@ -142,6 +144,8 @@ export default async function HandoffDetailPage({
   const nome = (userId: string) => pessoaPorId.get(userId)?.name ?? "Usuário removido";
   const titulo = tituloDaTransferencia(handoff);
   const origem = rotulo(handoff.fromSector);
+  // Quem abriu no sistema de origem, sem usuário no Connect (17/12/2026, MIG-1440).
+  const quemPediu = handoff.originRequester ?? handoff.requester.name;
   const aggregate = aggregateHandoffStatus(handoff.sectors.map((s) => s.status));
   const pedido = { requestedBy: handoff.requestedBy, fromSector: handoff.fromSector };
   const entityHref = enderecoDe(handoff.entityType === "COMPANY" ? "empresa" : "pessoa", { id: handoff.entityId, number: entidade?.numero });
@@ -151,6 +155,7 @@ export default async function HandoffDetailPage({
     userId: e.userId,
     handoffSectorId: e.handoffSectorId,
     body: e.body,
+    originAuthor: e.originAuthor,
     createdAt: e.createdAt,
   }));
   const mencionaveis = pessoasDoEscritorio.filter((u) => u.active).map((u) => ({ id: u.id, name: u.name }));
@@ -218,13 +223,13 @@ export default async function HandoffDetailPage({
   const nomesParaMencao = pessoasDoEscritorio.map((u) => u.name);
   const itens: ItemNaTela[] = itensDaAtividade(handoff, handoff.sectors, eventos).map((item) => {
     const pessoa = item.autorId ? pessoaPorId.get(item.autorId) : undefined;
-    const setorDoAutor = item.autorId
+    const setorDoAutor = item.autorId && !item.autorDeFora
       ? setorDeQuemAgiu(item.autorId, item.setorDaParte, { ...contextoDoSetor, setoresDaPessoa: setoresDe.get(item.autorId) ?? [] })
       : null;
     return {
       chave: item.chave,
       tipo: item.tipo,
-      autor: item.autorId ? { nome: pessoa?.name ?? "Usuário removido", foto: pessoa?.photoUrl ?? null } : null,
+      autor: item.autorDeFora ? { nome: item.autorDeFora, foto: null } : item.autorId ? { nome: pessoa?.name ?? "Usuário removido", foto: pessoa?.photoUrl ?? null } : null,
       setorDoAutor: setorDoAutor ? rotulo(setorDoAutor) : null,
       frase: fraseDoItem(item, rotulo),
       trechos: item.texto ? (item.tipo === "COMMENT" ? trechosComMencao(item.texto, nomesParaMencao) : [{ texto: item.texto, mencao: false }]) : null,
@@ -258,7 +263,7 @@ export default async function HandoffDetailPage({
         <dd className="tabular-nums text-fg-secondary">{entidade?.documento ?? "—"}</dd>
         <dt className="text-fg-muted">Pedida por</dt>
         <dd className="min-w-0 break-words text-fg-secondary">
-          {handoff.requester.name} · {origem}
+          {quemPediu} · {origem}
         </dd>
         <dt className="text-fg-muted">Aberta em</dt>
         <dd className="text-fg-secondary">{formatInstantDateTime(handoff.createdAt, DATA_E_HORA)}</dd>
@@ -315,13 +320,14 @@ export default async function HandoffDetailPage({
             ) : (
               <span className="text-fg-muted">(removido)</span>
             )}
-            {" · "}pedida por {handoff.requester.name} ({origem}) em{" "}
+            {" · "}pedida por {quemPediu} ({origem}) em{" "}
             {formatInstantDate(handoff.createdAt, { day: "2-digit", month: "long", year: "numeric" })}
           </>
         }
         meta={
           <>
             <Selo tom={tomDaVariante(HANDOFF_STATUS_BADGE[aggregate])}>{HANDOFF_STATUS_LABEL[aggregate]}</Selo>
+            {handoff.origin === ORIGEM_ACESSORIAS && <Selo tom="neutro">Veio do Acessórias</Selo>}
             {/* A prioridade na bandeira, fora do Selo (05/12/2026, MEL-1067). A
                 Média fica: a ficha não tem outra linha que mostre a prioridade. */}
             <span className="inline-flex">
