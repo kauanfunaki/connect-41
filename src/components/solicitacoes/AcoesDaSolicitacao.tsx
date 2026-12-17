@@ -20,6 +20,7 @@ import {
   type Resultado,
 } from "@/app/(app)/solicitacoes/actions";
 import { emAberto, type StatusDaSolicitacao } from "@/lib/solicitacoes/regras";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 /** As ações que o status permite: assumir, encaminhar, concluir, cancelar (no "⋯") — ou reabrir. */
 export function AcoesDaSolicitacao({
@@ -178,14 +179,14 @@ export function AcoesDaSolicitacao({
           <CampoForm label="Motivo" htmlFor={`encaminhar-motivo-${id}`} dica="Fica numa nota interna. O cliente não vê.">
             <Textarea id={`encaminhar-motivo-${id}`} name="motivo" rows={3} maxLength={500} />
           </CampoForm>
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button type="button" variant="secondary" onClick={() => setEncaminhando(false)} disabled={pendente}>
               Cancelar
             </Button>
             <Button type="submit" disabled={pendente}>
               <Forward size={14} /> {pendente ? "Encaminhando…" : "Encaminhar"}
             </Button>
-          </div>
+          </RodapeDaJanela>
         </form>
       </Modal>
     </div>

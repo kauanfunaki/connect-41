@@ -15,6 +15,7 @@ import { ordemDeAtencao, precisaDeAtencao, podeVerSetor, type Coluna } from "@/l
 import { inicioDoMes, nomesDasPessoas, pessoasPorSetor } from "@/lib/gestao/telas";
 import { reatribuirItem } from "./actions";
 import { formatarNumero, formatarReaisDeCentavos } from "@/lib/format";
+import { Contador } from "@/components/ui/Contador";
 
 export const dynamic = "force-dynamic";
 
@@ -95,8 +96,9 @@ export default async function PainelDeGestaoPage({ searchParams }: { searchParam
 
       <section aria-labelledby="atencao" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="atencao" className="text-section font-semibold text-fg">
-            Precisam de atenção ({atencao.length})
+          <h2 id="atencao" className="flex items-center gap-2 text-section font-semibold text-fg">
+            Precisam de atenção
+            <Contador valor={atencao.length} />
           </h2>
           {atencao.length > 12 && (
             <Button href={setor ? `/gestao/alertas?setor=${setor}` : "/gestao/alertas"} variant="secondary" size="xs">

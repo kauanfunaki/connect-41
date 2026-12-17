@@ -24,6 +24,7 @@ import { algumaTemRegra, encargosDoLote } from "@/lib/financeiro/baixa/lote";
 // máxima — com 200 contas marcadas, a janela ficava enorme.
 import { ListaDeFora } from "./JanelaDaAlteracaoEmLote";
 import { contaSugeridaNaBaixa } from "@/lib/financeiro/contaPrevista";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const reais = (c: number) => formatarReaisDeCentavos(c);
 const dataBr = (k: string) => k.split("-").reverse().join("/");
@@ -77,11 +78,11 @@ export function JanelaDaBaixaEmLote({
           <Aviso tom="atencao" icone={<Lock />}>
             {dados.erro}
           </Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <Formulario
@@ -171,11 +172,11 @@ function Formulario({
       <div className="flex flex-col gap-4">
         <Aviso tom="atencao">Nenhuma das contas marcadas pode ser {aPagar ? "paga" : "recebida"} em lote.</Aviso>
         <ListaDeFora ficam={dados.ficam} titulo="Por quê" />
-        <div className="flex justify-end">
+        <RodapeDaJanela>
           <Button variant="secondary" onClick={onCancelar}>
             Fechar
           </Button>
-        </div>
+        </RodapeDaJanela>
       </div>
     );
   }
@@ -361,11 +362,11 @@ function Resultado({ resultado, aPagar, onFechar }: { resultado: Extract<Resulta
         <Aviso tom="atencao">Nenhuma conta foi {aPagar ? "paga" : "recebida"}.</Aviso>
       )}
       <ListaDeFora ficam={resultado.recusadas} titulo={`Não ${aPagar ? "pagas" : "recebidas"} (${resultado.recusadas.length})`} />
-      <div className="flex justify-end">
+      <RodapeDaJanela>
         <Button variant="secondary" onClick={onFechar}>
           Fechar
         </Button>
-      </div>
+      </RodapeDaJanela>
     </div>
   );
 }

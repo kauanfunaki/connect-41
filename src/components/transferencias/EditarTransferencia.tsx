@@ -18,6 +18,7 @@ import { editarTransferencia } from "@/app/(app)/transferencias/actions";
 import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_OPTIONS } from "@/lib/handoffs";
 import { NIVEL_DAS_TRANSFERENCIAS } from "@/lib/prioridade";
 import { BandeiraDaPrioridade } from "@/components/ui/Prioridade";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 /** `prazo` é "AAAA-MM-DD", ou "" sem prazo. */
 type Dados = { subject: string; description: string; priority: HandoffPriority; prazo: string };
@@ -157,7 +158,7 @@ function JanelaDeEdicao({ handoffId, inicial, pessoas, prazo, onFechar }: Props 
               {erro}
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+          <RodapeDaJanela>
             {!mudou && <span className="mr-auto text-helper text-fg-muted">Nada alterado ainda.</span>}
             <Button type="button" variant="secondary" disabled={pendente} onClick={pedirParaFechar}>
               Cancelar
@@ -165,7 +166,7 @@ function JanelaDeEdicao({ handoffId, inicial, pessoas, prazo, onFechar }: Props 
             <Button type="submit" disabled={!mudou} loading={pendente} loadingLabel="Salvando…">
               Salvar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </form>
       </Modal>
       <ConfirmDialog

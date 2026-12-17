@@ -256,7 +256,7 @@ export default async function VagaPage({
               />
             )}
             {/* Excluir vaga: só o administrador (13/10/2026). Encerrar segue com o gestor. */}
-            {podeExcluir(ctx) && <DeleteButton action={deleteAction} nome={vaga.title} />}
+            {podeExcluir(ctx) && <DeleteButton noMenu action={deleteAction} nome={vaga.title} />}
           </div>
           )
         }

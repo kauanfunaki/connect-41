@@ -397,7 +397,7 @@ export function ContasOmie({
       }
     >
       {contas.length === 0 ? (
-        <VazioDeSecao>Nenhuma empresa com conta do Omie cadastrada ainda.</VazioDeSecao>
+        <div className="p-4"><VazioDeSecao>Nenhuma empresa com conta do Omie cadastrada ainda.</VazioDeSecao></div>
       ) : (
         <>
           <CartoesNoCelular>

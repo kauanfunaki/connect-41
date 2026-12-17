@@ -34,6 +34,7 @@ import {
   vincularContatoAction,
   type Resultado,
 } from "@/app/(app)/atendimento/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 /** Valor do seletor que quer dizer "não sei o setor". */
 const A_DEFINIR = "__a_definir__";
@@ -223,7 +224,7 @@ export function FaixaDoPedido({ d, podeDecidir }: { d: DetalheDoAtendimento; pod
             {/* O principal por último, à direita do Cancelar (melhoria-977): o
                 Aprovar abria a fileira e o Cancelar a fechava. Três botões, por
                 isso não cabe no FormFooter. */}
-            <div className="flex flex-wrap justify-end gap-2">
+            <RodapeDaJanela>
               <Button size="sm" variant="secondary" onClick={() => setDecidindo(false)} disabled={ocupado}>
                 Cancelar
               </Button>
@@ -233,7 +234,7 @@ export function FaixaDoPedido({ d, podeDecidir }: { d: DetalheDoAtendimento; pod
               <Button size="sm" onClick={() => rodar(() => decidirPedidoAction({ pedidoId: p.id, aprovar: true, sectorCode: setor || null, nota }), "Pedido aprovado.")} loading={ocupado} disabled={!setor}>
                 Aprovar
               </Button>
-            </div>
+            </RodapeDaJanela>
           </div>
         ) : (
           <div>
@@ -306,7 +307,7 @@ export function PainelDoContato({ d, aberto, aoFechar }: { d: DetalheDoAtendimen
         />
 
         {tipo === "CLIENTE" && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <CampoForm label="Empresa" htmlFor="atd-empresa">
               {empresas === null ? (
                 <p className="text-ui text-fg-muted">Carregando as empresas…</p>
@@ -478,7 +479,7 @@ function ConviteParaOPortal({ d, aoTerminar }: { d: DetalheDoAtendimento; aoTerm
         A {d.contato.empresa?.nome} ainda não tem acesso. O link para definir a senha vai pela conversa e vale por 1 hora.
       </p>
       {!d.janela.ok && <p className="text-micro text-warning-fg">{d.janela.motivo}</p>}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         <CampoForm label="Nome de quem acessa" htmlFor="atd-convite-nome">
           <Input id="atd-convite-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
         </CampoForm>

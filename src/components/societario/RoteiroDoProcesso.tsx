@@ -522,7 +522,7 @@ function Protocolo({
           ) : (
             // Formulário com rótulo em cima de cada campo: a data solta ao lado
             // dos botões não dizia de que prazo era.
-            <div className="flex flex-col gap-3 rounded-md border border-border bg-surface p-3">
+            <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-3">
               <CampoForm label="O que o órgão exigiu" htmlFor={`exigencia-${protocolo.id}`}>
                 <Textarea
                   id={`exigencia-${protocolo.id}`}

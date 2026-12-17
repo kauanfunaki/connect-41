@@ -10,6 +10,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { useToast } from "@/components/ui/Toast";
 import { MAXIMO_DA_DESCRICAO, USO_OUTRO, USOS_DECLARAVEIS } from "@/lib/certificados/usos";
 import { salvarUsadoPor } from "@/app/(app)/certificados/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Props = {
   documento: string;
@@ -120,14 +121,14 @@ export function EditarUsadoPor({ documento, titular, declarados, registrados }: 
               {erro}
             </p>
           )}
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
               Cancelar
             </Button>
             <Button type="submit" loading={pendente} disabled={pendente}>
               Salvar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </form>
       </Modal>
     </>

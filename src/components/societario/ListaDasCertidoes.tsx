@@ -18,6 +18,7 @@ import type { LinhaDaLista } from "@/lib/certidoes/lista";
 import type { CertidaoNaTela } from "@/lib/certidoes/servidor";
 import { dataBR, hojeIso } from "@/lib/datas/calendario";
 import { moeda } from "@/lib/financeiro/formato";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Props = {
   linhas: LinhaDaLista[];
@@ -341,11 +342,11 @@ function PainelDaEmpresa({
       )}
 
       {podeEmitir && tipos.length > 1 && (
-        <div className="flex justify-end">
+        <RodapeDaJanela>
           <Button variant="primary" size="sm" loading={!!emitindo} loadingLabel="Emitindo…" onClick={() => onEmitir(tipos)}>
             <RefreshCw size={14} aria-hidden /> {rotuloDeEmitirTodas(tipos.length)}
           </Button>
-        </div>
+        </RodapeDaJanela>
       )}
     </div>
   );

@@ -14,6 +14,7 @@ import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { LinhaDaPrevia, SituacaoNaPrevia } from "@/lib/dp2/esocial/importacaoServidor";
 import { BuscaNoEsocial } from "@/components/dp2/BuscaNoEsocial";
 import { importarDoEsocialAction, previaDoEsocialAction, type EstadoDaImportacao } from "@/app/(app)/dp/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const NOME: Record<SituacaoNaPrevia, string> = { NOVA: "Novo", EXISTE: "Já cadastrado", OUTRA_EMPRESA: "Em outra empresa", DESLIGADO: "Desligado", ERRO: "Com erro" };
 const TOM: Record<SituacaoNaPrevia, "sucesso" | "neutro" | "atencao" | "perigo"> = { NOVA: "sucesso", EXISTE: "neutro", OUTRA_EMPRESA: "atencao", DESLIGADO: "neutro", ERRO: "perigo" };
@@ -186,14 +187,14 @@ export function ImportarDoEsocial({ companyId, cnpj, empresa }: { companyId: str
             </div>
             <Aviso tom="info">Conta bancária, insalubridade, periculosidade e vale-transporte não vêm do eSocial: confira no contrato de cada um depois.</Aviso>
             {estado && !estado.ok && <Aviso tom="perigo">{estado.texto}</Aviso>}
-            <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+            <RodapeDaJanela>
               <Button variant="secondary" onClick={() => setEstado(null)} disabled={pendente}>
                 Voltar
               </Button>
               <Button onClick={importar} loading={pendente} loadingLabel="Importando…" disabled={vaiImportar.length === 0}>
                 Importar {vaiImportar.length} colaborador(es)
               </Button>
-            </div>
+            </RodapeDaJanela>
           </div>
         )}
 
@@ -212,9 +213,9 @@ export function ImportarDoEsocial({ companyId, cnpj, empresa }: { companyId: str
                 </ul>
               </div>
             )}
-            <div className="flex justify-end">
+            <RodapeDaJanela>
               <Button onClick={fechar}>Fechar</Button>
-            </div>
+            </RodapeDaJanela>
           </div>
         )}
       </Modal>

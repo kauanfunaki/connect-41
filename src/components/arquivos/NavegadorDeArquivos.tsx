@@ -32,7 +32,6 @@ import { Pagination } from "@/components/shared/Pagination";
 import { useSelecaoDasLinhas } from "@/components/shared/useSelecaoDasLinhas";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Contador } from "@/components/ui/Contador";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { Selo } from "@/components/ui/Selo";
@@ -46,7 +45,9 @@ import type { LoteFeito, TipoDaAcao } from "@/lib/drive/lote";
 import { situacaoDoVencimento } from "@/lib/drive/regras";
 import {
   enderecoDaPasta,
-  rotuloDeItens,
+  rotuloDaLista,
+  rotuloDeArquivos,
+  rotuloDoConteudo,
   seloDosSetores,
   totalDePaginas,
   trilhaDaPasta,
@@ -122,7 +123,7 @@ function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = false): 
  * as observações do Kauan):
  * - a lista tem a linha de título (`ListaComTitulo`) com a contagem e o
  *   "+ Nova pasta", que saiu da barra do alto;
- * - itens, "vazia", quem vê e "Cliente abriu" são `Contador` e `Selo`, não texto
+ * - itens, "vazia", quem vê e "Cliente abriu" são `Selo`, não texto
  *   solto;
  * - dentro da pasta, quem vê é um selo (a troca é no "⋯ › Compartilhar", na
  *   linha da pasta e, desde 16/12/2026, MEL-1394, também dentro dela), o .zip foi para o "⋯" da pasta — para não confundir com o
@@ -238,7 +239,6 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
       <FolderPlus size={13} aria-hidden /> Nova pasta
     </Button>
   );
-  const itensNaLista = dados.subpastas.length + dados.paginacao.total;
 
   function alternarEscolha(id: string) {
     setEscolhidos((antes) => {
@@ -270,7 +270,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
             )}
             {!noCabecalhoDaTela && (
               <span className="text-micro text-fg-muted tabular-nums whitespace-nowrap">
-                {dados.uso.arquivos === 1 ? "1 arquivo" : `${dados.uso.arquivos} arquivos`} · {formatarBytes(dados.uso.bytes)}
+                {naEmpresa ? "Na empresa toda" : "Em todas as pastas"}: {rotuloDeArquivos(dados.uso.arquivos)} · {formatarBytes(dados.uso.bytes)}
               </span>
             )}
             {/* Quem vê é rótulo (06/12/2026, MEL-1139): a troca é no “⋯ › Compartilhar”. */}
@@ -341,7 +341,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
                   )}
                   {podeMexer && !pasta.daCasa && (
                     <>
-                      <ItemDoMenu icone={<Pencil size={14} />} onClick={() => abrir({ tipo: "renomearPasta", pasta: { id: pasta.id, nome: pasta.nome, setores: pasta.setores, daCasa: false, enviados: false, compartilhada: pasta.compartilhada, itens: 0 } })}>
+                      <ItemDoMenu icone={<Pencil size={14} />} onClick={() => abrir({ tipo: "renomearPasta", pasta: { id: pasta.id, nome: pasta.nome, setores: pasta.setores, daCasa: false, enviados: false, compartilhada: pasta.compartilhada, conteudo: { arquivos: 0, pastas: 0 } } })}>
                         Renomear
                       </ItemDoMenu>
                       <ItemDoMenu icone={<MoveRight size={14} />} onClick={() => abrir({ tipo: "moverPasta", pasta: { id: pasta.id, parentId: paiDaAtual } })}>
@@ -377,8 +377,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTe
           />
           <ListaComTitulo
             titulo={!pasta ? "Pastas" : dados.subpastas.length > 0 ? "Pastas e documentos" : "Documentos"}
-            contagem={itensNaLista}
-            rotuloDaContagem={rotuloDeItens(itensNaLista)}
+            detalhe={rotuloDaLista(dados.subpastas.length, dados.paginacao.total)}
             acao={
               (comSelecao || novaPasta) && (
                 <>
@@ -710,19 +709,10 @@ function LinhaDaPasta({
           </Selo>
         )}
       </div>
-      {/* Quantos itens, no Contador; a vazia, no selo neutro (06/12/2026, MEL-1139: eram texto solto). */}
-      {pasta.itens === 0 ? (
-        <Selo tom="neutro" className="shrink-0">
-          Vazia
-        </Selo>
-      ) : (
-        <span className="inline-flex shrink-0">
-          <span aria-hidden className="inline-flex">
-            <Contador valor={pasta.itens} teto={Number.MAX_SAFE_INTEGER} />
-          </span>
-          <span className="sr-only">{rotuloDeItens(pasta.itens)}</span>
-        </span>
-      )}
+      {/* A contagem diz do quê (17/12/2026, MEL-1403): o número sozinho somava pastas e arquivos. */}
+      <Selo tom="neutro" className="shrink-0 tabular-nums" dica={pasta.conteudo.pastas > 0 ? "Conta os arquivos desta pasta e das pastas de dentro dela." : undefined}>
+        {rotuloDoConteudo(pasta.conteudo)}
+      </Selo>
       {podeMexer && (
         <MenuDeMaisAcoes rotulo={`Ações da pasta ${pasta.nome}`}>
           <ItemDoMenu icone={<Share2 size={14} />} onClick={onCompartilhar}>

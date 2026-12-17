@@ -380,7 +380,7 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
           </div>
         ) : podeAgir ? (
           <div className="flex flex-col gap-3">
-            <div className="grid gap-3 md:grid-cols-3 md:items-start">
+            <div className="grid gap-4 md:grid-cols-3 md:items-start">
               <CampoForm label="Conta bancária" htmlFor={`${base}-agencia`} required>
                 <SearchableSelect id={`${base}-agencia`} name="agencia" options={agencias} defaultValue={agenciaId} onChange={setAgenciaId} placeholder="Escolha a conta" />
               </CampoForm>

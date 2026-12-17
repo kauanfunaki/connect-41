@@ -67,7 +67,7 @@ export function CreateMeetingDialog({ action, initialStart, initialEnd, hasGoogl
             <Input id="title" name="title" required placeholder="Ex: Alinhamento semanal" />
           </CampoForm>
 
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-1 gap-4">
             <CampoForm label="Início" htmlFor="startAt" required>
               <CampoDataHora id="startAt" name="startAt" required defaultValue={initialStart} />
             </CampoForm>
@@ -83,7 +83,7 @@ export function CreateMeetingDialog({ action, initialStart, initialEnd, hasGoogl
             </Select>
           </CampoForm>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CampoForm label="Empresa" htmlFor="companyId">
               <CampoDeEmpresa
                 id="companyId"

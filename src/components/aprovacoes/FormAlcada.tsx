@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/Modal";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
 import { salvarAlcada, alternarAlcada } from "@/app/(app)/aprovacoes/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 /**
  * "Nova alçada" no cabeçalho da tela, com o cadastro numa janela (escolha 5A
@@ -58,11 +59,11 @@ export function NovaAlcada({
                   ? "Escolha a empresa no filtro da aba Alçadas para cadastrar."
                   : "Nenhum usuário ativo do portal no grupo desta empresa. Cadastre o acesso do cliente antes."}
               </p>
-              <div className="flex justify-end pt-4 mt-2 border-t border-border">
+              <RodapeDaJanela>
                 <Button variant="secondary" onClick={fechar}>
                   Fechar
                 </Button>
-              </div>
+              </RodapeDaJanela>
             </>
           ) : (
             <form

@@ -17,6 +17,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { formatCnpj, formatCpf, formatarReais } from "@/lib/format";
 import type { MudancaNoQuadro, SocioNaFoto } from "@/lib/societario/quadro";
 import { excluirQuadroSocietario, guardarQuadroSocietario } from "@/app/(app)/empresas/[id]/socios/dados-actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 export type QuadroNaLista = {
   id: string;
@@ -180,14 +181,14 @@ export function QuadroSocietarioPorData({ companyId, quadros, hoje, podeGuardar,
             <CampoData id="quadro-data" value={data} onChange={setData} max={hoje} />
           </CampoForm>
           {erro && <Aviso>{erro}</Aviso>}
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={guardando}>
               Cancelar
             </Button>
             <Button onClick={guardar} loading={guardando} loadingLabel="Guardando…" disabled={!data}>
               Guardar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       </Modal>
       {dialog}

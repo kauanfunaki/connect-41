@@ -116,7 +116,7 @@ export function ExtratoSispag({ empresaId, agencias }: { empresaId: string; agen
         Confere a consulta de pagamentos do SISPAG com o extrato do Itaú, dia a dia, com as regras da ferramenta do BPO. Não grava nada: não mexe em
         lançamentos, regras, classificação nem no NEO.
       </Aviso>
-      <div className="grid gap-3 lg:grid-cols-3 lg:items-end">
+      <div className="grid gap-4 lg:grid-cols-3 lg:items-end">
         <CampoForm label="Conta bancária" htmlFor={`${base}-ag`} required>
           <SearchableSelect id={`${base}-ag`} name="agenciaId" options={agencias} defaultValue={agenciaId} onChange={setAgenciaId} placeholder="Escolha a conta" />
         </CampoForm>

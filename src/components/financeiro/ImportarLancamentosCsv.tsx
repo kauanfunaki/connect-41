@@ -149,7 +149,6 @@ export function ImportarLancamentosCsv({ companyId }: { companyId: string }) {
               pendingLabel="Importando…"
               submitDisabled={validas.length === 0}
               size="sm"
-              semDivisoria
             />
           </form>
         </>

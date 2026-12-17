@@ -67,7 +67,7 @@ export function EditMeetingDialog({ action, meeting, allUsers, companies, onClos
           <Input id="title" name="title" required defaultValue={meeting.title} placeholder="Ex: Alinhamento semanal" />
         </CampoForm>
 
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-4">
           <CampoForm label="Início" htmlFor="startAt" required>
             <CampoDataHora id="startAt" name="startAt" required defaultValue={meeting.startAtLocal} />
           </CampoForm>
@@ -80,7 +80,7 @@ export function EditMeetingDialog({ action, meeting, allUsers, companies, onClos
           <Input id="provider-readonly" value={PROVIDER_LABEL[meeting.provider]} disabled readOnly />
         </CampoForm>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <CampoForm label="Empresa" htmlFor="companyId">
             <CampoDeEmpresa
               id="companyId"

@@ -241,7 +241,7 @@ export function FilaDoNeo({
           Classificar à mão {marcadas.size ? `(${marcadas.size} marcada${marcadas.size > 1 ? "s" : ""})` : ""}
         </p>
         {lados.size > 1 && <Aviso tom="atencao">A seleção mistura débito e crédito. Confira se a mesma conta vale para os dois lados; regra não pode ser criada.</Aviso>}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <CampoForm label="Conta contábil" htmlFor={`${base}-conta`} required>
             <SearchableSelect id={`${base}-conta`} name="contaId" options={contas} defaultValue={contaId} onChange={(v) => { setContaId(v); setSimulacao(null); setAviso(null); }} placeholder="Escolha a conta" />
           </CampoForm>
@@ -256,7 +256,7 @@ export function FilaDoNeo({
 
         {criarRegra && (
           <div className="mt-3 flex flex-col gap-3 rounded-md border border-border p-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <CampoForm label="Texto da regra" htmlFor={`${base}-regra`} required dica="Sugerido pelo trecho que todas as marcadas têm em comum.">
                 <Input id={`${base}-regra`} value={regra} onChange={(e) => { setTextoDaRegra(e.target.value); setSimulacao(null); setAviso(null); }} maxLength={500} autoComplete="off" />
               </CampoForm>

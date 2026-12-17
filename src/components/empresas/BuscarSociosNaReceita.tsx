@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { PreviaDaReceita, SocioState } from "@/app/(app)/empresas/[id]/socios/actions";
 import { Aviso } from "@/components/ui/Aviso";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Linha = { nome: string; qualificacao: string | null; entrada: string | null; documento: string | null };
 
@@ -110,7 +111,7 @@ export function BuscarSociosNaReceita({
             </>
           )}
           {erro && <p className="text-fs-2 text-danger">{erro}</p>}
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button variant="secondary" disabled={pendente} onClick={() => setAberto(false)}>
               Fechar
             </Button>
@@ -123,7 +124,7 @@ export function BuscarSociosNaReceita({
                     : "Completar os cadastrados"}
               </Button>
             )}
-          </div>
+          </RodapeDaJanela>
         </div>
       </Modal>
     </>

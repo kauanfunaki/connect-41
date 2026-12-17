@@ -25,6 +25,7 @@ import { empresaDaLista } from "@/lib/desenvolvimento/empresaDaListaServidor";
 import { situacaoDaPessoa, SITUACAO_INATIVOS, SITUACAO_TODOS } from "@/lib/personActiveFilter";
 import { normalizar } from "@/lib/buscaDeTelas";
 import { formatarNumero } from "@/lib/format";
+import { Card } from "@/components/ui/Card";
 
 type Parametros = Record<string, string | string[] | undefined>;
 const umSo = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -145,15 +146,17 @@ export default async function TreinamentosPage({ searchParams }: { searchParams:
           />
         </CascoDaTabela>
       ) : treinamentos.length === 0 ? (
-        <EmptyState
-          icon={<GraduationCap />}
-          title="Nenhum treinamento cadastrado"
-          description={
-            canManage
-              ? "Use “+ Novo treinamento”, no alto da tela, para cadastrar o primeiro e organizar as turmas."
-              : "Os treinamentos e as turmas dos colaboradores aparecem aqui quando forem cadastrados."
-          }
-        />
+        <Card>
+          <EmptyState
+            icon={<GraduationCap />}
+            title="Nenhum treinamento cadastrado"
+            description={
+              canManage
+                ? "Use “+ Novo treinamento”, no alto da tela, para cadastrar o primeiro e organizar as turmas."
+                : "Os treinamentos e as turmas dos colaboradores aparecem aqui quando forem cadastrados."
+            }
+          />
+        </Card>
       ) : (
         <CascoDaTabela
           contagem={contarItens(linhas.length, "treinamento", "treinamentos")}

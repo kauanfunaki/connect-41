@@ -49,9 +49,11 @@ import {
 import {
   ARQUIVOS_POR_PAGINA_DA_EQUIPE,
   ARQUIVOS_POR_PAGINA_DO_PORTAL,
+  conteudoDasPastas,
   paginaPedida,
   paginaValida,
   type ArquivoNaTela,
+  type ConteudoDaPasta,
   type DestinoNaTela,
   type NavegadorNaTela,
   type Paginacao,
@@ -407,12 +409,9 @@ export async function navegadorDaEquipe(
             })
         )
       : semArquivos<ArquivoDoBanco>(ARQUIVOS_POR_PAGINA_DA_EQUIPE),
+    // Todas as pastas da empresa de uma vez: a conta de cada pasta desce até o fim.
     filhas.length
-      ? prisma.driveFile.groupBy({
-          by: ["folderId"],
-          where: { tenantId, folderId: { in: filhas.map((f) => f.id) }, deletedAt: null },
-          _count: { _all: true },
-        })
+      ? prisma.driveFile.groupBy({ by: ["folderId"], where: { tenantId, deletedAt: null, folder: { companyId, deletedAt: null } }, _count: { _all: true } })
       : Promise.resolve([]),
     // Com os inativos: uma pasta pode ser de um setor que foi desligado.
     getAllSectors(tenantId),
@@ -425,10 +424,7 @@ export async function navegadorDaEquipe(
 
   const rotulos = new Map(todosOsSetores.map((s) => [s.code, s.label]));
   const arquivosPorPasta = new Map(contagem.map((c) => [c.folderId, c._count._all]));
-  const subpastasPorPasta = new Map<string, number>();
-  for (const p of pastas) {
-    if (p.parentId && p.deletedAt === null) subpastasPorPasta.set(p.parentId, (subpastasPorPasta.get(p.parentId) ?? 0) + 1);
-  }
+  const conteudo = conteudoDasPastas(filhas.map((f) => f.id), pastas.filter(visivel), arquivosPorPasta);
 
   const subpastas: PastaNaTela[] = filhas.map((p) => ({
     id: p.id,
@@ -437,7 +433,7 @@ export async function navegadorDaEquipe(
     daCasa: ehPastaDaCasa(p),
     enviados: p.systemKey === CHAVE_ENVIADOS,
     compartilhada: p.sharedWithPortal,
-    itens: (arquivosPorPasta.get(p.id) ?? 0) + (subpastasPorPasta.get(p.id) ?? 0),
+    conteudo: conteudo.get(p.id)!,
   }));
 
   const destinos = destinosDoEscopo(ctx, pastas, mapa);
@@ -691,7 +687,7 @@ export type NavegadorDoCliente = {
   empresa: { id: string; nome: string };
   pasta: { id: string; nome: string; enviados: boolean } | null;
   caminho: { id: string; nome: string }[];
-  subpastas: { id: string; nome: string; itens: number; enviados: boolean }[];
+  subpastas: { id: string; nome: string; conteudo: ConteudoDaPasta; enviados: boolean }[];
   /** Só os da página aberta; o total da pasta está em `paginacao`. */
   arquivos: { id: string; nome: string; tamanho: number; previa: boolean; enviadoEm: string; seu: boolean }[];
   paginacao: Paginacao;
@@ -753,19 +749,13 @@ export async function navegadorDoCliente(
       : semArquivos<{ id: string; name: string; sizeBytes: number; mimeType: string; createdAt: Date; uploadedByPortalUserId: string | null }>(
           ARQUIVOS_POR_PAGINA_DO_PORTAL
         ),
+    // Todas as pastas da empresa de uma vez: a conta de cada pasta desce até o fim.
     filhas.length
-      ? prisma.driveFile.groupBy({
-          by: ["folderId"],
-          where: { tenantId, folderId: { in: filhas.map((f) => f.id) }, deletedAt: null },
-          _count: { _all: true },
-        })
+      ? prisma.driveFile.groupBy({ by: ["folderId"], where: { tenantId, deletedAt: null, folder: { companyId, deletedAt: null } }, _count: { _all: true } })
       : Promise.resolve([]),
   ]);
   const porPasta = new Map(contagem.map((c) => [c.folderId, c._count._all]));
-  const subPorPasta = new Map<string, number>();
-  for (const p of pastas) {
-    if (p.parentId && p.deletedAt === null) subPorPasta.set(p.parentId, (subPorPasta.get(p.parentId) ?? 0) + 1);
-  }
+  const conteudo = conteudoDasPastas(filhas.map((f) => f.id), pastas.filter((p) => p.deletedAt === null), porPasta);
 
   return {
     empresa,
@@ -774,7 +764,7 @@ export async function navegadorDoCliente(
     subpastas: filhas.map((p) => ({
       id: p.id,
       nome: p.name,
-      itens: (porPasta.get(p.id) ?? 0) + (subPorPasta.get(p.id) ?? 0),
+      conteudo: conteudo.get(p.id)!,
       enviados: p.systemKey === CHAVE_ENVIADOS,
     })),
     paginacao: daPagina.paginacao,

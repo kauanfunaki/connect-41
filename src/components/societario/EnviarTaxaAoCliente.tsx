@@ -10,6 +10,7 @@ import { enviarTaxaAoCliente, type EnvioDaTaxaState } from "@/app/(app)/processo
 import { validarGuia } from "@/lib/societario/arquivamento";
 import type { EnvioDaTaxa } from "@/lib/societario/licencas-data";
 import { Aviso } from "@/components/ui/Aviso";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Props = { taxaId: string; descricao: string; envio: EnvioDaTaxa };
 
@@ -145,7 +146,7 @@ export function EnviarTaxaAoCliente({ taxaId, descricao, envio }: Props) {
             </Aviso>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+          <RodapeDaJanela>
             <Button type="button" variant="secondary" onClick={fechar} disabled={enviando}>
               {enviado ? "Fechar" : "Cancelar"}
             </Button>
@@ -154,7 +155,7 @@ export function EnviarTaxaAoCliente({ taxaId, descricao, envio }: Props) {
                 {enviando ? "Enviando…" : "Enviar"}
               </Button>
             )}
-          </div>
+          </RodapeDaJanela>
         </form>
       </Modal>
     </>

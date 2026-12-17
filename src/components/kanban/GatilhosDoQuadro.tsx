@@ -377,7 +377,7 @@ export function GatilhosDoQuadro({
             </CampoForm>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <CampoForm label="Repete" htmlFor={`${id}repete`}>
                   <Select id={`${id}repete`} value={r.frequencia} onChange={(e) => mudar({ frequencia: e.target.value === "SEMANAL" ? "SEMANAL" : "MENSAL" })}>
                     <option value="MENSAL">Todo mês</option>
@@ -425,7 +425,7 @@ export function GatilhosDoQuadro({
                   </Select>
                 </CampoForm>
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <CampoForm
                   label="Título da tarefa"
                   htmlFor={`${id}titulo`}
@@ -449,7 +449,7 @@ export function GatilhosDoQuadro({
             </>
           )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <CampoForm label="Coluna" htmlFor={`${id}coluna`}>
               <Select id={`${id}coluna`} value={r.stageId} onChange={(e) => mudar({ stageId: e.target.value })}>
                 <option value="">A primeira ({colunas[0]?.name ?? "—"})</option>

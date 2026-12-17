@@ -27,6 +27,7 @@ import {
 import {
   criarWebhookAction, entregasDoWebhookAction, excluirWebhookAction, ligarWebhookAction, reenviarEntregaAction, testarWebhookAction,
 } from "@/app/(app)/admin/integracoes/api/webhooks/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // A tela dos webhooks de saída (08/12/2026, fase 3 da API, FUN-1218), no mesmo
 // desenho da tela das chaves: a lista com a situação e as entregas dos últimos
@@ -278,9 +279,9 @@ export function WebhooksDaApi({ endpoints, ligado, abas }: { endpoints: Endpoint
                 </Button>
               </div>
             </CampoForm>
-            <div className="flex justify-end">
+            <RodapeDaJanela>
               <Button type="button" onClick={() => { setSegredo(null); setPainel(null); }}>Concluir</Button>
-            </div>
+            </RodapeDaJanela>
           </section>
         ) : (
           <form onSubmit={criar} className="flex flex-col gap-4" aria-label="Cadastrar webhook">

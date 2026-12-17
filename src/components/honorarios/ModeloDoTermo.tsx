@@ -11,6 +11,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import { useToast } from "@/components/ui/Toast";
 import { salvarModeloDoTermo } from "@/app/(app)/honorarios/termo/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Props = {
   /** O modelo atual, ou null quando o escritório ainda não enviou. */
@@ -77,14 +78,14 @@ export function ModeloDoTermo({ modelo }: Props) {
               Salvo, com {avisos.length === 1 ? "um ponto" : "pontos"} para conferir: {avisos.join(" ")}
             </Aviso>
           )}
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button type="button" variant="secondary" onClick={() => setAberta(false)} disabled={enviando}>
               {avisos.length > 0 ? "Fechar" : "Cancelar"}
             </Button>
             <Button type="submit" loading={enviando} loadingLabel="Conferindo…">
               Salvar modelo
             </Button>
-          </div>
+          </RodapeDaJanela>
         </form>
       </Modal>
     </>

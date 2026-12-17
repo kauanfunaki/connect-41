@@ -20,6 +20,7 @@ import { AGENTE_CONTRATO, AGENTE_VARREDURA } from "@/lib/societario/iaDoSetor";
 import { RodarVarredura } from "@/components/societario/ia/RodarVarredura";
 import { rodarVarreduraAction } from "./actions";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { Contador } from "@/components/ui/Contador";
 
 // A IA do Societário (29/09): as funções do protótipo do Marcos — varredura de
 // pendências, leitura de contrato social, fila de aprovação e painel de
@@ -91,8 +92,9 @@ export default async function IaDoSocietarioPage() {
       )}
 
       <section aria-labelledby="fila" className="mb-6 flex flex-col gap-2">
-        <h2 id="fila" className="text-section font-semibold text-fg">
-          Esperando revisão ({pendentes.length})
+        <h2 id="fila" className="flex items-center gap-2 text-section font-semibold text-fg">
+          Esperando revisão
+          <Contador valor={pendentes.length} />
         </h2>
         {pendentes.length === 0 ? (
           <Card>
@@ -126,7 +128,9 @@ export default async function IaDoSocietarioPage() {
           Qualidade da IA, últimos 6 meses
         </h2>
         {qualidade.length === 0 ? (
-          <VazioDeSecao>Ainda não há proposta para medir.</VazioDeSecao>
+          <Card className="p-4">
+            <VazioDeSecao>Ainda não há proposta para medir.</VazioDeSecao>
+          </Card>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {qualidade.map((q) => {

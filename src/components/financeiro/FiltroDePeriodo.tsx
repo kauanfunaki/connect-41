@@ -1,6 +1,7 @@
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { Button } from "@/components/ui/Button";
 
@@ -66,6 +67,13 @@ export function FiltroDePeriodo({
   naFileira,
 }: Props) {
   const periodo = anoInteiro && ano !== undefined ? ano : mes;
+  // Só o mês, na tela da equipe: a pílula de Competência, que navega sozinha
+  // (17/12/2026, MEL-1404; a regra é de 08/12, MEL-1214). O "Aplicar" fica onde
+  // há mais de um campo no mesmo formulário, na DRE e no portal.
+  if (mes && !empresas && !children && !anoInteiro && !mesEmNumero && !acao.startsWith("/portal")) {
+    const pilula = <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />;
+    return naFileira ? pilula : <div className="mb-4 flex flex-wrap items-center gap-2">{pilula}</div>;
+  }
   return (
     <FormularioDeFiltro action={acao} className={naFileira ? "contents" : "flex flex-wrap items-center gap-2 mb-4"}>
       {Object.entries(extras ?? {}).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}

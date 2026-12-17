@@ -19,6 +19,7 @@ import { abrirMotor, estabelecimentosDaRaiz } from "@/lib/fiscal/motor/servidor"
 import { doMotor, type TelaDoMotor } from "@/lib/fiscal/motor/tela";
 import { carregarPrevia, competenciasDaConferencia } from "@/lib/fiscal/motor/telas/conferencia";
 import { ABAS_DA_PREVIA, abaDaPrevia, CAMINHO_DA_PREVIA, hrefDaPrevia, MODULO_DA_PREVIA, raizDaEmpresa, type AbaDaPrevia } from "@/lib/financeiro/previaDeFechamento";
+import { Card } from "@/components/ui/Card";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,9 @@ export default async function PreviaDeFechamentoPage({ searchParams }: { searchP
   if (!motor) {
     return <PageContainer>
       <PageHeader title={TITULO} />
-      <EmptyState title="Configure a integração do SPED" description="A prévia é lida do motor do SPED. Cadastre a URL e os tokens na integração do escritório." action={<Button href="/admin/integracoes" variant="secondary">Abrir integrações</Button>} />
+      <Card>
+        <EmptyState title="Configure a integração do SPED" description="A prévia é lida do motor do SPED. Cadastre a URL e os tokens na integração do escritório." action={<Button href="/admin/integracoes" variant="secondary">Abrir integrações</Button>} />
+      </Card>
     </PageContainer>;
   }
 

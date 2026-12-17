@@ -18,6 +18,8 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { formatCpf } from "@/lib/format";
 import { ROTULO_DO_PAPEL, type PapelDoParticipante } from "@/lib/societario/modelos/campos";
 import { ativarParticipanteDoSocietario, excluirParticipanteDoSocietario, salvarParticipanteDoSocietario } from "@/app/(app)/processos/modelos/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 
 export type ParticipanteNaTela = {
   id: string;
@@ -94,14 +96,14 @@ function Formulario({ pessoa, aoFechar }: { pessoa: ParticipanteNaTela | null; a
         <Input id="part-end" name="endereco" defaultValue={pessoa?.endereco ?? ""} maxLength={300} />
       </CampoForm>
       {erro && <Aviso>{erro}</Aviso>}
-      <div className="flex justify-end gap-2">
+      <RodapeDaJanela>
         <Button type="button" variant="secondary" onClick={aoFechar} disabled={salvando}>
           Cancelar
         </Button>
         <Button type="submit" loading={salvando} loadingLabel="Salvando…">
           Salvar
         </Button>
-      </div>
+      </RodapeDaJanela>
     </form>
   );
 }
@@ -144,12 +146,16 @@ export function AdvogadosETestemunhas({ pessoas }: { pessoas: ParticipanteNaTela
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <Button size="sm" onClick={() => setEditando("novo")}>
-          <UserPlus size={14} aria-hidden /> Cadastrar
-        </Button>
-      </div>
+    <SecaoDaTela
+      titulo="Advogados e testemunhas"
+      acao={
+        <>
+          <Button size="sm" onClick={() => setEditando("novo")}>
+            <UserPlus size={14} aria-hidden /> Cadastrar
+          </Button>
+        </>
+      }
+    >
       {pessoas.length === 0 ? (
         <EmptyState icon={<Users />} title="Ninguém cadastrado" description="Cadastre o advogado e as testemunhas que costumam assinar os contratos e alterações." />
       ) : (
@@ -196,6 +202,6 @@ export function AdvogadosETestemunhas({ pessoas }: { pessoas: ParticipanteNaTela
         {editando !== null && <Formulario key={editando === "novo" ? "novo" : editando.id} pessoa={editando === "novo" ? null : editando} aoFechar={() => setEditando(null)} />}
       </Modal>
       {dialog}
-    </div>
+    </SecaoDaTela>
   );
 }

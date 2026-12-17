@@ -238,7 +238,7 @@ export function EditorDoFinanceiro({ empresaId, analise, comparacao, onComparaca
             label="Mostrar movimentos já conferidos"
           />
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <CampoForm label="Comparação" htmlFor={`${base}-comparacao`}>
             <Select id={`${base}-comparacao`} compact value={comparacao} disabled={ocupado} onChange={(e) => onComparacao(e.target.value as TipoComparacao)}>
               {TODOS_OS_TIPOS_DE_COMPARACAO.map((t) => (

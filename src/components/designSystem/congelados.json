@@ -827,5 +827,11 @@
     "components/dp2/LeitorDeRubricas.tsx": 1,
     "components/fiscal/sped/PainelDeClassificacao.tsx": 1,
     "components/kanban/TaskListView.tsx": 1
+  },
+  "rodape-a-mao": {
+    "components/fiscal/motor/EscritasConferencia.tsx": 1,
+    "components/ops/OpsCenter.tsx": 1,
+    "components/portal/SugestaoDoPortal.tsx": 1,
+    "components/tributario/premissas/RevisaoAnual.tsx": 1
   }
 }

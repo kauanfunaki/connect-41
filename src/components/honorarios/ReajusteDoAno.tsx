@@ -131,7 +131,7 @@ export function ReajusteDoAno({ ano, mes, textos, percentuais, linhas, podeAgir 
 
   return (
     <>
-      <Card as="section" aria-label="Mês e índices do reajuste" className="p-5">
+      <Card as="section" aria-label="Mês e índices do reajuste" className="mb-4 p-5">
         <form onSubmit={verPrevia} className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <CampoForm label="Data-base" htmlFor={`${id}-mes`}>
             <Select id={`${id}-mes`} value={mesEscolhido} onChange={(ev) => setMes(ev.target.value)}>

@@ -23,6 +23,7 @@ import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
 import { TRIBUTO } from "@/lib/financeiro/retencoes";
 import { AnexosDaConta, CAMPO_DO_ANEXO_DA_CONTA } from "./AnexosDaConta";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // A janela "Editar lançamento" (19/10, pedido 1 do BPO). Abre do "⋯" de
 // Contas a pagar e a receber e da lista de Lançamentos. O que não pode mudar
@@ -112,11 +113,11 @@ function JanelaDeEdicao({
           <Aviso tom="atencao" icone={<Lock />}>
             {dados.erro}
           </Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <Formulario dados={dados} onFechar={onFechar} onSalvo={onSalvo} aoMudarPendente={setPendente} />

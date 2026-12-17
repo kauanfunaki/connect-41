@@ -21,7 +21,8 @@ export type Regra =
   | "prioridade-fora-do-componente"
   | "cartao-a-mao"
   | "linha-na-largura-toda"
-  | "coluna-sem-cabecalho";
+  | "coluna-sem-cabecalho"
+  | "rodape-a-mao";
 
 export type Achado = { regra: Regra; arquivo: string; linha: number; trecho: string };
 
@@ -53,6 +54,8 @@ export const REGRAS: Record<Regra, string> = {
     "`colSpan` de 3 ou mais colunas (ou do total delas) numa tabela do casco: a célula na largura toda desmonta as colunas das outras linhas. A situação ou o motivo vão numa coluna própria, com `TextoDaCelula`; a lista vazia é o `EmptyState` no lugar da tabela, dentro do `CascoDaTabela` (docs/DESIGN-SYSTEM-TABELAS.md, docs/DESIGN-SYSTEM-RECEITAS.md).",
   "coluna-sem-cabecalho":
     "`<th>` vazio: a coluna dos botões da linha é o `CabecalhoDeAcoes` (src/components/shared/ListaResponsiva), que tem o nome para o leitor de tela (docs/DESIGN-SYSTEM-TABELAS.md).",
+  "rodape-a-mao":
+    "Rodapé de janela montado à mão (`<div className=\"flex justify-end …\">` com Cancelar ou Fechar). Use o `FormFooter` no formulário e o `RodapeDaJanela` no resto (docs/DESIGN-SYSTEM-FORMULARIOS.md, 17/12/2026).",
 };
 
 /**
@@ -116,6 +119,11 @@ export const PERMITIDOS: { regra: Regra | "todas"; arquivos: RegExp; motivo: str
     arquivos: /^components\/(ui|shared)\//,
     motivo: "São os componentes: o `CabecalhoDeAcoes` é feito de `<th>`.",
   },
+  {
+    regra: "rodape-a-mao",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes do rodapé.",
+  },
 ];
 
 export function permitido(regra: Regra, arquivo: string): boolean {
@@ -129,6 +137,10 @@ function semComentarios(texto: string): string {
     .replace(/\/\*[\s\S]*?\*\//g, branco)
     .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, (m, antes: string) => antes + branco(m.slice(antes.length)));
 }
+
+/** O rodapé só existe em quem monta janela; a barra de botões da página não conta. */
+const RE_JANELA = /<(?:Modal|SlideOver)\b/;
+const RE_RODAPE = /(<div className="[^"]*\bjustify-end\b[^"]*">)\s*<Button\b(?:(?!<\/div>)[\s\S]){0,300}?>\s*(?:Cancelar|Fechar)\b/g;
 
 const VARIANTE = "(?:[a-z0-9-]+:|\\[[^\\]\\s]+\\]:)*";
 const CORES_DO_TAILWIND =
@@ -237,6 +249,7 @@ export function varrerTexto(arquivo: string, bruto: string): Achado[] {
       for (const m of texto.matchAll(RE_COLSPAN)) if (linhaNaLarguraToda(m[1] ?? m[2])) achar("linha-na-largura-toda", m.index, m[0]);
     }
     for (const m of texto.matchAll(RE_TH_VAZIO)) achar("coluna-sem-cabecalho", m.index, m[0]);
+    if (RE_JANELA.test(texto)) for (const m of texto.matchAll(RE_RODAPE)) achar("rodape-a-mao", m.index, m[1]);
   }
   return achados;
 }

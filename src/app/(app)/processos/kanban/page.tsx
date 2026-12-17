@@ -98,16 +98,13 @@ export default async function KanbanDeProcessosPage({
         }
       />
 
-      {/* A barra das listas (15/10/2026, decisão D7): a contagem à esquerda,
-          a busca e o "Filtros" à direita, como no casco das tabelas e no
+      {/* A barra das listas: a busca e o "Filtros" à esquerda e a contagem à
+          direita, como no casco das tabelas e no
           kanban dos Quadros — o "Filtros" ficava sozinho numa fileira acima
           do quadro. Sem o casco em volta: o quadro não é tabela, e as colunas
           já são cartões. As classes são as da barra do `CascoDaTabela`. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-h-[52px] px-4 py-2.5 mb-4 bg-surface border border-border rounded-lg shadow-xs">
-        <p className="text-ui min-w-0">
-          <span className="font-semibold text-fg">{contarItens(noQuadro.length, "processo", "processos")}</span>
-        </p>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           {/* GET, como na lista: os filtros escolhidos vão junto nos campos
               escondidos — sem eles, buscar os apagaria. */}
           <FormularioDeFiltro action="/processos/kanban" className="max-w-full">
@@ -139,6 +136,7 @@ export default async function KanbanDeProcessosPage({
             ]}
           />
         </div>
+        <p className="ml-auto text-ui font-semibold text-fg min-w-0">{contarItens(noQuadro.length, "processo", "processos")}</p>
       </div>
 
       <KanbanDeProcessos colunas={colunas} agora={agora} />

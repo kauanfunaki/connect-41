@@ -12,6 +12,7 @@ import { listarRoteiros } from "@/lib/societario/roteirosServidor";
 import { formatInstantDate } from "@/lib/format";
 import { SeletorDeCapa } from "@/components/kanban/SeletorDeCapa";
 import { definirCorDoTipo } from "./actions";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 export const dynamic = "force-dynamic";
 
@@ -35,18 +36,17 @@ export default async function RoteirosPage() {
       <Breadcrumb items={[{ label: "Processos", href: "/processos" }, { label: "Roteiros" }]} />
       <PageHeader title="Roteiros dos processos" />
 
-      <Card as="section" aria-labelledby="tabela-roteiros" className="p-4 flex flex-col gap-3">
-        <h2 id="tabela-roteiros" className="sr-only">
-          Tipos de processo
-        </h2>
+      <section aria-label="Tipos de processo">
         {tipos.length === 0 ? (
-          <EmptyState
+          <Card>
+            <EmptyState
             icon={<ListOrdered />}
             title="Nenhum tipo de processo"
             description="Peça à 41 Tech para incluir os tipos do escritório."
           />
+          </Card>
         ) : (
-          <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+          <TabelaPadrao>
             <table className="w-full min-w-[900px]">
               <thead>
                 <tr>
@@ -100,9 +100,9 @@ export default async function RoteirosPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
-      </Card>
+      </section>
     </PageContainer>
   );
 }

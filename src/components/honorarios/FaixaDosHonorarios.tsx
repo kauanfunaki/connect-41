@@ -16,6 +16,7 @@ import type { StatusAuditoria } from "@/lib/honorarios/servidor/auditSyncService
 import type { EstadoAcessorias } from "@/lib/honorarios/servidor/acessoriasService";
 import { MaisAcoes } from "./PecasDaLista";
 import { useAcao } from "./useAcao";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // A faixa de uma linha embaixo das abas de Contratos e honorários (26/11/2026,
 // melhoria-813, alternativa A): a varredura das pastas e, na aba Honorários, o
@@ -446,7 +447,7 @@ function JanelaDaTrava({ bloqueio, podeGerir, aoFechar }: { bloqueio: NonNullabl
             </table>
           </TabelaPadrao>
         )}
-        <div className="flex justify-end gap-2">
+        <RodapeDaJanela>
           <Button variant="ghost" onClick={aoFechar}>
             Fechar
           </Button>
@@ -455,7 +456,7 @@ function JanelaDaTrava({ bloqueio, podeGerir, aoFechar }: { bloqueio: NonNullabl
               {rodando ? "Liberando…" : "Já conferi no Acessórias: liberar envios"}
             </Button>
           )}
-        </div>
+        </RodapeDaJanela>
       </div>
     </Modal>
   );

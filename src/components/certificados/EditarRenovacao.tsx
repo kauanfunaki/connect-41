@@ -10,6 +10,7 @@ import { RadioGroup } from "@/components/ui/RadioGroup";
 import { useToast } from "@/components/ui/Toast";
 import { ROTULO_DA_RENOVACAO, STATUS_DA_RENOVACAO, type PagaQuem } from "@/lib/certificados/usos";
 import { salvarRenovacao } from "@/app/(app)/certificados/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Props = {
   id: string;
@@ -117,14 +118,14 @@ export function EditarRenovacao({ id, titular, vencimento, status, responsavelId
               {erro}
             </p>
           )}
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
               Cancelar
             </Button>
             <Button type="submit" loading={pendente} disabled={pendente}>
               Salvar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </form>
       </Modal>
     </>

@@ -48,6 +48,7 @@ import {
   type NotaDaTela,
   type TransacaoParaAssociar,
 } from "@/lib/contabil-core/notas/telaDasNotas";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // As notas fiscais (Bloco C, Fase C1, 18/11/2026): porte do `Notas.tsx` do Contábil Core. Importa XML,
 // ZIP, PDF ou imagem (arrastando para a área ou pelo botão; um envio por arquivo, para um arquivo com
@@ -619,11 +620,11 @@ function AssociarTransacao({
             ))}
           </ul>
         )}
-        <div className="flex justify-end">
+        <RodapeDaJanela>
           <Button type="button" variant="secondary" onClick={onFechar}>
             Fechar
           </Button>
-        </div>
+        </RodapeDaJanela>
       </div>
     </Modal>
   );
@@ -675,7 +676,7 @@ function NovaNota({ empresaId, onFechar, onCriada }: { empresaId: string; onFech
   return (
     <Modal open onClose={onFechar} title="Nova nota fiscal" maxWidth="max-w-lg">
       <form onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3" noValidate>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <CampoForm label="Tipo" htmlFor={`${base}-tipo`} required>
             <Select id={`${base}-tipo`} value={tipo} onChange={(e) => setTipo(e.target.value)}>
               <option value="nfe">NF-e (produto)</option>

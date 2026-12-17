@@ -13,6 +13,7 @@ import { SlideOver } from "@/components/ui/SlideOver";
 import { PreviaNoOmie } from "@/components/omie/PreviaNoOmie";
 import { confirmarLoteDeBoletos, previaDoLoteDeBoletos } from "@/lib/financeiro/acoesDoBoleto";
 import type { FicouDeFora, PreviaDoLoteDeBoletos } from "@/lib/integracoes/omie/boletosNoOmieFluxo";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 function ListaDeFora({ fora, titulo }: { fora: FicouDeFora[]; titulo: string }) {
   if (fora.length === 0) return null;
@@ -51,21 +52,21 @@ export function JanelaDosBoletosEmLote({ ids, onFechar, onGerados }: { ids: stri
       ) : !previa.ok ? (
         <div className="flex flex-col gap-4">
           <Aviso tom="atencao">{previa.erro}</Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : recusados ? (
         <div className="flex flex-col gap-4">
           <Aviso tom="atencao">Alguns boletos não foram gerados. Os outros estão no Omie, esperando a remessa.</Aviso>
           <ListaDeFora fora={recusados} titulo="Não foram gerados" />
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <div className="flex flex-col gap-4">

@@ -12,6 +12,7 @@ import { ALERTAS_INFORMATIVOS } from "@/lib/honorarios/regras/honorariosRegras";
 import { dataCurta, moeda, ROTULO_ALERTA, ROTULO_TIPO_DOCUMENTO } from "@/lib/honorarios/rotulos";
 import type { EmpresaHonorario } from "@/lib/honorarios/servidor/honorariosService";
 import { informarHonorario, usarValorDoAcessorias } from "@/app/(app)/honorarios/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 /** "1.234,56", "1234,56", "1234.56" ou "R$ 1.234,56" → 1234.56; null se não for número maior que zero. */
 export function lerValor(texto: string): number | null {
@@ -103,14 +104,14 @@ export function DialogoDoValor({ empresa: e, aoFechar }: { empresa: EmpresaHonor
           <Textarea id={`${ids}-obs`} rows={2} maxLength={300} value={observacao} onChange={(ev) => setObservacao(ev.target.value)} />
         </div>
         {erro && <Aviso tom="perigo">{erro}</Aviso>}
-        <div className="flex justify-end gap-2">
+        <RodapeDaJanela>
           <Button type="button" variant="ghost" onClick={aoFechar}>
             Cancelar
           </Button>
           <Button type="submit" disabled={valor === null || salvando}>
             {salvando ? "Salvando…" : igualAoLido ? "Confirmar valor" : "Salvar"}
           </Button>
-        </div>
+        </RodapeDaJanela>
       </form>
     </Modal>
   );
@@ -168,14 +169,14 @@ export function DialogoAcessoriasCerto({ empresa: e, aoFechar }: { empresa: Empr
           />
         </div>
         {erro && <Aviso tom="perigo">{erro}</Aviso>}
-        <div className="flex justify-end gap-2">
+        <RodapeDaJanela>
           <Button type="button" variant="ghost" onClick={aoFechar}>
             Cancelar
           </Button>
           <Button onClick={confirmar} disabled={salvando}>
             {salvando ? "Salvando…" : "Usar o valor do Acessórias"}
           </Button>
-        </div>
+        </RodapeDaJanela>
       </div>
     </Modal>
   );

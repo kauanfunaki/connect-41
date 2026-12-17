@@ -93,7 +93,7 @@ function Campos({ secao, dados, prefixo, formRef }: { secao: SecaoDaFicha; dados
 
   if (secao === "identificacao") {
     return (
-      <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
         <CampoForm label="Nome" htmlFor={id("name")} required className="@sm:col-span-2">
           <Input id={id("name")} name="name" required defaultValue={dados.name} autoComplete="off" />
         </CampoForm>
@@ -115,7 +115,7 @@ function Campos({ secao, dados, prefixo, formRef }: { secao: SecaoDaFicha; dados
 
   if (secao === "contato") {
     return (
-      <div className="grid grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 gap-4">
         <CampoForm label="E-mail" htmlFor={id("email")}>
           <Input id={id("email")} name="email" type="email" defaultValue={dados.email ?? ""} placeholder="nome@email.com" />
         </CampoForm>
@@ -136,7 +136,7 @@ function Campos({ secao, dados, prefixo, formRef }: { secao: SecaoDaFicha; dados
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3 @sm:grid-cols-[minmax(0,1fr)_6rem]">
+    <div className="grid grid-cols-1 gap-4 @sm:grid-cols-[minmax(0,1fr)_6rem]">
       <CampoForm label="CEP" htmlFor={id("zipCode")} className="@sm:col-span-2">
         <Input
           id={id("zipCode")}

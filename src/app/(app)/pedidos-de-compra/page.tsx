@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { ListaDePedidos } from "@/components/bpo/ListaDePedidos";
+import { Card } from "@/components/ui/Card";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,9 @@ export default async function PedidosDeCompraPage({ searchParams }: { searchPara
         <PageHeader title="Pedidos de compra" />
         <FiltroDaEmpresa foco={foco} />
         {nenhuma ? (
-          <EmptyState icon={<ClipboardList />} title="Nenhuma empresa com conta do Omie ligada" description="Os pedidos são lidos no Omie de cada empresa." />
+          <Card>
+            <EmptyState icon={<ClipboardList />} title="Nenhuma empresa com conta do Omie ligada" description="Os pedidos são lidos no Omie de cada empresa." />
+          </Card>
         ) : (
           <EscolhaAEmpresa escolha={escolha} porQue="Os pedidos são de uma empresa por vez." />
         )}

@@ -89,7 +89,6 @@ export function ImportarDoOmie({ companyId }: { companyId: string }) {
               onCancel={() => setAberto(false)}
               cancelLabel={importou ? "Fechar" : "Cancelar"}
               size="sm"
-              semDivisoria
             />
           </form>
 

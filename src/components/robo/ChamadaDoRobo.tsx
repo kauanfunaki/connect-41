@@ -38,6 +38,7 @@ import {
   type MarcaDaChamada,
   type SessaoNaTela,
 } from "@/lib/robo/chamadaNaTela";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 /** As chamadas que a pessoa fechou para depois sobrevivem ao F5 desta aba (e só dela). */
 const CHAVE_DAS_MARCAS = "connect:robo-captcha";
@@ -185,12 +186,12 @@ export function ChamadaDoRobo() {
               {naJanela.empresa ? ` · ${naJanela.empresa}` : ""}
             </p>
             <AssistenciaAoVivo key={naJanela.chave} tarefaId={naJanela.tarefaId} naJanela onEstado={(estado) => aoLerEstado(naJanela, estado)} />
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+            <RodapeDaJanela>
               {!fim && <span className="mr-auto text-helper text-fg-muted">Fechar não cancela o pedido: dá para reabrir pelo botão no rodapé da tela.</span>}
               <Button variant="secondary" onClick={fecharJanela}>
                 {fim ? "Fechar" : "Resolver depois"}
               </Button>
-            </div>
+            </RodapeDaJanela>
           </div>
         )}
       </Modal>

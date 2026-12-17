@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { RegistrarCobranca } from "@/components/societario/RegistrarCobranca";
 import { visaoPorOrgao, protocolosDoOrgao } from "@/lib/societario/painelDoSetorServidor";
 import { formatarNumero, formatInstantDate } from "@/lib/format";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 export const dynamic = "force-dynamic";
 
@@ -55,14 +56,13 @@ export default async function OrgaosPage({ searchParams }: { searchParams: Promi
         ]}
       />
 
-      <Card as="section" aria-labelledby="tabela-orgaos" className="p-4 flex flex-col gap-3">
-        <h2 id="tabela-orgaos" className="sr-only">
-          Órgãos
-        </h2>
+      <section aria-label="Órgãos">
         {linhas.length === 0 ? (
-          <EmptyState icon={<Landmark />} title="Nenhum protocolo nos últimos 90 dias" description="Os órgãos aparecem aqui quando um processo é protocolado neles." />
+          <Card>
+            <EmptyState icon={<Landmark />} title="Nenhum protocolo nos últimos 90 dias" description="Os órgãos aparecem aqui quando um processo é protocolado neles." />
+          </Card>
         ) : (
-          <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+          <TabelaPadrao>
             <table className="w-full min-w-[820px]">
               <thead>
                 <tr>
@@ -106,9 +106,9 @@ export default async function OrgaosPage({ searchParams }: { searchParams: Promi
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
-      </Card>
+      </section>
 
       {escolhido && (
         <Card as="section" id="protocolos" aria-labelledby="protocolos-do-orgao" className="mt-5 p-4 flex flex-col gap-3">

@@ -9,6 +9,7 @@ import { Selo } from "@/components/ui/Selo";
 import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import { useToast } from "@/components/ui/Toast";
 import { importarLicencas, type ResultadoDaImportacao } from "@/app/(app)/licencas/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Conferencia = Extract<ResultadoDaImportacao, { ok: true }>;
 
@@ -86,14 +87,14 @@ export function ImportarLicencas() {
                 }}
               />
               {erro && <Aviso>{erro}</Aviso>}
-              <div className="flex justify-end gap-2">
+              <RodapeDaJanela>
                 <Button variant="secondary" onClick={fechar} disabled={pendente}>
                   Cancelar
                 </Button>
                 <Button onClick={() => enviar(false)} disabled={!arquivo} loading={pendente} loadingLabel="Conferindo…">
                   <Upload size={14} /> Conferir
                 </Button>
-              </div>
+              </RodapeDaJanela>
             </>
           ) : (
             <>
@@ -124,14 +125,14 @@ export function ImportarLicencas() {
               </div>
               {erros > 0 && <p className="text-micro text-fg-muted">As linhas com erro ficam de fora. Corrija na planilha e importe de novo: as que já entraram aparecem como “Já existe”.</p>}
               {erro && <Aviso>{erro}</Aviso>}
-              <div className="flex justify-end gap-2">
+              <RodapeDaJanela>
                 <Button variant="secondary" onClick={() => setConferencia(null)} disabled={pendente}>
                   Trocar a planilha
                 </Button>
                 <Button onClick={() => enviar(true)} disabled={novas === 0} loading={pendente} loadingLabel="Importando…">
                   Importar {novas} {novas === 1 ? "licença" : "licenças"}
                 </Button>
-              </div>
+              </RodapeDaJanela>
             </>
           )}
         </div>

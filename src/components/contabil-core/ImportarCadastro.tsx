@@ -11,6 +11,7 @@ import { Badge, type VarianteDoBadge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // Importação de cadastros por planilha (Fase 3b, 10/11/2026). Regras e contrapartes passam por
 // prévia: o servidor lê o arquivo, mostra o que entraria e devolve um comprovante; "Importar" manda
@@ -108,7 +109,7 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
       <Modal open={aberto} onClose={fechar} title={textos.titulo} maxWidth="max-w-5xl">
         <div className="flex flex-col gap-4">
           {!previa && !plano && (
-            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <CampoForm label={textos.arquivo} htmlFor={`${base}-arq`} required>
                 <input id={`${base}-arq`} ref={arquivoRef} type="file" accept={textos.aceita} className="block w-full text-ui" />
               </CampoForm>
@@ -189,14 +190,14 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
                   </tbody>
                 </table>
               </TabelaPadrao>
-              <div className="flex justify-end gap-2">
+              <RodapeDaJanela>
                 <Button type="button" variant="secondary" onClick={() => setPrevia(null)} disabled={enviando}>
                   Escolher outro arquivo
                 </Button>
                 <Button type="button" onClick={() => enviar("confirmar")} loading={enviando} disabled={!previa.prontas}>
                   Importar {previa.prontas} pronta(s)
                 </Button>
-              </div>
+              </RodapeDaJanela>
             </>
           )}
 
@@ -224,11 +225,11 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
                   ))}
                 </ul>
               )}
-              <div className="flex justify-end">
+              <RodapeDaJanela>
                 <Button type="button" onClick={fechar}>
                   Fechar
                 </Button>
-              </div>
+              </RodapeDaJanela>
             </>
           )}
         </div>

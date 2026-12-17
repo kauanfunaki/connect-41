@@ -236,7 +236,7 @@ export function OpcoesDaNfse({
       </BlocoRecolhivel>
 
       <BlocoRecolhivel titulo="Dados da nota" cor="var(--color-brand)" resumo={resumoDosDadosDaNota(campos)}>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <CampoForm label="Dados adicionais da nota" htmlFor={`${id}-adicionais`}>
             <Textarea
               id={`${id}-adicionais`}
@@ -276,7 +276,7 @@ export function OpcoesDaNfse({
 
       <BlocoRecolhivel titulo="E-mail" cor="var(--color-brand)" resumo={resumoDoEmail(campos)}>
         {campos.emailInformado ? (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <CampoForm label="Enviar para" htmlFor={`${id}-email`}>
               <Input
                 id={`${id}-email`}
@@ -405,7 +405,7 @@ function ProjetoEDepartamentos({
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <CampoForm
         label="Projeto"
         htmlFor={`${id}-projeto`}

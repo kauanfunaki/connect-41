@@ -52,6 +52,7 @@ import {
   type CobrancaDoTitulo,
 } from "@/lib/financeiro/acoesDoBoleto";
 import type { GravacaoParaATela, PreviaParaATela } from "@/lib/integracoes/omie/contasNoOmieFluxo";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Pronta = Extract<CobrancaDoTitulo, { ok: true }>;
 type PreviaPronta = Extract<PreviaParaATela, { ok: true }>;
@@ -143,11 +144,11 @@ function PainelDaGravacao({ g, onFechar, onFeito }: { g: Gravacao; onFechar: () 
       ) : erro ? (
         <div className="flex flex-col gap-4">
           <Aviso tom="atencao">{erro}</Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <p className="py-6 text-center text-ui text-fg-muted">Montando a prévia…</p>

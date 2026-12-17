@@ -421,7 +421,7 @@ function NovaTarefaModal({
             <Aviso>Para agendar, conecte sua conta Google ou Microsoft em Configurações › Integrações.</Aviso>
           ) : (
             // No CampoForm (02/12/2026, melhoria-977): eram <label> à mão em volta do controle.
-            <div key={versaoDoEditor} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div key={versaoDoEditor} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <CampoForm label="Início" htmlFor={`${uid}-inicio`}>
                 <CampoDataHora id={`${uid}-inicio`} defaultValue={inicio} onChange={setInicio} />
               </CampoForm>

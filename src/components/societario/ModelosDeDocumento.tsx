@@ -25,6 +25,8 @@ import {
   salvarModeloDeDocumento,
 } from "@/app/(app)/processos/modelos/actions";
 import { baixarDocx } from "./baixarDocx";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 
 export type ModeloNaTela = {
   id: string;
@@ -116,14 +118,14 @@ function FormularioDoModelo({ modelo, aoFechar }: { modelo: ModeloNaTela | null;
           Salvo, com {avisos.length === 1 ? "um ponto" : "pontos"} para conferir: {avisos.join(" ")}
         </Aviso>
       )}
-      <div className="flex justify-end gap-2">
+      <RodapeDaJanela>
         <Button type="button" variant="secondary" onClick={aoFechar} disabled={enviando}>
           {avisos.length > 0 ? "Fechar" : "Cancelar"}
         </Button>
         <Button type="submit" loading={enviando} loadingLabel="Conferindo…">
           {modelo ? "Salvar" : "Enviar modelo"}
         </Button>
-      </div>
+      </RodapeDaJanela>
     </form>
   );
 }
@@ -179,15 +181,19 @@ export function ModelosDeDocumento({ modelos }: { modelos: ModeloNaTela[] }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={() => setEditando("novo")}>
-          <FilePlus2 size={14} aria-hidden /> Enviar modelo
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => baixar(baixarModeloDeExemplo)} disabled={baixando}>
-          <Download size={14} aria-hidden /> Baixar a lista de campos (.docx)
-        </Button>
-      </div>
+    <SecaoDaTela
+      titulo="Modelos"
+      acao={
+        <>
+          <Button size="sm" onClick={() => setEditando("novo")}>
+            <FilePlus2 size={14} aria-hidden /> Enviar modelo
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => baixar(baixarModeloDeExemplo)} disabled={baixando}>
+            <Download size={14} aria-hidden /> Baixar a lista de campos (.docx)
+          </Button>
+        </>
+      }
+    >
 
       <CamposDoModelo />
 
@@ -248,6 +254,6 @@ export function ModelosDeDocumento({ modelos }: { modelos: ModeloNaTela[] }) {
         {editando !== null && <FormularioDoModelo key={editando === "novo" ? "novo" : editando.id} modelo={editando === "novo" ? null : editando} aoFechar={() => setEditando(null)} />}
       </Modal>
       {dialog}
-    </div>
+    </SecaoDaTela>
   );
 }

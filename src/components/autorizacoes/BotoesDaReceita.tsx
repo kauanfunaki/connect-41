@@ -149,7 +149,7 @@ export function EmitirGuia({ companyId, desabilitado, sugestao }: { companyId: s
           {tipo === "DCTFWEB" && <Checkbox id={id("13")} label="Guia do 13º salário" checked={decimoTerceiro} onChange={(e) => setDecimoTerceiro(e.target.checked)} />}
 
           {tipo === "DARF" && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <CampoForm label="Código da receita" htmlFor={id("codigo")}>
                 <Input id={id("codigo")} inputMode="numeric" placeholder="2089" value={campos.codigoReceita ?? ""} onChange={texto("codigoReceita")} />
               </CampoForm>

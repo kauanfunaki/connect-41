@@ -90,7 +90,7 @@ export function PlanilhaManual({ empresaId, agencias }: { empresaId: string; age
         A planilha manual substitui o extrato do banco e é digitada à mão. O sistema confere o formato e, quando informado, o saldo, mas não tem como
         saber se o conteúdo corresponde ao que aconteceu na conta. Use o modelo e confira com o extrato antes de importar.
       </Aviso>
-      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <CampoForm label="Conta bancária" htmlFor={`${base}-ag`} required>
           <SearchableSelect
             id={`${base}-ag`}

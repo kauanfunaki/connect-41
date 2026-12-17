@@ -134,7 +134,7 @@ export function FormularioDaRegra({
           <Input id="regra-nome" name="nome" defaultValue={inicial.nome} maxLength={120} required />
         </CampoForm>
 
-        <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
+        <fieldset className="flex flex-col gap-4 rounded-md border border-border p-4">
           <legend className="px-1 text-label font-semibold text-fg">Quando a linha do extrato…</legend>
           <RadioGroup
             name="sentido"
@@ -190,7 +190,7 @@ export function FormularioDaRegra({
           </CampoForm>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
+        <fieldset className="flex flex-col gap-4 rounded-md border border-border p-4">
           <legend className="px-1 text-label font-semibold text-fg">…lançar como</legend>
           <FieldGrid columns="sm:grid-cols-2">
             <CampoForm label={sentido === "SAIDA" ? "Fornecedor" : "Cliente (sacado)"} htmlFor="regra-contraparte" required>
