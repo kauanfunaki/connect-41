@@ -669,6 +669,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "CompanyMovement", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou a entrada ou a saída do cliente; a tela não mostra" },
   { modelo: "ControladoriaRelatorio", coluna: "enviadoPorId", tratamento: "manter", motivo: "quem enviou o relatório à diretoria; a tela não mostra" },
   { modelo: "ControladoriaRelatorio", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem escreveu o comentário do relatório; a tela não mostra" },
+  { modelo: "HandoffTemplate", coluna: "updatedById", tratamento: "manter", motivo: "quem mexeu no modelo de transferência; a tela não mostra, e a auditoria guarda o nome" },
   { modelo: "FiscalReinfFechamento", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou o fechamento da Reinf; a tela mostra o nome, não o id" },
   { modelo: "Certidao", coluna: "pedidaPorId", tratamento: "manter", motivo: "quem pediu a certidão; a tela não expõe o id" },
   { modelo: "Certidao", coluna: "vistaPorId", tratamento: "manter", motivo: "quem viu a positiva; a tela não expõe o id" },

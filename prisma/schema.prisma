@@ -8896,9 +8896,10 @@ model Handoff {
   /// detalhe. Nulo nas transferências de antes, que aparecem como "Sem
   /// assunto": não há preenchimento retroativo.
   subject     String?         @db.VarChar(160)
-  /// Qual modelo de src/lib/handoffTemplates.ts foi usado, quando foi
-  /// (10/11/2026, pedido do Kauan): ordena os mais usados na nova
-  /// transferência. Nulo no "Outro assunto" e nas transferências de antes.
+  /// Qual modelo foi usado, quando foi (10/11/2026, pedido do Kauan): a chave
+  /// de src/lib/handoffTemplates.ts ou a de um HandoffTemplate do escritório.
+  /// Ordena os mais usados na nova transferência. Nulo no "Outro assunto" e
+  /// nas transferências de antes.
   templateKey String?         @db.VarChar(60)
   /// As respostas ao "O que este modelo precisa saber" (17/11/2026, melhoria-705):
   /// [{ rotulo, valor }], na ordem do modelo. Era o que ficava entre colchetes
@@ -8908,6 +8909,10 @@ model Handoff {
   /// modelos pediam em texto. Avisa quando está perto de vencer e conta como
   /// prazo na Gestão e no Meu dia. Nulo = sem prazo (e nas de antes).
   prazo       DateTime?       @db.Date
+  /// O modelo exigia o contrato de prestação de serviço quando a transferência
+  /// foi enviada (17/12/2026, MEL-1438): ela não fica sem um documento marcado
+  /// como contrato. Falso nas de antes, que seguem sem a exigência.
+  contratoExigido Boolean     @default(false)
   priority    HandoffPriority @default(MEDIUM)
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
@@ -9061,6 +9066,8 @@ model HandoffAttachment {
   fileUrl          String   @db.VarChar(255)
   mimeType         String   @db.VarChar(120)
   sizeBytes        Int
+  /// É o contrato de prestação de serviço que o modelo exige (17/12/2026, MEL-1438).
+  contrato         Boolean  @default(false)
   createdAt        DateTime @default(now())
 
   handoff        Handoff @relation(fields: [handoffId], references: [id], onDelete: Cascade)
@@ -9070,6 +9077,35 @@ model HandoffAttachment {
   @@index([tenantId])
   @@index([uploadedByUserId])
   @@map("handoff_attachments")
+}
+
+/// Os modelos de transferência do escritório, administrados pela Controladoria
+/// (17/12/2026, FUN-1439). Os de fábrica moram em src/lib/handoffTemplates.ts:
+/// a linha com a mesma `key` passa por cima do de fábrica, e a com `deletedAt`
+/// o esconde. Sem linha nenhuma, valem os de fábrica.
+model HandoffTemplate {
+  id               String    @id @default(uuid())
+  tenantId         String
+  key              String    @db.VarChar(60)
+  label            String    @db.VarChar(160)
+  /// As perguntas do "Detalhes do pedido": [{ chave, rotulo, tipo, opcoes? }].
+  fields           Json
+  /// Os setores que recebem, na ordem: [{ setor, tarefas }].
+  sectors          Json
+  /// O rótulo da data-limite. Nulo = o modelo não pede prazo.
+  deadlineLabel    String?   @db.VarChar(80)
+  descriptionHint  String?   @db.VarChar(300)
+  registrationNote String?   @db.VarChar(500)
+  /// Exige o contrato de prestação de serviço para enviar (MEL-1438).
+  requiresContract Boolean   @default(false)
+  /// Excluído: sai da nova transferência e pode ser restaurado.
+  deletedAt        DateTime?
+  updatedById      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([tenantId, key])
+  @@map("handoff_templates")
 }
 
 // Trilha de auditoria — quem fez o quê, quando. Somente leitura pela UI

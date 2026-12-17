@@ -82,7 +82,7 @@ export async function anexosDaTransferencia(ctx: AuthContext, handoff: { id: str
   const linhas = await getPrisma().handoffAttachment.findMany({
     where: { handoffId: handoff.id, tenantId: ctx.tenantId },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true, uploadedByUserId: true, uploadedByUser: { select: { name: true } } },
+    select: { id: true, fileName: true, mimeType: true, sizeBytes: true, contrato: true, createdAt: true, uploadedByUserId: true, uploadedByUser: { select: { name: true } } },
   });
   return linhas.map((a) => ({
     id: a.id,
@@ -91,6 +91,7 @@ export async function anexosDaTransferencia(ctx: AuthContext, handoff: { id: str
     enviadoEm: a.createdAt.toISOString(),
     enviadoPor: a.uploadedByUser?.name ?? null,
     podeTirar: podeTirarTodos || (!!ctx.userId && a.uploadedByUserId === ctx.userId),
+    contrato: a.contrato,
   }));
 }
 
@@ -104,7 +105,8 @@ export async function anexoDaTransferencia(ctx: AuthContext, id: string) {
       fileUrl: true,
       mimeType: true,
       uploadedByUserId: true,
-      handoff: { select: { id: true, requestedBy: true, fromSector: true, entityType: true, entityId: true } },
+      contrato: true,
+      handoff: { select: { id: true, requestedBy: true, fromSector: true, entityType: true, entityId: true, contratoExigido: true } },
     },
   });
 }

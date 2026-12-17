@@ -17,7 +17,9 @@ import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { notifySector, notifyUser } from "@/lib/notifications";
 import { findMentionedUserIds } from "@/lib/handoffMentions";
 import { logAudit } from "@/lib/audit";
-import { assuntoParaGravar, detalhesParaGravar, getHandoffTemplate, tarefasParaGravar } from "@/lib/handoffTemplates";
+import { assuntoParaGravar, detalhesParaGravar, tarefasParaGravar } from "@/lib/handoffTemplates";
+import { modelosDoEscritorio } from "@/lib/transferencias/modelosServidor";
+import { FALTA_O_CONTRATO } from "@/lib/transferencias/anexosNaTela";
 import { isoDoPrazo, prazoBR, prazoParaGravar } from "@/lib/handoffPrazo";
 import { hojeIso } from "@/lib/datas/calendario";
 import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_LABEL, HANDOFF_STATUS_LABEL, tituloDaTransferencia } from "@/lib/handoffs";
@@ -47,7 +49,7 @@ import {
  * formulário. `geral` é o erro que não é de campo nenhum (falha ao gravar).
  * `prazo` (02/12/2026, melhoria-959) mora no passo "Detalhes do pedido".
  */
-export type CampoDaTransferencia = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo" | "documentos" | "geral";
+export type CampoDaTransferencia = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo" | "contrato" | "documentos" | "geral";
 
 export type HandoffState = { error: string; campo?: CampoDaTransferencia } | null;
 
@@ -83,9 +85,14 @@ export async function criarHandoff(
   // O assunto (10/11/2026): o rótulo do modelo escolhido ou o texto de "Outro
   // assunto". As "Informações adicionais" (`message`) saíram do formulário;
   // as transferências novas não escrevem mais nela.
-  const assunto = assuntoParaGravar(form.get("subject") as string | null, form.get("templateKey") as string | null, ASSUNTO_MAXIMO);
+  // O modelo é o que vale no escritório agora (17/12/2026, FUN-1439): a
+  // Controladoria pode ter mudado ou excluído enquanto a pessoa preenchia.
+  const chaveDoModelo = ((form.get("templateKey") as string | null) ?? "").trim();
+  const modelo = chaveDoModelo ? (await modelosDoEscritorio(ctx.tenantId)).ativos.find((m) => m.key === chaveDoModelo) : undefined;
+  const assunto = assuntoParaGravar(form.get("subject") as string | null, modelo, ASSUNTO_MAXIMO);
 
   if (!entityId || !entityType) return { error: "Escolha a empresa ou o colaborador.", campo: "entidade" };
+  if (chaveDoModelo && !modelo) return { error: "A Controladoria tirou este modelo da lista. Escolha outro assunto.", campo: "assunto" };
   if (!assunto) return { error: "Escolha um assunto ou escreva o seu em “Outro assunto”.", campo: "assunto" };
   if (!PRIORITIES.includes(priorityRaw as HandoffPriority)) return { error: "Prioridade inválida.", campo: "prioridade" };
   if (!fromSector) return { error: "Escolha o setor que pede a transferência.", campo: "origem" };
@@ -153,24 +160,38 @@ export async function criarHandoff(
 
   // O "Detalhes do pedido" (02/12/2026, melhoria-959): as respostas, na ordem
   // do modelo, e o prazo, quando o modelo tem data-limite.
-  const modelo = assunto.templateKey ? getHandoffTemplate(assunto.templateKey) : undefined;
   const respostas = Object.fromEntries((modelo?.campos ?? []).map((c) => [c.chave, (form.get(`detalhe_${c.chave}`) as string | null) ?? ""]));
-  const detalhes = detalhesParaGravar(assunto.templateKey, respostas);
+  const detalhes = detalhesParaGravar(modelo, respostas);
   const prazoLido = prazoParaGravar(form.get("prazo") as string | null, hojeIso(), Boolean(modelo?.prazo));
   if (!prazoLido.ok) return { error: prazoLido.erro, campo: "prazo" };
 
+  // O contrato de prestação de serviço (17/12/2026, MEL-1438), antes de
+  // guardar qualquer arquivo.
+  const exigeContrato = Boolean(modelo?.exigeContrato);
+  const doContrato = {
+    enviados: exigeContrato ? arquivosDoFormulario(form, "contrato") : [],
+    dosArquivos: exigeContrato ? form.getAll("contratoArquivoIds").map(String).filter(Boolean) : [],
+  };
+  if (exigeContrato && doContrato.enviados.length + doContrato.dosArquivos.length === 0) return { error: FALTA_O_CONTRATO, campo: "contrato" };
+
   // Os documentos (17/12/2026, FUN-1421): os bytes antes, a linha junto com a
   // transferência. Se ela não sair, os bytes saem.
-  const guardados = await guardarAnexosDaTransferencia(ctx, {
-    companyId: entityType === "COMPANY" ? entityId : null,
-    enviados: arquivosDoFormulario(form, "anexos"),
-    dosArquivos: form.getAll("arquivoIds").map(String).filter(Boolean),
-  }).catch((err) => {
-    console.error("[criarHandoff] documentos", err);
-    return { ok: false as const, erro: "Não foi possível guardar os documentos. Tente de novo." };
-  });
-  if (!guardados.ok) return { error: guardados.erro, campo: "documentos" };
-  const anexos = guardados.anexos;
+  const guardar = (arquivos: typeof doContrato, jaTem: number) =>
+    guardarAnexosDaTransferencia(ctx, { companyId: entityType === "COMPANY" ? entityId : null, ...arquivos, jaTem }).catch((err) => {
+      console.error("[criarHandoff] documentos", err);
+      return { ok: false as const, erro: "Não foi possível guardar os documentos. Tente de novo." };
+    });
+  const contratos = await guardar(doContrato, 0);
+  if (!contratos.ok) return { error: contratos.erro, campo: "contrato" };
+  const guardados = await guardar(
+    { enviados: arquivosDoFormulario(form, "anexos"), dosArquivos: form.getAll("arquivoIds").map(String).filter(Boolean) },
+    contratos.anexos.length
+  );
+  if (!guardados.ok) {
+    await desfazerAnexos(contratos.anexos);
+    return { error: guardados.erro, campo: "documentos" };
+  }
+  const anexos = [...contratos.anexos.map((a) => ({ ...a, contrato: true })), ...guardados.anexos.map((a) => ({ ...a, contrato: false }))];
 
   let handoffId: string;
   let numero: number;
@@ -191,6 +212,7 @@ export async function criarHandoff(
         description,
         details: detalhes.length > 0 ? detalhes : undefined,
         prazo: prazoLido.prazo,
+        contratoExigido: exigeContrato,
         priority,
         sectors: {
           create: toSectors.map((sectorCode) => ({

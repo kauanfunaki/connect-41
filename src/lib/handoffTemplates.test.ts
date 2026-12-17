@@ -9,17 +9,19 @@ import {
   detalhesParaGravar,
   getHandoffTemplate,
   lerDetalhes,
-  matchSectorsForTemplate,
   modelosPorUso,
   setoresDoModelo,
   tarefasParaGravar,
 } from "./handoffTemplates";
 
+const modelo = getHandoffTemplate;
+const matchSectorsForTemplate = (key: string, opcoes: { value: string; label: string }[]) => setoresDoModelo(modelo(key), opcoes).map((s) => s.setor);
+
 describe("HANDOFF_TEMPLATES", () => {
-  it("tem 16 modelos, todos com key e label únicos", () => {
-    expect(HANDOFF_TEMPLATES).toHaveLength(16);
-    expect(new Set(HANDOFF_TEMPLATES.map((t) => t.key)).size).toBe(16);
-    expect(new Set(HANDOFF_TEMPLATES.map((t) => t.label)).size).toBe(16);
+  it("tem 17 modelos, todos com key e label únicos", () => {
+    expect(HANDOFF_TEMPLATES).toHaveLength(17);
+    expect(new Set(HANDOFF_TEMPLATES.map((t) => t.key)).size).toBe(17);
+    expect(new Set(HANDOFF_TEMPLATES.map((t) => t.label)).size).toBe(17);
   });
 
   // O pedido de 16/11/2026 (melhoria-705): "as informações em […] não devem
@@ -31,7 +33,7 @@ describe("HANDOFF_TEMPLATES", () => {
     }
   });
 
-  it("só o genérico deixa os setores para quem pede; os outros 15 marcam setores com tarefas", () => {
+  it("só o genérico deixa os setores para quem pede; os outros marcam setores com tarefas", () => {
     const semSetor = HANDOFF_TEMPLATES.filter((t) => t.setores.length === 0).map((t) => t.key);
     expect(semSetor).toEqual(["SOLICITACAO_MULTISSETORIAL"]);
     for (const t of HANDOFF_TEMPLATES) for (const s of t.setores) expect(s.tarefas.length).toBeGreaterThan(0);
@@ -51,7 +53,7 @@ describe("HANDOFF_TEMPLATES", () => {
   });
 });
 
-describe("setoresDoModelo e matchSectorsForTemplate", () => {
+describe("setoresDoModelo", () => {
   const doEscritorio = [
     { value: "fiscal", label: "Fiscal" },
     { value: "contabil", label: "Contábil" },
@@ -61,7 +63,7 @@ describe("setoresDoModelo e matchSectorsForTemplate", () => {
   ];
 
   it("marca os setores do modelo na ordem dele, com as tarefas de cada um", () => {
-    const setores = setoresDoModelo("REGULARIZACAO_BAIXA", doEscritorio);
+    const setores = setoresDoModelo(modelo("REGULARIZACAO_BAIXA"), doEscritorio);
     expect(setores.map((s) => s.setor)).toEqual(["fiscal", "contabil", "societario"]);
     expect(setores[0].tarefas[0]).toBe("Identificar as declarações omitidas e os períodos pendentes");
   });
@@ -80,7 +82,7 @@ describe("setoresDoModelo e matchSectorsForTemplate", () => {
 
   it("o genérico e a chave desconhecida não marcam nada", () => {
     expect(matchSectorsForTemplate("SOLICITACAO_MULTISSETORIAL", doEscritorio)).toEqual([]);
-    expect(setoresDoModelo("INEXISTENTE", doEscritorio)).toEqual([]);
+    expect(setoresDoModelo(modelo("INEXISTENTE"), doEscritorio)).toEqual([]);
   });
 });
 
@@ -97,7 +99,7 @@ describe("tarefasParaGravar", () => {
 
 // As perguntas por modelo depois do estudo de 02/12/2026 (melhoria-959).
 describe("Detalhes do pedido por modelo", () => {
-  const rotulos = (key: string) => detalhesDoModelo(key).campos.map((c) => c.rotulo);
+  const rotulos = (key: string) => detalhesDoModelo(key ? modelo(key) : null).campos.map((c) => c.rotulo);
 
   it("nenhum modelo pergunta Quem pediu, nem copia a ficha da empresa ou a Descrição", () => {
     const saem = [
@@ -135,19 +137,19 @@ describe("Detalhes do pedido por modelo", () => {
   });
 
   it("o Setup completo de abertura manda os dados da ficha para o cadastro e fica com as formas de atuação", () => {
-    const setup = detalhesDoModelo("SETUP_ABERTURA");
+    const setup = detalhesDoModelo(modelo("SETUP_ABERTURA"));
     expect(setup.campos.map((c) => c.rotulo)).toEqual(["Formas de atuação"]);
     expect(setup.notaDoCadastro).toContain("cadastro da empresa");
   });
 
   it("remove as perguntas de Novo cliente constituído, Encerramento e Multissetorial (e de Outro assunto)", () => {
     for (const key of ["NOVO_CLIENTE_CONSTITUIDO", "ENCERRAMENTO_EMPRESA", "SOLICITACAO_MULTISSETORIAL", null, "INEXISTENTE"]) {
-      expect(detalhesDoModelo(key).campos).toEqual([]);
+      expect(detalhesDoModelo(key ? modelo(key) : null).campos).toEqual([]);
     }
   });
 
   it("a data-limite em texto virou o prazo nos quatro modelos que a pediam, e só neles", () => {
-    const comPrazo = HANDOFF_TEMPLATES.filter((t) => detalhesDoModelo(t.key).prazo).map((t) => [t.key, t.prazo?.rotulo]);
+    const comPrazo = HANDOFF_TEMPLATES.filter((t) => detalhesDoModelo(t).prazo).map((t) => [t.key, t.prazo?.rotulo]);
     expect(comPrazo).toEqual([
       ["ENCERRAMENTO_EMPRESA", "Previsão de conclusão"],
       ["DISTRATO_VARIAS_EMPRESAS", "Último dia da prestação dos serviços"],
@@ -158,15 +160,15 @@ describe("Detalhes do pedido por modelo", () => {
   });
 
   it("o que repetia a Descrição virou a dica dela; sem dica própria, vale a de sempre", () => {
-    expect(detalhesDoModelo("FECHAMENTO_MENSAL_BPO").dicaDaDescricao).toContain("Pendências da conciliação");
-    expect(detalhesDoModelo("BAIXA_CNPJ").dicaDaDescricao).toBe(DICA_DA_DESCRICAO);
+    expect(detalhesDoModelo(modelo("FECHAMENTO_MENSAL_BPO")).dicaDaDescricao).toContain("Pendências da conciliação");
+    expect(detalhesDoModelo(modelo("BAIXA_CNPJ")).dicaDaDescricao).toBe(DICA_DA_DESCRICAO);
     expect(detalhesDoModelo(null).dicaDaDescricao).toBe(DICA_DA_DESCRICAO);
   });
 });
 
 describe("detalhesParaGravar", () => {
   it("grava as respostas na ordem do modelo, com o rótulo; o que fica em branco sai", () => {
-    expect(detalhesParaGravar("REGULARIZACAO_BAIXA", { depois: "Abrir MEI", situacao: "Inapta", valor: "  R$ 1.800  " })).toEqual([
+    expect(detalhesParaGravar(modelo("REGULARIZACAO_BAIXA"), { depois: "Abrir MEI", situacao: "Inapta", valor: "  R$ 1.800  " })).toEqual([
       { rotulo: "Situação da empresa", valor: "Inapta" },
       { rotulo: "Valor acordado", valor: "R$ 1.800" },
       { rotulo: "Depois da baixa", valor: "Abrir MEI" },
@@ -174,22 +176,22 @@ describe("detalhesParaGravar", () => {
   });
 
   it("pergunta que saiu do modelo não é gravada, mesmo que chegue no envio", () => {
-    expect(detalhesParaGravar("BAIXA_CNPJ", { quemPediu: "Ana", novaEmpresa: "Nada" })).toEqual([{ rotulo: "Depois da baixa", valor: "Nada" }]);
-    expect(detalhesParaGravar("SETUP_MIGRACAO", { regime: "Simples Nacional" })).toEqual([]);
+    expect(detalhesParaGravar(modelo("BAIXA_CNPJ"), { quemPediu: "Ana", novaEmpresa: "Nada" })).toEqual([{ rotulo: "Depois da baixa", valor: "Nada" }]);
+    expect(detalhesParaGravar(modelo("SETUP_MIGRACAO"), { regime: "Simples Nacional" })).toEqual([]);
   });
 
   it("opção que não é do seletor é ignorada; a data vira DD/MM/AAAA", () => {
-    expect(detalhesParaGravar("INCLUSAO_CNAE", { tipo: "Terciária" })).toEqual([]);
-    expect(detalhesParaGravar("SETUP_MIGRACAO", { inicio: "2026-11-17", estabelecimentos: "  Matriz  " })).toEqual([
+    expect(detalhesParaGravar(modelo("INCLUSAO_CNAE"), { tipo: "Terciária" })).toEqual([]);
+    expect(detalhesParaGravar(modelo("SETUP_MIGRACAO"), { inicio: "2026-11-17", estabelecimentos: "  Matriz  " })).toEqual([
       { rotulo: "Início dos serviços", valor: "17/11/2026" },
       { rotulo: "Estabelecimentos", valor: "Matriz" },
     ]);
-    expect(detalhesParaGravar("CONFIGURACAO_EMPRESA_NOVA", { inicio: "17/11" })).toEqual([]);
+    expect(detalhesParaGravar(modelo("CONFIGURACAO_EMPRESA_NOVA"), { inicio: "17/11" })).toEqual([]);
   });
 
   it("sem modelo não há dados", () => {
     expect(detalhesParaGravar(null, { quemPediu: "Ana" })).toEqual([]);
-    expect(detalhesParaGravar("INEXISTENTE", { quemPediu: "Ana" })).toEqual([]);
+    expect(detalhesParaGravar(modelo("INEXISTENTE"), { quemPediu: "Ana" })).toEqual([]);
   });
 });
 
@@ -212,7 +214,7 @@ describe("lerDetalhes", () => {
 // A ordem dos blocos de assunto e o assunto gravado (10/11/2026).
 describe("modelosPorUso", () => {
   it("sem uso nenhum, abre com os seis do desenho escolhido e depois a ordem da lista", () => {
-    const ordem = modelosPorUso({}).map((t) => t.key);
+    const ordem = modelosPorUso(HANDOFF_TEMPLATES, {}).map((t) => t.key);
     expect(ordem.slice(0, 6)).toEqual([
       "BAIXA_CNPJ",
       "ALTERACAO_CONTRATUAL",
@@ -221,27 +223,27 @@ describe("modelosPorUso", () => {
       "SETUP_MIGRACAO",
       "REGULARIZACAO_MUNICIPAL_ESTADUAL",
     ]);
-    expect(ordem).toHaveLength(16);
-    expect(new Set(ordem).size).toBe(16);
+    expect(ordem).toHaveLength(17);
+    expect(new Set(ordem).size).toBe(17);
   });
 
   it("o mais usado no escritório vem primeiro; empate segue a ordem padrão", () => {
-    const ordem = modelosPorUso({ FECHAMENTO_MENSAL_BPO: 9, INCLUSAO_CNAE: 2, BAIXA_CNPJ: 2 }).map((t) => t.key);
+    const ordem = modelosPorUso(HANDOFF_TEMPLATES, { FECHAMENTO_MENSAL_BPO: 9, INCLUSAO_CNAE: 2, BAIXA_CNPJ: 2 }).map((t) => t.key);
     expect(ordem.slice(0, 3)).toEqual(["FECHAMENTO_MENSAL_BPO", "BAIXA_CNPJ", "INCLUSAO_CNAE"]);
   });
 });
 
 describe("assuntoParaGravar", () => {
   it("com um modelo, grava o rótulo dele e a chave — o texto livre não entra", () => {
-    expect(assuntoParaGravar("qualquer coisa", "BAIXA_CNPJ")).toEqual({ subject: "Baixa de CNPJ", templateKey: "BAIXA_CNPJ" });
+    expect(assuntoParaGravar("qualquer coisa", modelo("BAIXA_CNPJ"))).toEqual({ subject: "Baixa de CNPJ", templateKey: "BAIXA_CNPJ" });
   });
 
   it("sem modelo, grava o texto de Outro assunto, limpo, sem chave", () => {
-    expect(assuntoParaGravar("  Troca do   contador ", "")).toEqual({ subject: "Troca do contador", templateKey: null });
+    expect(assuntoParaGravar("  Troca do   contador ", null)).toEqual({ subject: "Troca do contador", templateKey: null });
   });
 
   it("chave que não é modelo vale como sem modelo", () => {
-    expect(assuntoParaGravar("Outro", "NAO_EXISTE")).toEqual({ subject: "Outro", templateKey: null });
+    expect(assuntoParaGravar("Outro", modelo("NAO_EXISTE"))).toEqual({ subject: "Outro", templateKey: null });
   });
 
   it("sem modelo e sem texto não há assunto (é obrigatório)", () => {
@@ -251,5 +253,19 @@ describe("assuntoParaGravar", () => {
 
   it("corta no tamanho da coluna", () => {
     expect(assuntoParaGravar("a".repeat(300), null, 160)?.subject).toHaveLength(160);
+  });
+});
+
+// 17/12/2026 (MEL-1438): onde entra um cliente ou um CNPJ novo.
+describe("o contrato de prestação de serviço", () => {
+  it("é exigido na abertura, na migração, na filial e na empresa nova, e só nelas", () => {
+    expect(HANDOFF_TEMPLATES.filter((t) => t.exigeContrato).map((t) => t.key)).toEqual([
+      "SETUP_MIGRACAO",
+      "ABERTURA_NOVA_EMPRESA",
+      "SETUP_ABERTURA",
+      "CONFIGURACAO_EMPRESA_NOVA",
+      "NOVO_CLIENTE_CONSTITUIDO",
+      "ABERTURA_FILIAL",
+    ]);
   });
 });

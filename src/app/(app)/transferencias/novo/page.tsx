@@ -14,6 +14,7 @@ import type { EntityType } from "@/generated/prisma/enums";
 import { mensagemComPropostas } from "@/lib/ia/chat/conversas";
 import { lerPropostas } from "@/lib/ia/chat/regras";
 import { modelosPorUso } from "@/lib/handoffTemplates";
+import { modelosDoEscritorio, usosDosModelos } from "@/lib/transferencias/modelosServidor";
 import { endereco } from "@/lib/enderecoCurto";
 
 export default async function NovoHandoffPage({
@@ -31,15 +32,13 @@ export default async function NovoHandoffPage({
   if (!canCreate) notFound();
 
   const prisma = getPrisma();
-  const [{ options: allSectorOptions, colors: sectorColors }, usos, origem] = await Promise.all([
+  const [{ options: allSectorOptions, colors: sectorColors }, usos, doEscritorio, origem] = await Promise.all([
     getSectorMaps(ctx.tenantId),
     // Quantas vezes cada modelo foi usado no escritório: os mais usados abrem
     // a lista de assuntos (10/11/2026).
-    prisma.handoff.groupBy({
-      by: ["templateKey"],
-      where: { tenantId: ctx.tenantId, templateKey: { not: null } },
-      _count: { _all: true },
-    }),
+    usosDosModelos(ctx.tenantId),
+    // Os modelos que a Controladoria mantém (17/12/2026, FUN-1439).
+    modelosDoEscritorio(ctx.tenantId),
     setorDeOrigemAtivo(ctx),
   ]);
   // O Administrador e o Super Admin pedem pelo setor de origem, fixo
@@ -66,9 +65,7 @@ export default async function NovoHandoffPage({
         : undefined;
 
   const toSectorOptions = allSectorOptions.map((s) => ({ ...s, color: sectorColors[s.value] ?? "#586577" }));
-  const ordemDosModelos = modelosPorUso(
-    Object.fromEntries(usos.filter((u) => u.templateKey).map((u) => [u.templateKey as string, u._count._all]))
-  ).map((t) => t.key);
+  const modelos = modelosPorUso(doEscritorio.ativos, usos);
 
   // Lista de usuários pra autocomplete de "@menção" na Descrição — qualquer
   // usuário ativo do tenant pode ser referenciado, não só quem já atua no
@@ -121,7 +118,7 @@ export default async function NovoHandoffPage({
     mentionUsers,
     assigneeOptionsBySector,
     inicial,
-    ordemDosModelos,
+    modelos,
   };
 
   // Modo 1: entidade pré-selecionada (veio do "Solicitar transferência" na ficha)

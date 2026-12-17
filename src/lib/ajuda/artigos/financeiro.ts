@@ -2010,6 +2010,14 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Mudar os modelos de transferência",
+        passos: [
+          "Abra a aba “Modelos de transferência”. Cada linha mostra os setores que recebem, quantas perguntas o modelo faz e se exige o contrato de prestação de serviço.",
+          "Clique em “Novo modelo” ou em “Editar”, mude e salve. Vale para as próximas transferências.",
+          "“Excluir”, no “⋯”, tira o modelo da lista. Para voltar, use “Restaurar” em “Modelos excluídos”.",
+        ],
+      },
+      {
         titulo: "Enviar o relatório à diretoria",
         passos: [
           "Na aba “Relatório”, escolha o mês. A tela abre no mês passado.",
@@ -2019,6 +2027,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
+      "Só a Controladoria e o administrador mudam os modelos de transferência. Quem só enxerga o painel confere a lista.",
       "As abas “Reajustes” e “Relatório” e os valores em reais só aparecem para quem também abre “Contratos e honorários”.",
       "Cliente é a empresa com o status “Ativo”. A empresa do próprio escritório não entra na conta.",
     ],

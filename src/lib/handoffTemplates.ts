@@ -1,6 +1,8 @@
-// Os 16 modelos da nova transferência — lista fixa em código, como
-// OPCOES_DE_REGIME em src/lib/taxRegime.ts (não são dados de tenant e não têm
-// tela de edição).
+// Os modelos de fábrica da nova transferência. Desde 17/12/2026 (FUN-1439) a
+// Controladoria cria, edita e exclui os do escritório em Painel da Controladoria
+// › Modelos de transferência (tabela `handoff_templates`), por cima destes:
+// quem precisa dos modelos que valem lê `modelosDoEscritorio`
+// (src/lib/transferencias/modelosServidor.ts), e não a lista daqui.
 //
 // Desde 17/11/2026 (melhoria-705, escolha "A · Tarefas marcáveis e a
 // coordenação como responsável" do Kauan) cada modelo é dado, e não texto:
@@ -23,10 +25,13 @@
 // (`handoffs.details`) e continuam mostrando o que tinham.
 //
 // Os setores e as tarefas são a proposta de 17/11/2026, para as coordenações
-// validarem. Mudar um modelo é mudar este arquivo: as transferências já
-// enviadas guardam as tarefas delas (HandoffSectorTask) e não mudam.
+// validarem. As transferências já enviadas guardam as tarefas delas
+// (HandoffSectorTask) e não mudam quando o modelo muda.
+//
+// `exigeContrato` (17/12/2026, MEL-1438): o contrato de prestação de serviço é
+// obrigatório nos modelos em que entra um cliente ou um CNPJ novo.
 
-export type HandoffTemplateKey =
+export type ChaveDeFabrica =
   | "BAIXA_CNPJ"
   | "REGULARIZACAO_BAIXA"
   | "ALTERACAO_CONTRATUAL"
@@ -42,7 +47,8 @@ export type HandoffTemplateKey =
   | "DISTRATO_VARIAS_EMPRESAS"
   | "REGULARIZACAO_MUNICIPAL_ESTADUAL"
   | "SOLICITACAO_MULTISSETORIAL"
-  | "FECHAMENTO_MENSAL_BPO";
+  | "FECHAMENTO_MENSAL_BPO"
+  | "ABERTURA_FILIAL";
 
 /** Uma pergunta do modelo. `longo` é texto de várias linhas; `opcoes`, um seletor. */
 export type CampoDoModelo = {
@@ -52,11 +58,14 @@ export type CampoDoModelo = {
   opcoes?: string[];
 };
 
-/** Um setor do modelo: as palavras que acham o setor do escritório e as tarefas dele. */
-export type SetorDoModelo = { setor: string[]; tarefas: string[] };
+/**
+ * Um setor do modelo e as tarefas dele. No de fábrica, `setor` são as palavras
+ * que acham o setor do escritório; no do escritório, o código exato do setor.
+ */
+export type SetorDoModelo = { setor: string | string[]; tarefas: string[] };
 
 export type HandoffTemplate = {
-  key: HandoffTemplateKey;
+  key: string;
   label: string;
   campos: CampoDoModelo[];
   setores: SetorDoModelo[];
@@ -70,6 +79,8 @@ export type HandoffTemplate = {
   dicaDaDescricao?: string;
   /** Aviso no "Detalhes do pedido" sobre o que fica no cadastro da empresa, e não na transferência. */
   notaDoCadastro?: string;
+  /** Só envia com o contrato de prestação de serviço anexado (17/12/2026, MEL-1438). */
+  exigeContrato?: boolean;
 };
 
 // As palavras de cada setor, comparadas sem acento com o código e o nome do
@@ -84,7 +95,7 @@ const VALOR: CampoDoModelo = { chave: "valor", rotulo: "Valor acordado", tipo: "
 
 // As perguntas de cada modelo seguem a recomendação do estudo de 02/12/2026
 // (melhoria-959): manter, simplificar, mover para o cadastro ou remover.
-export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
+export const HANDOFF_TEMPLATES: (HandoffTemplate & { key: ChaveDeFabrica })[] = [
   {
     key: "BAIXA_CNPJ",
     label: "Baixa de CNPJ",
@@ -129,6 +140,7 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "SETUP_MIGRACAO",
     label: "Setup de migração de cliente",
+    exigeContrato: true,
     campos: [
       { chave: "inicio", rotulo: "Início dos serviços", tipo: "data" },
       { chave: "antigoContador", rotulo: "Antigo contador (nome e contato)", tipo: "texto" },
@@ -150,6 +162,7 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "ABERTURA_NOVA_EMPRESA",
     label: "Abertura de nova empresa",
+    exigeContrato: true,
     campos: [
       { chave: "atividade", rotulo: "Ramo de atividade", tipo: "texto" },
       { chave: "socios", rotulo: "Sócios", tipo: "texto" },
@@ -168,6 +181,7 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "SETUP_ABERTURA",
     label: "Setup completo de abertura",
+    exigeContrato: true,
     // Os dados da ficha (nome, fantasia, regime, capital, CNAEs, endereço,
     // responsável legal) moram no cadastro da empresa, que já tem todos esses
     // campos; na transferência fica só "Formas de atuação" (melhoria-959).
@@ -183,6 +197,7 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "CONFIGURACAO_EMPRESA_NOVA",
     label: "Configuração e parametrização de empresa nova",
+    exigeContrato: true,
     campos: [
       { chave: "inicio", rotulo: "Início dos serviços", tipo: "data" },
       { chave: "procuracao", rotulo: "Procuração na Receita", tipo: "opcoes", opcoes: ["Ativa", "Pendente", "Não sei"] },
@@ -240,6 +255,7 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "NOVO_CLIENTE_CONSTITUIDO",
     label: "Novo cliente constituído pelo próprio escritório",
+    exigeContrato: true,
     // Sem perguntas (melhoria-959): comercial e origem são do cadastro, e o
     // resto cabe na Descrição.
     campos: [],
@@ -315,17 +331,38 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
       { setor: FISCAL, tarefas: ["Receber os XML e os relatórios de notas", "Conferir as guias pagas", "Apurar a competência"] },
     ],
   },
+  {
+    // 17/12/2026 (MEL-1438): a filial não tinha modelo, e é CNPJ novo.
+    key: "ABERTURA_FILIAL",
+    label: "Abertura de filial",
+    exigeContrato: true,
+    campos: [
+      { chave: "endereco", rotulo: "Endereço da filial", tipo: "longo" },
+      { chave: "atividades", rotulo: "Atividades da filial", tipo: "longo" },
+      { chave: "inicio", rotulo: "Início das atividades", tipo: "data" },
+      { chave: "funcionarios", rotulo: "Vai ter funcionários", tipo: "opcoes", opcoes: ["Sim", "Não", "Ainda não sabe"] },
+    ],
+    setores: [
+      { setor: SOCIETARIO, tarefas: ["Consultar a viabilidade do endereço", "Fazer a alteração contratual que abre a filial", "Registrar na Junta e na Receita", "Tirar as inscrições, o alvará e as licenças"] },
+      { setor: FISCAL, tarefas: ["Cadastrar a filial no sistema fiscal", "Liberar a emissão de notas"] },
+      { setor: CONTABIL, tarefas: ["Cadastrar a filial na contabilidade"] },
+      { setor: DP, tarefas: ["Confirmar se a filial terá funcionários", "Cadastrar a folha, quando houver"] },
+    ],
+  },
 ];
 
+/** O modelo de fábrica. Para o que vale no escritório, `modelosDoEscritorio`. */
 export function getHandoffTemplate(key: string): HandoffTemplate | undefined {
   return HANDOFF_TEMPLATES.find((t) => t.key === key);
 }
+
+type Modelo = HandoffTemplate | null | undefined;
 
 // A ordem dos blocos de assunto na nova transferência (10/11/2026, pedido do
 // Kauan): os mais usados no escritório primeiro, contados pela coluna
 // `handoffs.templateKey`. Empate — e o começo, quando a coluna ainda está vazia
 // — segue estes seis, os do desenho escolhido, e depois a ordem da lista.
-const DESTAQUE_PADRAO: HandoffTemplateKey[] = [
+const DESTAQUE_PADRAO: string[] = [
   "BAIXA_CNPJ",
   "ALTERACAO_CONTRATUAL",
   "ABERTURA_NOVA_EMPRESA",
@@ -334,13 +371,13 @@ const DESTAQUE_PADRAO: HandoffTemplateKey[] = [
   "REGULARIZACAO_MUNICIPAL_ESTADUAL",
 ];
 
-/** Os 16 modelos, do mais usado para o menos; `usos` é a contagem por `templateKey`. */
-export function modelosPorUso(usos: Record<string, number>): HandoffTemplate[] {
+/** Os modelos, do mais usado para o menos; `usos` é a contagem por `templateKey`. */
+export function modelosPorUso(modelos: readonly HandoffTemplate[], usos: Record<string, number>): HandoffTemplate[] {
   const padrao = (t: HandoffTemplate) => {
     const i = DESTAQUE_PADRAO.indexOf(t.key);
-    return i === -1 ? DESTAQUE_PADRAO.length + HANDOFF_TEMPLATES.indexOf(t) : i;
+    return i === -1 ? DESTAQUE_PADRAO.length + modelos.indexOf(t) : i;
   };
-  return [...HANDOFF_TEMPLATES].sort((a, b) => (usos[b.key] ?? 0) - (usos[a.key] ?? 0) || padrao(a) - padrao(b));
+  return [...modelos].sort((a, b) => (usos[b.key] ?? 0) - (usos[a.key] ?? 0) || padrao(a) - padrao(b));
 }
 
 /**
@@ -351,10 +388,9 @@ export function modelosPorUso(usos: Record<string, number>): HandoffTemplate[] {
  */
 export function assuntoParaGravar(
   textoLivre: string | null | undefined,
-  chaveDoModelo: string | null | undefined,
+  modelo: Modelo,
   maximo = 160
-): { subject: string; templateKey: HandoffTemplateKey | null } | null {
-  const modelo = chaveDoModelo ? getHandoffTemplate(chaveDoModelo) : undefined;
+): { subject: string; templateKey: string | null } | null {
   if (modelo) return { subject: modelo.label, templateKey: modelo.key };
   const texto = (textoLivre ?? "").replace(/\s+/g, " ").trim();
   if (!texto) return null;
@@ -377,7 +413,8 @@ type OpcaoDeSetor = { value: string; label: string };
  * outro, para "DP" bater com "Departamento Pessoal". Null quando o escritório
  * não tem o setor (o modelo de migração cita setores que nem todo escritório tem).
  */
-function setorDoEscritorio(palavras: string[], opcoes: OpcaoDeSetor[]): string | null {
+function setorDoEscritorio(palavras: string | string[], opcoes: OpcaoDeSetor[]): string | null {
+  if (typeof palavras === "string") return opcoes.some((o) => o.value === palavras) ? palavras : null;
   for (const opcao of opcoes) {
     const code = normalizarTexto(opcao.value);
     const label = normalizarTexto(opcao.label);
@@ -395,8 +432,7 @@ function setorDoEscritorio(palavras: string[], opcoes: OpcaoDeSetor[]): string |
  * com os setores do escritório. Setor do modelo que o escritório não tem fica
  * de fora; dois setores do modelo no mesmo setor do escritório juntam as tarefas.
  */
-export function setoresDoModelo(key: string, opcoes: OpcaoDeSetor[]): { setor: string; tarefas: string[] }[] {
-  const modelo = getHandoffTemplate(key);
+export function setoresDoModelo(modelo: Modelo, opcoes: OpcaoDeSetor[]): { setor: string; tarefas: string[] }[] {
   if (!modelo) return [];
   const porSetor = new Map<string, string[]>();
   for (const s of modelo.setores) {
@@ -405,11 +441,6 @@ export function setoresDoModelo(key: string, opcoes: OpcaoDeSetor[]): { setor: s
     porSetor.set(codigo, [...(porSetor.get(codigo) ?? []), ...s.tarefas]);
   }
   return [...porSetor.entries()].map(([setor, tarefas]) => ({ setor, tarefas }));
-}
-
-/** Só os códigos dos setores que o modelo marca. */
-export function matchSectorsForTemplate(key: string, opcoes: OpcaoDeSetor[]): string[] {
-  return setoresDoModelo(key, opcoes).map((s) => s.setor);
 }
 
 /** O tamanho de cada tarefa e quantas cabem numa parte. */
@@ -442,8 +473,7 @@ const VALOR_MAXIMO = 2000;
  * uma das opções é ignorada, e chave que o modelo não pergunta também. A data
  * chega como AAAA-MM-DD e fica como DD/MM/AAAA.
  */
-export function detalhesParaGravar(key: string | null | undefined, respostas: Record<string, string | null | undefined>): DadoDoPedido[] {
-  const modelo = key ? getHandoffTemplate(key) : undefined;
+export function detalhesParaGravar(modelo: Modelo, respostas: Record<string, string | null | undefined>): DadoDoPedido[] {
   if (!modelo) return [];
   const dados: DadoDoPedido[] = [];
   for (const campo of modelo.campos) {
@@ -474,13 +504,12 @@ export function lerDetalhes(json: unknown): DadoDoPedido[] {
 }
 
 /** O passo "Detalhes do pedido" do modelo: as perguntas, o prazo (se houver) e o que ajuda a Descrição. */
-export function detalhesDoModelo(key: string | null | undefined): {
+export function detalhesDoModelo(modelo: Modelo): {
   campos: CampoDoModelo[];
   prazo: { rotulo: string } | null;
   dicaDaDescricao: string;
   notaDoCadastro: string | null;
 } {
-  const modelo = key ? getHandoffTemplate(key) : undefined;
   return {
     campos: modelo?.campos ?? [],
     prazo: modelo?.prazo ?? null,

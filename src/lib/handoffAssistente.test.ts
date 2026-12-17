@@ -21,6 +21,8 @@ const CERTO: DadosDoAssistente = {
   setores: 2,
   comPrazo: true,
   prazo: "",
+  exigeContrato: false,
+  contratos: 0,
 };
 
 describe("os passos", () => {
@@ -67,5 +69,21 @@ describe("errosDoPasso", () => {
 
   it("a revisão não barra nada: o servidor confere tudo no envio", () => {
     expect(errosDoPasso(PASSO_DA_REVISAO, { ...CERTO, entidade: "", setores: 0, prazo: "2020-01-01" }, HOJE)).toEqual({});
+  });
+});
+
+// 17/12/2026 (MEL-1438).
+describe("o contrato de prestação de serviço", () => {
+  it("barra o passo dos detalhes quando o modelo exige e nada foi anexado, e a frase diz onde anexar", () => {
+    const e = errosDoPasso(PASSO_DOS_DETALHES, { ...CERTO, exigeContrato: true }, HOJE);
+    expect(Object.keys(e)).toEqual(["contrato"]);
+    expect(e.contrato).toContain("Falta o contrato de prestação de serviço");
+    expect(e.contrato).toContain("Detalhes do pedido");
+    expect(PASSO_DO_CAMPO.contrato).toBe(PASSO_DOS_DETALHES);
+  });
+
+  it("com o contrato anexado, ou num modelo que não exige, não barra", () => {
+    expect(errosDoPasso(PASSO_DOS_DETALHES, { ...CERTO, exigeContrato: true, contratos: 1 }, HOJE)).toEqual({});
+    expect(errosDoPasso(PASSO_DOS_DETALHES, CERTO, HOJE)).toEqual({});
   });
 });

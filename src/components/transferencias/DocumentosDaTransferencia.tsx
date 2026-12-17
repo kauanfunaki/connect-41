@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Download, Eye, FolderOpen, Paperclip, Trash2 } from "lucide-react";
+import { Download, Eye, FileCheck, FolderOpen, Paperclip, Trash2 } from "lucide-react";
 import { EnvioDeArquivos } from "@/components/arquivos/EnvioDeArquivos";
 import { IconeDoArquivo } from "@/components/arquivos/IconeDoArquivo";
 import { Button } from "@/components/ui/Button";
@@ -10,10 +10,11 @@ import { Card } from "@/components/ui/Card";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { Modal } from "@/components/ui/Modal";
 import { ItemDoMenu } from "@/components/ui/Popover";
+import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
-import { anexarDosArquivos, tirarAnexoDaTransferencia } from "@/app/(app)/transferencias/anexosActions";
+import { anexarDosArquivos, marcarAnexoComoContrato, tirarAnexoDaTransferencia } from "@/app/(app)/transferencias/anexosActions";
 import { abreNoNavegador, formatarBytes } from "@/lib/fileSize";
 import { formatInstantDateTime } from "@/lib/format";
 import type { AnexoNaTela } from "@/lib/transferencias/anexosNaTela";
@@ -30,12 +31,15 @@ export function DocumentosDaTransferencia({
   handoffId,
   anexos,
   podeAnexar,
+  contratoExigido,
   empresaId,
   tamanhoMaximo,
 }: {
   handoffId: string;
   anexos: AnexoNaTela[];
   podeAnexar: boolean;
+  /** O modelo exigiu o contrato de prestação de serviço: o documento dele leva o selo e não sai sem outro no lugar (MEL-1438). */
+  contratoExigido: boolean;
   /** A empresa da transferência, com os Arquivos ligados: libera o "Dos Arquivos". */
   empresaId: string | null;
   tamanhoMaximo: number;
@@ -92,6 +96,7 @@ export function DocumentosDaTransferencia({
                     {formatarBytes(a.tamanho)} · {a.enviadoPor ?? "Usuário removido"} · {formatInstantDateTime(new Date(a.enviadoEm), QUANDO)}
                   </p>
                 </div>
+                {contratoExigido && a.contrato && <Selo tom="marca">Contrato</Selo>}
                 <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações do documento ${a.nome}`}>
                   {abre && (
                     <ItemDoMenu icone={<Eye size={14} />} href={`${href}?ver=1`}>
@@ -101,6 +106,19 @@ export function DocumentosDaTransferencia({
                   <ItemDoMenu icone={<Download size={14} />} href={href}>
                     Baixar
                   </ItemDoMenu>
+                  {contratoExigido && !a.contrato && a.podeTirar && (
+                    <ItemDoMenu
+                      icone={<FileCheck size={14} />}
+                      onClick={async () => {
+                        const r = await marcarAnexoComoContrato(a.id);
+                        if (!r.ok) return toast.error(r.erro);
+                        toast.success("Marcado como contrato de prestação de serviço.");
+                        router.refresh();
+                      }}
+                    >
+                      Marcar como contrato
+                    </ItemDoMenu>
+                  )}
                   {a.podeTirar && (
                     <ItemDoMenu
                       icone={<Trash2 size={14} />}
