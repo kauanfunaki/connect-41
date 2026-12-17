@@ -47,6 +47,7 @@ import {
 } from "@/lib/contabil-core/cartoes/telaDosCartoes";
 import type { VistaDaDistribuicao } from "@/lib/contabil-core/cartoes/servico";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // Os cartões de crédito (Bloco C, Fase C3, 23/11/2026): porte de `pages/Cartoes.tsx` e
 // `components/FaturaDistribuicao.tsx` do Contábil Core. Três níveis, como lá: os cartões da empresa, as
@@ -294,12 +295,12 @@ function FormularioDoCartao({ empresaId, cartao, fechar, salvo }: { empresaId: s
   const dias = Array.from({ length: 28 }, (_, i) => String(i + 1));
   return (
     <Modal open onClose={fechar} title={cartao ? "Editar cartão" : "Novo cartão"}>
-      <form onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3" noValidate>
+      <form onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4" noValidate>
         <CampoForm label="Nome" htmlFor={`${base}-nome`} required>
           <Input id={`${base}-nome`} value={f.nome} maxLength={200} onChange={(e) => mudar("nome", e.target.value)} placeholder="Cartão corporativo" />
         </CampoForm>
         {!cartao && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <CampoForm label="Bandeira" htmlFor={`${base}-bandeira`} required>
               <Select id={`${base}-bandeira`} value={f.bandeira} onChange={(e) => mudar("bandeira", e.target.value)}>
                 {Object.entries(NOMES_DAS_BANDEIRAS).map(([v, l]) => (
@@ -314,7 +315,7 @@ function FormularioDoCartao({ empresaId, cartao, fechar, salvo }: { empresaId: s
             </CampoForm>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <CampoForm label="Dia de fechamento" htmlFor={`${base}-fecha`} required>
             <Select id={`${base}-fecha`} value={f.diaFechamento} onChange={(e) => mudar("diaFechamento", e.target.value)}>
               {dias.map((d) => (
@@ -455,7 +456,7 @@ function FaturasDoCartao({ empresaId, podeAgir, cartao, abrir, voltar }: { empre
                     <Selo tom={TOM_DO_STATUS[f.status]}>{NOMES_DOS_STATUS[f.status] ?? f.status}</Selo>
                   </td>
                   <td className="py-2">
-                    <div className="flex flex-wrap justify-end gap-2">
+                    <RodapeDaJanela>
                       <Button type="button" size="sm" onClick={() => abrir(f.id)}>
                         Abrir
                       </Button>
@@ -469,7 +470,7 @@ function FaturasDoCartao({ empresaId, podeAgir, cartao, abrir, voltar }: { empre
                           Reabrir
                         </Button>
                       )}
-                    </div>
+                    </RodapeDaJanela>
                   </td>
                 </tr>
               ))}
@@ -478,7 +479,7 @@ function FaturasDoCartao({ empresaId, podeAgir, cartao, abrir, voltar }: { empre
         </TabelaPadrao>
       )}
       <Modal open={nova} onClose={() => setNova(false)} title="Nova fatura">
-        <form onSubmit={(e) => void criar(e)} className="flex flex-col gap-3" noValidate>
+        <form onSubmit={(e) => void criar(e)} className="flex flex-col gap-4" noValidate>
           <CampoForm label="Competência" htmlFor={`${base}-comp`} required>
             <CampoMes id={`${base}-comp`} value={form.competencia} onChange={(v) => setForm((x) => ({ ...x, competencia: v }))} />
           </CampoForm>
@@ -759,7 +760,7 @@ function DetalheDaFatura({ empresaId, podeAgir, contas, cartao, faturaId, voltar
       )}
 
       <Modal open={novoGasto} onClose={() => setNovoGasto(false)} title="Novo gasto">
-        <form onSubmit={(e) => void adicionarGasto(e)} className="flex flex-col gap-3" noValidate>
+        <form onSubmit={(e) => void adicionarGasto(e)} className="flex flex-col gap-4" noValidate>
           <CampoForm label="Data da compra" htmlFor={`${base}-data`} required>
             <CampoData id={`${base}-data`} value={gasto.dataCompra} onChange={(v) => setGasto((x) => ({ ...x, dataCompra: v }))} />
           </CampoForm>
@@ -779,7 +780,7 @@ function DetalheDaFatura({ empresaId, podeAgir, contas, cartao, faturaId, voltar
               ))}
             </Select>
           </CampoForm>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <CampoForm label="Parcela" htmlFor={`${base}-pa`}>
               <Input id={`${base}-pa`} value={gasto.parcelaAtual} inputMode="numeric" onChange={(e) => setGasto((x) => ({ ...x, parcelaAtual: e.target.value.replace(/\D/g, "") }))} />
             </CampoForm>

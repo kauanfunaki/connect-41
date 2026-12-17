@@ -144,7 +144,7 @@ export function JanelaDoRegistro({ acoes, companies, registro, slot, onClose }: 
           </CampoForm>
         ) : (
           // Início e Fim dividem a linha por igual (pedido do Kauan para os formulários desta rodada).
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CampoForm label="Início" htmlFor="registro-inicio" required>
               <CampoDataHora id="registro-inicio" name="inicio" required defaultValue={inicio} onChange={setInicio} />
             </CampoForm>

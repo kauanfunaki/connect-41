@@ -12,7 +12,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
 import { Selo } from "@/components/ui/Selo";
-import { CampoMes } from "@/components/ui/CampoMes";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -20,7 +19,7 @@ import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { COLUNA_PELO_CONTEUDO, CabecalhoDeAcoes, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { ArquivosDaNotaEmitida } from "@/components/bpo/ArquivosDaNotaEmitida";
-import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 
 export const dynamic = "force-dynamic";
@@ -83,9 +82,7 @@ export default async function NotasEmitidasPage({ searchParams }: { searchParams
     <PageContainer>
       <PageHeader title={TITULO} />
       <FiltroDaEmpresa foco={foco}>
-        <FiltroDePeriodo acao="/notas-emitidas" extras={{ empresa: empresa.id, ...(tipo ? { tipo } : {}) }} naFileira>
-          <CampoMes compact name="mes" defaultValue={competencia} className="w-40" aria-label="Mês de emissão" />
-        </FiltroDePeriodo>
+        <PilulaDeCompetencia intervalo={false} de={competencia} nomeDe="mes" rotulo="Emissão" ligada />
       </FiltroDaEmpresa>
 
       <FaixaDeTotais

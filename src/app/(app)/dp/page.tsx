@@ -195,11 +195,7 @@ export default async function PainelDoDp2({
 
   return (
     <PageContainer>
-      <PageHeader title="Painel do DP" subtitle={`${nomeDaCompetencia(ano, m)} · ${filtro ? filtro.nome : "todas as empresas"}`} />
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        {/* A pílula de Competência (08/12/2026, MEL-1214): era o mês solto, sem rótulo. */}
-        <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />
-      </div>
+      <PageHeader title="Painel do DP" subtitle={`${nomeDaCompetencia(ano, m)} · ${filtro ? filtro.nome : "todas as empresas"}`} action={<PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />} />
 
       <FaixaDeTotais
         itens={[

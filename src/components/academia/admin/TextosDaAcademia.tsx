@@ -20,6 +20,7 @@ import type { TextoNaTela } from "@/lib/academia/tipos";
 import { MINIMO_DE_TEXTOS_POR_NIVEL, mediaEmTexto, sorteadoEmTexto } from "@/lib/academia/saude";
 import { AtivoNaLinha, AtivosPorNivel, FiltrosDoBanco, SEM_FILTRO, filtrar } from "./FiltrosDoBanco";
 import { BancoPorNivel } from "./BancoPorNivel";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Rascunho = { id?: string; nivel: Nivel; conteudo: string; ativo: boolean };
 const NOVO: Rascunho = { nivel: "medio", conteudo: "", ativo: true };
@@ -157,7 +158,7 @@ export function TextosDaAcademia({ textos, podeExcluir }: { textos: TextoNaTela[
             </CampoForm>
             <Switch checked={rascunho.ativo} onCheckedChange={(ativo) => setRascunho({ ...rascunho, ativo })} rotulo="Ativo (entra no sorteio das rodadas)" />
             {erro && <Aviso>{erro}</Aviso>}
-            <div className="flex flex-wrap justify-end gap-2">
+            <RodapeDaJanela>
               <Button type="button" variant="ghost" onClick={() => setRascunho(null)}>Cancelar</Button>
               {!rascunho.id && (
                 <Button type="button" variant="secondary" disabled={salvando} onClick={(e) => salvar(e, true)}>
@@ -165,7 +166,7 @@ export function TextosDaAcademia({ textos, podeExcluir }: { textos: TextoNaTela[
                 </Button>
               )}
               <Button type="submit" loading={salvando}>Salvar</Button>
-            </div>
+            </RodapeDaJanela>
           </form>
         )}
       </Modal>

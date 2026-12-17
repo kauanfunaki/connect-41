@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/Toast";
 import { formatCpf, formatarReais } from "@/lib/format";
 import { aIntegralizar, LIMITE_DO_OBJETO_SOCIAL } from "@/lib/societario/quadro";
 import { salvarDadosSocietariosDaEmpresa } from "@/app/(app)/empresas/[id]/socios/dados-actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 export type DadosNaTela = {
   nire: string | null;
@@ -174,14 +175,14 @@ export function DadosSocietariosDaEmpresa({ companyId, dados, administrador, pod
             </FieldGrid>
           </FormSection>
           {erro && <Aviso>{erro}</Aviso>}
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={salvando}>
               Cancelar
             </Button>
             <Button type="submit" loading={salvando} loadingLabel="Salvando…">
               Salvar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </form>
       </Modal>
     </Card>

@@ -239,7 +239,7 @@ export function GithubIntegration() {
     </section>
 
     <BlocoRecolhivel titulo="Avançado" classeDoConteudo="space-y-4 px-4 pb-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <CampoForm label="Atualizar a cada (minutos)" htmlFor="github-intervalo" dica="De 10 a 1440.">
           <CampoNumero id="github-intervalo" min={10} max={1440} value={String(minutos)} onChange={event => setIntervalo(Number(event.target.value))} />
         </CampoForm>
@@ -360,7 +360,7 @@ function Credenciais({ data, busy, salvando, onSujo, onSalvar, onCancelar }: {
   const id = useId();
   const editar = (fn: () => void) => { fn(); onSujo(true); };
   return <form className="space-y-3" onSubmit={event => { event.preventDefault(); void onSalvar({ clientId, clientSecret }).then(ok => { if (ok) setClientSecret(""); }); }}>
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2">
       <CampoForm label="Client ID" htmlFor={`${id}-client-id`} required>
         <Input id={`${id}-client-id`} required maxLength={255} autoComplete="off" value={clientId} disabled={busy} onChange={event => editar(() => setClientId(event.target.value))} />
       </CampoForm>

@@ -43,7 +43,7 @@ export function RubricasFixasDoContrato({ rubricas, iniciais, mesPadrao }: { rub
           const r = porId.get(l.rubricaId);
           const porQuantidade = !!r?.unidade;
           return (
-            <div key={l.chave} className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_0.8fr_0.9fr_0.9fr_auto]">
+            <div key={l.chave} className="grid gap-4 rounded-lg border border-border p-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_0.8fr_0.9fr_0.9fr_auto]">
               <CampoForm label={`Rubrica ${i + 1}`} htmlFor={`${l.chave}-rubrica`}>
                 <Select id={`${l.chave}-rubrica`} value={l.rubricaId} onChange={(e) => mudar(l.chave, "rubricaId", e.target.value)}>
                   <option value="" disabled>

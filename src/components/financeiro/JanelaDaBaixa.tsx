@@ -23,6 +23,7 @@ import { dadosDaBaixa, registrarPagamento, desfazerBaixa, type DadosDaBaixa, typ
 import { contaSugeridaNaBaixa } from "@/lib/financeiro/contaPrevista";
 import { cicloDaCompra, mesDoCiclo } from "@/lib/financeiro/cartao";
 import { descricaoDaRegra, encargosDaBaixa } from "@/lib/financeiro/baixa/encargos";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 /** Os campos que a regra de juros e multa preenche (22/10/2026). */
 type CampoDoEncargo = "juros" | "multa" | "desconto";
@@ -113,11 +114,11 @@ function Janela({
           <Aviso tom="atencao" icone={<Lock />}>
             {dados.erro}
           </Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <div className="flex flex-col gap-5">
@@ -154,11 +155,11 @@ function Janela({
           {dados.baixas.length > 0 && <ListaDeBaixas baixas={dados.baixas} aPagar={aPagar} omie={dados.omie} onDesfeito={onDesfeito} />}
 
           {dados.saldoCentavos === 0 && (
-            <div className="flex justify-end">
+            <RodapeDaJanela>
               <Button variant="secondary" onClick={onFechar}>
                 Fechar
               </Button>
-            </div>
+            </RodapeDaJanela>
           )}
         </div>
       )}

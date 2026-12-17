@@ -28,6 +28,7 @@ import { regimeDaCategoria } from "@/lib/dp2/categorias";
 import { TransparenciaSalarial } from "@/components/dp2/TransparenciaSalarial";
 import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { PainelDeColunas } from "./PainelDeColunas";
+import { Card } from "@/components/ui/Card";
 
 /**
  * Indicadores e relatórios do DP (01/12/2026, funcionalidade-865; no padrão
@@ -152,16 +153,18 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
         <strong className="font-medium">Salário restrito.</strong> {TEXTO_DO_SALARIO_RESTRITO[restrito]}
       </Aviso>
     ) : meses.length === 0 ? (
-      <EmptyState
-        icon={<ChartColumn />}
-        title="Nenhuma competência mensal fechada"
-        description="Os custos da folha aparecem conforme as folhas da empresa são fechadas em Competência do mês."
-        action={
-          <Button href="/dp/competencia" variant="secondary" size="sm">
-            Ir para Competência do mês
-          </Button>
-        }
-      />
+      <Card>
+        <EmptyState
+          icon={<ChartColumn />}
+          title="Nenhuma competência mensal fechada"
+          description="Os custos da folha aparecem conforme as folhas da empresa são fechadas em Competência do mês."
+          action={
+            <Button href="/dp/competencia" variant="secondary" size="sm">
+              Ir para Competência do mês
+            </Button>
+          }
+        />
+      </Card>
     ) : (
       <>
         <FaixaComDicas

@@ -121,6 +121,14 @@ describe("a varredura do design system", () => {
     expect(varrerTexto("components/shared/ListaResponsiva.tsx", `<th className="w-px" />`)).toEqual([]);
   });
 
+  it("acha o rodapé de janela montado à mão", () => {
+    const rodape = (dentro: string) => `<Modal open>\n<div className="flex justify-end gap-2">\n  <Button variant="secondary" onClick={fechar}>${dentro}</Button>\n</div>\n</Modal>`;
+    expect(varrerTexto("components/x/A.tsx", rodape("Cancelar")).map((a) => a.regra)).toEqual(["rodape-a-mao"]);
+    expect(varrerTexto("components/x/A.tsx", rodape("Novo cartão"))).toEqual([]);
+    expect(varrerTexto("components/x/A.tsx", rodape("Fechar").replace(/Modal/g, "Card"))).toEqual([]);
+    expect(varrerTexto("components/ui/A.tsx", rodape("Fechar"))).toEqual([]);
+  });
+
   it("ignora o comentário e mantém o número da linha", () => {
     const achados = varrerTexto("components/x/A.tsx", `// text-[13px]\n/* #fff\n */\nconst a = "text-[12px]"; // https://x.y/#fff`);
     expect(achados.map((a) => [a.linha, a.trecho])).toEqual([[4, "text-[12px]"]]);

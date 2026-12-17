@@ -30,6 +30,7 @@ import {
   previaDoFaturamentoDoMes,
 } from "@/app/(app)/contratos-de-servico/actions";
 import { EditarContratoNoOmie } from "./FormularioDoContrato";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type PreviaPronta = Extract<PreviaParaATela, { ok: true }>;
 type Resultado = { ok: true; mensagem: string; aviso: string | null } | { ok: false; erro: string };
@@ -71,11 +72,11 @@ function useJanelaComPrevia(g: Gravacao): { abrir: () => void; janela: React.Rea
       ) : !previa.ok ? (
         <div className="flex flex-col gap-4">
           <Aviso tom="atencao">{previa.erro}</Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={fechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <PreviaNoOmie

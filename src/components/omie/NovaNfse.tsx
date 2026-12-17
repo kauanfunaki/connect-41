@@ -56,6 +56,7 @@ import type { RascunhoDaNfse } from "@/lib/integracoes/omie/rascunhoDaNfse";
 import { buscarTomadoresAction, carregarListasAction, emitirNfseAction, opcoesDoTomadorAction, salvarRascunhoAction } from "@/app/(app)/emitir-nfse/actions";
 import { OpcoesDaNfse, type OrigemDasOpcoes } from "./OpcoesDaNfse";
 import { useRascunhos } from "./RascunhosDaNfse";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const MOTIVO_DA_COMPETENCIA =
   "O Omie não recebe competência pela API: a nota sai com a data do faturamento, no mês corrente. Para outra competência, emita pela tela do Omie.";
@@ -766,7 +767,7 @@ export function NovaNfse({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+            <RodapeDaJanela>
               <EmpresaDoRegistro className="mr-auto" />
               {erroDoRascunho ? (
                 <p className="text-helper font-medium text-danger" role="alert">
@@ -786,7 +787,7 @@ export function NovaNfse({
               <Button type="button" variant="secondary" onClick={salvarRascunho} loading={salvando} loadingLabel="Salvando…" disabled={emitindo}>
                 <Save size={14} aria-hidden /> {rascunhoId ? "Salvar rascunho" : "Salvar como rascunho"}
               </Button>
-            </div>
+            </RodapeDaJanela>
           </form>
         )}
       </Modal>

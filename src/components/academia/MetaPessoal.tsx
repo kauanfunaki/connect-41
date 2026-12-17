@@ -114,7 +114,7 @@ export function MetaPessoal({ meta, hoje, podeGravar }: { meta: MetaNaTela | nul
 
       {editando ? (
         <form onSubmit={salvar} className="flex flex-col gap-3">
-          <div className="grid gap-3 @md:grid-cols-2">
+          <div className="grid gap-4 @md:grid-cols-2">
             <CampoForm label="Teste" htmlFor="meta-teste">
               <Select id="meta-teste" value={teste} onChange={(e) => {
                   if (ehTeste(e.target.value)) setTeste(e.target.value);

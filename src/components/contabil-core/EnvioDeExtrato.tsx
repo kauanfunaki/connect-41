@@ -64,7 +64,7 @@ export function EnvioDeExtrato({ empresaId, agencias }: { empresaId: string; age
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <CampoForm label="Conta bancária" htmlFor={`${base}-ag`} required>
           <SearchableSelect id={`${base}-ag`} name="agenciaId" options={agencias} defaultValue={agenciaId} onChange={setAgenciaId} placeholder="Escolha a conta" />
         </CampoForm>

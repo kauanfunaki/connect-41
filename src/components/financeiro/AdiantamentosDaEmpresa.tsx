@@ -18,6 +18,7 @@ import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { dadosParaAdiantar, desfazerAdiantamento, registrarAdiantamento, type DadosParaAdiantar } from "@/lib/financeiro/adiantamentoAcoes";
 import type { AdiantamentoLancado } from "@/lib/financeiro/adiantamentoServidor";
 import type { SaldoDoAdiantamento } from "@/lib/financeiro/adiantamento";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const reais = (c: number) => formatarReaisDeCentavos(c);
 const dataBr = (k: string) => k.split("-").reverse().join("/");
@@ -173,11 +174,11 @@ function JanelaDoAdiantamento({ companyId, aPagar, onFechar, onFeito }: { compan
           <Aviso tom="atencao" icone={<Lock />}>
             {dados.erro}
           </Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <form

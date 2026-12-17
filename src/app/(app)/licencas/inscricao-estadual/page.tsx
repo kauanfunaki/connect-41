@@ -31,6 +31,7 @@ import { acessoAsInscricoes } from "@/lib/societario/ieDoPr/acesso";
 import { painelDasIEs } from "@/lib/societario/ieDoPr/painel";
 import { arquivoVelho, formatarIE } from "@/lib/societario/ieDoPr/regras";
 import { lerRecorte, ROTULO_DO_RECORTE, type Recorte } from "@/lib/societario/ieDoPr/tela";
+import { Card } from "@/components/ui/Card";
 
 export const dynamic = "force-dynamic";
 // Ligar e "Atualizar agora" baixam os dois arquivos da Receita antes de responder.
@@ -116,16 +117,18 @@ export default async function InscricaoEstadualPage({ searchParams }: { searchPa
       )}
 
       {!p.boa ? (
-        <EmptyState
-          icon={<Landmark />}
-          title={p.ligada ? "A primeira conferência ainda não saiu" : "Confira as inscrições estaduais todo dia"}
-          description={
-            p.ligada
-              ? "O Connect tenta de novo sozinho, a partir das 7h. A coordenação também pode pedir em “Atualizar agora”."
-              : `A Receita do PR publica todo dia a situação de cada inscrição. O Connect confere as ${formatarNumero(p.carteira, 0)} empresas do Paraná e avisa o Societário quando alguma muda.${acesso.coordena ? "" : " Quem liga é a coordenação do setor."}`
-          }
-          action={!p.ligada && acesso.coordena ? <LigarConferencia /> : undefined}
-        />
+        <Card>
+          <EmptyState
+            icon={<Landmark />}
+            title={p.ligada ? "A primeira conferência ainda não saiu" : "Confira as inscrições estaduais todo dia"}
+            description={
+              p.ligada
+                ? "O Connect tenta de novo sozinho, a partir das 7h. A coordenação também pode pedir em “Atualizar agora”."
+                : `A Receita do PR publica todo dia a situação de cada inscrição. O Connect confere as ${formatarNumero(p.carteira, 0)} empresas do Paraná e avisa o Societário quando alguma muda.${acesso.coordena ? "" : " Quem liga é a coordenação do setor."}`
+            }
+            action={!p.ligada && acesso.coordena ? <LigarConferencia /> : undefined}
+          />
+        </Card>
       ) : (
         <>
           <FaixaDeTotais

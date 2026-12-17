@@ -5,6 +5,7 @@ import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Pagination } from "@/components/shared/Pagination";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
@@ -147,10 +148,10 @@ export default async function CertidoesPage({ searchParams }: { searchParams: Pr
         ]}
       />
 
-      <div className="mb-4">
-        <DebouncedSearchInput paramName="busca" placeholder="Buscar empresa por nome ou CNPJ" aria-label="Buscar empresa por nome ou CNPJ" className="w-full lg:w-96" />
-      </div>
-
+      <CascoDaTabela
+        contagem={contarItens(lista.total, "empresa", "empresas")}
+        busca={<DebouncedSearchInput paramName="busca" placeholder="Buscar empresa por nome ou CNPJ" aria-label="Buscar empresa por nome ou CNPJ" className="w-96 max-w-full" />}
+      >
       {lista.total === 0 ? (
         <EmptyState
           title={totais.empresas === 0 ? "Nenhuma empresa ativa com CNPJ" : busca ? `Nenhuma empresa com “${busca}”` : "Nenhuma empresa nesta aba"}
@@ -173,6 +174,7 @@ export default async function CertidoesPage({ searchParams }: { searchParams: Pr
           hoje={hojeIso(agora)}
         />
       )}
+      </CascoDaTabela>
       <Pagination page={lista.pagina} totalPages={lista.totalDePaginas} buildHref={(p) => href({ pagina: p })} total={lista.total} rotulo="empresas" />
       {/* A nota de como a rotina consulta e onde guarda cada certidão foi para o
           artigo de ajuda (17/11/2026, melhoria-707). */}

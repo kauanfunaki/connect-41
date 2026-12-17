@@ -42,6 +42,7 @@ import {
   type OpcoesDoOmie,
 } from "@/lib/financeiro/acoesNoOmie";
 import type { LinhaDeDepartamento, PreviaParaATela } from "@/lib/integracoes/omie/contasNoOmieFluxo";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type PreviaPronta = Extract<PreviaParaATela, { ok: true }>;
 type Opcoes = Extract<OpcoesDoOmie, { ok: true }>;
@@ -155,11 +156,11 @@ function EditarNoOmie({ entryId, onFechar, onFeito }: { entryId: string; onFecha
       ) : !dados.ok ? (
         <div className="flex flex-col gap-4">
           <Aviso tom="atencao">{dados.erro}</Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <FormularioDoEditar entryId={entryId} dados={dados} aoMudarOcupado={setOcupado} onFechar={onFechar} onFeito={onFeito} />
@@ -372,11 +373,11 @@ function PainelDaInclusao({
       ) : !opcoes.ok ? (
         <div className="flex flex-col gap-4">
           <Aviso tom="atencao">{opcoes.erro}</Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <FormularioDaInclusao companyId={companyId} aPagar={aPagar} hojeISO={hojeISO} opcoes={opcoes} aoMudarOcupado={setOcupado} onFechar={onFechar} onFeito={onFeito} />

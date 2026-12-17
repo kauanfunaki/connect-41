@@ -11,19 +11,20 @@ import { EscolhaMultipla } from "@/components/shared/EscolhaMultipla";
 import type { DestinoNaTela, SetorNaTela } from "@/lib/drive/tela";
 import type { Compartilhamento, ResultadoDaAcao } from "@/app/(app)/arquivos/actions";
 import { FormularioDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Fechar = { open: boolean; onClose: () => void };
 
 function Rodape({ onClose, pendente, rotulo, desabilitado }: { onClose: () => void; pendente: boolean; rotulo: string; desabilitado?: boolean }) {
   return (
-    <div className="flex justify-end gap-2 pt-2">
+    <RodapeDaJanela>
       <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={pendente}>
         Cancelar
       </Button>
       <Button type="submit" size="sm" loading={pendente} disabled={desabilitado}>
         {rotulo}
       </Button>
-    </div>
+    </RodapeDaJanela>
   );
 }
 

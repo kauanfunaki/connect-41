@@ -13,7 +13,7 @@ barra do alto da tela.** O componente é o `ListaComTitulo`
 | Peça | Prop | Observação |
 |---|---|---|
 | Nome da lista | `titulo` | "Pastas", "Documentos". É o `<h2>` da lista e o nome da região. |
-| Quantos itens | `contagem` e `rotuloDaContagem` | O total da lista (não o da página), no `Contador`. O rótulo é o que o leitor de tela ouve ("4 itens"). |
+| Quantos itens | `contagem` e `rotuloDaContagem` | O total da lista (não o da página), no `Contador`. O rótulo é o que o leitor de tela ouve ("4 itens"). Lista que mistura coisas (pastas e arquivos) diz cada uma por escrito no `detalhe` ("4 pastas e 12 arquivos"), sem o `Contador` (17/12/2026, MEL-1403). |
 | Ação de criar | `acao` | Um botão `secondary` `xs` ("+ Nova pasta"), à direita. |
 | A lista | `children` | O `<ul className="divide-y divide-border">` sem moldura própria, ou o `EmptyState`. |
 
@@ -27,8 +27,11 @@ barra do alto da tela.** O componente é o `ListaComTitulo`
 
 Na linha de um item, contagem e estado são peças do design system:
 
-- quantos itens: `Contador` (com `sr-only` dizendo o quê); zero é
-  `Selo tom="neutro"` ("Vazia");
+- quantos itens: `Contador` só quando o título da coluna ou da lista já diz o
+  quê. Onde a pessoa pode ler o número de dois jeitos (arquivos ou pastas, esta
+  pasta ou a empresa toda), o `Selo tom="neutro"` diz por escrito: "128
+  arquivos em 4 pastas", "1.234 arquivos"; zero é "Vazia" (17/12/2026,
+  MEL-1403: nos Arquivos o número somava pastas e arquivos);
 - quem vê, situação de leitura ("Cliente não abriu" em `atencao`, "Cliente
   abriu 2×" em `sucesso`, com a última vez na dica): `Selo`;
 - o aviso de que algo não está na lista (os ex-clientes, que não vêm da pasta

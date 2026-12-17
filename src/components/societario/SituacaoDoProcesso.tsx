@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { ROTULO_DA_ACAO, type AcaoDeSituacao, type StatusDoProcesso } from "@/lib/societario/processo";
 import type { ProcessoState } from "@/app/(app)/processos/actions";
 import { Aviso } from "@/components/ui/Aviso";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 /** Pausam o processo: ficam à vista. */
 type Pausa = "aguardar_cliente" | "suspender";
@@ -209,14 +210,14 @@ export function SituacaoDoProcesso({
             </CampoForm>
             {erro && <Aviso>{erro}</Aviso>}
             {/* "Voltar", e não "Cancelar": o processo tem a ação "Cancelar". */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+            <RodapeDaJanela>
               <Button type="button" variant="secondary" disabled={pendente} onClick={fechar}>
                 Voltar
               </Button>
               <Button type="submit" disabled={motivo.trim().length < MIN_MOTIVO} loading={pendente}>
                 Confirmar
               </Button>
-            </div>
+            </RodapeDaJanela>
           </form>
         )}
       </Modal>

@@ -27,6 +27,7 @@ import {
   type TipoDoItem,
 } from "@/lib/societario/painelDoSetor";
 import { formatarNumero, formatInstantDate } from "@/lib/format";
+import { Contador } from "@/components/ui/Contador";
 
 export const dynamic = "force-dynamic";
 
@@ -186,8 +187,9 @@ export default async function PainelDoSocietarioPage({ searchParams }: { searchP
       {recorte ? (
         <Card as="section" aria-labelledby="lista-do-painel" className="p-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="lista-do-painel" className="text-section font-semibold text-fg">
-              {ROTULO_DO_TIPO[recorte]} · {formatarNumero(doRecorte.length, 0)}
+            <h2 id="lista-do-painel" className="flex items-center gap-2 text-section font-semibold text-fg">
+              {ROTULO_DO_TIPO[recorte]}
+              <Contador valor={doRecorte.length} teto={Number.MAX_SAFE_INTEGER} />
             </h2>
             <Button href={hrefDoRecorte(null)} variant="ghost" size="sm">
               Ver todos os tipos
@@ -211,8 +213,9 @@ export default async function PainelDoSocietarioPage({ searchParams }: { searchP
           {grupos.map((g) => (
             <Card key={g.tipo} as="section" aria-labelledby={`grupo-${g.tipo}`} className="p-4 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id={`grupo-${g.tipo}`} className="text-section font-semibold text-fg">
-                  {ROTULO_DO_TIPO[g.tipo]} · {formatarNumero(g.itens.length, 0)}
+                <h2 id={`grupo-${g.tipo}`} className="flex items-center gap-2 text-section font-semibold text-fg">
+                  {ROTULO_DO_TIPO[g.tipo]}
+                  <Contador valor={g.itens.length} teto={Number.MAX_SAFE_INTEGER} />
                 </h2>
                 {g.itens.length > POR_GRUPO && (
                   <Button href={hrefDoRecorte(g.tipo)} variant="ghost" size="sm">

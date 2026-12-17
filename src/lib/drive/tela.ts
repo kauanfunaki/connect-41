@@ -1,3 +1,4 @@
+import { formatarNumero } from "@/lib/format";
 // Arquivos (Drive) — o formato que as telas recebem do servidor. Só tipos e
 // funções puras: os componentes de cliente importam daqui, nunca de
 // `servidor.ts`, que fala com o banco.
@@ -13,8 +14,8 @@ export type PastaNaTela = {
   enviados: boolean;
   /** A própria pasta está compartilhada com o cliente (não conta herança). */
   compartilhada: boolean;
-  /** Arquivos e pastas logo abaixo, fora da lixeira. */
-  itens: number;
+  /** Os arquivos da pasta e das de dentro dela, fora da lixeira, e quantas pastas há dentro. */
+  conteudo: ConteudoDaPasta;
   /** A pasta tem regra automática ligada (15/12/2026, FUN-1335). Só vem para quem vê as regras. */
   comRegra?: boolean;
 };
@@ -284,8 +285,51 @@ export function fraseDosAbertos(abertos: number | null, total: number): string |
   return `O cliente abriu ${Math.min(abertos, total)} dos ${total} arquivos.`;
 }
 
-/** "3 itens", "1 item", "vazia". */
-export function rotuloDeItens(n: number): string {
-  if (n === 0) return "vazia";
-  return n === 1 ? "1 item" : `${n} itens`;
+const contar = (n: number, um: string, varios: string) => `${formatarNumero(n, 0)} ${n === 1 ? um : varios}`;
+
+/** "1.234 arquivos": a contagem sempre diz do quê (17/12/2026). */
+export const rotuloDeArquivos = (n: number) => contar(n, "arquivo", "arquivos");
+
+/** O que há numa pasta: os arquivos dela e das de dentro, e quantas pastas há dentro. */
+export type ConteudoDaPasta = { arquivos: number; pastas: number };
+
+/**
+ * "128 arquivos em 4 pastas", "12 arquivos", "4 pastas, sem arquivos", "Vazia".
+ * Era um número só, que somava pastas e arquivos do primeiro nível, e não dava
+ * para saber o que contava (17/12/2026, MEL-1403).
+ */
+export function rotuloDoConteudo({ arquivos, pastas }: ConteudoDaPasta): string {
+  if (arquivos === 0 && pastas === 0) return "Vazia";
+  if (pastas === 0) return rotuloDeArquivos(arquivos);
+  const dePastas = contar(pastas, "pasta", "pastas");
+  return arquivos === 0 ? `${dePastas}, sem arquivos` : `${rotuloDeArquivos(arquivos)} em ${dePastas}`;
+}
+
+/** "4 pastas e 12 arquivos": o que a lista aberta mostra, só deste nível. */
+export function rotuloDaLista(pastas: number, arquivos: number): string {
+  return [...(pastas > 0 ? [contar(pastas, "pasta", "pastas")] : []), ...(arquivos > 0 ? [rotuloDeArquivos(arquivos)] : [])].join(" e ") || "Vazia";
+}
+
+/**
+ * O conteúdo de cada pasta de `raizes`, descendo até o fim. `pastas` são só as
+ * que quem pede vê: a pasta de outro setor não entra na conta.
+ */
+export function conteudoDasPastas(raizes: readonly string[], pastas: readonly { id: string; parentId: string | null }[], arquivos: ReadonlyMap<string, number>): Map<string, ConteudoDaPasta> {
+  const filhas = new Map<string, string[]>();
+  for (const p of pastas) if (p.parentId) filhas.set(p.parentId, [...(filhas.get(p.parentId) ?? []), p.id]);
+  return new Map(
+    raizes.map((raiz) => {
+      const c = { arquivos: arquivos.get(raiz) ?? 0, pastas: 0 };
+      const vistas = new Set([raiz]);
+      const pilha = [...(filhas.get(raiz) ?? [])];
+      for (let id = pilha.pop(); id !== undefined; id = pilha.pop()) {
+        if (vistas.has(id)) continue;
+        vistas.add(id);
+        c.pastas += 1;
+        c.arquivos += arquivos.get(id) ?? 0;
+        pilha.push(...(filhas.get(id) ?? []));
+      }
+      return [raiz, c];
+    })
+  );
 }

@@ -27,6 +27,7 @@ import {
   VALIDADES_DA_CHAVE, VALIDADE_PADRAO_DA_CHAVE, type Ambiente, type ChaveListada, type EscopoDaChave, type SituacaoDaChave,
 } from "@/lib/chaves-api/regras";
 import { criarChaveAction, revogarChaveAction, trocarChaveAction } from "@/app/(app)/admin/integracoes/api/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // A tela das chaves de API do escritório (07/12/2026, FUN-1161): a lista com a
 // pista, os escopos, o ambiente, a situação e o último uso; "Nova chave" abre o
@@ -260,9 +261,9 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa, abas }: { chaves
             <CampoForm label="Teste" htmlFor="chave-exemplo" dica="Leva a chave: não cole em chat, e-mail ou repositório.">
               <pre id="chave-exemplo" tabIndex={0} className="max-h-40 overflow-auto whitespace-pre rounded-md border border-border bg-surface p-3 font-mono text-helper text-fg">{exemplo}</pre>
             </CampoForm>
-            <div className="flex justify-end">
+            <RodapeDaJanela>
               <Button type="button" onClick={() => { setMostrada(null); setPainel(null); }}>Concluir</Button>
-            </div>
+            </RodapeDaJanela>
           </section>
         ) : painel?.modo === "trocar" ? (
           <form onSubmit={trocar} className="flex flex-col gap-4" aria-label="Trocar a chave">

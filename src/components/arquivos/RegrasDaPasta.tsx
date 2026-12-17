@@ -30,6 +30,7 @@ import {
 } from "@/lib/drive/regrasDaPasta/regras";
 import type { LinhaDaPrevia } from "@/lib/drive/regrasDaPasta/servidor";
 import { abrirRegraDaPasta, salvarRegraDaPasta, tentarDeNovoNaRegra, verPreviaDaRegra, type PainelDaRegra } from "@/app/(app)/arquivos/regrasActions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const QUANDO: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
 
@@ -314,11 +315,11 @@ export function RegrasDaPasta({ pastaId, onClose }: { pastaId: string; onClose: 
           )}
 
           {travado ? (
-            <div className="flex justify-end">
+            <RodapeDaJanela>
               <Button type="button" variant="secondary" size="sm" onClick={onClose}>
                 Fechar
               </Button>
-            </div>
+            </RodapeDaJanela>
           ) : (
             <FormFooter pending={salvando} submitLabel="Salvar regra" pendingLabel="Salvando…" onCancel={onClose} erro={erro ?? undefined} fixo="modal" />
           )}

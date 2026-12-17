@@ -14,6 +14,7 @@ import { comTitulos, itensDaGestao } from "@/lib/gestao/itens";
 import { LIMITES_PADRAO, ordemDeAtencao, precisaDeAtencao } from "@/lib/gestao/regras";
 import { nomesDasPessoas, pessoasPorSetor } from "@/lib/gestao/telas";
 import { reatribuirItem, salvarLimites } from "../actions";
+import { Contador } from "@/components/ui/Contador";
 
 export const dynamic = "force-dynamic";
 
@@ -58,8 +59,9 @@ export default async function AlertasDaGestaoPage({ searchParams }: { searchPara
       <FiltroDeSetor setores={g.setores} />
 
       <section aria-labelledby="lista" className="flex flex-col gap-2">
-        <h2 id="lista" className="text-section font-semibold text-fg">
-          Parados e com prazo ({atencao.length})
+        <h2 id="lista" className="flex items-center gap-2 text-section font-semibold text-fg">
+          Parados e com prazo
+          <Contador valor={atencao.length} />
         </h2>
         {atencao.length === 0 ? (
           <Card>

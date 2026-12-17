@@ -89,7 +89,7 @@ export function ImportarOfx({ bankAccountId, omie }: { bankAccountId: string; om
         <FileDropzoneField key={versao} name="arquivo" accept=".ofx,.xls,.xlsx,.xlsm,.csv" maxSizeMb={MAXIMO_MB} compacto onFileChange={setArquivo} />
         {/* O rodapé padrão, à direita como o "Lançar" e o "Criar versão"
             (08/10/2026): o "Importar" ficava à esquerda, embaixo do campo. */}
-        <FormFooter pending={pendente} submitLabel="Importar" pendingLabel="Importando…" submitDisabled={!arquivo || trazendo} erro={erro} size="sm" semDivisoria />
+        <FormFooter pending={pendente} submitLabel="Importar" pendingLabel="Importando…" submitDisabled={!arquivo || trazendo} erro={erro} size="sm" />
       </form>
 
       {omie && (

@@ -19,6 +19,7 @@ import {
 } from "@/lib/financeiro/edicaoEmLoteServidor";
 import { motivosAgrupados, separarAlteracao, type CampoDoLote } from "@/lib/financeiro/edicaoEmLote";
 import type { ForaDoLote } from "@/lib/financeiro/baixa/lote";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Opcao = { id: string; nome: string };
 type Carregado = Extract<DadosDaAlteracao, { ok: true }>;
@@ -78,11 +79,11 @@ export function JanelaDaAlteracaoEmLote({
           <Aviso tom="atencao" icone={<Lock />}>
             {dados.erro}
           </Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <Formulario
@@ -406,11 +407,11 @@ function Resultado({ resultado, onFechar }: { resultado: Gravado; onFechar: () =
         <Aviso tom="atencao">Nenhuma conta foi alterada.</Aviso>
       )}
       <ListaDeFora ficam={resultado.ficaram} titulo={`Não alteradas (${resultado.ficaram.length})`} />
-      <div className="flex justify-end">
+      <RodapeDaJanela>
         <Button variant="secondary" onClick={onFechar}>
           Fechar
         </Button>
-      </div>
+      </RodapeDaJanela>
     </div>
   );
 }

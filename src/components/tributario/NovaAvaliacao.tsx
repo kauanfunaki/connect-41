@@ -19,6 +19,7 @@ import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { criarAvaliacaoTributaria } from "@/app/(app)/planejamento-tributario/actions";
 import { formatCnpj } from "@/lib/format";
 import { ROTA_DO_PLANEJAMENTO, type ModoDaAvaliacao } from "@/lib/tributario/regras";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 export type EmpresaParaEscolher = { id: string; nome: string; cnpj?: string | null };
 
@@ -115,7 +116,7 @@ export function NovaAvaliacao({ empresas, anoAtual }: { empresas: EmpresaParaEsc
 
           {erro && <p className="text-fs-2 text-danger">{erro}</p>}
 
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={() => setAberta(false)}>
               Cancelar
             </Button>
@@ -127,7 +128,7 @@ export function NovaAvaliacao({ empresas, anoAtual }: { empresas: EmpresaParaEsc
             >
               Criar avaliação
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       </Modal>
     </>

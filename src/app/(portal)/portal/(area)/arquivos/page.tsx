@@ -20,7 +20,7 @@ import { TelaIndisponivel } from "@/components/portal/TelaIndisponivel";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatInstantDateTime } from "@/lib/format";
-import { paginaPedida, rotuloDeItens, totalDePaginas } from "@/lib/drive/tela";
+import { paginaPedida, rotuloDoConteudo, totalDePaginas } from "@/lib/drive/tela";
 import { Pagination } from "@/components/shared/Pagination";
 import { MODULO_ARQUIVOS } from "@/lib/drive/regras";
 import { navegadorDoCliente } from "@/lib/drive/servidor";
@@ -139,7 +139,7 @@ export default async function PortalArquivosPage({ searchParams }: { searchParam
                           <span className={`min-w-0 flex-1 text-fs-3 font-medium text-fg ${NOME_INTEIRO}`}>
                             {p.nome}
                           </span>
-                          <span className="text-micro text-fg-muted tabular-nums shrink-0">{rotuloDeItens(p.itens)}</span>
+                          <span className="text-micro text-fg-muted tabular-nums shrink-0">{rotuloDoConteudo(p.conteudo)}</span>
                         </Link>
                       </li>
                     );

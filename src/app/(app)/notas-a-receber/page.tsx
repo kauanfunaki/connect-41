@@ -28,6 +28,7 @@ import { ResumoDasNotas } from "@/components/omie/compras/ResumoDasNotas";
 import { ListaDasNotas } from "@/components/omie/compras/ListaDasNotas";
 import { NotaRecebida } from "@/components/omie/compras/NotaRecebida";
 import { hora, hrefDasNotas, leituraDasNotasNaTela, type ParametrosDasNotas } from "@/components/omie/compras/formato";
+import { Card } from "@/components/ui/Card";
 
 export const dynamic = "force-dynamic";
 
@@ -64,12 +65,14 @@ export default async function NotasAReceberPage({ searchParams }: { searchParams
         <PageHeader title={TITULO} />
         <FiltroDaEmpresa foco={foco} />
         {nenhuma ? (
-          <EmptyState
-            icon={<Inbox />}
-            title="Nenhuma empresa com conta do Omie ligada"
-            description="As notas de entrada são lidas no Omie de cada empresa. A conta (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório."
-            action={isFullWrite(ctx.role) ? <Button href="/admin/integracoes?integracao=omie" variant="secondary">Abrir Integrações</Button> : undefined}
-          />
+          <Card>
+            <EmptyState
+              icon={<Inbox />}
+              title="Nenhuma empresa com conta do Omie ligada"
+              description="As notas de entrada são lidas no Omie de cada empresa. A conta (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório."
+              action={isFullWrite(ctx.role) ? <Button href="/admin/integracoes?integracao=omie" variant="secondary">Abrir Integrações</Button> : undefined}
+            />
+          </Card>
         ) : (
           <EscolhaAEmpresa escolha={escolha} porQue="As notas de entrada são lidas no Omie de uma empresa por vez." />
         )}
@@ -124,12 +127,14 @@ export default async function NotasAReceberPage({ searchParams }: { searchParams
         <FiltroDaEmpresa foco={foco} />
         <AcompanharLeituraDoEstoque lendo={lendo} />
         {semConta ? (
-          <EmptyState
-            icon={<Inbox />}
-            title="Esta empresa não tem conta do Omie ligada"
-            description={`${semConta} A conta de cada empresa (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório.`}
-            action={isFullWrite(ctx.role) ? <Button href="/admin/integracoes?integracao=omie" variant="secondary">Abrir Integrações</Button> : undefined}
-          />
+          <Card>
+            <EmptyState
+              icon={<Inbox />}
+              title="Esta empresa não tem conta do Omie ligada"
+              description={`${semConta} A conta de cada empresa (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório.`}
+              action={isFullWrite(ctx.role) ? <Button href="/admin/integracoes?integracao=omie" variant="secondary">Abrir Integrações</Button> : undefined}
+            />
+          </Card>
         ) : !leitura ? (
           <EsqueletoDoEstoque semFrase />
         ) : !leitura.lidaEm ? (

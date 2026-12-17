@@ -13,6 +13,7 @@ import { carregarDocumento, carregarFechamento } from "@/lib/revisao-contabil/se
 import { CAMPOS_DA_CORRECAO } from "@/lib/revisao-contabil/fechamento";
 import { formatarNumero, formatarReaisDeCentavos, formatCnpj } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
+import { Contador } from "@/components/ui/Contador";
 
 export const dynamic = "force-dynamic";
 
@@ -130,7 +131,9 @@ export default async function LeituraDoDocumentoPage({
           // título da seção em cima e a tabela padrão embaixo, no lugar da
           // tabela à mão dentro de um cartão.
           <section>
-            <h2 className="mb-2 text-label font-semibold text-fg">Guias lidas ({fatos.payments.guides.length})</h2>
+            <h2 className="mb-2 flex items-center gap-2 text-label font-semibold text-fg">
+              Guias lidas <Contador valor={fatos.payments.guides.length} />
+            </h2>
             <TabelaPadrao>
               <table className="w-full min-w-[640px]">
                 <thead>
@@ -192,7 +195,9 @@ export default async function LeituraDoDocumentoPage({
         {contas.length > 0 && (
           <section>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-label font-semibold text-fg">Contas do balancete ({contas.length})</h2>
+              <h2 className="flex items-center gap-2 text-label font-semibold text-fg">
+                Contas do balancete <Contador valor={contas.length} teto={Number.MAX_SAFE_INTEGER} />
+              </h2>
               {paginas > 1 && (
                 <nav className="flex gap-1 text-button-sm" aria-label="Páginas das contas">
                   {Array.from({ length: paginas }, (_, i) => i + 1).map((p) => (

@@ -101,7 +101,7 @@ export function LimitesDoSetor({
     return (
       <Cartao>
         <p className="font-medium text-fg mb-2">{rotulo}</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <CampoForm label="Dias para parado" htmlFor={idDoCampo("parado")}>
             {campoParado}
           </CampoForm>

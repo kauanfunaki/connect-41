@@ -19,6 +19,7 @@ import { useToast } from "@/components/ui/Toast";
 import { atualizarAutorizacao, atualizarEmLote, conferirNoSerproAction, definirQuemRecebeAction, pedirConferenciaGeralAction } from "@/app/(app)/autorizacoes/actions";
 import { prazoParaValidar, ROTULO_DO_STATUS, STATUS, type EntradaDaAutorizacao, type StatusDaAutorizacao } from "@/lib/autorizacoes/regras";
 import type { AutorizacaoNaTela, ResumoDoLote } from "@/lib/autorizacoes/servidor";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 
@@ -379,7 +380,7 @@ function QuemRecebe({
           });
         }}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <CampoForm label="Nome" htmlFor="aut-recebe-nome" dica="O escritório contábil que valida as autorizações no Portal — o mesmo que vai consultar a Receita pelo Serpro.">
             <Input id="aut-recebe-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
           </CampoForm>
@@ -432,7 +433,7 @@ function JanelaPedidoAoCliente({ texto, quemRecebe, sugestao, podeConfigurar, on
               {podeConfigurar ? "Defina acima antes de pedir aos clientes." : "Peça ao administrador do setor para definir."}
             </Aviso>
           )}
-          <div className="flex justify-end gap-2">
+          <RodapeDaJanela>
             <Button variant="secondary" size="sm" onClick={() => onFechar()}>
               Fechar
             </Button>
@@ -452,7 +453,7 @@ function JanelaPedidoAoCliente({ texto, quemRecebe, sugestao, podeConfigurar, on
                 <Copy size={14} /> {copiado ? "Copiado" : "Copiar texto"}
               </Button>
             )}
-          </div>
+          </RodapeDaJanela>
         </div>
       </Modal>
     </>

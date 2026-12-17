@@ -25,6 +25,7 @@ import { MINIMO_DE_QUESTOES_POR_NIVEL, sorteadoEmTexto } from "@/lib/academia/sa
 import { CampoDeImagem } from "./CampoDeImagem";
 import { AtivoNaLinha, AtivosPorNivel, FiltrosDoBanco, SEM_FILTRO, filtrar } from "./FiltrosDoBanco";
 import { BancoPorNivel } from "./BancoPorNivel";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type AlternativaNoRascunho = { texto: string; imagemUrl: string | null };
 type Rascunho = { id?: string; nivel: Nivel; enunciado: string; imagemUrl: string | null; alternativas: AlternativaNoRascunho[]; correta: number; ativo: boolean };
@@ -216,7 +217,7 @@ export function QuestoesDaAcademia({ questoes, podeExcluir }: { questoes: Questa
 
             <Switch checked={rascunho.ativo} onCheckedChange={(ativo) => mudar({ ativo })} rotulo="Ativa (entra no sorteio das rodadas)" />
             {erro && <Aviso>{erro}</Aviso>}
-            <div className="flex flex-wrap justify-end gap-2">
+            <RodapeDaJanela>
               <Button type="button" variant="ghost" onClick={() => setRascunho(null)}>Cancelar</Button>
               {!rascunho.id && (
                 <Button type="button" variant="secondary" disabled={salvando} onClick={(e) => salvar(e, true)}>
@@ -224,7 +225,7 @@ export function QuestoesDaAcademia({ questoes, podeExcluir }: { questoes: Questa
                 </Button>
               )}
               <Button type="submit" loading={salvando}>Salvar</Button>
-            </div>
+            </RodapeDaJanela>
           </form>
         )}
       </Modal>

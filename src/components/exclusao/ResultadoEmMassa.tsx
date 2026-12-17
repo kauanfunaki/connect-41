@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { formatarNumero } from "@/lib/format";
 import type { ResultadoEmMassa } from "@/lib/exclusao/tipos";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const empresas = (n: number) => `${formatarNumero(n, 0)} empresa${n === 1 ? "" : "s"}`;
 
@@ -48,11 +49,11 @@ export function ResultadoDaExclusaoEmMassa({ resultado, onFechar }: { resultado:
         )}
 
         <p className="text-helper text-fg-muted">Cada exclusão ficou registrada na auditoria.</p>
-        <div className="flex justify-end pt-1">
+        <RodapeDaJanela>
           <Button variant="primary" onClick={onFechar}>
             Fechar
           </Button>
-        </div>
+        </RodapeDaJanela>
       </div>
     </Modal>
   );

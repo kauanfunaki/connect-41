@@ -21,6 +21,7 @@ import {
   type ResultadoDaExclusao,
   type TipoDeCadastro,
 } from "@/lib/exclusao/tipos";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Props = {
   tipo: TipoDeCadastro;
@@ -184,20 +185,20 @@ export function ExcluirCadastro({ tipo, id, nome, aberto, onFechar, depois = "na
               Ninguém mais o vê pelo Connect; o caso ficou registrado no log para a 41 Tech.
             </Aviso>
           )}
-          <div className="flex justify-end pt-1">
+          <RodapeDaJanela>
             <Button variant="primary" onClick={fechar}>
               {depois === "atualizar" ? "Fechar" : "Voltar para a lista"}
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : erroDaPrevia ? (
         <div className="space-y-3">
           <Aviso>{erroDaPrevia}</Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={fechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : !previa ? (
         <p className="text-ui text-fg-muted py-4" role="status">
@@ -269,7 +270,7 @@ export function ExcluirCadastro({ tipo, id, nome, aberto, onFechar, depois = "na
 
           {erro && <Aviso>{erro}</Aviso>}
 
-          <div className="flex items-center justify-end gap-2 pt-1">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={fechar} disabled={excluindo}>
               {previa.bloqueio ? "Fechar" : "Cancelar"}
             </Button>
@@ -284,7 +285,7 @@ export function ExcluirCadastro({ tipo, id, nome, aberto, onFechar, depois = "na
                 {exigeNome ? previa.rotuloDoModoCompleto : "Excluir"}
               </Button>
             )}
-          </div>
+          </RodapeDaJanela>
         </div>
       )}
     </Modal>

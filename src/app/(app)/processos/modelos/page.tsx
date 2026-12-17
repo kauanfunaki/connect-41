@@ -3,7 +3,6 @@ import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { Card } from "@/components/ui/Card";
 import { ModelosDeDocumento } from "@/components/societario/ModelosDeDocumento";
 import { AdvogadosETestemunhas } from "@/components/societario/AdvogadosETestemunhas";
 import { listarModelos, listarParticipantes } from "@/lib/societario/modelos/servidor";
@@ -34,11 +33,7 @@ export default async function ModelosDeDocumentoPage() {
       <PageHeader title="Modelos de documento" />
 
       <div className="flex flex-col gap-5">
-        <Card as="section" aria-labelledby="secao-modelos" className="p-4 flex flex-col gap-3">
-          <h2 id="secao-modelos" className="text-section font-semibold text-fg">
-            Modelos
-          </h2>
-          <ModelosDeDocumento
+        <ModelosDeDocumento
             modelos={modelos.map((m) => ({
               id: m.id,
               tipo: m.tipo,
@@ -50,14 +45,8 @@ export default async function ModelosDeDocumentoPage() {
               gerados: m.gerados,
             }))}
           />
-        </Card>
 
-        <Card as="section" aria-labelledby="secao-participantes" className="p-4 flex flex-col gap-3">
-          <h2 id="secao-participantes" className="text-section font-semibold text-fg">
-            Advogados e testemunhas
-          </h2>
-          <AdvogadosETestemunhas pessoas={pessoas} />
-        </Card>
+        <AdvogadosETestemunhas pessoas={pessoas} />
       </div>
     </PageContainer>
   );

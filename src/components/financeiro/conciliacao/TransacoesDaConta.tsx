@@ -46,6 +46,7 @@ import { CampoDeProjeto } from "@/components/financeiro/CampoDeProjeto";
 import { CamposDoRateio } from "@/components/financeiro/CamposDoRateio";
 import { BARRAS_DO_NIVEL, ROTULO_DO_NIVEL, EXPLICACAO_DO_NIVEL, type NivelDoCasamento } from "@/lib/financeiro/conciliacao/casamento";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 export type LancamentoResumido = {
   id: string;
@@ -485,7 +486,7 @@ export function TransacoesDaConta({
             <p className="text-helper text-fg-secondary">
               Isto se repete? Uma regra sugere — ou lança sozinha — as próximas linhas assim do extrato.
             </p>
-            <div className="flex flex-wrap justify-end gap-2">
+            <RodapeDaJanela>
               <Button variant="secondary" onClick={() => setOferta(null)}>
                 Agora não
               </Button>
@@ -497,7 +498,7 @@ export function TransacoesDaConta({
               >
                 <Wand2 size={14} /> Criar regra
               </Button>
-            </div>
+            </RodapeDaJanela>
           </div>
         </Modal>
       )}

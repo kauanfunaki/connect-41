@@ -13,6 +13,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { dadosDaMudancaDaSerie, mudarSerieDaquiEmDiante, type DadosDaMudancaDaSerie } from "@/lib/financeiro/mudancaDaSerieServidor";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Carregado = Extract<DadosDaMudancaDaSerie, { ok: true }>;
 
@@ -64,11 +65,11 @@ function Janela({ dados, onFechar, onSalvo }: { dados: DadosDaMudancaDaSerie | n
           <Aviso tom="atencao" icone={<Lock />}>
             {dados.erro}
           </Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <Formulario dados={dados} onFechar={onFechar} onSalvo={onSalvo} aoMudarPendente={setPendente} />

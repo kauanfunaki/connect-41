@@ -38,6 +38,7 @@ import {
   type FiltrosDaTela,
   type ListaDeComprovantes,
 } from "@/lib/contabil-core/comprovantes/telaDosComprovantes";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // Os comprovantes de pagamento (Bloco C, Fase C2, 19/11/2026): porte do `Comprovantes.tsx` do Contábil
 // Core. Arrastar um ou vários PDFs ou imagens (ou escolher no botão) abre o cadastro, um arquivo por vez:
@@ -512,11 +513,11 @@ function AssociarTransacao({
             ))}
           </ul>
         )}
-        <div className="flex justify-end">
+        <RodapeDaJanela>
           <Button type="button" variant="secondary" onClick={onFechar}>
             Fechar
           </Button>
-        </div>
+        </RodapeDaJanela>
       </div>
     </Modal>
   );
@@ -680,7 +681,7 @@ function NovoComprovante({ empresaId, fila, onSalvo, onFechar }: { empresaId: st
         }}
       >
         {emLote && atual && <p className="truncate text-micro text-fg-muted">{atual.name}</p>}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <CampoForm label="Favorecido" htmlFor={`${base}-favorecido`} className="sm:col-span-2">
             <Input id={`${base}-favorecido`} value={campos.favorecido} onChange={mudar("favorecido")} maxLength={300} placeholder="Nome do favorecido" />
           </CampoForm>

@@ -31,6 +31,12 @@ import {
 // senioridade, que é o que o escopo chama de "organização por família, área ou
 // hierarquia" e "matriz simples de cargos e salários". Sem paginação de
 // propósito: a matriz só faz sentido inteira (é o retrato da estrutura).
+/** O "Filtros" só na família comprida (17/12/2026, MEL-1404): repetido em cada tabela de uma linha, era um botão por família na tela. */
+const COMPRIDA = 8;
+function TabelaFiltravelSeComprida({ linhas, children }: React.ComponentProps<typeof TabelaFiltravel>) {
+  return linhas.length > COMPRIDA ? <TabelaFiltravel linhas={linhas}>{children}</TabelaFiltravel> : <>{children}</>;
+}
+
 export default async function CargosSalariosPage() {
   const { ctx } = await abrirTelaDoModulo("gestao_cargos_salarios");
   const prisma = getPrisma();
@@ -174,7 +180,7 @@ export default async function CargosSalariosPage() {
                   ))}
                 </CartoesNoCelular>
 
-                <TabelaFiltravel
+                <TabelaFiltravelSeComprida
                   linhas={g.cargos.map((c) => ({
                     id: c.id,
                     valores: {
@@ -257,7 +263,7 @@ export default async function CargosSalariosPage() {
                       </tbody>
                     </table>
                   </TabelaNoDesktop>
-                </TabelaFiltravel>
+                </TabelaFiltravelSeComprida>
               </section>
             );
           })}

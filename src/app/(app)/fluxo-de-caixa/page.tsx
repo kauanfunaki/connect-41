@@ -96,7 +96,7 @@ export default async function FluxoDeCaixaPage({
           </Button>
         }
       />
-      {/* A empresa navega sozinha (e vira a última aberta); o mês, com "Aplicar". */}
+      {/* A empresa e o mês navegam sozinhos. */}
       {aba === "fluxo" ? (
         <FiltroDaEmpresa foco={foco}>
           <FiltroDePeriodo acao="/fluxo-de-caixa" mes={mes} extras={{ empresa: empresaId ?? undefined }} naFileira />
@@ -178,7 +178,7 @@ async function Fluxo({ escopo, mes, hojeKey }: { escopo: EscopoFinanceiro; mes: 
       <h2 className="text-section font-semibold text-fg mb-2">Realizado — seis meses até {rotuloDaCompetencia(mes)}</h2>
       <TabelaDoRealizado meses={fluxoRealizado(movimentos, competencias)} />
 
-      <h2 className="text-section font-semibold text-fg mb-2">Projeção — títulos em aberto a partir de hoje</h2>
+      <h2 className="text-section font-semibold text-fg mt-6 mb-2">Projeção — títulos em aberto a partir de hoje</h2>
       <CartoesDaProjecao projecao={projecaoPorJanela(titulos, hojeKey)} saldoInicial={saldo.centavos} />
       {/* Como a projeção soma está no artigo da tela; aqui fica só o corte,
           que depende do dado (17/11/2026, melhoria-707). */}

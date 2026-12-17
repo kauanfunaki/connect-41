@@ -35,7 +35,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 
 - **`src/components/ui/`** — as peças: `Button`, `IconButton`, `Card`,
   `PageHeader`, `CampoForm`, `Input`, `Select`, `Textarea`, `CampoData`,
-  `CampoDeBusca`, `CampoTelefone`, `FormFooter`, `FormSection`, `Modal`, `SlideOver`,
+  `CampoDeBusca`, `CampoTelefone`, `FormFooter`, `RodapeDaJanela` (o rodapé da janela que não é formulário, 17/12/2026, MEL-1404), `FormSection`, `Modal`, `SlideOver`,
   `PainelFlutuante`, `Tabs`, `AbasDeLink` (as duas na `FileiraDeAbas`),
   `CartaoComAbas` (as `AbasDeLink` no topo do cartão da lista),
   `FilterButton`, `SegmentedControl`,
@@ -232,6 +232,7 @@ como texto e falha, com o arquivo e a linha, quando aparece:
 | `cartao-a-mao` | `<div>`/`<section>` cujo `className` (entre aspas ou num template) junta `border`, `rounded-lg`/`-xl`/`-2xl` e `bg-surface`, fora de `ui/` e `shared/`. Ficam de fora o raio `md`, o fundo `bg-surface-2` e a borda de um lado só (caixa de código, chip, bloco de apoio) — desde 10/12/2026, MEL-1322 | `Card`, `SecaoDaTela`, `ListaComTitulo`, `CascoDaTabela` ([receitas](./DESIGN-SYSTEM-RECEITAS.md)) |
 | `linha-na-largura-toda` | `colSpan` de 3 ou mais, ou uma expressão (`colSpan={colunas.length}`), num arquivo com `CascoDaTabela`, `TabelaPadrao` ou `TabelaNoDesktop` — desde 10/12/2026, MEL-1322 | a situação numa coluna com `TextoDaCelula`; o vazio é o `EmptyState` no lugar da tabela ([tabelas](./DESIGN-SYSTEM-TABELAS.md)) |
 | `coluna-sem-cabecalho` | `<th>` vazio (`<th></th>`, `<th />`, `<th className="w-10"></th>`) fora de `ui/` e `shared/` — desde 10/12/2026, MEL-1322 | `CabecalhoDeAcoes` |
+| `rodape-a-mao` | `<div className="… justify-end …">` com Cancelar ou Fechar num arquivo com `Modal` ou `SlideOver` — desde 17/12/2026, MEL-1404 | `FormFooter`, `RodapeDaJanela` ([formulários](./DESIGN-SYSTEM-FORMULARIOS.md)) |
 
 Não pega: `var(--…)` entre colchetes, fração de grade (`grid-cols-[1fr_auto]`),
 variante (`has-[:checked]:`, `max-[480px]:`) e comentário. Os campos crus

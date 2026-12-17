@@ -47,6 +47,7 @@ import {
   type AcaoDasCategorias,
   type PreviaDoDePara,
 } from "@/app/(app)/fluxo-de-caixa/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Props = { companyId: string; dados: DadosDasCategoriasDoCliente };
 
@@ -695,7 +696,7 @@ function PreviaDoPlano({
           {plano.repetidas.length === 1 ? "1 categoria do Omie aparece" : `${plano.repetidas.length} categorias do Omie aparecem`} mais de uma vez: vale a primeira.
         </p>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
+      <RodapeDaJanela>
         <Button type="button" variant="ghost" onClick={onCancelar} disabled={pendente}>
           Cancelar
         </Button>
@@ -703,7 +704,7 @@ function PreviaDoPlano({
           {icone}
           {rotulo}
         </Button>
-      </div>
+      </RodapeDaJanela>
     </div>
   );
 }

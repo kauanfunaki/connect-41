@@ -268,7 +268,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Consultar e cancelar o que foi lançado à mão",
         passos: [
           "Abra “Lançamentos” no menu. Se estiver lançando ou importando, volte pela trilha, em “Lançamentos”.",
-          "Escolha a empresa em “Empresa”; depois o mês, e clique em “Aplicar”.",
+          "Escolha a empresa em “Empresa”; depois o mês na pílula “Competência”: a tela troca sozinha.",
           "Veja a situação de cada um: “A conferir”, “Em aberto”, “Liquidado” ou “Cancelado”.",
           "Para cancelar, clique em “Cancelar” na linha e confirme em “Cancelar lançamento”.",
         ],
@@ -359,7 +359,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Ver o realizado e a projeção",
         passos: [
           "Em “Empresa”, no topo, escolha a empresa — o realizado e a projeção são de uma empresa por vez. A soma de todas, mês a mês, fica na aba “Por empresa” — trabalhando numa empresa por vez, só a matriz e as filiais dela.",
-          "Escolha o mês e clique em “Aplicar”.",
+          "Escolha o mês na pílula “Competência”: a tela troca sozinha.",
           "Na aba “Realizado”, o quadro “Saldo das contas” mostra o saldo bancário que vem da conciliação.",
           "A tabela do realizado traz entradas, saídas e saldo dos seis meses até o mês escolhido, pela data em que as contas foram pagas ou recebidas.",
           "Os cartões da projeção somam o que vence de hoje até 7, 15, 30, 60, 90 e 180 dias: o que há a receber menos o que há a pagar. Conta com “Previsão” entra na data prevista, não no vencimento.",
@@ -369,7 +369,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Comparar as empresas",
         passos: [
           "Clique na aba “Por empresa”.",
-          "Escolha o mês e clique em “Aplicar”.",
+          "Escolha o mês na pílula “Competência”: a tela troca sozinha.",
           "Veja, para cada empresa, “Pago no mês”, “Recebido no mês”, “Saldo” e quantas contas estão vencidas.",
           "Clique no número de “Vencidas a pagar” ou “Vencidas a receber” para abrir a lista dessas contas.",
         ],
@@ -1540,7 +1540,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Consultar as notas do mês",
         passos: [
           "Na barra lateral, no menu do BPO, abra “Vendas e notas” e clique em “Notas emitidas”.",
-          "Em “Trabalhando em”, no topo, escolha a empresa; ao lado do filtro, escolha o mês e clique em “Aplicar”.",
+          "Em “Trabalhando em”, no topo, escolha a empresa; depois, o mês na pílula “Emissão”: a tela troca sozinha.",
           "No alto, as notas autorizadas e as canceladas do mês, e o valor de NF-e e de NFS-e.",
           "Em “Tipo”, escolha “NF-e”, “NFS-e” ou “NFC-e” para ver só esse tipo.",
           "Clique no número da nota para abrir a ficha dela, no Documentos fiscais. Sem acesso a essa tela, o número não é link.",

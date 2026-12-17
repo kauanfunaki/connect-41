@@ -178,15 +178,15 @@ export default async function TestesPage({
     <PageContainer>
       <PageHeader
         title="Testes"
-        action={<>{canCreate && (
-          <>
+        action={canCreate && (
+          <div className="flex flex-wrap items-center gap-2">
             {/* Era um link de texto cinza (30/09): botão não é link. */}
             <Button href="/testes/templates" variant="secondary">
               <FileQuestion size={14} /> Modelos de teste
             </Button>
             <NovoTesteForm candidatos={candidatos} templates={templates} />
-          </>
-        )}</>}
+          </div>
+        )}
       />
 
       {/* As duas situações em cartão, com a contagem — eram pílulas sem número

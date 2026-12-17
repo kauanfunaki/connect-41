@@ -32,6 +32,7 @@ import styles from "./OpsCenter.module.css";
 import { CartaoPequeno, GRADE_DE_CARTOES } from "./CartaoPequeno";
 import { CatalogoOps } from "./CatalogoOps";
 import { CadastroNoOrquestrador, type Cadastro } from "./CadastroNoOrquestrador";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const COR: Record<EventoOps["status"], TomDoSelo> = { SUCCESS: "sucesso", ERROR: "perigo", WARNING: "atencao" };
 const data = (iso: string | null) => iso ? formatInstantDateTime(new Date(iso)) : "—";
@@ -288,7 +289,7 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
     {noHistorico && painel && <section aria-labelledby="ops-historico">
       <Card className="overflow-hidden">
         <h2 id="ops-historico" className="sr-only">Histórico de processamento</h2>
-        <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+        <div className="grid gap-4 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
           <CampoForm label="Automação" htmlFor="ops-filtro-automacao"><Select id="ops-filtro-automacao" compact value={watcher} onChange={e => { setWatcher(e.target.value); setPagina(1); }}><option value="">Todas as automações</option>{painel.watchers.map(w => <option key={w.slug} value={w.slug}>{w.name}</option>)}</Select></CampoForm>
           <CampoForm label="Resultado" htmlFor="ops-filtro-resultado"><Select id="ops-filtro-resultado" compact value={status} onChange={e => { setStatus(e.target.value); setPagina(1); }}><option value="">Todos os resultados</option><option value="SUCCESS">Sucesso</option><option value="ERROR">Erro</option><option value="WARNING">Aviso</option></Select></CampoForm>
           <CampoForm label="Data do processamento" htmlFor="ops-filtro-data"><CampoData id="ops-filtro-data" compact value={dia} onChange={value => { setDia(value); setPagina(1); }} /></CampoForm>

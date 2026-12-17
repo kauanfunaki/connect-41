@@ -18,6 +18,7 @@ import { CampoGuardarNosArquivos } from "@/components/arquivos/CampoGuardarNosAr
 import { ROTULO_DO_TIPO, TIPOS_DA_PENDENCIA, LIMITE_DO_TITULO } from "@/lib/financeiro/pendencias/regras";
 import { CampoDeAnexos } from "./CampoDeAnexos";
 import { FormFooter } from "@/components/ui/FormFooter";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 export type LancamentoVinculado = { id: string; companyId: string; rotulo: string };
 
@@ -78,12 +79,12 @@ export function NovaPendencia({
               <p className="text-ui">Pendência aberta.</p>
               <p className="text-helper text-warning-fg">{criada.aviso}</p>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-border">
+            <RodapeDaJanela>
               <Button variant="secondary" onClick={fechar}>
                 Fechar
               </Button>
               <Button href={criada.endereco}>Abrir pendência</Button>
-            </div>
+            </RodapeDaJanela>
           </div>
         ) : (
           <form

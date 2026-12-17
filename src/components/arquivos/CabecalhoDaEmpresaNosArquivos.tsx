@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { STATUS_COLOR, STATUS_LABEL } from "@/components/empresas/CompanyHeader";
 import { rotuloDoDocumento } from "@/lib/companyTaxId";
 import { formatarBytes } from "@/lib/fileSize";
+import { rotuloDeArquivos } from "@/lib/drive/tela";
 import { formatDocumento } from "@/lib/format";
 
 export type EmpresaDoCabecalho = {
@@ -75,7 +76,7 @@ export function CabecalhoDaEmpresaNosArquivos({
           {uso && (
             <span className="inline-flex items-center gap-1.5 text-helper text-fg-muted tabular-nums">
               <HardDrive size={14} aria-hidden />
-              {uso.arquivos === 1 ? "1 arquivo" : `${uso.arquivos} arquivos`} · {formatarBytes(uso.bytes)}
+              Na empresa toda: {rotuloDeArquivos(uso.arquivos)} · {formatarBytes(uso.bytes)}
             </span>
           )}
         </>

@@ -17,6 +17,7 @@ import { formatarCompetencia } from "@/lib/format";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
 import { gerarParcelas, MAXIMO_DE_PARCELAS, TAMANHO_MAXIMO_DA_NOTA } from "@/lib/financeiro/cobranca/acordo";
 import { criarAcordo } from "@/app/(app)/cobranca/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Candidato = { id: string; valorCentavos: number; vencimentoLabel: string; descricao: string | null; competencia: string };
 
@@ -180,7 +181,7 @@ export function CriarAcordo({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-border">
+          <RodapeDaJanela>
             {/* Duas etapas (revisar, depois confirmar) — fora do `FormFooter`, mas
                 com o erro no desenho dele (08/10/2026). */}
             {erro && (
@@ -236,7 +237,7 @@ export function CriarAcordo({
                 </Button>
               </>
             )}
-          </div>
+          </RodapeDaJanela>
         </div>
       </Modal>
     </>

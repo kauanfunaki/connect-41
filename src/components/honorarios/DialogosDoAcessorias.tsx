@@ -11,6 +11,7 @@ import { ALERTAS_INFORMATIVOS } from "@/lib/honorarios/regras/honorariosRegras";
 import { moeda, ROTULO_ALERTA } from "@/lib/honorarios/rotulos";
 import type { EmpresaHonorario } from "@/lib/honorarios/servidor/honorariosService";
 import { enviarAoAcessorias, enviarLoteAoAcessorias } from "@/app/(app)/honorarios/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 const graves = (e: EmpresaHonorario) => e.alertas.filter((a) => !ALERTAS_INFORMATIVOS.has(a));
 
@@ -52,7 +53,7 @@ export function DialogoDeEnvio({ empresa: e, aoFechar }: { empresa: EmpresaHonor
             {resultado.texto}
           </Aviso>
         )}
-        <div className="flex justify-end gap-2">
+        <RodapeDaJanela>
           {resultado ? (
             <Button onClick={aoFechar}>Fechar</Button>
           ) : (
@@ -65,7 +66,7 @@ export function DialogoDeEnvio({ empresa: e, aoFechar }: { empresa: EmpresaHonor
               </Button>
             </>
           )}
-        </div>
+        </RodapeDaJanela>
       </div>
     </Modal>
   );
@@ -142,14 +143,14 @@ export function DialogoDeLote({ empresas, aoFechar, aoEnviar }: { empresas: Empr
           Cerca de 2 segundos por empresa. O envio para sozinho se alguma atualização mexer em outro campo.
         </p>
         {erro && <Aviso tom="perigo">{erro}</Aviso>}
-        <div className="flex justify-end gap-2">
+        <RodapeDaJanela>
           <Button variant="ghost" onClick={aoFechar}>
             Cancelar
           </Button>
           <Button onClick={enviar} disabled={enviando || vao.length === 0}>
             {enviando ? "Começando…" : `Atualizar ${vao.length}`}
           </Button>
-        </div>
+        </RodapeDaJanela>
       </div>
     </Modal>
   );

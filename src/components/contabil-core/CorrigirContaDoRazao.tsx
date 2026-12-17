@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { REFERENCIAS, ROTULO_DA_REFERENCIA, type ItemDoReapontamento } from "@/lib/contabil-core/cadastro/reapontamento";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 // "Corrigir conta do razão" (Bloco D, Fase D0, 26/11/2026): o botão, a confirmação e o relatório do
 // reapontamento da conta sintética (`AgenciasTab.tsx` do contabil-front). Fica atrás de confirmação porque
@@ -110,11 +111,11 @@ export function CorrigirContaDoRazao({ empresaId }: { empresaId: string }) {
               )}
             </div>
           ))}
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button type="button" onClick={() => setRelatorio(null)}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       </Modal>
     </>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { RESPIRO_DO_RODAPE } from "@/components/ui/RodapeDaJanela";
 import { EmpresaDoRegistro } from "@/components/empresas/EmpresaDaTela";
 
 type Props = {
@@ -97,7 +98,7 @@ const MOLDURA_FIXA: Record<OndeFica, string> = {
  * Honorários, com o ⋯ à esquerda) usar a mesma.
  */
 export function molduraDoRodapeFixo(onde: OndeFica = "pagina") {
-  return `sticky bottom-0 z-10 mt-2 border-t border-border py-3 ${MOLDURA_FIXA[onde]}`;
+  return `sticky bottom-0 z-10 ${RESPIRO_DO_RODAPE} border-t border-border py-3 ${MOLDURA_FIXA[onde]}`;
 }
 
 // Rodapé padrão de formulário: [erro ou nota] … [Cancelar] [Salvar], à
@@ -128,7 +129,7 @@ export function FormFooter({
 }: Props) {
   const moldura = fixo
     ? molduraDoRodapeFixo(fixo === true ? "pagina" : fixo)
-    : semDivisoria ? "" : "pt-4 mt-2 border-t border-border";
+    : semDivisoria ? "" : `pt-4 ${RESPIRO_DO_RODAPE} border-t border-border`;
   // Na barra fixa os botões ganham os 44px de toque no celular: é a ação
   // principal da tela, sempre à mão (melhoria-974).
   const toque = fixo ? "max-md:h-11" : undefined;

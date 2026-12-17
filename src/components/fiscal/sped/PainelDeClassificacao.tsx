@@ -23,6 +23,7 @@ import { normalizarDecimal } from "@/lib/fiscal/motor/decisoes";
 import type { PermissaoDeEscrita } from "@/lib/fiscal/motor/escrita";
 import type { ProdutoNaTela } from "@/lib/fiscal/sped/dados";
 import { apagarDecisaoNoMotor, gravarDecisaoNoMotor } from "@/app/(app)/sped-fiscal/decisoes-actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type Filtro = "todos" | "decidir" | "decididos" | "simples";
 
@@ -327,10 +328,10 @@ function EditarProduto({ produto, fechar, raiz, cnpjEmpresa, competencia, permis
       {erro && <Aviso tom="perigo">{erro}</Aviso>}
       {permissao.motivo && <Aviso tom="neutro">{permissao.motivo}</Aviso>}
 
-      <div className="flex justify-end gap-2 border-t border-border pt-4">
+      <RodapeDaJanela>
         <Button variant="ghost" onClick={fechar}>Cancelar</Button>
         {permissao.visivel && <Button onClick={gravar} disabled={desabilitado || !tipo}>{pendente ? "Gravando…" : "Gravar decisão"}</Button>}
-      </div>
+      </RodapeDaJanela>
     </div>
   </SlideOver>;
 }

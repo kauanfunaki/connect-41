@@ -30,6 +30,7 @@ import { rotaDeEnviarOArquivo, rotaDoEnvio } from "@/lib/envios/regras";
 import { hojeIso, dataBR } from "@/lib/datas/calendario";
 import { moeda } from "@/lib/financeiro/formato";
 import { formatarCompetencia, formatInstantDate, formatInstantDateTime } from "@/lib/format";
+import { Card } from "@/components/ui/Card";
 
 export const dynamic = "force-dynamic";
 
@@ -93,11 +94,13 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
       />
 
       {total === 0 ? (
-        <EmptyState
-          title="Nenhuma guia neste mês"
-          description="As guias entram aqui quando são emitidas pelo Connect, em Emitir guia na ficha da empresa, ou registradas em Documentos fiscais › Guias de ICMS e ISS."
-          icon={<FileText />}
-        />
+        <Card>
+          <EmptyState
+            title="Nenhuma guia neste mês"
+            description="As guias entram aqui quando são emitidas pelo Connect, em Emitir guia na ficha da empresa, ou registradas em Documentos fiscais › Guias de ICMS e ISS."
+            icon={<FileText />}
+          />
+        </Card>
       ) : (
         <div className="c41-tabela overflow-x-auto bg-surface border border-border rounded-lg">
           <table className="w-full min-w-[900px]">

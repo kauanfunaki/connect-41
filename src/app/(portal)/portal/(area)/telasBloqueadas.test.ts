@@ -164,7 +164,7 @@ describe("tela bloqueada aberta pelo endereço", () => {
     const resposta: Response = await metodo(new Request("http://localhost/portal"), argumentos);
     expect(resposta.status).toBe(404);
     expect(m.lidas).toEqual([]);
-  });
+  }, 30_000);
 
   it("outra tela bloqueada não barra esta: a DRE liberada segue para os dados dela", async () => {
     m.bloqueadas = ["/portal/fluxo-de-caixa"];

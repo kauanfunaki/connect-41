@@ -154,7 +154,7 @@ export function AplicarAosAnteriores({ empresaId, regraId, texto }: { empresaId:
             Editar a regra vale só para frente. Aqui você pede para reescrever os lançamentos já classificados do período que casam com ela, venham de
             qualquer origem. Nada muda agora: quem gere o setor Contábil (e não você) aprova ou rejeita.
           </Aviso>
-          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <CampoForm label="De" htmlFor={`${base}-de`} required>
               <CampoData id={`${base}-de`} name="de" value={de} onChange={(v: string) => { setDe(v); setPrevia(null); }} />
             </CampoForm>

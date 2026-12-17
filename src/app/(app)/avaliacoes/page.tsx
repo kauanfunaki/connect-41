@@ -20,6 +20,7 @@ import { situacaoDaPessoa, SITUACAO_INATIVOS, SITUACAO_TODOS } from "@/lib/perso
 import { normalizar } from "@/lib/buscaDeTelas";
 import { formatCalendarDate } from "@/lib/format";
 import { atualizarCompetencia, criarCiclo, criarCompetencia, excluirCompetencia } from "./actions";
+import { Card } from "@/components/ui/Card";
 
 type Parametros = Record<string, string | string[] | undefined>;
 const umSo = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -92,11 +93,13 @@ export default async function AvaliacoesPage({ searchParams }: { searchParams: P
 
       {aba === "competencias" ? (
         competencias.length === 0 ? (
-          <EmptyState
-            icon={<ListChecks />}
-            title="Nenhuma competência cadastrada"
-            description={canManage ? "Cadastre em “Nova competência” o que se avalia nos ciclos." : "Quem gere as avaliações ainda não cadastrou as competências."}
-          />
+          <Card>
+            <EmptyState
+              icon={<ListChecks />}
+              title="Nenhuma competência cadastrada"
+              description={canManage ? "Cadastre em “Nova competência” o que se avalia nos ciclos." : "Quem gere as avaliações ainda não cadastrou as competências."}
+            />
+          </Card>
         ) : (
           <CascoDaTabela
             contagem={contarItens(competenciasDaLista.length, "competência", "competências")}
@@ -181,11 +184,13 @@ export default async function AvaliacoesPage({ searchParams }: { searchParams: P
           </CascoDaTabela>
         )
       ) : ciclos.length === 0 ? (
-        <EmptyState
-          icon={<Star />}
-          title="Nenhum ciclo de avaliação criado"
-          description={canManage ? "Abra o primeiro ciclo de avaliação de desempenho em “Novo ciclo”." : "Nenhum ciclo de avaliação foi aberto ainda."}
-        />
+        <Card>
+          <EmptyState
+            icon={<Star />}
+            title="Nenhum ciclo de avaliação criado"
+            description={canManage ? "Abra o primeiro ciclo de avaliação de desempenho em “Novo ciclo”." : "Nenhum ciclo de avaliação foi aberto ainda."}
+          />
+        </Card>
       ) : (
         <CascoDaTabela
           contagem={contarItens(ciclosDaLista.length, "ciclo", "ciclos")}

@@ -27,6 +27,21 @@ a cumpre — tela nova usa o componente, não reescreve o desenho.
 - O "Cancelar" do rodapé já volta para a lista; a página não repete um
   "Voltar para a lista" no cabeçalho.
 
+### Rodapé de janela que não é formulário (17/12/2026, MEL-1404)
+
+O resultado com um "Fechar", a importação com "Cancelar · Conferir" e os botões
+que mudam com a etapa usam o `RodapeDaJanela` (`src/components/ui`): a linha de
+cima, 24px do último campo e os botões à direita, como o `FormFooter`. A
+varredura das telas dos setores achou 66 rodapés montados à mão em 54 arquivos,
+uns com a linha e outros sem.
+
+**O respiro é um só, 24px** (`RESPIRO_DO_RODAPE`), no rodapé solto e no preso ao
+pé da janela (`fixo`). Quando o formulário tem `gap` ou `space-y`, ele já conta,
+e a margem só completa: ninguém soma margem na tela. Antes, a janela sem `gap`
+(quase todas as do DP) ficava com os botões a 8px do último campo.
+
+Entre campos, `gap-4`. A regra `rodape-a-mao` do teste-guarda cobra o rodapé.
+
 ### "Todos os setores"
 
 - Quem vê o escritório inteiro — Super Admin, Administrador e Diretoria

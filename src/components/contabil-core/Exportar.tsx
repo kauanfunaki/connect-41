@@ -96,7 +96,7 @@ export function Exportar({ empresaId, agencias, mes }: { empresaId: string; agen
           />
         )}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <CampoForm label="Arquivo" htmlFor={`${base}-tipo`}>
           <Select id={`${base}-tipo`} value={tipo} onChange={(e) => trocarTipo(e.target.value as Tipo)}>
             {TIPOS.map((t) => (

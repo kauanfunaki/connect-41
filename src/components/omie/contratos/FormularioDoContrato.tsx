@@ -39,6 +39,7 @@ import {
   previaDaAlteracaoDoContrato,
   previaDaInclusaoDoContrato,
 } from "@/app/(app)/contratos-de-servico/actions";
+import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
 type PreviaPronta = Extract<PreviaParaATela, { ok: true }>;
 type Opcoes = Extract<OpcoesDoContrato, { ok: true }>;
@@ -94,11 +95,11 @@ function PainelDoContrato({ companyId, hojeISO, contrato, onFechar }: { companyI
       ) : !opcoes.ok ? (
         <div className="flex flex-col gap-4">
           <Aviso tom="atencao">{opcoes.erro}</Aviso>
-          <div className="flex justify-end">
+          <RodapeDaJanela>
             <Button variant="secondary" onClick={onFechar}>
               Fechar
             </Button>
-          </div>
+          </RodapeDaJanela>
         </div>
       ) : (
         <Formulario
