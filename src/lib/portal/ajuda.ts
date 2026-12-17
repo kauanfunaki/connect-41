@@ -349,6 +349,22 @@ const CATALOGO: readonly PassoDoCatalogo[] = [
       "É uma simulação: antes de mudar preço, nota ou contrato, fale com a equipe do escritório. Se não souber a classificação, pergunte a ela.",
     ],
   },
+  // O preço por item até 2033 (17/12/2026, FUN-1434).
+  {
+    chave: "preco-2033",
+    titulo: "Saber quanto cobrar na reforma",
+    resumo: "O preço de cada produto ou serviço que mantém a sua margem, de 2027 a 2033.",
+    icone: "documentos",
+    modulos: ["fiscal_calculadora"],
+    telas: ["/portal/calculadora-tributaria"],
+    passos: [
+      "Abra Simulador da reforma no menu e toque em Preço até 2033.",
+      "Em Impostos da empresa hoje, escolha o regime da sua empresa e confira as alíquotas. Se não souber, pergunte à equipe do escritório.",
+      "Toque em Adicionar item e informe o nome, o preço e o custo de hoje. Para muitos itens, baixe o modelo, preencha e importe.",
+      "Veja o preço de cada ano. Onde aparece Estimativa, a alíquota ainda não foi fixada e o preço pode mudar.",
+      "A simulação não fica guardada: toque em Baixar Excel para ficar com ela. O mesmo arquivo pode ser importado de novo depois.",
+    ],
+  },
   {
     chave: "empresa",
     titulo: "Trocar de empresa",

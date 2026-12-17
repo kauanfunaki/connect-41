@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PortalCabecalho } from "@/components/portal/PortalCabecalho";
 import { TelaIndisponivel } from "@/components/portal/TelaIndisponivel";
+import { AbasDaCalculadora } from "@/components/tributario/calculadora/AbasDaCalculadora";
 import { CalculadoraDaReforma } from "@/components/tributario/calculadora/CalculadoraDaReforma";
 import { clienteAtivoDoPortal } from "@/app/(portal)/usuario";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
@@ -33,6 +34,7 @@ export default async function PortalCalculadoraPage() {
   return (
     <PageContainer>
       <PortalCabecalho titulo="Simulador da reforma" descricao="Quanto de CBS e IBS incide numa venda ou num serviço, pelo cálculo oficial da Receita Federal." />
+      <AbasDaCalculadora ativa="operacao" portal />
       {iniciais.ok ? (
         <CalculadoraDaReforma
           consultar={consultarCalculadoraDoPortal}

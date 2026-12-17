@@ -10,7 +10,7 @@ import type { AcaoDoDp2, EstadoDoDp2 } from "@/components/dp2/Formulario";
 /**
  * A janela de um evento do eSocial (09/12/2026, MEL-1280, escolhas E2 e X10):
  * os ~15 formulários que ficavam abertos na tela viraram uma janela cada, com
- * o rodapé padrão, aberta pelo menu "Gerar evento ▾" (`?gerar=S-2230`). O que
+ * o rodapé padrão, aberta pela aba Gerar (`?gerar=S-2230`). O que
  * está aberto mora na URL, então a ficha da pessoa e o Painel do DP abrem a
  * janela certa com a pessoa escolhida (`&pessoa=`).
  *

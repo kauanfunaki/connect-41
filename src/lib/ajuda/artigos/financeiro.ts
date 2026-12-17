@@ -1320,7 +1320,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   {
     chave: "fiscal_calculadora",
     titulo: "Calculadora da reforma",
-    caminhos: ["/calculadora-tributaria"],
+    caminhos: ["/calculadora-tributaria", "/calculadora-tributaria/precos"],
     resumo:
       "CBS, IBS e Imposto Seletivo de uma operação, item a item, pela calculadora oficial da Receita Federal, com a memória de cálculo. Serve para conferir uma nota e orientar o cliente; o cliente tem a versão de simulação no portal.",
     secoes: [
@@ -1362,6 +1362,18 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Em “Manter o total de hoje”, a tela calcula o novo valor do serviço para que, somados a CBS e o IBS, o total da nota fique igual ao de hoje. Ex.: R$ 1.000 com ISS de 5% vira R$ 909,30 de serviço e R$ 1.000 de total.",
           "Em “Aplicar um percentual”, o reajuste vale sobre o valor de hoje (negativo é desconto). Com 0%, o total sobe para R$ 1.099,75 no mesmo exemplo.",
           "As três colunas mostram hoje, 2027 sem ajuste e 2027 com o ajuste. A CBS e o IBS são calculados sem o ISS na base, e o PIS e a Cofins saem em 2027.",
+        ],
+      },
+      {
+        titulo: "Calcular o preço de cada item até 2033",
+        passos: [
+          "Abra a aba “Preço até 2033” e clique em “Nova simulação”. Dê um nome e, se quiser, escolha o cliente.",
+          "Em “Impostos da empresa hoje”, escolha o regime e confira as alíquotas. No Simples, diga se a CBS e o IBS vão dentro ou por fora do DAS. Em “Aumento dos custos por ano”, o 0 mostra só o efeito da reforma.",
+          "Clique em “Adicionar item” e informe o preço e o custo de hoje. O custo é sem os impostos que a empresa já recupera. Em branco, “Margem desejada” mantém a margem de hoje.",
+          "Redução, Imposto Seletivo, ICMS-ST, monofásico e IPI ficam no bloco “Redução, Seletivo e impostos do item”.",
+          "“Preço ano a ano” mostra o valor na nota, a CBS, o IBS e o total de 2027 a 2033. “Oficial” é alíquota já fixada. “Estimativa” usa a referência de “Premissas até 2033”, que você pode mudar.",
+          "Para muitos itens, clique em “Baixar modelo”, preencha e use “Importar planilha” (até 200). “Baixar Excel” leva o resultado, e o mesmo arquivo pode ser corrigido e importado de novo.",
+          "Clique em “Salvar simulação” para guardar. No portal, o cliente simula e baixa o Excel, mas não guarda.",
         ],
       },
     ],
