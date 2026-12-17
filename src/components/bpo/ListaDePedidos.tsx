@@ -25,7 +25,7 @@ export function ListaDePedidos({
   ordemDasEtapas: string[];
   lidosEm: Date | null;
   rotuloDaContraparte: string;
-  /** O que dizer quando a empresa nunca teve os pedidos lidos. */
+  /** O que dizer sem pedido guardado: a empresa nunca foi lida, ou a leitura não trouxe nenhum — daqui não se distingue. */
   semLeitura: string;
 }) {
   if (pedidos.length === 0) {

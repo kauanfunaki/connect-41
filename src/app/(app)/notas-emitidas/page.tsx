@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
 import { saoPauloParts } from "@/lib/agenda";
-import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { formatarReaisDeCentavos } from "@/lib/format";
@@ -70,7 +70,11 @@ export default async function NotasEmitidasPage({ searchParams }: { searchParams
     );
   }
 
-  const { contagem, notas, noTeto } = await notasEmitidasDoMes({ tenantId, companyId: empresa.id, cnpj: empresa.cnpj, competencia, tipo });
+  const [{ contagem, notas, noTeto }, veDocumentos] = await Promise.all([
+    notasEmitidasDoMes({ tenantId, companyId: empresa.id, cnpj: empresa.cnpj, competencia, tipo }),
+    // A ficha é do Documentos fiscais: sem ele, o link dava "não encontrada" (BUG-1401).
+    podeNoModulo(ctx, "fiscal_documentos", "ver"),
+  ]);
   const totais = totaisDasNotas(contagem);
   const endereco = (t: string | null) => `/notas-emitidas?empresa=${empresa.id}&mes=${competencia}${t ? `&tipo=${t}` : ""}`;
   const moeda = formatarReaisDeCentavos;
@@ -124,14 +128,21 @@ export default async function NotasEmitidasPage({ searchParams }: { searchParams
                   return (
                     <tr key={n.id} className="relative border-b border-border">
                       <td className={`px-3 tabular-nums ${COLUNA_PELO_CONTEUDO}`}>
-                        <Link
-                          href={`/documentos-fiscais/${n.id}`}
-                          aria-label={`Abrir ${nome}`}
-                          className="font-medium text-brand hover:underline after:absolute after:inset-0 after:content-['']"
-                        >
-                          {n.numero}
-                          {n.serie ? `/${n.serie}` : ""}
-                        </Link>
+                        {veDocumentos ? (
+                          <Link
+                            href={`/documentos-fiscais/${n.id}`}
+                            aria-label={`Abrir ${nome}`}
+                            className="font-medium text-brand hover:underline after:absolute after:inset-0 after:content-['']"
+                          >
+                            {n.numero}
+                            {n.serie ? `/${n.serie}` : ""}
+                          </Link>
+                        ) : (
+                          <>
+                            {n.numero}
+                            {n.serie ? `/${n.serie}` : ""}
+                          </>
+                        )}
                       </td>
                       <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{ROTULO_DO_TIPO_DA_NOTA[n.tipo]}</td>
                       <td className="px-3">

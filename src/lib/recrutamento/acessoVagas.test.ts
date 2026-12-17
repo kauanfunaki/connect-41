@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthContext } from "@/lib/auth/context";
 import { scopedVagaWhere } from "@/lib/auth/scope";
 import { recorteDasVagas } from "@/lib/ia/ferramentas-recrutamento-setor";
-import { acessoDoRecrutador, ehCoordenadorDoRecrutamento, regraDoRecrutador, regraPeloAcesso } from "./acessoVagas";
+import { acessoDoRecrutador, conduzOFunil, ehCoordenadorDoRecrutamento, regraDoRecrutador, regraPeloAcesso } from "./acessoVagas";
 
 function ctx(role: AuthContext["role"], sectors: string[], activeSector: string | null = null): AuthContext {
   return {
@@ -18,6 +18,23 @@ function ctx(role: AuthContext["role"], sectors: string[], activeSector: string 
 }
 
 const DO_RECRUTADOR = [{ restrictedToRecruiters: false }, { recrutadoresPermitidos: { some: { userId: "u1" } } }];
+
+describe("quem move os candidatos no funil (BUG-1401)", () => {
+  const daTech = { sectorCode: "tech" };
+  it("a coordenação do Recrutamento, em vaga de outro setor", () => {
+    expect(conduzOFunil(ctx("SECTOR_ADMIN", ["recrutamento"]), daTech)).toBe(true);
+  });
+  it("a coordenação do setor da vaga e o administrador, como antes", () => {
+    expect(conduzOFunil(ctx("SECTOR_ADMIN", ["tech"]), daTech)).toBe(true);
+    expect(conduzOFunil(ctx("ADMIN", []), daTech)).toBe(true);
+  });
+  it("quem só atua, outra coordenação e a Diretoria, não", () => {
+    expect(conduzOFunil(ctx("SECTOR_USER", ["recrutamento", "tech"]), daTech)).toBe(false);
+    expect(conduzOFunil(ctx("SECTOR_ADMIN", ["fiscal"]), daTech)).toBe(false);
+    expect(conduzOFunil(ctx("READONLY", []), daTech)).toBe(false);
+    expect(conduzOFunil({ ...ctx("SECTOR_ADMIN", ["recrutamento"]), subscriptionReadOnly: true }, daTech)).toBe(false);
+  });
+});
 
 describe("quem vê as vagas (decisão de 28/09)", () => {
   it("recrutador vê as vagas de todos os setores que não foram restritas, e as restritas em que foi escolhido", () => {

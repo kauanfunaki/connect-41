@@ -15,7 +15,7 @@ import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, 
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { saoPauloParts } from "@/lib/agenda";
 import { EditarProposta } from "@/components/valora/EditarProposta";
-import { acessoAoValora } from "@/lib/valora/servidor";
+import { acessoAoValora, empresasParaAProposta } from "@/lib/valora/servidor";
 import { brl } from "@/lib/valora/formato";
 import { formatInstantDate, formatarNumero } from "@/lib/format";
 import { ROTULO_REGIME, type Perfil } from "@/lib/valora/motor";
@@ -62,6 +62,7 @@ export default async function ValoraPage({ searchParams }: { searchParams: Promi
         precoConcorrente: true,
         status: true,
         motivo: true,
+        companyId: true,
         createdAt: true,
         createdBy: { select: { name: true } },
       },
@@ -94,6 +95,9 @@ export default async function ValoraPage({ searchParams }: { searchParams: Promi
     precoConcorrente: numero(p.precoConcorrente),
     regime: ROTULO_REGIME[(p.perfil as Perfil).regime] ?? "—",
   }));
+
+  // A mesma lista para todas as linhas: no navegador ela vai uma vez só.
+  const empresas = acesso.podeSimular && linhas.length > 0 ? await empresasParaAProposta(acesso.tenantId, linhas.map((l) => l.companyId)) : [];
 
   const naSituacao = (status: string) => porSituacao.find((s) => s.status === status)?._count._all ?? 0;
   const abertas = naSituacao("ABERTA");
@@ -187,7 +191,7 @@ export default async function ValoraPage({ searchParams }: { searchParams: Promi
                     <Selo tom={SITUACAO[p.status]?.tom ?? "marca"}>{SITUACAO[p.status]?.rotulo ?? p.status}</Selo>
                     {acesso.podeSimular && (
                       <div className="ml-auto">
-                        <EditarProposta proposta={p} />
+                        <EditarProposta proposta={p} empresas={empresas} />
                       </div>
                     )}
                   </PeDoCartao>
@@ -261,7 +265,7 @@ export default async function ValoraPage({ searchParams }: { searchParams: Promi
                           {formatInstantDate(p.createdAt)}
                           <span className="block text-micro text-fg-muted">{p.createdBy.name}</span>
                         </td>
-                        <td className="px-3">{acesso.podeSimular && <EditarProposta proposta={p} />}</td>
+                        <td className="px-3">{acesso.podeSimular && <EditarProposta proposta={p} empresas={empresas} />}</td>
                       </LinhaFiltravel>
                     ))}
                   </tbody>

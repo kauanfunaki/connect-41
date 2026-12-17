@@ -7,13 +7,15 @@
 // escreveu. Nada de lançamento, empresa ou processo passa por aqui.
 //
 // O recorte vem do `escopo`, montado por quem abre o chat depois de conferir o
-// acesso: `setores` é a lista de setores que a pessoa enxerga. Tela e manual
-// de setor fora dessa lista não aparecem — o mesmo filtro da barra lateral.
+// acesso: `setores` é a lista de setores que a pessoa enxerga (os manuais) e
+// `telas`, os módulos que ela abre, pela regra do menu (`lib/ajuda/acesso.ts`),
+// a mesma da central /ajuda e do "?".
 
 import { getPrisma } from "@/lib/prisma";
 import type { ContextoDaFerramenta, FerramentaRegistrada } from "@/lib/ia/ferramentas";
 import { getTenantModuleStates } from "@/lib/modules";
-import { getModuleDef, getModuleRoute } from "@/lib/module-catalog";
+import { getModuleRoute } from "@/lib/module-catalog";
+import { leitorDeArtigos, modulosDosSetores, modulosQueAPessoaAbre, telasGeraisDaPessoa } from "@/lib/ajuda/acesso";
 import { linkDaTela } from "@/lib/ia/legivel";
 import { buscarNaAjuda } from "@/lib/ajuda/busca";
 import { ondeNosSetores } from "@/lib/apoio/compartilhamento";
@@ -29,30 +31,62 @@ export const CAMINHO_DOS_QUADROS = "/setor/{setor}";
  * não podem divergir. (30/09: Conversas saiu — é módulo da Controladoria — e
  * Tarefas virou Meu dia.)
  */
-export const TELAS_GERAIS = [
+export type TelaGeral = {
+  tela: string;
+  caminho: string;
+  descricao: string;
+  /** O módulo que abre a tela: sem ele, ela não aparece. */
+  modulo?: string;
+  /** Só para quem abre Configurações (`abreConfiguracoes`). */
+  soQuemConfigura?: boolean;
+};
+
+export const TELAS_GERAIS: readonly TelaGeral[] = [
   { tela: "Início", caminho: "/home", descricao: "Resumo do dia com os painéis dos seus setores; o botão Personalizar escolhe o que aparece." },
   { tela: "Meu dia", caminho: "/tarefas", descricao: "O que é seu para hoje: o que venceu, o que vence, o que parou e o que está andando, de todos os setores. Coordenador vê também o time." },
   // Cada tela de Cadastros é um item do grupo no menu desde 10/11/2026 (pedido
   // do Kauan), sem abas no alto: aqui também, uma por tela, cada uma com o seu artigo.
   { tela: "Empresas", caminho: "/empresas", descricao: "As empresas atendidas pelo escritório, no grupo Cadastros do menu." },
   { tela: "Contatos", caminho: "/contatos", descricao: "As pessoas de cada empresa cliente (administrativo, financeiro, sócio, quem recebe as guias), no grupo Cadastros do menu. Todo usuário vê." },
-  { tela: "Transferências", caminho: "/transferencias", descricao: "Passar um assunto de uma empresa ou de um colaborador para outro setor, com prioridade, instrução e responsável por setor; duas abas, Em aberto e Finalizadas; em Em aberto, o seletor na barra da tabela separa o que chegou para o seu setor, o que está com você, o que você pediu e, para a coordenação, o que falta distribuir." },
+  { tela: "Transferências", caminho: "/transferencias", descricao: "Passar um assunto de uma empresa ou de um colaborador para outro setor, com prioridade, instrução e responsável por setor. As abas separam o que chegou para o seu setor, o que falta distribuir (para a coordenação), o que está com você, o que você enviou e as finalizadas." },
   {
     tela: "Solicitações",
     caminho: "/solicitacoes",
+    modulo: "portal_solicitacoes",
     descricao:
       "O que os clientes pedem pelo portal, por assunto: cada setor vê e responde as suas, com prazo de resposta. Nas abas, os pedidos ao cliente, os comunicados e os envios (documentos ao cliente com prova de leitura e aceite, em /solicitacoes/envios).",
   },
+  // As telas do menu Geral que são de todos os setores (16/12/2026, BUG-1401):
+  // só apareciam para quem era do setor dono do módulo.
+  { tela: "Atendimento", caminho: "/atendimento", modulo: "atendimento", descricao: "As conversas do WhatsApp do escritório que estão com o seu setor." },
+  { tela: "Arquivos", caminho: "/arquivos", modulo: "arquivos", descricao: "As pastas de cada empresa e do escritório, e o que fica compartilhado com o cliente no portal." },
+  { tela: "Chamados", caminho: "/chamados", modulo: "helpdesk", descricao: "Pedir ajuda ou uma melhoria ao Tech e acompanhar o andamento." },
+  { tela: "Repositório de senhas", caminho: "/apoio/senhas", modulo: "bpo_senhas", descricao: "No Apoio: as senhas do seu setor e as que outro setor compartilhou." },
+  { tela: "Repositório de manuais", caminho: "/apoio/manuais", modulo: "bpo_manual", descricao: "No Apoio: os procedimentos que o escritório escreveu, por setor." },
+  { tela: "Repositório de fluxos", caminho: "/apoio/fluxos", modulo: "bpo_fluxos", descricao: "No Apoio: os fluxos de trabalho do escritório, desenhados passo a passo." },
+  { tela: "Academia", caminho: "/academia", modulo: "academia", descricao: "O desafio do dia, os testes e o ranking da equipe, no chapéu de formatura do topo." },
   { tela: "Agenda", caminho: "/agenda", descricao: "Os prazos dos seus setores no calendário e, para coordenadores, as reuniões." },
   // O mesmo nome do menu, em `menuGeral.ts`: "Espaços" até 14/10/2026 e "Quadros" até 25/11/2026 (melhoria-842).
   { tela: "Quadro de tarefas", caminho: CAMINHO_DOS_QUADROS, descricao: "As tarefas do setor, com as atividades em lista ou em kanban, organizadas em espaços e pastas." },
+  { tela: "Notificações", caminho: "/notificacoes", descricao: "Tudo o que o sino avisou, para ler, arquivar e escolher o que aparece." },
+  { tela: "Sua conta", caminho: "/configuracoes", descricao: "O seu perfil, a senha, a aparência e os avisos no celular e no navegador." },
+  { tela: "Configurações", caminho: "/admin", soQuemConfigura: true, descricao: "O que vale para o escritório: usuários, setores e módulos, portal do cliente, integrações e IA." },
   { tela: "Busca", caminho: "Ctrl+K", descricao: "Acha qualquer tela, empresa ou colaborador pelo nome." },
   { tela: "Ajuda", caminho: "/ajuda", descricao: "Esta central: o que cada tela faz e os primeiros passos no Connect." },
-] as const;
+];
 
 /** Os setores do recorte — nunca do modelo. */
 export function setoresDoEscopo(ctx: ContextoDaFerramenta): Set<string> {
   return new Set((ctx.escopo.setores ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+}
+
+/**
+ * Os módulos que a pessoa abre. Vêm prontos no recorte (`escopo.telas`); sem
+ * eles, só pelos setores, como um funcionário deles.
+ */
+function modulosDoEscopo(ctx: ContextoDaFerramenta, estados: Parameters<typeof modulosQueAPessoaAbre>[0]["estados"]): Set<string> {
+  if (ctx.escopo.telas !== undefined) return new Set(ctx.escopo.telas.split(",").filter(Boolean));
+  return modulosQueAPessoaAbre({ quem: { role: "SECTOR_USER", sectors: [...setoresDoEscopo(ctx)] }, estados, chamados: ctx.escopo.chamado === "1" });
 }
 
 /** Tira as tags do HTML do editor e junta os espaços. */
@@ -97,18 +131,21 @@ export const FERRAMENTAS_DE_AJUDA: Record<string, FerramentaRegistrada> = {
       natureza: "leitura",
     },
     executar: async (_args, ctx) => {
-      const setores = setoresDoEscopo(ctx);
       const estados = await getTenantModuleStates(ctx.tenantId);
+      const abre = modulosDoEscopo(ctx, estados);
+      const gerais = telasGeraisDaPessoa(TELAS_GERAIS, { abre, configura: ctx.escopo.configura === "1" });
       // Cada tela com o link pronto ("[Contas a pagar](/pagar)"): a Ceci cita
       // a tela pelo nome e o chat desenha o link (13/10/2026).
       return {
-        gerais: TELAS_GERAIS.map((t) => (t.caminho.startsWith("/") && !t.caminho.includes("{") ? { ...t, link: linkDaTela(t.tela, t.caminho) } : t)),
-        doSetor: estados
-          .filter((m) => m.enabled && m.sectorCodes.some((s) => setores.has(s)))
-          .map((m) => {
-            const caminho = getModuleRoute(m.code) ?? `/setor/${m.sectorCode}/${m.code}`;
-            return { tela: m.label, setor: m.sectorCode, caminho, link: linkDaTela(m.label, caminho), descricao: m.description };
-          }),
+        gerais: gerais.map((t) => ({ ...(t.caminho.startsWith("/") && !t.caminho.includes("{") ? { link: linkDaTela(t.tela, t.caminho) } : { tela: t.tela, caminho: t.caminho }), descricao: t.descricao })),
+        // Só o link, que já traz o nome e o endereço: com os dois repetidos, a
+        // lista de quem vê tudo passava do teto do resultado (20 mil caracteres)
+        // e as últimas telas sumiam.
+        doSetor: modulosDosSetores(estados, abre).map((m) => ({
+          link: linkDaTela(m.label, getModuleRoute(m.code) ?? `/setor/${m.sectorCode}/${m.code}`),
+          setor: m.sectorCode,
+          descricao: m.description,
+        })),
       };
     },
   },
@@ -129,19 +166,8 @@ export const FERRAMENTAS_DE_AJUDA: Record<string, FerramentaRegistrada> = {
     executar: async (args, ctx) => {
       const termo = typeof args.termo === "string" ? args.termo.trim() : "";
       if (!termo) throw new Error("Informe o que procurar, ex.: 'transferência' ou 'S-2399'.");
-      const setores = setoresDoEscopo(ctx);
-      // O mesmo recorte de listar_minhas_telas e da central /ajuda: módulo
-      // ligado no escritório e de um setor que a pessoa enxerga. Módulo que
-      // não está nos estados do escritório segue o setor do catálogo.
-      const estados = new Map((await getTenantModuleStates(ctx.tenantId)).map((m) => [m.code, m]));
-      const podeVer = (modulo: string | null) => {
-        if (!modulo) return true;
-        const estado = estados.get(modulo);
-        if (estado) return estado.enabled && estado.sectorCodes.some((s) => setores.has(s));
-        const def = getModuleDef(modulo);
-        return def ? setores.has(def.sectorCode) : true;
-      };
-      const secoes = buscarNaAjuda(termo, podeVer);
+      // O mesmo recorte de listar_minhas_telas, da central /ajuda e do "?".
+      const secoes = buscarNaAjuda(termo, leitorDeArtigos(modulosDoEscopo(ctx, await getTenantModuleStates(ctx.tenantId))));
       if (secoes.length === 0) return { secoes: [], aviso: "Nada nos artigos da Ajuda; tente outras palavras, buscar_nos_manuais ou listar_minhas_telas." };
       return {
         secoes: secoes.map((s) => ({

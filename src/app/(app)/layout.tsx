@@ -28,7 +28,7 @@ import { getAccessibleTenantIds } from "@/lib/auth/tenantAccess";
 import { escritoriosDaTroca } from "@/lib/auth/trocaDeEscritorio";
 import { ChatDeIA } from "@/components/shell/ChatDeIA";
 import { agentesDoChat } from "@/lib/ia/chat/agentes";
-import { PARES_DE_CAMINHO } from "@/lib/ajuda/artigos";
+import { modulosQueAPessoaAbre, paresDoInterrogacao } from "@/lib/ajuda/acesso";
 import { configDoHelpdesk } from "@/lib/chamados/contexto";
 import { contarChamadosDoMenu, temAcessoAoModulo } from "@/lib/chamados/consultas";
 import { contextoDaTela } from "@/lib/atendimento/contexto";
@@ -416,7 +416,8 @@ export default async function AppLayout({
         profilePhotoUrl={me?.photoUrl ?? null}
         subscriptionReadOnly={ctx.subscriptionReadOnly}
         canSelfRegularizeSubscription={ctx.canSelfRegularizeSubscription}
-        paresDeAjuda={PARES_DE_CAMINHO}
+        // O "?" só abre artigo que a pessoa lê; o resto vai para a central (BUG-1401).
+        paresDeAjuda={paresDoInterrogacao(modulosQueAPessoaAbre({ quem: ctx, estados: moduleStates, chamados: chamadosLigados, escondidas }))}
         menuRecolhidoInicial={menuRecolhidoDoCookie((await cookies()).get(COOKIE_DO_MENU_LATERAL)?.value)}
       >
         <SessionKeeper />

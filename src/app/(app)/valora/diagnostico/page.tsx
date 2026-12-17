@@ -112,7 +112,7 @@ export default async function DiagnosticoDaCarteiraPage() {
         <Card>
           <EmptyState
             title="Nada para comparar ainda"
-            description="Falta proposta ganha ligada a uma empresa, com horas apontadas nos cards e processos dela."
+            description="Falta proposta ganha ligada a uma empresa, com horas apontadas nos cards e processos dela. A empresa se escolhe em “Registrar retorno”, no campo “Cliente no Connect”."
           />
         </Card>
       ) : (

@@ -85,6 +85,8 @@ export async function atualizarProposta(dados: {
   motivo: unknown;
   precoOferecido: unknown;
   precoConcorrente: unknown;
+  /** A empresa do Connect que fechou a proposta; "" tira a ligação. Ausente, fica como está. */
+  companyId?: unknown;
 }): Promise<ResultadoDoValora> {
   const c = await contexto(false);
   if (!c.ok) return { error: c.erro };
@@ -94,10 +96,20 @@ export async function atualizarProposta(dados: {
   const prisma = getPrisma();
   const atual = await prisma.valoraProposta.findFirst({ where: { id, tenantId: c.tenantId }, select: { id: true } });
   if (!atual) return { error: "Proposta não encontrada." };
+  // A ligação com a empresa (BUG-1401): é por ela que o Diagnóstico da carteira
+  // acha as horas do cliente, e nenhuma tela a gravava.
+  let empresa: { companyId?: string | null } = {};
+  if (dados.companyId !== undefined) {
+    const companyId = String(dados.companyId ?? "").trim();
+    if (companyId && !(await prisma.company.findFirst({ where: { id: companyId, tenantId: c.tenantId }, select: { id: true } }))) {
+      return { error: "Empresa não encontrada." };
+    }
+    empresa = { companyId: companyId || null };
+  }
   const motivo = String(dados.motivo ?? "").trim().slice(0, 500) || null;
   await prisma.valoraProposta.update({
     where: { id },
-    data: { status, motivo, precoOferecido: valor(dados.precoOferecido), precoConcorrente: valor(dados.precoConcorrente) },
+    data: { status, motivo, precoOferecido: valor(dados.precoOferecido), precoConcorrente: valor(dados.precoConcorrente), ...empresa },
   });
   await logAudit({ tenantId: c.tenantId, userId: c.ctx.userId, action: "valora.proposta.atualizar", entityType: "ValoraProposta", entityId: id, metadata: { status } });
   // A lista e a página da proposta (05/10), que também registra o retorno.

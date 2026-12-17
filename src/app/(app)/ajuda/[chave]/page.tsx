@@ -6,9 +6,10 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { VideoDoYouTube } from "@/components/ajuda/VideoDoYouTube";
-import { getAuthContext, canViewSector } from "@/lib/auth/context";
-import { getTenantModuleStates } from "@/lib/modules";
-import { artigoDaChave, moduloDoArtigo } from "@/lib/ajuda/artigos";
+import { getAuthContext } from "@/lib/auth/context";
+import { artigoDaChave } from "@/lib/ajuda/artigos";
+import { podeLerOArtigo } from "@/lib/ajuda/acesso";
+import { ajudaDaPessoa } from "@/lib/ajuda/acessoServidor";
 import { videoDoArtigo } from "@/lib/ajuda/videos";
 import { enderecoNoYouTube, idDoVideo } from "@/lib/ajuda/youtube";
 
@@ -16,8 +17,8 @@ import { enderecoNoYouTube, idDoVideo } from "@/lib/ajuda/youtube";
  * O passo a passo de uma tela (02/10/2026) — o destino do "?" do topo quando
  * a tela aberta tem artigo, e de cada cartão da central.
  *
- * Artigo de módulo só abre para quem enxerga o módulo ligado: é o mesmo
- * critério da central, que nunca mostra tela que a pessoa não abre.
+ * Artigo de módulo só abre para quem abre a tela (`podeLerOArtigo`): a mesma
+ * regra da central, do "?" e da Ceci, com as telas que são de todos.
  */
 export default async function ArtigoDeAjudaPage({
   params,
@@ -30,12 +31,8 @@ export default async function ArtigoDeAjudaPage({
   const artigo = artigoDaChave(decodeURIComponent(chave));
   if (!artigo) notFound();
 
-  const ctx = await getAuthContext();
-  const modulo = moduloDoArtigo(artigo);
-  if (modulo) {
-    const estado = (await getTenantModuleStates(ctx.tenantId)).find((m) => m.code === modulo);
-    if (!estado?.enabled || !canViewSector(ctx, estado.sectorCodes)) notFound();
-  }
+  const { abre } = await ajudaDaPessoa(await getAuthContext());
+  if (!podeLerOArtigo(artigo, abre)) notFound();
 
   // "Abrir a tela" leva de volta à tela de onde a pessoa veio pelo "?", com os
   // filtros dela — só caminho interno. Sem o "?", à tela do artigo.
@@ -86,7 +83,7 @@ export default async function ArtigoDeAjudaPage({
           )}
           {artigo.secoes.map((s, i) => (
             <section key={s.titulo} aria-labelledby={`secao-${i}`} className="flex flex-col gap-3">
-              <h2 id={`secao-${i}`} className="text-section font-semibold text-fg">
+              <h2 id={`secao-${i}`} className="scroll-mt-6 text-section font-semibold text-fg">
                 {s.titulo}
               </h2>
               <ol className="flex flex-col gap-2">

@@ -27,6 +27,8 @@ import { setoresDaEquipe } from "./citacoes";
 import { nomeDaTela, rotuloDaTela } from "./telas";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { MODULO_OPS } from "@/lib/ops/regras";
+import { abreConfiguracoes } from "@/lib/ajuda/acesso";
+import { ajudaDaPessoa } from "@/lib/ajuda/acessoServidor";
 import { configDoHelpdesk } from "@/lib/chamados/contexto";
 import { podeAbrir, setoresQuePodemAbrir } from "@/lib/chamados/acesso";
 import { setorDeOrigemAtivo } from "@/lib/auth/setorDeOrigemServidor";
@@ -101,8 +103,8 @@ const GUARDA_DO_CHAT =
   "De quem é cada assunto: Societário = abertura, alteração e baixa de empresas e processos nos órgãos; " +
   "Recrutamento = vagas e candidatos; Fiscal = notas fiscais (NF-e, CT-e, NFS-e) e XML; BPO = contas a pagar e a " +
   "receber, vencimentos, DRE, conciliação bancária, pendências com o cliente e aprovações; Contábil = balanço, " +
-  "balancete, lançamentos contábeis e fechamento contábil; DP = colaboradores, folha, férias, afastamentos e " +
-  "rescisões; Ajuda = como usar o Connect.\n" +
+  "balancete, lançamentos contábeis e fechamento contábil; DP = colaboradores, folha, férias, afastamentos, " +
+  "rescisões e eSocial; Ajuda = como usar o Connect.\n" +
   // O Tech na Ceci de todo setor (03/11/2026 — `src/lib/ia/ferramentas-tech.ts`).
   "Sistemas, robôs, sites e apps do escritório (o Orquestrador, que se chamava Ops Center) e pedidos ao Tech são com você, em qualquer setor — " +
   "não encaminhe. Para \"já existe algo que faz X?\", \"quem cuida de Y?\" ou \"o robô Z está funcionando?\", " +
@@ -379,7 +381,8 @@ export function setoresVisiveis(ctx: AuthContext, todos: string[]): string[] {
 /**
  * O recorte que segue com a conversa — nunca vem do modelo.
  *
- * Ajuda: os setores que a pessoa **vê** (telas e manuais). Recrutamento: os
+ * Ajuda: os setores que a pessoa **vê** (os manuais) e os módulos que ela abre
+ * (as telas e os artigos, `lib/ajuda/acesso.ts`). Recrutamento: os
  * setores em que ela **atua** — é a mesma regra das actions de vaga
  * (`canActOnSector(vaga.sectorCode)`), então a IA não lê vaga que a pessoa não
  * poderia mexer.
@@ -433,7 +436,10 @@ async function escopoBaseDoAgente(
   agentCode: string,
   todosOsSetores: string[]
 ): Promise<Record<string, string>> {
-  if (agentCode === "ajuda_do_connect") return { setores: setoresVisiveis(ctx, todosOsSetores).join(",") };
+  if (agentCode === "ajuda_do_connect") {
+    const { abre } = await ajudaDaPessoa(ctx);
+    return { setores: setoresVisiveis(ctx, todosOsSetores).join(","), telas: [...abre].join(","), configura: abreConfiguracoes(ctx) ? "1" : "" };
+  }
   if (agentCode === "assistente_do_bpo") {
     // Por módulo, e não pelo setor do agente: o DRE pode estar transferido
     // para o Financeiro, e quem opera contas a pagar não herda o DRE por isso.

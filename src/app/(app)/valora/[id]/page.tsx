@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { InfoRow } from "@/components/empresas/InfoRow";
 import { EditarProposta } from "@/components/valora/EditarProposta";
-import { acessoAoValora } from "@/lib/valora/servidor";
+import { acessoAoValora, empresasParaAProposta } from "@/lib/valora/servidor";
 import { brl, horas, num } from "@/lib/valora/formato";
 import { formatInstantDate } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
@@ -108,7 +108,8 @@ export default async function PropostaDoValoraPage({ params }: { params: Promise
         action={
           acesso.podeSimular ? (
             <EditarProposta
-              proposta={{ id: p.id, cliente: p.cliente, status: p.status, motivo: p.motivo, precoOferecido: oferecido, precoConcorrente: concorrente }}
+              proposta={{ id: p.id, cliente: p.cliente, status: p.status, motivo: p.motivo, precoOferecido: oferecido, precoConcorrente: concorrente, companyId: p.companyId }}
+              empresas={await empresasParaAProposta(acesso.tenantId, [p.companyId])}
             />
           ) : undefined
         }

@@ -91,7 +91,10 @@ describe("a trava: por que a gravação é recusada", () => {
     const motivo = motivoForaDoFoco(BLD, ["bld-f1", "padaria"]);
     expect(motivo).toMatch(/^Nada foi gravado/);
     expect(motivo).toContain("BLD (com 21 filiais)");
-    expect(motivo).toContain("Trocar empresa");
+    // Os nomes que a faixa tem hoje, e não os botões que saíram (BUG-1401).
+    expect(motivo).toContain("“Todas as empresas”");
+    expect(motivo).not.toMatch(/Trocar empresa|“Sair”/);
+    expect(motivoForaDoFoco(BLD, ["padaria"], "exportar")).not.toMatch(/Trocar empresa|“Sair”/);
   });
 
   it("empresa sem filial: só ela", () => {

@@ -69,7 +69,8 @@ export default async function AvaliacoesPage({ searchParams }: { searchParams: P
   );
 
   const periodo = (c: (typeof ciclos)[number]) => `${formatCalendarDate(c.startDate)}${c.endDate ? ` — ${formatCalendarDate(c.endDate)}` : ""}`;
-  const avaliacoes = (n: number) => `${n} avaliação${n !== 1 ? "ões" : ""}`;
+  // A palavra inteira, e não o singular com "ões" no fim: saía "2 avaliaçãoões" (BUG-1324).
+  const avaliacoes = (n: number) => contarItens(n, "avaliação", "avaliações");
 
   const abas = [
     { chave: "ciclos", rotulo: "Ciclos", href: "/avaliacoes", icone: <RefreshCcw />, contagem: abertos },

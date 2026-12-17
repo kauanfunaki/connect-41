@@ -54,7 +54,8 @@ export function FaixaDoPortal({ situacao, url, urlCurta, whatsapp, podeEditar }:
         : !situacao.publicada && situacao.motivo === "prazo_vencido"
           ? `As inscrições terminaram em ${situacao.prazo}${podeEditar ? "; para reabrir, mude o “Inscrições até” em Editar" : ""}.`
           : podeEditar
-            ? "Para divulgar, clique em Editar e marque “Publicar no portal de vagas”."
+            ? // O rótulo da caixa traz o nome do portal do escritório (`rotuloDePublicarVaga`).
+              "Para divulgar, clique em Editar e, em “Portal de vagas”, marque a caixa “Publicar no…”."
             : "Quem gerencia a vaga pode publicá-la.";
     return (
       <p className="mb-4 flex items-start gap-2 text-fs-2 text-fg-muted">

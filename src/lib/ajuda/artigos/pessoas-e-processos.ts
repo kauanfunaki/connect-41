@@ -70,7 +70,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       "Contratar transforma o candidato em colaborador com a admissão em andamento. Ele aparece em DP › Colaboradores, na empresa da vaga, como “Sem contrato”. Enquanto o DP não começar a admissão, dá para voltar atrás: no “⋯” do cartão, clique em “Desfazer contratação”, e o cartão volta para Proposta.",
       "A nota da triagem só ordena os candidatos — nunca reprova ninguém: quem avança ou reprova é o recrutador.",
       "O que vai para a IA: o PDF inteiro do currículo, uma vez, com o nome, a foto e tudo que estiver nele. Ela separa só o perfil profissional, e a nota é dada em cima desse perfil, que é pedido sem nome, idade, cidade nem foto.",
-      "Criar e editar a vaga, mexer nos requisitos e mover, reprovar ou contratar candidatos é de quem coordena o setor da vaga e do administrador. Quem atua na vaga adiciona candidatos, pontua os currículos e dá parecer.",
+      "Criar e editar a vaga e mexer nos requisitos é de quem coordena o setor da vaga e do administrador. Mover, reprovar ou contratar candidatos é deles e de quem coordena o Recrutamento, em vaga de qualquer setor. Quem atua na vaga adiciona candidatos, pontua os currículos e dá parecer.",
       "Localidade não entra nos requisitos da triagem: a IA não avalia a cidade, quem confere é o recrutador.",
       "A vaga aparece no portal enquanto estiver Aberta e até o dia de “Inscrições até”; depois, sai do portal sozinha. Sem “Cidade de trabalho”, vale a cidade da empresa.",
       "O botão “Perguntar à Ceci sobre esta vaga” abre a Ceci já com a vaga como assunto. Ela responde sobre os candidatos e sugere movimentos, mas não altera nada: cada sugestão só vale depois que você clica em “Aplicar”.",
@@ -127,11 +127,11 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         ],
       },
       {
-        titulo: "Inativar candidatos em massa",
+        titulo: "Inativar e reativar candidatos",
         passos: [
           "Na lista, marque a caixa de seleção de cada candidato, ou “Selecionar todos”.",
-          "Clique em “Inativar”.",
-          "Confirme.",
+          "Clique em “Inativar” e confirme.",
+          "Para trazer de volta, clique em “Filtros”, troque a “Situação” para “Inativos”, marque os candidatos e clique em “Reativar”.",
         ],
       },
     ],

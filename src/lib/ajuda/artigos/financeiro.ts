@@ -26,8 +26,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Trocar de empresa ou sair",
         passos: [
-          "Na faixa do topo, clique em “Trocar empresa” e busque a outra empresa por nome ou CNPJ. A tela volta para o começo, já na nova empresa.",
-          "Para voltar a ver todas as empresas, clique em “Sair”, na faixa. As telas abrem na última empresa que você abriu.",
+          "Na faixa do topo, clique no “+” e busque a outra empresa por nome, código ou CNPJ. Ela abre numa aba ao lado, e a tela volta para o começo, já na nova empresa.",
+          "Para voltar a ver todas as empresas, clique em “Todas as empresas”, na faixa.",
           "Na ficha da empresa em que você está trabalhando, o selo “Trabalhando nesta empresa” tem o mesmo “Sair”.",
         ],
       },
@@ -35,7 +35,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Quando algo é de outra empresa",
         passos: [
           "Um link para outra empresa (de uma notificação, por exemplo) abre a tela na empresa em que você está trabalhando, com um aviso dizendo o que o link pedia. Clique em “Sair do foco e abrir” no aviso para ver a outra.",
-          "Se algo tentar gravar em outra empresa — pagar, lançar, conciliar, alterar em lote, exportar —, nada é gravado, e o Connect diz em que empresa você está. Use “Trocar empresa” ou “Sair”, na faixa do topo, e faça de novo.",
+          "Se algo tentar gravar em outra empresa — pagar, lançar, conciliar, alterar em lote, exportar —, nada é gravado, e o Connect diz em que empresa você está. Abra a empresa pelo “+” da faixa do topo, ou clique em “Todas as empresas”, e faça de novo.",
         ],
       },
     ],
@@ -1379,6 +1379,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     chave: "fiscal_documentos",
     titulo: "Documentos",
     caminhos: ["/documentos-fiscais", "/sped-fiscal/enviar"],
+    outrosModulos: ["fiscal_acervo", "fiscal_classificacao"],
     resumo:
       "Os documentos fiscais de cada empresa, numa aba por tipo: “NF-e e CT-e” (o acervo), “NFS-e”, “Contratos e recibos”, “Recusados” e “Conferir chaves”. Aqui você traz o que falta e decide o que vira conta a pagar ou a receber — nada é emitido nesta tela.",
     secoes: [
@@ -1542,7 +1543,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Em “Trabalhando em”, no topo, escolha a empresa; ao lado do filtro, escolha o mês e clique em “Aplicar”.",
           "No alto, as notas autorizadas e as canceladas do mês, e o valor de NF-e e de NFS-e.",
           "Em “Tipo”, escolha “NF-e”, “NFS-e” ou “NFC-e” para ver só esse tipo.",
-          "Clique no número da nota para abrir a ficha dela, no Documentos fiscais.",
+          "Clique no número da nota para abrir a ficha dela, no Documentos fiscais. Sem acesso a essa tela, o número não é link.",
         ],
       },
     ],
@@ -1738,6 +1739,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     chave: "fiscal_fechamento",
     titulo: "SPED",
     caminhos: ["/sped-fiscal", "/sped-fiscal/fechamento"],
+    outrosModulos: ["fiscal_classificacao", "fiscal_icms_ipi", "fiscal_contribuicoes", "fiscal_configuracoes", "fiscal_operacao"],
     resumo:
       "A EFD do mês em quatro etapas — Classificação, Apuração, Fechamento e Gerar SPED. As três primeiras são feitas no Connect, sobre os documentos e o arquivo do motor SPED; o arquivo é gerado pelo agente do motor do escritório.",
     secoes: [
@@ -1774,7 +1776,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   {
     chave: "fiscal_painel",
     titulo: "Motor SPED",
-    caminhos: ["/sped-fiscal/motor"],
+    // Execuções é do Motor SPED: é este artigo que fala dela (BUG-1401).
+    caminhos: ["/sped-fiscal/motor", "/sped-fiscal/executar"],
     resumo:
       "As telas que falam direto com o motor SPED: painel, documentos e importações, classificação, apuração, conferência, execuções e SPED gerados. As gerações e validações rodam nos agentes do motor; o Connect só envia pedidos e consulta.",
     secoes: [

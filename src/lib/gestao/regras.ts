@@ -65,12 +65,23 @@ const DIA = 24 * 60 * 60 * 1000;
 const diasEntre = (a: Date, b: Date) => Math.floor((b.getTime() - a.getTime()) / DIA);
 
 /**
- * O prazo guardado como dia do calendário (card, pendência) chega à meia-noite
+ * O prazo guardado como dia do calendário (card) chega à meia-noite
  * UTC; o que tem hora (o prazo de resposta da solicitação) é um instante. O dia
  * de um é a data UTC, o do outro, a de São Paulo.
  */
 export function ehDiaDoCalendario(d: Date): boolean {
   return d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0;
+}
+
+/**
+ * O prazo que é só uma data, mas foi gravado com hora (a pendência ao cliente,
+ * ao meio-dia UTC), como dia do calendário: vale até o fim do dia dele em São
+ * Paulo. Sem isto, a pendência que vence hoje saía "Prazo venceu hoje" já de
+ * manhã (BUG-1305).
+ */
+export function comoDiaDoCalendario(prazo: Date | null): Date | null {
+  if (!prazo || ehDiaDoCalendario(prazo)) return prazo;
+  return new Date(`${saoPauloParts(prazo).dateKey}T00:00:00Z`);
 }
 
 /** O dia do prazo ("aaaa-mm-dd"), pela regra de cima. */

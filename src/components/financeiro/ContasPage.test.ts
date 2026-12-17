@@ -88,6 +88,11 @@ vi.mock("@/lib/financeiro/funilDasContas", () => ({ opcoesDoFiltroDasContas: m.o
 vi.mock("@/components/shared/BotaoDeExportar", () => ({ BotaoDeExportar: function BotaoDeExportar() {} }));
 
 const { ContasPage } = await import("./ContasPage");
+const { escolherEmpresaDaTela } = await import("@/lib/empresas/ultimaEmpresa");
+const { empresaLidaDoOmie } = await import("@/lib/integracoes/omie/viradaServidor");
+const { IncluirNoOmie } = await import("./ContasNoOmie");
+const { AdiantamentosDaEmpresa } = await import("./AdiantamentosDaEmpresa");
+const { CartoesDaEmpresa } = await import("./CartoesDaEmpresa");
 const { ContasTable } = await import("./ContasTable");
 const { AcoesEmLoteDasContas } = await import("./AcoesEmLoteDasContas");
 const { Pagination } = await import("@/components/shared/Pagination");
@@ -270,6 +275,32 @@ describe("Contas a pagar paginada, com um usuário só do BPO", () => {
 
     expect(m.findMany.mock.calls[0][0]).toMatchObject({ skip: 50, take: 1 });
     expect(achar(pagina, Pagination)[0].props).toMatchObject({ page: 2, totalPages: 2, total: 51 });
+  });
+});
+
+// BUG-1401: com filiais, a lista é da base inteira, e as abas de uma empresa só
+// pediam "Escolha uma empresa" sem haver como; "Incluir no Omie" sumia.
+describe("numa base com filiais, com uma unidade escolhida na faixa", () => {
+  const foco = { companyId: "c1", nome: "Empresa Um", logoUrl: null, matrizId: "c1", grupo: ["c1", "c2"], pedida: null };
+  const daBase = (f: typeof foco | null) => ({ escolha: { tipo: "todas" as const }, empresa: null, noSeletor: [], foco: f, empresasDeTodas: f ? f.grupo : null });
+
+  it("Adiantamentos e Cartões abrem os da unidade escolhida", async () => {
+    vi.mocked(escolherEmpresaDaTela).mockResolvedValueOnce(daBase(foco));
+    expect(achar(await abrir("PAGAR", { aba: "adiantamentos" }), AdiantamentosDaEmpresa)[0]?.props).toMatchObject({ companyId: "c1" });
+    vi.mocked(escolherEmpresaDaTela).mockResolvedValueOnce(daBase(foco));
+    expect(achar(await abrir("PAGAR", { aba: "cartoes" }), CartoesDaEmpresa)[0]?.props).toMatchObject({ companyId: "c1" });
+  });
+
+  it("“Incluir no Omie” aparece, com o nome da empresa em que a conta nasce", async () => {
+    vi.mocked(escolherEmpresaDaTela).mockResolvedValueOnce(daBase(foco));
+    vi.mocked(empresaLidaDoOmie).mockResolvedValueOnce(true);
+    const pagina = await abrir("PAGAR", { aba: "adiantamentos" });
+    expect(achar(pagina, IncluirNoOmie)[0]?.props).toMatchObject({ companyId: "c1", empresa: "Empresa Um" });
+  });
+
+  it("sem empresa na faixa, as abas seguem pedindo uma", async () => {
+    vi.mocked(escolherEmpresaDaTela).mockResolvedValueOnce(daBase(null));
+    expect(achar(await abrir("PAGAR", { aba: "adiantamentos" }), AdiantamentosDaEmpresa)).toHaveLength(0);
   });
 });
 

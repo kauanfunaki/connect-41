@@ -222,7 +222,7 @@ export function MeetingAlertOverlay() {
 
         {alerts.length > 1 && (
           <p className="text-fs-2 text-fg-muted mt-3 text-center">
-            +{alerts.length - 1} outra{alerts.length > 2 ? "s" : ""} reunião{alerts.length > 2 ? "ões" : ""} próxima{alerts.length > 2 ? "s" : ""} aguardando ciência
+            +{alerts.length > 2 ? `${alerts.length - 1} outras reuniões próximas` : "1 outra reunião próxima"} aguardando ciência
           </p>
         )}
       </div>

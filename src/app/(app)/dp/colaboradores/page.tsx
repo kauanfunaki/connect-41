@@ -22,6 +22,7 @@ import { numerosDoResumo } from "@/lib/colaboradores/resumoDaEmpresa";
 import { salarioRestrito } from "@/lib/dp2/salarioRestritoServidor";
 import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { pessoaPedidaForaDaTela } from "@/lib/dp/irParaODpServidor";
+import { canWriteEntity } from "@/lib/auth/policy";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { hojeIso } from "@/lib/datas/calendario";
 import { abrirTelaDeEmpresaDoDp2 } from "@/lib/dp2/tela";
@@ -162,7 +163,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         <div className="flex flex-wrap items-center gap-2">
           {tela.podeAgir && (
             <NovoColaboradorDoDp
-              hrefDaPessoaNova={doEscritorio.includes(tela.empresa.id) ? "/pessoas/nova?tipo=interno" : "/pessoas/nova?tipo=cliente"}
+              hrefDaPessoaNova={!canWriteEntity(tela.ctx) ? null : doEscritorio.includes(tela.empresa.id) ? "/pessoas/nova?tipo=interno" : "/pessoas/nova?tipo=cliente"}
               semContrato={opcoesDeColaborador(pessoas, (p) => !p.dp2Vinculo && p.active && !p.dismissalDate)}
               hrefDoContrato={hrefDaTela({ empresa: params.empresa }, {})}
             />

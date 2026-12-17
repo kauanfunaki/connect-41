@@ -65,7 +65,7 @@ export default async function PortalPendenciaPage({ params }: { params: Promise<
       />
 
       <ConversaDaPendencia
-        abertura={{ descricao: p.descricao, anexos: p.anexosDaAbertura, por: p.abertaPor, em: p.abertaEm }}
+        abertura={{ descricao: p.descricao, anexos: p.anexosDaAbertura, por: p.abertaPor, em: p.abertaEm, lado: "EQUIPE" }}
         mensagens={p.mensagens}
         baseDoDownload="/portal/pendencias/anexos"
         ladoDeQuemVe="CLIENTE"

@@ -300,6 +300,13 @@ export function descricaoDoFoco(foco: EmpresaEmFoco): string {
 }
 
 /**
+ * O que fazer para trabalhar em outra empresa, com os nomes da faixa de hoje
+ * (`FaixaDoFoco`): o “+” e “Todas as empresas”. “Trocar empresa” e “Sair” eram
+ * os botões até as abas da faixa (BUG-1401).
+ */
+export const COMO_TROCAR_DE_EMPRESA = "abra a empresa na faixa do topo, pelo “+”, ou clique em “Todas as empresas”.";
+
+/**
  * Por que a gravação é recusada, ou `null` quando pode gravar: sem foco, ou
  * com todas as empresas da gravação dentro dele. É a regra que toda action
  * de dinheiro das telas do foco aplica, por `recusaDoFoco`.
@@ -313,7 +320,7 @@ export function motivoForaDoFoco(
   if (companyIds.every((id) => dentroDoFoco(foco, id))) return null;
   const onde = descricaoDoFoco(foco!);
   if (oQue === "exportar") {
-    return `Nada foi exportado: você está trabalhando só em ${onde}, e isto é de outra empresa. Para exportar dela, use “Trocar empresa” ou “Sair”, na faixa do topo.`;
+    return `Nada foi exportado: você está trabalhando só em ${onde}, e isto é de outra empresa. Para exportar dela, ${COMO_TROCAR_DE_EMPRESA}`;
   }
-  return `Nada foi gravado: você está trabalhando só em ${onde}, e isto é de outra empresa. Para gravar nela, use “Trocar empresa” ou “Sair”, na faixa do topo.`;
+  return `Nada foi gravado: você está trabalhando só em ${onde}, e isto é de outra empresa. Para gravar nela, ${COMO_TROCAR_DE_EMPRESA}`;
 }

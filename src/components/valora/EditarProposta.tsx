@@ -11,6 +11,8 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { atualizarProposta } from "@/app/(app)/valora/actions";
 import { FormFooter } from "@/components/ui/FormFooter";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
+import type { Opcao } from "@/components/shared/SearchableSelect";
 
 type Proposta = {
   id: string;
@@ -19,6 +21,7 @@ type Proposta = {
   motivo: string | null;
   precoOferecido: number | null;
   precoConcorrente: number | null;
+  companyId: string | null;
 };
 
 const texto = (n: number | null) => (n === null ? "" : n.toFixed(2).replace(".", ","));
@@ -32,7 +35,7 @@ const texto = (n: number | null) => (n === null ? "" : n.toFixed(2).replace(".",
  * proposta esticava até caber o formulário. A janela tem rótulo em cada campo
  * e o rodapé padrão; os nomes enviados são os mesmos.
  */
-export function EditarProposta({ proposta }: { proposta: Proposta }) {
+export function EditarProposta({ proposta, empresas }: { proposta: Proposta; empresas: Opcao[] }) {
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
@@ -69,6 +72,7 @@ export function EditarProposta({ proposta }: { proposta: Proposta }) {
                 motivo: f.get("motivo"),
                 precoOferecido: f.get("precoOferecido"),
                 precoConcorrente: f.get("precoConcorrente"),
+                companyId: f.get("companyId"),
               });
               if ("error" in r) setErro(r.error);
               else setAberto(false);
@@ -104,6 +108,13 @@ export function EditarProposta({ proposta }: { proposta: Proposta }) {
               />
             </CampoForm>
           </FieldGrid>
+          <CampoForm
+            label="Cliente no Connect"
+            htmlFor={`${id}-empresa`}
+            dica="A empresa que fechou a proposta. É por ela que o Diagnóstico da carteira compara o honorário com as horas apontadas."
+          >
+            <CampoDeEmpresa id={`${id}-empresa`} name="companyId" opcoes={empresas} defaultValue={proposta.companyId ?? ""} vazioLabel="Nenhuma" />
+          </CampoForm>
           {/* Várias linhas desde 05/10: além do motivo, é onde ficam as
               observações da tratativa, que a página da proposta mostra. */}
           <CampoForm label="Motivo e observações" htmlFor={`${id}-motivo`}>
