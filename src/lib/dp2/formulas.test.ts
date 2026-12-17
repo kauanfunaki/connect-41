@@ -44,6 +44,6 @@ describe("catálogo de fórmulas do DP 2", () => {
   });
 
   it("nomeia as rubricas padrão de cada fórmula", () => {
-    expect(rubricasDaFormula(FORMULAS.find((f) => f.id === "hora-extra")!)).toEqual(["002 Horas extras 50%", "003 Horas extras 100%"]);
+    expect(rubricasDaFormula(FORMULAS.find((f) => f.id === "hora-extra")!)).toEqual(["1100 Horas extras", "1102 Horas extras em dobro"]);
   });
 });

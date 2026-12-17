@@ -1,6 +1,8 @@
 import type { BaseDeCalculo } from "./basesDeCalculo";
+import { TABELA_DE_RUBRICAS_DO_ESOCIAL } from "./esocial/tabelaDeRubricas";
 // As rubricas do DP 2 (11/11/2026): a lista padrão que todo escritório ganha no
-// primeiro acesso e o vocabulário que o motor entende.
+// primeiro acesso — desde 17/12/2026 (MEL-1422), a tabela de rubricas do eSocial,
+// a mesma para todas as empresas — e o vocabulário que o motor entende.
 //
 // Rubrica com `papel` é do motor: ele sabe calcular (salário do mês, hora extra
 // pela convenção, INSS pela tabela…). Rubrica sem papel é livre: o DP informa o
@@ -195,86 +197,165 @@ type Padrao = Omit<RubricaDoMotor, "incideInss" | "incideFgts" | "incideIrrf" | 
   /** INSS_IRRF: contribuinte individual (sem FGTS); SO_IRRF: bolsa de estágio. */
   incide: "TODAS" | "NENHUMA" | "SO_FGTS" | "INSS_IRRF" | "SO_IRRF" | "INSS_FGTS";
   entraNaMedia?: boolean;
+  /**
+   * O código da rubrica equivalente na tabela do eSocial (17/12/2026, MEL-1422):
+   * dela vêm o código, o nome, a natureza e os códigos de incidência. Sem ele, o
+   * papel não tem equivalente na tabela e fica com o código do Connect.
+   */
+  esocial?: string;
 };
 
 const PADRAO: Padrao[] = [
-  { codigo: "001", nome: "Salário", tipo: "PROVENTO", papel: "SALARIO", lancamento: "VALOR", incide: "TODAS" },
-  { codigo: "002", nome: "Horas extras 50%", tipo: "PROVENTO", papel: "HE50", lancamento: "HORAS", incide: "TODAS", entraNaMedia: true },
-  { codigo: "003", nome: "Horas extras 100%", tipo: "PROVENTO", papel: "HE100", lancamento: "HORAS", incide: "TODAS", entraNaMedia: true },
-  { codigo: "004", nome: "Adicional noturno", tipo: "PROVENTO", papel: "NOTURNO", lancamento: "HORAS", incide: "TODAS", entraNaMedia: true },
-  { codigo: "005", nome: "DSR sobre variáveis", tipo: "PROVENTO", papel: "DSR", lancamento: "VALOR", incide: "TODAS", entraNaMedia: true },
-  { codigo: "006", nome: "Adicional de insalubridade", tipo: "PROVENTO", papel: "INSALUBRIDADE", lancamento: "VALOR", incide: "TODAS" },
-  { codigo: "007", nome: "Adicional de periculosidade", tipo: "PROVENTO", papel: "PERICULOSIDADE", lancamento: "VALOR", incide: "TODAS" },
-  { codigo: "008", nome: "Salário-família", tipo: "PROVENTO", papel: "SALARIO_FAMILIA", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "009", nome: "Comissões", tipo: "PROVENTO", papel: null, lancamento: "VALOR", incide: "TODAS", entraNaMedia: true },
-  { codigo: "010", nome: "Gratificação", tipo: "PROVENTO", papel: null, lancamento: "VALOR", incide: "TODAS", entraNaMedia: true },
-  { codigo: "011", nome: "Prêmio", tipo: "PROVENTO", papel: null, lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "001", nome: "Salário", tipo: "PROVENTO", papel: "SALARIO", esocial: "1000", lancamento: "VALOR", incide: "TODAS" },
+  { codigo: "002", nome: "Horas extras 50%", tipo: "PROVENTO", papel: "HE50", esocial: "1100", lancamento: "HORAS", incide: "TODAS", entraNaMedia: true },
+  { codigo: "003", nome: "Horas extras 100%", tipo: "PROVENTO", papel: "HE100", esocial: "1102", lancamento: "HORAS", incide: "TODAS", entraNaMedia: true },
+  { codigo: "004", nome: "Adicional noturno", tipo: "PROVENTO", papel: "NOTURNO", esocial: "1130", lancamento: "HORAS", incide: "TODAS", entraNaMedia: true },
+  { codigo: "005", nome: "DSR sobre variáveis", tipo: "PROVENTO", papel: "DSR", esocial: "1210", lancamento: "VALOR", incide: "TODAS", entraNaMedia: true },
+  { codigo: "006", nome: "Adicional de insalubridade", tipo: "PROVENTO", papel: "INSALUBRIDADE", esocial: "1300", lancamento: "VALOR", incide: "TODAS" },
+  { codigo: "007", nome: "Adicional de periculosidade", tipo: "PROVENTO", papel: "PERICULOSIDADE", esocial: "1310", lancamento: "VALOR", incide: "TODAS" },
+  { codigo: "008", nome: "Salário-família", tipo: "PROVENTO", papel: "SALARIO_FAMILIA", esocial: "1720", lancamento: "VALOR", incide: "NENHUMA" },
   // Diferenças retroativas (funcionalidade-760): o INSS sai mês a mês na rubrica 066, não na base do mês.
-  { codigo: "012", nome: "Diferenças salariais retroativas", tipo: "PROVENTO", papel: "DIFERENCA_RETROATIVA", lancamento: "VALOR", incide: "TODAS" },
-  { codigo: "013", nome: "Salário-família retroativo", tipo: "PROVENTO", papel: "SALARIO_FAMILIA_RETROATIVO", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "012", nome: "Diferenças salariais retroativas", tipo: "PROVENTO", papel: "DIFERENCA_RETROATIVA", esocial: "3500", lancamento: "VALOR", incide: "TODAS" },
+  { codigo: "013", nome: "Salário-família retroativo", tipo: "PROVENTO", papel: "SALARIO_FAMILIA_RETROATIVO", esocial: "1721", lancamento: "VALOR", incide: "NENHUMA" },
   // Licença-prêmio paga em dinheiro (funcionalidade-763): salário ÷ 30 × dias, sem INSS, FGTS e IRRF.
   // Arredondamento do líquido (funcionalidade-758): sem incidências.
-  { codigo: "015", nome: "Arredondamento do líquido", tipo: "PROVENTO", papel: "ARREDONDAMENTO", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "077", nome: "Arredondamento do mês anterior", tipo: "DESCONTO", papel: "ARREDONDAMENTO_ANTERIOR", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "015", nome: "Arredondamento do líquido", tipo: "PROVENTO", papel: "ARREDONDAMENTO", esocial: "2050", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "077", nome: "Arredondamento do mês anterior", tipo: "DESCONTO", papel: "ARREDONDAMENTO_ANTERIOR", esocial: "5117", lancamento: "VALOR", incide: "NENHUMA" },
   { codigo: "014", nome: "Licença-prêmio indenizada", tipo: "PROVENTO", papel: "LICENCA_PREMIO_INDENIZADA", lancamento: "DIAS", incide: "NENHUMA" },
   // Férias na folha do mês (funcionalidade-745): o IRRF das férias é separado,
   // então férias e 1/3 entram no INSS e no FGTS do mês, mas não no IRRF.
-  { codigo: "040", nome: "Férias", tipo: "PROVENTO", papel: "FERIAS_GOZADAS", lancamento: "VALOR", incide: "INSS_FGTS" },
-  { codigo: "041", nome: "1/3 de férias", tipo: "PROVENTO", papel: "TERCO_FERIAS", lancamento: "VALOR", incide: "INSS_FGTS" },
-  { codigo: "042", nome: "Abono pecuniário de férias", tipo: "PROVENTO", papel: "ABONO_FERIAS", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "043", nome: "1/3 do abono de férias", tipo: "PROVENTO", papel: "TERCO_ABONO_FERIAS", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "044", nome: "Líquido de férias pago", tipo: "DESCONTO", papel: "FERIAS_LIQUIDO_PAGO", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "045", nome: "IRRF sobre férias", tipo: "DESCONTO", papel: "IRRF_FERIAS", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "040", nome: "Férias", tipo: "PROVENTO", papel: "FERIAS_GOZADAS", esocial: "1910", lancamento: "VALOR", incide: "INSS_FGTS" },
+  { codigo: "041", nome: "1/3 de férias", tipo: "PROVENTO", papel: "TERCO_FERIAS", esocial: "1920", lancamento: "VALOR", incide: "INSS_FGTS" },
+  { codigo: "042", nome: "Abono pecuniário de férias", tipo: "PROVENTO", papel: "ABONO_FERIAS", esocial: "1930", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "043", nome: "1/3 do abono de férias", tipo: "PROVENTO", papel: "TERCO_ABONO_FERIAS", esocial: "1940", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "044", nome: "Líquido de férias pago", tipo: "DESCONTO", papel: "FERIAS_LIQUIDO_PAGO", esocial: "5030", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "045", nome: "IRRF sobre férias", tipo: "DESCONTO", papel: "IRRF_FERIAS", esocial: "5191", lancamento: "VALOR", incide: "NENHUMA" },
   { codigo: "046", nome: "Férias proporcionais (intermitente)", tipo: "PROVENTO", papel: "FERIAS_INTERMITENTE", lancamento: "VALOR", incide: "TODAS" },
   { codigo: "047", nome: "1/3 de férias (intermitente)", tipo: "PROVENTO", papel: "TERCO_INTERMITENTE", lancamento: "VALOR", incide: "TODAS" },
   { codigo: "048", nome: "13º proporcional (intermitente)", tipo: "PROVENTO", papel: "DECIMO_INTERMITENTE", lancamento: "VALOR", incide: "SO_FGTS" },
-  { codigo: "050", nome: "Faltas", tipo: "DESCONTO", papel: "FALTA", lancamento: "DIAS", incide: "TODAS" },
-  { codigo: "051", nome: "DSR das faltas", tipo: "DESCONTO", papel: "DSR_FALTA", lancamento: "DIAS", incide: "TODAS" },
-  { codigo: "052", nome: "Atrasos", tipo: "DESCONTO", papel: "ATRASO", lancamento: "HORAS", incide: "TODAS" },
-  { codigo: "053", nome: "INSS", tipo: "DESCONTO", papel: "INSS", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "054", nome: "IRRF", tipo: "DESCONTO", papel: "IRRF", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "055", nome: "Vale-transporte", tipo: "DESCONTO", papel: "VALE_TRANSPORTE", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "056", nome: "Adiantamento salarial", tipo: "DESCONTO", papel: "ADIANTAMENTO", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "057", nome: "Pensão alimentícia", tipo: "DESCONTO", papel: "PENSAO", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "058", nome: "Desconto diverso", tipo: "DESCONTO", papel: null, lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "059", nome: "Contribuição sindical", tipo: "DESCONTO", papel: "CONTRIBUICAO_SINDICAL", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "060", nome: "13º salário — 1ª parcela", tipo: "PROVENTO", papel: "DECIMO_PRIMEIRA", lancamento: "VALOR", incide: "SO_FGTS" },
-  { codigo: "061", nome: "13º salário", tipo: "PROVENTO", papel: "DECIMO_SEGUNDA", lancamento: "VALOR", incide: "SO_FGTS" },
-  { codigo: "062", nome: "Adiantamento do 13º", tipo: "DESCONTO", papel: "DECIMO_ADIANTADO", lancamento: "VALOR", incide: "SO_FGTS" },
-  { codigo: "063", nome: "INSS sobre o 13º", tipo: "DESCONTO", papel: "INSS_DECIMO", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "064", nome: "IRRF sobre o 13º", tipo: "DESCONTO", papel: "IRRF_DECIMO", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "065", nome: "Previdência complementar", tipo: "DESCONTO", papel: "PREVIDENCIA_COMPLEMENTAR", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "050", nome: "Faltas", tipo: "DESCONTO", papel: "FALTA", esocial: "5060", lancamento: "DIAS", incide: "TODAS" },
+  { codigo: "051", nome: "DSR das faltas", tipo: "DESCONTO", papel: "DSR_FALTA", esocial: "5070", lancamento: "DIAS", incide: "TODAS" },
+  { codigo: "052", nome: "Atrasos", tipo: "DESCONTO", papel: "ATRASO", esocial: "5050", lancamento: "HORAS", incide: "TODAS" },
+  { codigo: "053", nome: "INSS", tipo: "DESCONTO", papel: "INSS", esocial: "5180", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "054", nome: "IRRF", tipo: "DESCONTO", papel: "IRRF", esocial: "5190", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "055", nome: "Vale-transporte", tipo: "DESCONTO", papel: "VALE_TRANSPORTE", esocial: "5090", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "056", nome: "Adiantamento salarial", tipo: "DESCONTO", papel: "ADIANTAMENTO", esocial: "5020", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "057", nome: "Pensão alimentícia", tipo: "DESCONTO", papel: "PENSAO", esocial: "5110", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "059", nome: "Contribuição sindical", tipo: "DESCONTO", papel: "CONTRIBUICAO_SINDICAL", esocial: "5120", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "060", nome: "13º salário — 1ª parcela", tipo: "PROVENTO", papel: "DECIMO_PRIMEIRA", esocial: "1800", lancamento: "VALOR", incide: "SO_FGTS" },
+  { codigo: "061", nome: "13º salário", tipo: "PROVENTO", papel: "DECIMO_SEGUNDA", esocial: "1810", lancamento: "VALOR", incide: "SO_FGTS" },
+  { codigo: "062", nome: "Adiantamento do 13º", tipo: "DESCONTO", papel: "DECIMO_ADIANTADO", esocial: "5040", lancamento: "VALOR", incide: "SO_FGTS" },
+  { codigo: "063", nome: "INSS sobre o 13º", tipo: "DESCONTO", papel: "INSS_DECIMO", esocial: "5181", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "064", nome: "IRRF sobre o 13º", tipo: "DESCONTO", papel: "IRRF_DECIMO", esocial: "5192", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "065", nome: "Previdência complementar", tipo: "DESCONTO", papel: "PREVIDENCIA_COMPLEMENTAR", esocial: "5150", lancamento: "VALOR", incide: "NENHUMA" },
   // Plano de saúde (funcionalidade-762): sem efeito no INSS, FGTS e IRRF do mês; vai no S-1210.
-  { codigo: "067", nome: "Plano de saúde", tipo: "DESCONTO", papel: "PLANO_SAUDE", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "067", nome: "Plano de saúde", tipo: "DESCONTO", papel: "PLANO_SAUDE", esocial: "5165", lancamento: "VALOR", incide: "NENHUMA" },
   { codigo: "068", nome: "Plano odontológico", tipo: "DESCONTO", papel: "PLANO_ODONTO", lancamento: "VALOR", incide: "NENHUMA" },
   { codigo: "069", nome: "Coparticipação do plano de saúde", tipo: "DESCONTO", papel: "COPARTICIPACAO_PLANO", lancamento: "VALOR", incide: "NENHUMA" },
   { codigo: "066", nome: "INSS sobre diferenças retroativas", tipo: "DESCONTO", papel: "INSS_DIFERENCA", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "070", nome: "Aviso prévio indenizado", tipo: "PROVENTO", papel: "AVISO_INDENIZADO", lancamento: "VALOR", incide: "SO_FGTS" },
-  { codigo: "071", nome: "Desconto do aviso prévio", tipo: "DESCONTO", papel: "AVISO_DESCONTO", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "072", nome: "Férias vencidas indenizadas", tipo: "PROVENTO", papel: "FERIAS_VENCIDAS_INDENIZADAS", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "073", nome: "Férias proporcionais indenizadas", tipo: "PROVENTO", papel: "FERIAS_PROPORC_INDENIZADAS", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "074", nome: "1/3 sobre férias indenizadas", tipo: "PROVENTO", papel: "TERCO_FERIAS_INDENIZADAS", lancamento: "VALOR", incide: "NENHUMA" },
-  { codigo: "080", nome: "Pró-labore", tipo: "PROVENTO", papel: "PRO_LABORE", lancamento: "VALOR", incide: "INSS_IRRF" },
-  { codigo: "081", nome: "Bolsa de estágio", tipo: "PROVENTO", papel: "BOLSA_ESTAGIO", lancamento: "VALOR", incide: "SO_IRRF" },
-  { codigo: "082", nome: "Serviço prestado (RPA)", tipo: "PROVENTO", papel: "SERVICO_AUTONOMO", lancamento: "VALOR", incide: "INSS_IRRF" },
+  { codigo: "070", nome: "Aviso prévio indenizado", tipo: "PROVENTO", papel: "AVISO_INDENIZADO", esocial: "3030", lancamento: "VALOR", incide: "SO_FGTS" },
+  { codigo: "071", nome: "Desconto do aviso prévio", tipo: "DESCONTO", papel: "AVISO_DESCONTO", esocial: "5000", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "072", nome: "Férias vencidas indenizadas", tipo: "PROVENTO", papel: "FERIAS_VENCIDAS_INDENIZADAS", esocial: "3060", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "073", nome: "Férias proporcionais indenizadas", tipo: "PROVENTO", papel: "FERIAS_PROPORC_INDENIZADAS", esocial: "3050", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "074", nome: "1/3 sobre férias indenizadas", tipo: "PROVENTO", papel: "TERCO_FERIAS_INDENIZADAS", esocial: "3070", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "080", nome: "Pró-labore", tipo: "PROVENTO", papel: "PRO_LABORE", esocial: "2130", lancamento: "VALOR", incide: "INSS_IRRF" },
+  { codigo: "081", nome: "Bolsa de estágio", tipo: "PROVENTO", papel: "BOLSA_ESTAGIO", esocial: "2100", lancamento: "VALOR", incide: "SO_IRRF" },
+  { codigo: "082", nome: "Serviço prestado (RPA)", tipo: "PROVENTO", papel: "SERVICO_AUTONOMO", esocial: "2110", lancamento: "VALOR", incide: "INSS_IRRF" },
   { codigo: "090", nome: "FGTS do mês", tipo: "INFORMATIVA", papel: "FGTS", lancamento: "VALOR", incide: "NENHUMA" },
   // Afastamento por acidente do trabalho (funcionalidade-864): a remuneração dos dias pagos pelo INSS, só para o FGTS.
-  { codigo: "091", nome: "Base do FGTS no afastamento por acidente", tipo: "INFORMATIVA", papel: "BASE_FGTS_ACIDENTE", lancamento: "VALOR", incide: "SO_FGTS" },
+  { codigo: "091", nome: "Base do FGTS no afastamento por acidente", tipo: "INFORMATIVA", papel: "BASE_FGTS_ACIDENTE", esocial: "1740", lancamento: "VALOR", incide: "SO_FGTS" },
   // Empréstimo consignado (funcionalidade-750): a parcela do Crédito do Trabalhador, sem incidências (natureza 9253).
-  { codigo: "078", nome: "Empréstimo consignado", tipo: "DESCONTO", papel: "CONSIGNADO", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "078", nome: "Empréstimo consignado", tipo: "DESCONTO", papel: "CONSIGNADO", esocial: "9700", lancamento: "VALOR", incide: "NENHUMA" },
 ];
 
-/** As rubricas que todo escritório ganha no primeiro acesso ao DP 2. */
-export const RUBRICAS_PADRAO: readonly RubricaDoMotor[] = PADRAO.map(({ incide, entraNaMedia, ...r }) => ({
-  ...r,
-  incideInss: incide === "TODAS" || incide === "INSS_IRRF" || incide === "INSS_FGTS",
-  incideFgts: incide === "TODAS" || incide === "SO_FGTS" || incide === "INSS_FGTS",
-  incideIrrf: incide === "TODAS" || incide === "INSS_IRRF" || incide === "SO_IRRF",
-  // As variáveis da lista padrão entram nas três médias; o escritório separa depois.
-  mediaFerias: entraNaMedia ?? false,
-  mediaDecimo: entraNaMedia ?? false,
-  mediaRescisao: entraNaMedia ?? false,
-}));
+/** A rubrica da lista padrão, com o que vai no S-1010 (17/12/2026, MEL-1422). */
+export type RubricaPadrao = RubricaDoMotor & {
+  naturezaEsocial: string | null;
+  codIncCP: string | null;
+  codIncIRRF: string | null;
+  codIncFGTS: string | null;
+};
+
+const NA_TABELA = new Map(TABELA_DE_RUBRICAS_DO_ESOCIAL.map((l) => [l[0], l]));
+const TIPO_NA_TABELA: Record<1 | 2 | 3 | 4, TipoDaRubrica> = { 1: "PROVENTO", 2: "DESCONTO", 3: "INFORMATIVA", 4: "INFORMATIVA" };
+
+/** As rubricas do motor, com o código, o nome e as incidências do eSocial da equivalente na tabela. */
+const DO_MOTOR: RubricaPadrao[] = PADRAO.map(({ incide, entraNaMedia, esocial, ...r }) => {
+  const t = esocial ? NA_TABELA.get(esocial) : undefined;
+  if (esocial && !t) throw new Error(`Rubrica ${esocial} do papel ${r.papel} fora da tabela do eSocial.`);
+  return {
+    ...r,
+    codigo: t?.[0] ?? r.codigo,
+    nome: t?.[1] ?? r.nome,
+    incideInss: incide === "TODAS" || incide === "INSS_IRRF" || incide === "INSS_FGTS",
+    incideFgts: incide === "TODAS" || incide === "SO_FGTS" || incide === "INSS_FGTS",
+    incideIrrf: incide === "TODAS" || incide === "INSS_IRRF" || incide === "SO_IRRF",
+    // As variáveis da lista padrão entram nas três médias; o escritório separa depois.
+    mediaFerias: entraNaMedia ?? false,
+    mediaDecimo: entraNaMedia ?? false,
+    mediaRescisao: entraNaMedia ?? false,
+    naturezaEsocial: t?.[2] ?? null,
+    codIncCP: t?.[4] ?? null,
+    codIncIRRF: t?.[5] ?? null,
+    codIncFGTS: t?.[6] ?? null,
+  };
+});
+
+/**
+ * As incidências que o motor soma na folha do mês, pelo código do eSocial:
+ * INSS 11 (base mensal), 13 e 15 (exclusivas do empregador e do segurado) e 21
+ * (salário-maternidade); IRRF 11 (remuneração mensal); FGTS 11 (mensal) e 21
+ * (aviso prévio indenizado). As do 13º, das férias e da PLR o motor apura à parte.
+ */
+const INSS_NO_MES = new Set(["11", "13", "15", "21"]);
+const FGTS_NO_MES = new Set(["11", "21"]);
+
+const CODIGOS_DO_MOTOR = new Set(DO_MOTOR.map((r) => r.codigo));
+
+/** As outras rubricas da tabela do eSocial: livres, lançadas por valor. */
+const LIVRES: RubricaPadrao[] = TABELA_DE_RUBRICAS_DO_ESOCIAL.filter((l) => !CODIGOS_DO_MOTOR.has(l[0])).map(([codigo, nome, natureza, tp, cp, irrf, fgts, repercute]) => {
+  const tipo = TIPO_NA_TABELA[tp];
+  const provento = tipo === "PROVENTO";
+  return {
+    codigo,
+    nome,
+    tipo,
+    papel: null,
+    lancamento: "VALOR",
+    incideInss: INSS_NO_MES.has(cp),
+    incideFgts: FGTS_NO_MES.has(fgts),
+    incideIrrf: irrf === "11",
+    // A repercussão da tabela: a variável que reflete nas férias, no 13º e na rescisão entra na média.
+    mediaFerias: provento && repercute.includes("F"),
+    mediaDecimo: provento && repercute.includes("D"),
+    mediaRescisao: provento && repercute.includes("R"),
+    naturezaEsocial: natureza,
+    codIncCP: cp,
+    codIncIRRF: irrf,
+    codIncFGTS: fgts,
+  };
+});
+
+/**
+ * A lista padrão de todas as empresas (17/12/2026, MEL-1422): a tabela de
+ * rubricas do eSocial, com as do motor ligadas à equivalente, e os papéis sem
+ * equivalente na tabela com o código do Connect.
+ */
+export const RUBRICAS_PADRAO: readonly RubricaPadrao[] = [...DO_MOTOR, ...LIVRES].sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
+
+/** Os códigos da tabela do eSocial: o escritório que já tem um deles já passou para a tabela. */
+export const CODIGOS_DA_TABELA: ReadonlySet<string> = new Set(TABELA_DE_RUBRICAS_DO_ESOCIAL.map((l) => l[0]));
+
+/**
+ * As rubricas livres da lista padrão antiga do Connect (até 17/12/2026), que a
+ * tabela do eSocial substituiu: ao passar para a tabela, as sem uso ficam inativas.
+ */
+export const LIVRES_DA_LISTA_ANTIGA: readonly { codigo: string; nome: string }[] = [
+  { codigo: "009", nome: "Comissões" },
+  { codigo: "010", nome: "Gratificação" },
+  { codigo: "011", nome: "Prêmio" },
+  { codigo: "058", nome: "Desconto diverso" },
+];
 
 /** A hora extra de 50% da lista padrão: o modelo da hora extra de percentual fixo. */
 const PADRAO_DA_HE: RubricaDoMotor = RUBRICAS_PADRAO.find((r) => r.papel === "HE50")!;
@@ -299,7 +380,7 @@ export function regraDeLancamento(r: { papel: string | null; tipo: string; lanca
  * semeadura do primeiro acesso, e a de quando uma rubrica de papel nova entra
  * no código. As livres da lista padrão só entram na primeira vez.
  */
-export function rubricasQueFaltam(existentes: readonly { codigo: string; papel: string | null }[]): RubricaDoMotor[] {
+export function rubricasQueFaltam(existentes: readonly { codigo: string; papel: string | null }[]): RubricaPadrao[] {
   const papeis = new Set(existentes.map((r) => r.papel).filter(Boolean));
   const codigos = new Set(existentes.map((r) => r.codigo));
   const primeiraVez = existentes.length === 0;
