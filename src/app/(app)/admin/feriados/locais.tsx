@@ -5,6 +5,7 @@ import { REGRAS_MOVEIS, UFS, dataNoAno, ehRegraMovel } from "@/lib/dp2/feriados"
 import { FERIADOS_DO_BRASIL } from "@/lib/dp2/feriadosDoBrasil";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { AcaoNoAlto } from "@/components/shared/AcaoNoAlto";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
@@ -58,6 +59,16 @@ export async function AbaLocais({ tenantId, p, grava, enderecoDaAba }: { tenantI
 
   return (
     <>
+      {grava && (
+        <AcaoNoAlto>
+          <Button href={enderecoDaAba({ uf: uf ?? undefined, origem: origem ?? undefined, q: p.busca, importar: "1" })} scroll={false} variant="secondary">
+            <Upload size={14} aria-hidden /> Importar
+          </Button>
+          <Button href={enderecoDaAba({ uf: uf ?? undefined, origem: origem ?? undefined, q: p.busca, novo: "1" })} scroll={false}>
+            <Plus size={14} aria-hidden /> Novo feriado
+          </Button>
+        </AcaoNoAlto>
+      )}
       <CascoDaTabela
         contagem={contarItens(linhas.length, "feriado", "feriados")}
         busca={<DebouncedSearchInput paramName="q" placeholder="Buscar feriado ou município" aria-label="Buscar feriado ou município" className="w-full" />}
@@ -78,18 +89,6 @@ export async function AbaLocais({ tenantId, p, grava, enderecoDaAba }: { tenantI
               { chave: "ano", rotulo: "Ano", vazioLabel: String(new Date().getUTCFullYear()), sempreVisivel: true, opcoes: [p.ano - 1, p.ano + 1].map((a) => ({ value: String(a), label: String(a) })) },
             ]}
           />
-        }
-        acoes={
-          grava && (
-            <span className="inline-flex items-center gap-2">
-              <Button href={enderecoDaAba({ uf: uf ?? undefined, origem: origem ?? undefined, q: p.busca, importar: "1" })} scroll={false} size="sm" variant="secondary">
-                <Upload size={14} aria-hidden /> Importar
-              </Button>
-              <Button href={enderecoDaAba({ uf: uf ?? undefined, origem: origem ?? undefined, q: p.busca, novo: "1" })} scroll={false} size="sm">
-                <Plus size={14} aria-hidden /> Novo feriado
-              </Button>
-            </span>
-          )
         }
       >
         {linhas.length === 0 ? (

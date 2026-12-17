@@ -5,6 +5,8 @@ import { getPrisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Button } from "@/components/ui/Button";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { Pagination } from "@/components/shared/Pagination";
@@ -117,19 +119,19 @@ export default async function ValoraPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Valora"
         action={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {acesso.podeGerir && (
-              <Button href="/valora/diagnostico" variant="secondary" size="sm">
-                <Stethoscope size={14} /> Diagnóstico da carteira
-              </Button>
-            )}
-            {acesso.podeGerir && (
-              <Button href="/valora/parametros" variant="secondary" size="sm">
-                <Settings size={14} /> Parâmetros
-              </Button>
+              <MenuDeMaisAcoes rotulo="Mais ações do Valora" size="md" width={290} sempreMenu classeDoGatilho="h-9! w-9!">
+                <ItemDoMenu href="/valora/diagnostico" icone={<Stethoscope />} descricao="O honorário de cada cliente contra o preço-alvo.">
+                  Diagnóstico da carteira
+                </ItemDoMenu>
+                <ItemDoMenu href="/valora/parametros" icone={<Settings />} descricao="Custos, margens e pesos que formam o preço.">
+                  Parâmetros
+                </ItemDoMenu>
+              </MenuDeMaisAcoes>
             )}
             {acesso.podeSimular && (
-              <Button href="/valora/nova" size="sm">
+              <Button href="/valora/nova">
                 <Calculator size={14} /> Nova simulação
               </Button>
             )}

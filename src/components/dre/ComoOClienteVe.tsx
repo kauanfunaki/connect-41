@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
+import { Selo } from "@/components/ui/Selo";
 import { DreDoCliente } from "@/components/dre/DreDoCliente";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
 import type { RegimeDaTela } from "@/lib/dre/visaoDaDre";
@@ -13,23 +14,19 @@ import type { RegimeDaTela } from "@/lib/dre/visaoDaDre";
  * Morava em `app/(app)/dre/page.tsx`, numa moldura "Prévia do portal": a
  * prévia tinha as próprias abas (Caixa | Competência) e o próprio filtro, e a
  * moldura separava as duas navegações. Sem as abas de dentro, o mês entra na
- * fileira dos filtros ao lado de "Visão" (`naFileira`), e o selo ao lado dela
- * diz que é a tela do portal.
+ * fileira dos filtros, ao lado do selo que diz que é a tela do portal.
  */
 export async function ComoOClienteVe({
   tenantId,
   companyId,
   regime,
   params,
-  naFileira,
 }: {
   tenantId: string;
   companyId: string;
   regime: RegimeDaTela;
   /** `mes` ("AAAA-MM") e `ano` do endereço, no formato do portal. */
   params: { mes?: string; ano?: string };
-  /** O seletor "Visão", na fileira do mês. */
-  naFileira: React.ReactNode;
 }) {
   const bloqueada = await telaBloqueadaNoPortal(tenantId, "/portal/dre", { empresa: companyId });
   return (
@@ -49,7 +46,7 @@ export async function ComoOClienteVe({
         regimeDaTela={regime}
         acao={regime === "caixa" ? "/dre" : "/dre/economica"}
         manter={{ como: "cliente" }}
-        naFileira={naFileira}
+        naFileira={<Selo tom="marca">Como aparece no portal · só leitura</Selo>}
       />
     </>
   );

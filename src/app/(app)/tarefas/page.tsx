@@ -10,6 +10,8 @@ import {
   Users,
   Video,
 } from "lucide-react";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MeuDiaEditavel, type BlocoDoMeuDia, type FonteDoMeuDia } from "@/components/tarefas/MeuDiaEditavel";
 import { modelosDisponiveis } from "@/lib/meuDia/modelos";
@@ -483,15 +485,18 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
     />
   );
   // A Agenda saiu do menu por padrão (25/11/2026, melhoria-843): o caminho
-  // fixo para ela passa a ser este botão — o único da tela desde 02/12/2026,
+  // fixo para ela é esta tela, no "⋯" desde 17/12/2026 (MEL-1416; no Meu dia, o
+  // "⋯" é do `MeuDiaEditavel`, com o Personalizar) — o único desde 02/12/2026,
   // quando saiu o "Abrir agenda" dos Prazos. O "Todas as tarefas" saiu no
   // mesmo dia: quem quer o quadro entra pelo Quadro de tarefas, e o "Ver
   // todas" de cada bloco abre a lista inteira aqui mesmo (decisões 2 e 5 dos
   // Ajustes Gerais).
   const agenda = (
-    <Button href="/agenda" variant="secondary" size="sm">
-      <CalendarDays size={14} /> Agenda
-    </Button>
+    <MenuDeMaisAcoes rotulo="Mais ações do Meu time" size="md" width={200} sempreMenu>
+      <ItemDoMenu href="/agenda" icone={<CalendarDays />}>
+        Agenda
+      </ItemDoMenu>
+    </MenuDeMaisAcoes>
   );
 
   const subtituloNaTela = <span className="first-letter:uppercase inline-block">{subtitulo}</span>;
@@ -551,7 +556,6 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
           titulo="Meu dia"
           subtitulo={subtituloNaTela}
           antes={visao}
-          depois={agenda}
           topo={totais}
           colunas={colunas}
           fontesLigadas={meu.blocos.filter((k) => fontes.some((f) => f.key === k))}

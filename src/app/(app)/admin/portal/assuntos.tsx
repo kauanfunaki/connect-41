@@ -1,4 +1,4 @@
-import { Plus, SquareKanban } from "lucide-react";
+import { SquareKanban } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getActiveSectors, getSectorMaps } from "@/lib/sectors";
 import { garantirAssuntosPadrao } from "@/lib/solicitacoes/assuntos";
@@ -6,7 +6,6 @@ import { listasParaOsAssuntos } from "@/lib/solicitacoes/cartaoServidor";
 import { avisoDoLinkPublico, enderecoDoPedido } from "@/lib/solicitacoes/linkPublico";
 import { filtrarAssuntos, lerSituacaoDosAssuntos, HREF_DOS_ASSUNTOS } from "@/lib/solicitacoes/listaDosAssuntos";
 import { isModuleEnabled } from "@/lib/modules";
-import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -88,11 +87,6 @@ export async function AbaDosAssuntos({
         contagem={contarItens(visiveis.length, "assunto", "assuntos")}
         busca={<DebouncedSearchInput paramName="q" placeholder="Buscar assunto" aria-label="Buscar assunto" className="w-full" />}
         filtros={<FiltrosDaTela naBarra campos={[FILTRO_DA_SITUACAO]} />}
-        acoes={
-          <Button href={`${HREF_DOS_ASSUNTOS}&novo=1`} scroll={false} size="sm">
-            <Plus size={14} aria-hidden /> Novo assunto
-          </Button>
-        }
       >
         {visiveis.length === 0 ? (
           <EmptyState

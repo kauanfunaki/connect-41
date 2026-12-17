@@ -1,9 +1,8 @@
-import { AlertTriangle, Bot, CalendarClock, Landmark, ShieldCheck, ListChecks } from "lucide-react";
-import { ImportarLicencas } from "@/components/societario/ImportarLicencas";
-import { AvisoPorEmail } from "@/components/societario/AvisoPorEmail";
+import { AlertTriangle, CalendarClock, ShieldCheck, ListChecks } from "lucide-react";
+import { AbasDasLicencas } from "@/components/societario/AbasDasLicencas";
+import { MaisAcoesDasLicencas } from "@/components/societario/MaisAcoesDasLicencas";
 import { lerConfiguracaoDoAviso, MODULO_DAS_CERTIDOES } from "@/lib/societario/avisoDeVencimentoServidor";
 import { temSmtpConfigurado } from "@/lib/email/sendMail";
-import { Button } from "@/components/ui/Button";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { notFound } from "next/navigation";
 import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
@@ -104,34 +103,16 @@ export default async function LicencasPage({
         title="Licenças"
         action={
           <div className="flex flex-wrap items-center gap-2">
-            {/* A fila do robô (30/10/2026): o alvará pedido no ⋯ da licença.
-                Botão, e não link de texto, desde 03/11/2026 — e também no menu. */}
-            {roboLigado && (
-              <Button href="/robo" variant="secondary" size="sm">
-                <Bot size={14} /> Tarefas automáticas
-              </Button>
-            )}
-            {/* A situação da inscrição estadual pelo arquivo da Receita do PR (16/12/2026, MEL-1371). */}
-            <Button href="/licencas/inscricao-estadual" variant="secondary" size="sm">
-              <Landmark size={14} /> Inscrição estadual
-            </Button>
-            {/* Importar de planilha (lote B de 03/11/2026), com o modelo do Connect. */}
-            {/* O e-mail diário de vencimentos (12/11/2026), o que o Radar Societário mandava. */}
-            {podeAgir && (
-              <>
-                <AvisoPorEmail
-                  ligado={avisoPorEmail?.ligado ?? false}
-                  emails={avisoPorEmail?.emails ?? []}
-                  smtp={smtp}
-                  comCertidoes={comCertidoes}
-                />
-                <ImportarLicencas />
-                <NovaLicenca orgaos={orgaosDoForm} />
-              </>
-            )}
+            <MaisAcoesDasLicencas
+              podeAgir={podeAgir}
+              roboLigado={roboLigado}
+              aviso={{ ligado: avisoPorEmail?.ligado ?? false, emails: avisoPorEmail?.emails ?? [], smtp, comCertidoes }}
+            />
+            {podeAgir && <NovaLicenca orgaos={orgaosDoForm} />}
           </div>
         }
       />
+      <AbasDasLicencas ativa="licencas" />
 
       {/* Quatro números em cartão, cada um abrindo o seu recorte — eram uma
           frase-resumo e cinco pílulas (conferência de 30/09). */}

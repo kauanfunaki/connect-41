@@ -221,14 +221,6 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
               ]}
             />
           }
-          acoes={
-            podeGerir ? (
-              <Button href={comParam("nova", "1")} scroll={false} size="sm">
-                <Plus size={14} aria-hidden="true" />
-                Nova rubrica
-              </Button>
-            ) : undefined
-          }
         >
           {linhas.length === 0 ? (
             <EmptyState icon={<Search />} title="Nenhuma rubrica encontrada" description="Tente outra busca ou tire um filtro." />
@@ -434,7 +426,18 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
 
   return (
     <PageContainer>
-      <PageHeader title="Rubricas" />
+      {/* O "+ Novo" é o da aba aberta (17/12/2026, MEL-1416): nas outras duas não há o que criar. */}
+      <PageHeader
+        title="Rubricas"
+        action={
+          podeGerir && (aba === "bases" || aba === "rubricas") ? (
+            <Button href={aba === "bases" ? `${daAba("bases")}&nova=1` : comParam("nova", "1")} scroll={false}>
+              <Plus size={14} aria-hidden="true" />
+              {aba === "bases" ? "Nova base" : "Nova rubrica"}
+            </Button>
+          ) : undefined
+        }
+      />
       <AbasDeLink abas={abas} ativa={aba} aria-label="Assuntos das rubricas" />
       {rubricas.length === 0 ? <EmptyState icon={<Landmark />} title="Nenhuma rubrica" description="As rubricas do motor aparecem aqui na primeira vez que a tela abre." /> : conteudo}
       {janela}

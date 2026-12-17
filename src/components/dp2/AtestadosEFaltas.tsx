@@ -8,6 +8,7 @@
 // regras estão em src/lib/dp2/ausencias.ts.
 
 import { CalendarX2 } from "lucide-react";
+import { AcaoNoAlto } from "@/components/shared/AcaoNoAlto";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { TabelaPadrao, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
@@ -106,7 +107,7 @@ export async function AtestadosEFaltas({
       acoes={
         <>
           <PilulaDePeriodo de={de} ate={ate} nomeDe="ausDe" nomeAte="ausAte" />
-          {lancar}
+          {lancar && <AcaoNoAlto>{lancar}</AcaoNoAlto>}
         </>
       }
     >

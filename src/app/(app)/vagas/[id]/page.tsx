@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createHash } from "crypto";
 import { Card } from "@/components/ui/Card";
 import { Pencil } from "lucide-react";
+import { AcoesDaVaga } from "./AcoesDaVaga";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { notFound } from "next/navigation";
@@ -12,8 +13,6 @@ import { podeNoModulo } from "@/lib/auth/modulo";
 import { isModuleEnabled } from "@/lib/modules";
 import { scopedVagaWhere } from "@/lib/auth/scope";
 import { getSectorMaps } from "@/lib/sectors";
-import { DeleteButton } from "@/components/pessoas/DeleteButton";
-import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { AdicionarCandidato } from "@/components/vagas/AdicionarCandidato";
 import { PerguntarACeci } from "@/components/vagas/PerguntarACeci";
 import { FatosDaVaga } from "@/components/vagas/FatosDaVaga";
@@ -233,30 +232,16 @@ export default async function VagaPage({
         action={
           canManage && (
           <div className="flex flex-wrap items-center gap-2">
+            <AcoesDaVaga
+              titulo={vaga.title}
+              encerrada={vaga.status === "ENCERRADA"}
+              encerrar={encerrarAction}
+              reabrir={reabrirAction}
+              excluir={podeExcluir(ctx) ? deleteAction : undefined}
+            />
             <Button href={`/vagas/${id}/editar`} variant="secondary" size="sm">
               <Pencil size={14} /> Editar
             </Button>
-            {vaga.status !== "ENCERRADA" ? (
-              <ConfirmActionButton
-                action={encerrarAction}
-                label="Encerrar vaga"
-                title={`Encerrar "${vaga.title}"?`}
-                description="A vaga sai das listagens ativas e do portal público. Os candidatos e o histórico do funil são preservados, e você pode reabrir a vaga depois."
-                confirmLabel="Encerrar"
-                successMessage="Vaga encerrada."
-              />
-            ) : (
-              <ConfirmActionButton
-                action={reabrirAction}
-                label="Reabrir vaga"
-                title={`Reabrir "${vaga.title}"?`}
-                description="A vaga volta para o status Aberta e reaparece nas listagens. Se ela estava publicada no portal, volta a ficar visível."
-                confirmLabel="Reabrir"
-                successMessage="Vaga reaberta."
-              />
-            )}
-            {/* Excluir vaga: só o administrador (13/10/2026). Encerrar segue com o gestor. */}
-            {podeExcluir(ctx) && <DeleteButton noMenu action={deleteAction} nome={vaga.title} />}
           </div>
           )
         }

@@ -99,7 +99,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como escolher o que o Meu dia mostra",
         passos: [
-          "Clique em “Personalizar”, no topo da tela, ao lado de “Meu dia / Meu time”. Os blocos ganham um contorno tracejado e aparece a faixa “Editando o Meu dia”.",
+          "No alto da tela, abra o “⋯” e clique em “Personalizar”. Os blocos ganham um contorno tracejado e aparece a faixa “Editando o Meu dia”.",
           "Arraste um bloco pela alça (os pontinhos à esquerda do nome) para trocar a ordem dentro da coluna. Pelo teclado: foque a alça e use as setas.",
           "Clique no olho de um bloco para escondê-lo.",
           "Na engrenagem das listas, ligue ou desligue o que entra nelas: atividades do Quadro de tarefas, processos, pendências com o cliente, solicitações e transferências.",
@@ -440,7 +440,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como navegar pela agenda",
         passos: [
-          "Abra o Meu dia e clique em “Agenda”, no alto da tela. (Se o seu setor trouxe a Agenda de volta ao menu, ela também fica na barra lateral.)",
+          "Abra o Meu dia e, no “⋯” do alto da tela, clique em “Agenda”. (Se o seu setor trouxe a Agenda de volta ao menu, ela também fica na barra lateral.)",
           "Escolha a visão em “Prazos”, “Dia”, “Semana” ou “Mês”. Da próxima vez, a Agenda abre na última visão que você escolheu.",
           "Use as setas para ir ao período anterior ou ao próximo, e “Hoje” para voltar à data atual. O ícone de calendário ao lado (“Escolher data”) leva direto a uma data.",
           "Clique em um prazo para abrir o item na tela de onde ele vem.",
@@ -465,9 +465,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como escolher de onde vêm os prazos",
         passos: [
-          "Acima da agenda ficam os botões das fontes: “Obrigações”, “Guias”, “Tarefas” e as outras que você pode ver.",
-          "Clique em um botão para tirar ou trazer de volta os prazos daquela fonte. A escolha fica salva para você.",
-          "Para voltar ao padrão do seu setor, clique em “Restaurar padrão”, ao lado dos botões.",
+          "Clique em “Mostrar”, na barra da agenda. A lista traz as fontes: “Obrigações”, “Guias”, “Tarefas” e as outras que você pode ver.",
+          "Clique em uma fonte para tirar ou trazer de volta os prazos daquela fonte. A escolha fica salva para você.",
+          "Para voltar ao padrão do seu setor, clique em “Restaurar padrão”, no pé da lista.",
         ],
       },
       {
@@ -1113,7 +1113,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como ajustar os parâmetros",
         passos: [
-          "Clique em “Parâmetros”, no topo da tela.",
+          "No alto da tela, abra o “⋯” e clique em “Parâmetros”.",
           "Em “Custo de cada setor”, informe o “Custo mensal da equipe”, a “Capacidade (h/mês)” e o “Fator” de cada setor.",
           "Em “Preço”, ajuste “Despesas fixas do escritório”, “Custos variáveis”, “Margem alvo”, “Margem mínima” e “Desconto máximo”.",
           "Clique em “Salvar parâmetros”.",

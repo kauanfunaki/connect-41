@@ -10,7 +10,7 @@
 // que subtraem, no lugar do "+001, -053" digitado.
 
 import Link from "next/link";
-import { Link2, Plus } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
@@ -69,19 +69,12 @@ export async function BasesDeCalculo({
         apoio={APOIO}
         semRespiro={bases.length > 0}
         acao={
-          podeGerir ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {bases.length > 0 && (
-                <Button href={`${endereco}&ligar=1`} scroll={false} variant="secondary" size="sm">
-                  <Link2 size={14} aria-hidden="true" />
-                  Ligar uma rubrica
-                </Button>
-              )}
-              <Button href={`${endereco}&nova=1`} scroll={false} size="sm">
-                <Plus size={14} aria-hidden="true" />
-                Nova base
-              </Button>
-            </div>
+          // O "+ Nova base" fica no alto da tela (17/12/2026, MEL-1416).
+          podeGerir && bases.length > 0 ? (
+            <Button href={`${endereco}&ligar=1`} scroll={false} variant="secondary" size="sm">
+              <Link2 size={14} aria-hidden="true" />
+              Ligar uma rubrica
+            </Button>
           ) : undefined
         }
       >

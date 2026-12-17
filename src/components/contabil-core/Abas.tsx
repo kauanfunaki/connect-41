@@ -25,6 +25,7 @@ import { Exportar, ExportarExtrato } from "./Exportar";
 import { Conciliacao } from "./Conciliacao";
 import { ConciliacaoFinanceiro } from "./ConciliacaoFinanceiro";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { AcaoNoAlto } from "@/components/shared/AcaoNoAlto";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, ListChecks, ListTodo, Scale, Shuffle, TriangleAlert, Truck, Undo2, Wallet } from "lucide-react";
 import { Filtros } from "./Filtros";
@@ -614,10 +615,10 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
         filtros={<Filtros naBarra empresaId={c.empresaId} aba="regras" agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} />}
         acoes={
           c.podeAgir && (
-            <>
+            <AcaoNoAlto>
               <ImportarCadastro tipo="regras" empresaId={c.empresaId} agencias={opcoesDeAgencia} />
               <FormularioDaRegra empresaId={c.empresaId} contas={opcoesDeConta} agencias={opcoesDeAgencia} />
-            </>
+            </AcaoNoAlto>
           )
         }
       >
@@ -685,10 +686,10 @@ export async function AbaContrapartes({ c }: { c: ContextoDaAba }) {
         filtros={<Filtros naBarra empresaId={c.empresaId} aba="contrapartes" busca={c.busca} />}
         acoes={
           c.podeAgir && (
-            <>
+            <AcaoNoAlto>
               <ImportarCadastro tipo="contrapartes" empresaId={c.empresaId} />
               <FormularioDaContraparte empresaId={c.empresaId} contas={opcoesDeConta} />
-            </>
+            </AcaoNoAlto>
           )
         }
       >

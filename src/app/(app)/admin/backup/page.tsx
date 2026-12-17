@@ -130,7 +130,9 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Backup"
         meta="Banco e arquivos do Connect inteiro · cópia cifrada no Cloudflare R2"
-        action={<AcoesDoBackup abertos={{ backup: desde(painel.abertos.backup), teste: desde(painel.abertos.teste) }} />}
+        action={
+          aba === "manual" ? <RegistrarBackupManual /> : <AcoesDoBackup abertos={{ backup: desde(painel.abertos.backup), teste: desde(painel.abertos.teste) }} />
+        }
       />
 
       <div className="mb-4 flex flex-col gap-2">
@@ -369,7 +371,7 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
 
       {aba === "manual" && (
         <div className="flex flex-col gap-4">
-          <CascoDaTabela contagem={contarItens(painel.totalDeManuais, "backup manual", "backups manuais")} acoes={<RegistrarBackupManual />}>
+          <CascoDaTabela contagem={contarItens(painel.totalDeManuais, "backup manual", "backups manuais")}>
             {painel.manuais.length === 0 ? (
               <EmptyState
                 icon={<Hand />}

@@ -18,7 +18,6 @@ const naTela = () =>
         titulo: "Meu dia",
         subtitulo: "hoje",
         antes: h("span", null, "TROCA-DE-VISAO"),
-        depois: h("span", null, "BOTAO-DA-AGENDA"),
         topo: null,
         colunas: { main: ["agora"], side: ["reunioes"] },
         fontesLigadas: [],
@@ -33,17 +32,17 @@ const naTela = () =>
   );
 
 // MEL-1282 (09/12/2026): saiu o "Configurar" da equipe e do padrão do setor, e
-// o "Personalizar" ficou no lugar dele — depois da troca Meu dia/Meu time e
-// antes da Agenda.
+// o "Personalizar" ficou no lugar dele. MEL-1416 (17/12/2026): ele e a Agenda
+// ficam no "⋯", depois da troca Meu dia/Meu time.
 describe("o cabeçalho do Meu dia", () => {
-  it("o Personalizar fica entre a troca de visão e a Agenda", () => {
+  it("o “⋯” vem depois da troca de visão, sem o Personalizar e a Agenda à vista", () => {
     const html = naTela();
     const visao = html.indexOf("TROCA-DE-VISAO");
-    const personalizar = html.indexOf("Personalizar");
-    const agenda = html.indexOf("BOTAO-DA-AGENDA");
+    const mais = html.indexOf("Mais ações do Meu dia");
     expect(visao).toBeGreaterThan(-1);
-    expect(personalizar).toBeGreaterThan(visao);
-    expect(agenda).toBeGreaterThan(personalizar);
+    expect(mais).toBeGreaterThan(visao);
+    expect(html).not.toContain("Personalizar");
+    expect(html).not.toContain(">Agenda<");
   });
 
   it("não há mais o Configurar nem o cadeado do padrão do setor", () => {

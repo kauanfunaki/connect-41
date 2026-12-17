@@ -109,14 +109,6 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
         contagem={contarItens(linhas.length, "convenção", "convenções")}
         busca={<DebouncedSearchInput placeholder="Buscar convenção ou sindicato…" className="w-72 max-w-full" />}
         filtros={<FiltrosDaTela naBarra campos={[]} situacao={situacaoDaPessoa({ ativos: ativas, inativos: convencoes.length - ativas }, { feminino: true })} />}
-        acoes={
-          podeGerir ? (
-            <Button href={abrir("nova", "1")} scroll={false} size="sm">
-              <Plus size={14} aria-hidden="true" />
-              Nova convenção
-            </Button>
-          ) : undefined
-        }
       >
         {linhas.length === 0 ? (
           convencoes.length === 0 ? (
@@ -193,14 +185,6 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
             }}
           />
         }
-        acoes={
-          podeGerir ? (
-            <Button href={abrir("novoSindicato", "1")} scroll={false} size="sm">
-              <Plus size={14} aria-hidden="true" />
-              Novo sindicato patronal
-            </Button>
-          ) : undefined
-        }
       >
         {linhas.length === 0 ? (
           sindicatos.length === 0 ? (
@@ -273,7 +257,17 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
 
   return (
     <PageContainer>
-      <PageHeader title="Convenções coletivas" />
+      <PageHeader
+        title="Convenções coletivas"
+        action={
+          podeGerir && (
+            <Button href={aba === "sindicatos" ? abrir("novoSindicato", "1") : abrir("nova", "1")} scroll={false}>
+              <Plus size={14} aria-hidden="true" />
+              {aba === "sindicatos" ? "Novo sindicato patronal" : "Nova convenção"}
+            </Button>
+          )
+        }
+      />
       <AbasDeLink abas={abas} ativa={aba} aria-label="Cadastros sindicais" />
       {lista}
 

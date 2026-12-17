@@ -314,6 +314,7 @@ export function PilulaDeCompetencia({
   min,
   max,
   aceitaAno = false,
+  mesEmNumero = false,
   rotulo = "Competência",
   tambemTira = [],
   ligada,
@@ -332,6 +333,8 @@ export function PilulaDeCompetencia({
   min?: string;
   max?: string;
   aceitaAno?: boolean;
+  /** "10/2026", sempre, no lugar de "out 2026" ou "Mês passado" — a família da DRE (pedido do Kauan, 14/10/2026). */
+  mesEmNumero?: boolean;
   disabled?: boolean;
   /**
    * A escolha fica com a tela, sem ir para a URL — o cenário de teste do
@@ -375,7 +378,7 @@ export function PilulaDeCompetencia({
     <Dropdown
       width={300}
       trigger={({ open, toggle }) => (
-        <GatilhoDaPilula rotulo={rotulo} valor={escolhido ?? (competenciaPorExtenso(de, fim) || vazio || "Escolha")} ligada={acesa} open={open} toggle={() => { setAviso(null); toggle(); }} />
+        <GatilhoDaPilula rotulo={rotulo} valor={mesEmNumero && /^\d{4}-\d{2}$/.test(de) ? de.split("-").reverse().join("/") : (escolhido ?? (competenciaPorExtenso(de, fim) || vazio || "Escolha"))} ligada={acesa} open={open} toggle={() => { setAviso(null); toggle(); }} />
       )}
     >
       {({ close }) => (
