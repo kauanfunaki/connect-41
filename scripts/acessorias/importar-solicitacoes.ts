@@ -35,7 +35,7 @@
 // Os arquivos vão para o bucket, com as variáveis ARQUIVOS_S3_*, ou para storage/drive da pasta
 // de onde o script roda. No segundo caso, copie para o volume do app logo depois.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Prisma } from "../../src/generated/prisma/client";
 import { logAudit } from "../../src/lib/audit";
@@ -69,6 +69,16 @@ async function escritorio(): Promise<{ id: string; slug: string }> {
   throw new Error(lista.length === 0 ? "Nenhum escritório com a integração do Acessórias ligada." : `Mais de um escritório: use --escritorio=<${lista.map((t) => t.slug).join(" | ")}>.`);
 }
 
+/** O conteúdo do arquivo, ou vazio se ele ainda não existe. */
+function lerSeHouver(arquivo: string): string {
+  try {
+    return readFileSync(arquivo, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return "";
+    throw e;
+  }
+}
+
 type Linha = { pagina: number; itens: unknown[] };
 
 /** Lê página a página para o arquivo; se cair, a próxima execução continua da última página guardada. */
@@ -76,15 +86,16 @@ async function ler(conexao: ConexaoAcessorias, pasta: string): Promise<Solicitac
   const arquivo = join(pasta, "leitura.jsonl");
   const pronta = join(pasta, "leitura-completa.txt");
   if (process.argv.includes("--reler")) for (const f of [arquivo, pronta, join(pasta, "detalhes.jsonl")]) rmSync(f, { force: true });
-  const guardadas = (): Linha[] => (existsSync(arquivo) ? readFileSync(arquivo, "utf8").split("\n").flatMap((l) => {
+  const guardadas = (): Linha[] => lerSeHouver(arquivo).split("\n").flatMap((l) => {
     try {
       return l ? [JSON.parse(l) as Linha] : [];
     } catch {
       return []; // linha cortada por uma queda: a página é lida de novo
     }
-  }) : []);
+  });
 
-  if (!existsSync(pronta)) {
+  const feitaEm = lerSeHouver(pronta);
+  if (!feitaEm) {
     let pagina = Math.max(0, ...guardadas().map((l) => l.pagina)) + 1;
     if (pagina > 1) console.log(`Continuando da página ${pagina}.`);
     else appendFileSync(arquivo, "");
@@ -101,7 +112,7 @@ async function ler(conexao: ConexaoAcessorias, pasta: string): Promise<Solicitac
       if (pagina % 25 === 0) console.log(`  ${pagina} páginas lidas (${pagina * 20} solicitações)`);
     }
     writeFileSync(pronta, new Date().toISOString());
-  } else console.log(`Usando a leitura de ${readFileSync(pronta, "utf8").slice(0, 10)} (--reler lê de novo).`);
+  } else console.log(`Usando a leitura de ${feitaEm.slice(0, 10)} (--reler lê de novo).`);
 
   // O que muda lá durante a leitura empurra itens de uma página para outra: fica um por id.
   const porId = new Map<string, SolicitacaoDeLa>();
@@ -139,7 +150,7 @@ const anexosDe = (s: SolicitacaoDeLa) => s.interacoes.flatMap((i) => i.anexos);
 async function lerDetalhes(conexao: ConexaoAcessorias, lista: readonly SolicitacaoDeLa[], pasta: string): Promise<Map<string, Detalhe>> {
   const arquivo = join(pasta, "detalhes.jsonl");
   const lidos = new Map<string, Detalhe>();
-  for (const l of existsSync(arquivo) ? readFileSync(arquivo, "utf8").split("\n") : []) {
+  for (const l of lerSeHouver(arquivo).split("\n")) {
     try {
       if (l) {
         const d = JSON.parse(l) as Detalhe;

@@ -7,6 +7,7 @@
  * mensagens e os anexos; a que não tem empresa no Connect fica de fora, com o
  * motivo no relatório.
  */
+import sanitizeHtml from "sanitize-html";
 import type { HandoffEventType, HandoffPriority } from "@/generated/prisma/enums";
 import { normalizarTexto, type DadoDoPedido } from "@/lib/handoffTemplates";
 import { ASSUNTO_MAXIMO } from "@/lib/handoffs";
@@ -46,10 +47,10 @@ function entidade(nome: string): string | null {
 
 /** O texto de uma mensagem que pode vir em HTML, só com as quebras de linha. */
 export function textoSimples(html: string): string {
-  return html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "")
-    .replace(/<br\s*\/?>|<\/(p|div|li|tr|h[1-6])>/gi, "\n")
-    .replace(/<\/?[a-z][^>]*>/gi, "")
+  const comQuebras = html.replace(/<br\s*\/?>|<\/(p|div|li|tr|h[1-6])>/gi, "\n");
+  // Quem tira as tags é o sanitize-html, e não uma expressão regular: ele lê a
+  // tag malformada como o navegador, e o conteúdo de script e de estilo sai junto.
+  return sanitizeHtml(comQuebras, { allowedTags: [], allowedAttributes: {} })
     .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (tudo, dec, hex, nome) => {
       if (nome) return entidade(nome) ?? tudo;
       const codigo = dec ? Number(dec) : Number.parseInt(hex, 16);
