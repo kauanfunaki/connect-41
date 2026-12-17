@@ -101,7 +101,7 @@ describe("sincronizarCartaoDoProcesso", () => {
   it("processo cancelado leva o cartão à coluna final, com o histórico em nome de quem agiu", async () => {
     prisma.process.findUnique.mockResolvedValue({ ...base, status: "CANCELADO", ownerUserId: "u2", cartao: cartao() });
     await sincronizarCartaoDoProcesso("p1", { userId: "eu" });
-    expect(tx.pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "cancelado" } });
+    expect(tx.pipelineItem.update).toHaveBeenCalledWith({ where: { id: "i1" }, data: { stageId: "cancelado", concludedAt: expect.any(Date) } });
     expect(tx.pipelineItemAssignee.deleteMany).toHaveBeenCalledWith({ where: { pipelineItemId: "i1", userId: { in: ["u1"] } } });
     expect(tx.pipelineItemAssignee.upsert).toHaveBeenCalledTimes(1);
     expect(tx.activity.create).toHaveBeenCalledWith({

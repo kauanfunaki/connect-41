@@ -1,5 +1,6 @@
 "use server";
 
+import { conclusaoPelaColuna } from "@/lib/kanban/conclusao";
 import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
 
 import { redirect } from "next/navigation";
@@ -269,6 +270,7 @@ export async function criarItem(
         number,
         pipelineId,
         stageId: firstStage.id,
+        ...conclusaoPelaColuna(firstStage.type),
         entityType: entityType as PipelineEntityType | null,
         entityId,
         title,
@@ -315,7 +317,7 @@ export async function criarTarefaRapida(pipelineId: string, stageId: string, tit
 
   try {
     const item = await criarComNumero("tarefa", tenantId, (tx, number) => tx.pipelineItem.create({
-      data: { tenantId, number, pipelineId, stageId, title: trimmed },
+      data: { tenantId, number, pipelineId, stageId, ...conclusaoPelaColuna(stage.type), title: trimmed },
     }));
     if (userId) {
       await prisma.activity.create({
@@ -415,6 +417,11 @@ export async function atualizarEstagios(pipelineId: string, stages: StageInput[]
             where: { id: s.id, pipelineId },
             data: { name: s.name, color: s.color, type: s.type, isTerminal, order: i },
           });
+          // A coluna virou (ou deixou de ser) a concluída: as tarefas dela acompanham.
+          const antes = existing.find((e) => e.id === s.id);
+          if (antes && (antes.type === StageType.DONE) !== isTerminal) {
+            await tx.pipelineItem.updateMany({ where: { stageId: s.id, tenantId, ...(isTerminal ? { concludedAt: null } : {}) }, data: conclusaoPelaColuna(s.type) });
+          }
         } else {
           await tx.pipelineStage.create({
             data: { pipelineId, name: s.name, color: s.color, type: s.type, isTerminal, order: i },
@@ -471,7 +478,7 @@ export async function moverItem(
 
     await prisma.pipelineItem.update({
       where: { id: itemId },
-      data: { stageId: newStageId },
+      data: { stageId: newStageId, ...conclusaoPelaColuna(toStage.type, item.concludedAt) },
     });
 
     await prisma.activity.create({
@@ -1580,7 +1587,7 @@ export async function concluirTarefa(pipelineId: string, itemId: string, comSuba
       ? (await subarvoreDoItem(tenantId, itemId)).filter((s) => !terminais.has(s.stageId)).map((s) => s.id)
       : [];
 
-    await prisma.pipelineItem.update({ where: { id: itemId }, data: { stageId: terminalStage.id } });
+    await prisma.pipelineItem.update({ where: { id: itemId }, data: { stageId: terminalStage.id, ...conclusaoPelaColuna(terminalStage.type) } });
     await prisma.activity.create({
       data: {
         tenantId,
@@ -1592,7 +1599,7 @@ export async function concluirTarefa(pipelineId: string, itemId: string, comSuba
     });
     if (abertas.length > 0) {
       const nome = item.title ? `"${item.title}"` : "a atividade de cima";
-      await prisma.pipelineItem.updateMany({ where: { id: { in: abertas }, tenantId }, data: { stageId: terminalStage.id } });
+      await prisma.pipelineItem.updateMany({ where: { id: { in: abertas }, tenantId }, data: { stageId: terminalStage.id, ...conclusaoPelaColuna(terminalStage.type) } });
       await prisma.activity.createMany({
         data: abertas.map((id) => ({
           tenantId,
@@ -1645,7 +1652,7 @@ export async function reabrirTarefa(pipelineId: string, itemId: string): Promise
       if (!conferido.ok) return { error: conferido.erro };
     }
 
-    await prisma.pipelineItem.update({ where: { id: itemId }, data: { stageId: targetStage.id } });
+    await prisma.pipelineItem.update({ where: { id: itemId }, data: { stageId: targetStage.id, ...conclusaoPelaColuna(targetStage.type, item.concludedAt) } });
     await prisma.activity.create({
       data: { tenantId, pipelineItemId: itemId, userId, type: ActivityType.REOPENED, content: "Atividade reaberta" },
     });
@@ -1913,6 +1920,7 @@ export async function duplicarPipeline(
           number,
           pipelineId: newPipelineId,
           stageId: newStageId,
+          concludedAt: no.concludedAt,
           entityType: source.entityType,
           entityId,
           parentItemId: novoPai?.id ?? null,

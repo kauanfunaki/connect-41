@@ -659,6 +659,16 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     tom: TOM.nenhum,
     href: naFila("minhas"),
   },
+  // Os reajustes de honorário que passaram da data-base (17/12/2026, FUN-1428).
+  {
+    chave: "reajustes_vencidos",
+    rotulo: "Reajustes vencidos",
+    setor: "controladoria",
+    icone: "dinheiro",
+    pode: (quem, amb) => porModulo({ modulo: "controladoria_painel", acesso: "ver" })(quem, amb) && porModulo({ modulo: "controladoria_honorarios", acesso: "ver" })(quem, amb),
+    tom: TOM.atencaoSePositivo,
+    href: fixo("/controladoria/reajustes"),
+  },
   // A Academia (Fase 2, 11/11/2026, Controle interno funcionalidade-594): um
   // cartão discreto, em "Todos os setores" e fora de todo padrão — entra pelo
   // lápis. O número é a sequência de dias do desafio do dia; embaixo, o

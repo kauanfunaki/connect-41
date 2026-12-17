@@ -18,7 +18,7 @@ const prisma = {
   timeEntry,
   activity,
   pipelineStage,
-  $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({ pipelineStage })),
+  $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({ pipelineStage, pipelineItem: { updateMany: vi.fn() } })),
 };
 // As ações do Kanban chegam a módulos `server-only` (exclusão de atividade, SPED local).
 vi.mock("server-only", () => ({}));

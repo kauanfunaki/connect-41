@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { conclusaoPelaColuna } from "@/lib/kanban/conclusao";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { poderesNaLista } from "@/lib/kanban/permissaoDoEspacoServidor";
@@ -20,7 +21,7 @@ import { etagDaTarefa, ifMatchConfere, lerCorpo, lerIfMatch } from "./regras";
 // solicitação ou o processo (a confirmar no FUN-1217).
 
 const campos = {
-  id: true, number: true, title: true, pipelineId: true, stageId: true, updatedAt: true, serviceRequestId: true, processId: true,
+  id: true, number: true, title: true, pipelineId: true, stageId: true, updatedAt: true, serviceRequestId: true, processId: true, concludedAt: true,
   stage: { select: { id: true, name: true, type: true } },
 } as const;
 type Linha = { id: string; number: number; title: string | null; pipelineId: string; updatedAt: Date; stage: { id: string; name: string; type: string } };
@@ -55,7 +56,7 @@ export async function moverTarefaPelaApi(ator: AtorDaChave, request: Request, id
 
   if (destino.id !== tarefa.stageId) {
     // Grava só se a tarefa ainda é a lida: outra mudança no meio responde 412.
-    const r = await db.pipelineItem.updateMany({ where: { id, tenantId: ator.tenantId, updatedAt: tarefa.updatedAt, stageId: tarefa.stageId }, data: { stageId: destino.id } });
+    const r = await db.pipelineItem.updateMany({ where: { id, tenantId: ator.tenantId, updatedAt: tarefa.updatedAt, stageId: tarefa.stageId }, data: { stageId: destino.id, ...conclusaoPelaColuna(destino.type, tarefa.concludedAt) } });
     if (r.count !== 1) {
       const agora = await db.pipelineItem.findFirst({ where: { id, tenantId: ator.tenantId }, select: { updatedAt: true } });
       throw desatualizada(agora ? etagDaTarefa(agora) : etagDaTarefa(tarefa));

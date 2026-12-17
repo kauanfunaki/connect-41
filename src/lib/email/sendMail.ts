@@ -1198,6 +1198,48 @@ export async function sendResumoDaDiretoriaEmail(input: {
   );
 }
 
+/**
+ * O relatório mensal da Controladoria (17/12/2026, FUN-1432): um e-mail por
+ * pessoa da diretoria, com o PDF anexo. Devolve quem não recebeu.
+ */
+export async function sendRelatorioDaControladoriaEmail(input: {
+  tenantId: string;
+  para: { nome: string; email: string }[];
+  mes: string;
+  comentario: string | null;
+  anexo: { nome: string; conteudo: Buffer };
+}): Promise<{ ok: true; falharam: string[] } | { ok: false; erro: string }> {
+  const transport = await getTenantTransport(input.tenantId);
+  if (!transport) return { ok: false, erro: "O e-mail de envio do escritório não está configurado." };
+  const { transporter, config } = transport;
+  const marca = await marcaDoEmail(input.tenantId);
+  const paragrafo = `class="email-text" style="font-size:14px; line-height:1.6; margin:0 0 16px; font-family:Arial,Helvetica,sans-serif;"`;
+  const falharam: string[] = [];
+  for (const p of input.para) {
+    const html = emailShell(
+      `<p ${paragrafo}>Olá, ${escapeHtml(p.nome.split(" ")[0] ?? p.nome)}! O relatório da Controladoria de <strong>${escapeHtml(input.mes)}</strong> está em anexo.</p>${
+        input.comentario ? `<p ${paragrafo}>${escapeHtml(input.comentario).replace(/\n/g, "<br>")}</p>` : ""
+      }`,
+      "Relatório da Controladoria",
+      marca,
+    );
+    try {
+      const info = await enviarComRegistro(transporter, "sendRelatorioDaControladoriaEmail", {
+        from: `"${config.fromName}" <${config.fromEmail}>`,
+        to: p.email,
+        subject: `Relatório da Controladoria: ${input.mes}`,
+        html,
+        attachments: [{ filename: input.anexo.nome, content: input.anexo.conteudo, contentType: "application/pdf" }],
+      });
+      if (((info.rejected ?? []) as unknown[]).length > 0) falharam.push(p.nome);
+    } catch (err) {
+      console.error("[sendRelatorioDaControladoriaEmail]", err);
+      falharam.push(p.nome);
+    }
+  }
+  return { ok: true, falharam };
+}
+
 function escapeHtml(input: string): string {
   return input
     .replace(/&/g, "&amp;")

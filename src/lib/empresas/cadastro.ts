@@ -4,6 +4,7 @@
  * "Trazer do Acessórias" passou a cadastrar também — as duas portas gravam pela
  * mesma regra. Quem confere a permissão é quem chama.
  */
+import { registrarTrocaDeSituacao } from "@/lib/controladoria/clientesServidor";
 import { getPrisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { CompanyKind } from "@/generated/prisma/enums";
@@ -102,8 +103,10 @@ export async function cadastrarEmpresa<T = undefined>(p: {
   let criada: { id: string; number: number; extra: T | undefined };
   try {
     criada = await criarComNumero("empresa", tenantId, async (tx, numero) => {
-      const nova = await tx.company.create({ data: { tenantId, number: numero, ...data }, select: { id: true, number: true } });
-      return { ...nova, extra: await p.depois?.(tx, nova.id) };
+      const nova = await tx.company.create({ data: { tenantId, number: numero, ...data }, select: { id: true, number: true, status: true } });
+      // A carteira (17/12/2026, FUN-1429): a empresa que já nasce Ativa entrou hoje.
+      await registrarTrocaDeSituacao(tx, { tenantId, userId: p.userId, companyId: nova.id, antes: null, depois: nova.status });
+      return { id: nova.id, number: nova.number, extra: await p.depois?.(tx, nova.id) };
     });
   } catch (err) {
     console.error("[cadastrarEmpresa]", err);

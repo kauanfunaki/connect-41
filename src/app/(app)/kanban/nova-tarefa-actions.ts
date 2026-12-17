@@ -4,6 +4,7 @@
 // completa de uma vez, escrever o rascunho da descrição com a Ceci e guardar
 // ou apagar os modelos de tarefa do setor.
 
+import { conclusaoPelaColuna } from "@/lib/kanban/conclusao";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
@@ -43,7 +44,7 @@ async function listaParaCriar(pipelineId: string) {
   if (!ctx.tenantId || !ctx.userId) return { ctx, erro: "Sua sessão expirou. Entre de novo." } as const;
   const pipeline = await getPrisma().pipeline.findFirst({
     where: { id: pipelineId, ...accessiblePipelineWhere(ctx) },
-    include: { stages: { select: { id: true, name: true } } },
+    include: { stages: { select: { id: true, name: true, type: true } } },
   });
   if (!pipeline) return { ctx, erro: "Essa lista não existe mais ou está fora do seu acesso." } as const;
   if (!(await poderesNaLista(ctx, pipeline)).editar) return { ctx, erro: "Sem permissão para criar tarefas nesta lista." } as const;
@@ -99,6 +100,7 @@ export async function criarTarefaPeloModal(pipelineId: string, entrada: unknown)
           number,
           pipelineId: pipeline.id,
           stageId: coluna.id,
+          ...conclusaoPelaColuna(coluna.type),
           entityType: d.entidadeId ? (pipeline.entityType as PipelineEntityType) : null,
           entityId: d.entidadeId,
           title: d.titulo || null,

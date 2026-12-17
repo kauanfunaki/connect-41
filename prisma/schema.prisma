@@ -3145,6 +3145,8 @@ model Company {
   honorarioTermos       HonorarioTermoGerado[]
   honorarioEnvios       HonorarioAcessoriasEnvio[]
   honorarioContrato     HonorarioContrato?
+  /// Quando a empresa entrou e saiu da carteira, e por quê (17/12/2026, FUN-1429).
+  movimentosDaCarteira  CompanyMovement[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -3689,6 +3691,11 @@ model PipelineItem {
   /// prioridade (ver src/lib/kanban/cartaoDoProcesso.ts). Cartão com processo
   /// não conta na Gestão, no Meu dia nem nos alertas: o processo já conta.
   processId            String?             @unique
+  /// Quando a tarefa chegou à coluna concluída (17/12/2026, FUN-1430). Nula
+  /// enquanto aberta; reabrir limpa. Antes a conclusão era lida do `updatedAt`,
+  /// que muda a cada edição. Toda gravação de `stageId` grava esta data junto
+  /// (`conclusaoPelaColuna`, src/lib/kanban/conclusao.ts; há um teste-guarda).
+  concludedAt          DateTime?
   createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
 
@@ -3714,6 +3721,8 @@ model PipelineItem {
   @@unique([tenantId, number])
   @@index([tenantId, pipelineId])
   @@index([tenantId, entityType, entityId])
+  // As entregas do mês na Controladoria (17/12/2026, FUN-1430): pelo prazo.
+  @@index([tenantId, dueDate])
   @@index([parentItemId])
   @@index([pipelineId, stageId, parentItemId, order])
   // A busca do topo (Ctrl+K) acha a tarefa pelo título com MATCH ... AGAINST
@@ -16438,6 +16447,55 @@ model HonorarioContrato {
 
   @@index([tenantId])
   @@map("hon_contratos_honorario")
+}
+
+/// A entrada e a saída da empresa da carteira do escritório (17/12/2026,
+/// FUN-1429). Grava sozinho quando a situação da empresa passa a Ativo ou deixa
+/// de ser Ativo (`registrarTrocaDeSituacao`, src/lib/controladoria). A saída
+/// nasce sem motivo na troca em lote; a Controladoria completa na tela
+/// Controladoria › Entrada e saída.
+model CompanyMovement {
+  id              String   @id @default(uuid())
+  tenantId        String
+  companyId       String
+  /// entrada | saida
+  tipo            String   @db.VarChar(10)
+  /// O dia em que passou a valer (na saída, o primeiro dia sem o escritório).
+  data            DateTime @db.Date
+  /// Na saída: um dos códigos de MOTIVOS_DA_SAIDA. Nulo = falta informar.
+  motivo          String?  @db.VarChar(30)
+  observacao      String?  @db.VarChar(500)
+  registradoPorId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, tipo, data])
+  @@index([companyId, data])
+  @@map("company_movements")
+}
+
+/// O relatório mensal da diretoria (17/12/2026, FUN-1432): o comentário da
+/// Controladoria e, depois do envio, os números como saíram no PDF.
+model ControladoriaRelatorio {
+  id              String    @id @default(uuid())
+  tenantId        String
+  /// "AAAA-MM"
+  mes             String    @db.VarChar(7)
+  comentario      String?   @db.Text
+  /// Os números guardados no envio. Nulo = calculados na hora.
+  dados           Json?
+  enviadoEm       DateTime?
+  /// Os nomes de quem recebeu no último envio.
+  enviadoPara     Json?
+  enviadoPorId    String?
+  atualizadoPorId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([tenantId, mes])
+  @@map("controladoria_relatorios")
 }
 
 /// Cada valor que o honorário da empresa teve e desde quando (06/12/2026, MEL-1149).
