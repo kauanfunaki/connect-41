@@ -59,6 +59,8 @@ type LinhaDeRubrica = {
   mediaFerias: boolean;
   mediaDecimo: boolean;
   mediaRescisao: boolean;
+  /** Integra o valor da hora (17/12/2026); a consulta que não traz a coluna fica sem. */
+  integraHora?: boolean;
   ativa: boolean;
 };
 
@@ -75,6 +77,8 @@ export function rubricaDoMotor(r: LinhaDeRubrica): RubricaDoMotor {
     mediaFerias: r.mediaFerias,
     mediaDecimo: r.mediaDecimo,
     mediaRescisao: r.mediaRescisao,
+    // Só o provento livre integra a hora: as do motor calculam o próprio valor.
+    integraHora: !!r.integraHora && r.tipo === "PROVENTO" && !ehPapel(r.papel),
   };
 }
 
@@ -124,6 +128,7 @@ export async function garantirRubricas(tenantId: string): Promise<void> {
       mediaDecimo: r.mediaDecimo,
       mediaRescisao: r.mediaRescisao,
       entraNaMedia: r.mediaFerias || r.mediaDecimo || r.mediaRescisao,
+      integraHora: r.integraHora ?? false,
     })),
     skipDuplicates: true,
   });

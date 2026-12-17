@@ -237,6 +237,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
                     <th className={TH}>FGTS</th>
                     <th className={TH}>IRRF</th>
                     <th className={TH}>Média</th>
+                    <th className={TH}>Na hora</th>
                     <th className={TH}>Origem</th>
                     {podeGerir && <CabecalhoDeAcoes />}
                   </tr>
@@ -265,6 +266,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
                       <td className={TD}>{simOuNao(r.incideFgts)}</td>
                       <td className={TD}>{simOuNao(r.incideIrrf)}</td>
                       <td className={TD}>{mediasDaRubrica(r)}</td>
+                      <td className={TD}>{r.papel ? <span className="text-fg-muted">—</span> : simOuNao(r.integraHora)}</td>
                       <td className={TD}>{r.papel ? <span className="text-fg-muted">do motor</span> : <Selo tom="marca">livre</Selo>}</td>
                       {podeGerir && (
                         <td className={TD}>
@@ -342,6 +344,14 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
                   <Checkbox id="mediaDecimo" name="mediaDecimo" label="13º salário" defaultChecked={aberta?.mediaDecimo ?? false} />
                   <Checkbox id="mediaRescisao" name="mediaRescisao" label="Rescisão (aviso prévio e verbas)" defaultChecked={aberta?.mediaRescisao ?? false} />
                 </fieldset>
+                {/* Súmula 264 do TST (17/12/2026): a parcela salarial habitual entra na hora da hora extra. */}
+                <Checkbox
+                  id="integraHora"
+                  name="integraHora"
+                  label="Integra a base da hora (hora extra e adicional noturno)"
+                  helper="Para o provento salarial habitual: gratificação de função, adicional por tempo de serviço, gratificação ajustada. Prêmios, a gratificação semestral e as eventuais ficam de fora."
+                  defaultChecked={aberta?.integraHora ?? false}
+                />
                 {aberta && <Checkbox id="ativa" name="ativa" label="Ativa (aparece para lançar)" defaultChecked={aberta.ativa} />}
               </div>
             </>

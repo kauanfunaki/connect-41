@@ -7255,6 +7255,10 @@ model Dp2Rubrica {
   mediaFerias     Boolean  @default(false)
   mediaDecimo     Boolean  @default(false)
   mediaRescisao   Boolean  @default(false)
+  /// Integra o valor da hora da hora extra e do adicional noturno (17/12/2026,
+  /// Súmula 264 do TST): gratificação de função, adicional por tempo de
+  /// serviço, gratificação ajustada. Só nas rubricas livres de provento.
+  integraHora     Boolean  @default(false)
   contaDebito     String?  @db.VarChar(40)
   contaCredito    String?  @db.VarChar(40)
   // Códigos de incidência do eSocial (fase 3a, 12/11/2026). Nulo = o que o

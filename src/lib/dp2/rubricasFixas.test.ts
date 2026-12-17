@@ -96,7 +96,8 @@ describe("rubricas fixas do contrato (funcionalidade-767)", () => {
     });
     const memoria = (codigo: string) => c.itens.find((i) => i.codigo === codigo)!.memoria;
     expect(memoria("1410")).toBe(`Valor informado · ${MARCA_DA_FIXA}`);
-    expect(memoria("1100")).toContain(`× 1,5 · ${MARCA_DA_FIXA}`);
+    // A gratificação fixa integra a hora (Súmula 264), e a memória mostra a composição antes da marca.
+    expect(memoria("1100")).toContain(`× 1,5; hora = (salário 3.000,00 + 1410 Gratificações 350,00) ÷ 220 h · ${MARCA_DA_FIXA}`);
     expect(memoria("1102")).not.toContain(MARCA_DA_FIXA);
   });
 });

@@ -47,3 +47,29 @@ describe("catálogo de fórmulas do DP 2", () => {
     expect(rubricasDaFormula(FORMULAS.find((f) => f.id === "hora-extra")!)).toEqual(["1100 Horas extras", "1102 Horas extras em dobro"]);
   });
 });
+
+describe("valor da hora com as rubricas que integram (17/12/2026, Súmula 264 do TST)", () => {
+  const x = calcularExemplos("2026-11", tabelas("2026-11"));
+
+  it("o mensalista com gratificação de 10% sobre o salário tem a hora extra sobre salário + gratificação", () => {
+    const gratificacao = x.sobreBase.itens.find((i) => i.codigo === "1410")!;
+    expect(gratificacao.valor).toBe(300);
+    const he = x.sobreBase.itens.find((i) => i.papel === "HE50")!;
+    // (3.000 + 300) ÷ 220 = 15,00 × 1,5 × 10 h
+    expect(he.valor).toBe(225);
+    expect(he.memoria).toBe("10 h × 15,00 × 1,5; hora = (salário 3.000,00 + 1410 Gratificações 300,00) ÷ 220 h");
+  });
+
+  it("no mensalista, a gratificação fixa entra na hora com a insalubridade", () => {
+    const he = x.clt.itens.find((i) => i.papel === "HE50")!;
+    expect(he.memoria).toMatch(/hora = \(salário 3\.000,00 \+ insalubridade [\d.,]+ \+ 1410 Gratificações 200,00\) ÷ 220 h/);
+    const noturno = x.clt.itens.find((i) => i.papel === "NOTURNO")!;
+    expect(noturno.memoria).toContain("1410 Gratificações 200,00");
+  });
+
+  it("a fórmula do valor da hora mostra a composição nos dois exemplos", () => {
+    const linhas = exemploDaFormula(FORMULAS.find((f) => f.id === "hora")!, x);
+    expect(linhas).toHaveLength(2);
+    expect(linhas[1]).toContain("1410 Gratificações 300,00");
+  });
+});
