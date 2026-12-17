@@ -3919,7 +3919,7 @@ export async function gerarReintegracaoAction(_: EstadoDoDp2, fd: FormData): Pro
     metadata: { nome: p.name, tipo, retorno, efeito },
   });
   const resposta = respostaDoEvento("S-2298", p.name, r);
-  return resposta?.ok ? { ...resposta, texto: `${resposta.texto} Tire a data de desligamento do cadastro da pessoa para ela voltar à folha.` } : resposta;
+  return resposta?.ok ? { ...resposta, texto: `${resposta.texto} Quando o eSocial aceitar, o desligamento sai da ficha e a pessoa volta à folha.` } : resposta;
 }
 
 const ehData = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
@@ -4112,6 +4112,7 @@ export async function excluirRescisaoAction(_: EstadoDoDp2, fd: FormData): Promi
   if (!r) return erro("Rescisão não encontrada.");
   const recusa = await empresaDoEscritorio(a, r.companyId);
   if (recusa) return erro(recusa);
+  if (r.reintegradoEm) return erro("A reintegração desta pessoa já foi aceita pelo eSocial: a rescisão fica guardada.");
   const folha = await folhaDoDesligamento(a.tenantId, r.companyId, r.desligamento);
   if (folha?.situacao === "FECHADA") return erro(`A folha de ${String(folha.mes).padStart(2, "0")}/${folha.ano} está fechada: reabra para excluir a rescisão.`);
   const evento = r.eventoEsocialId ? await prisma.dp2EventoEsocial.findFirst({ where: { id: r.eventoEsocialId, tenantId: a.tenantId }, select: { id: true, situacao: true } }) : null;

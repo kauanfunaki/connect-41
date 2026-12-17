@@ -9,9 +9,10 @@ import { getPrisma } from "@/lib/prisma";
 import { regimeDaCategoria } from "./categorias";
 import { adiantamentoDoDecimoNasFerias } from "./decimoNasFerias";
 import { calcularFerias, type CalculoDeFerias } from "./ferias";
+import { faltasDeAntes } from "./historicoAnteriorServidor";
 import { linhaDoGrupo, periodoNoGrupo, type LinhaDoGrupo, type TipoDoGrupo } from "./feriasEmGrupo";
 import { adicionaisFixos, salarioMensalCheio } from "./mensal";
-import { colaboradoresDaEmpresa, decimoPagoNasFerias, mediaDaPessoa, periodosDaPessoa, tabelasDoEscritorio, vinculoDoMotor } from "./servidor";
+import { colaboradoresDaEmpresa, decimoPagoForaDaFolha, mediaDaPessoa, periodosDaPessoa, tabelasDoEscritorio, vinculoDoMotor } from "./servidor";
 import { competenciaDe, tabelasDaCompetencia } from "./tabelas";
 import { formatCalendarDate } from "@/lib/format";
 
@@ -23,11 +24,18 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export type PessoaDasFerias = Awaited<ReturnType<typeof colaboradoresDaEmpresa>>[number];
 
-/** As faltas injustificadas (não abonadas) da pessoa entre `inicio` e `fim`, "AAAA-MM-DD", inclusive. */
+/**
+ * As faltas injustificadas (não abonadas) da pessoa entre `inicio` e `fim`,
+ * "AAAA-MM-DD", inclusive, com as do período lançadas antes do DP (FUN-1274).
+ */
 export async function faltasNoPeriodo(tenantId: string, personId: string, inicio: string, fim: string): Promise<number> {
   if (fim < inicio) return 0;
   try {
-    return await getPrisma().dp2Ausencia.count({ where: { tenantId, personId, tipo: "FALTA", abonada: false, inicio: { gte: dia(inicio), lte: dia(fim) } } });
+    const [doDp, deAntes] = await Promise.all([
+      getPrisma().dp2Ausencia.count({ where: { tenantId, personId, tipo: "FALTA", abonada: false, inicio: { gte: dia(inicio), lte: dia(fim) } } }),
+      faltasDeAntes(tenantId, personId, inicio),
+    ]);
+    return doDp + deAntes;
   } catch (err) {
     // Sem a tabela (deploy antes da migration): o campo começa aberto, como antes.
     console.error("[dp2] faltas do período", err);
@@ -35,11 +43,11 @@ export async function faltasNoPeriodo(tenantId: string, personId: string, inicio
   }
 }
 
-/** A 1ª parcela do 13º que a pessoa já recebeu no ano: a da folha fechada e a das férias. */
+/** A 1ª parcela do 13º que a pessoa já recebeu no ano: a da folha fechada, a das férias e a de antes do DP. */
 export async function primeiraParcelaJaPaga(tenantId: string, companyId: string, personId: string, ano: number): Promise<number> {
   const [daFolha, dasFerias] = await Promise.all([
     getPrisma().dp2Calculo.findFirst({ where: { tenantId, personId, competencia: { companyId, ano, tipo: "DECIMO_1", situacao: "FECHADA" } }, select: { proventos: true } }),
-    decimoPagoNasFerias(tenantId, [personId], ano),
+    decimoPagoForaDaFolha(tenantId, [personId], ano),
   ]);
   return r2(Number(daFolha?.proventos ?? 0) + (dasFerias.get(personId) ?? 0));
 }

@@ -11,6 +11,7 @@ vi.mock("@/lib/prisma", () => ({
   getPrisma: () => ({
     person: { findMany: vi.fn(async (args: { where: Record<string, unknown> }) => (consultas.push(args), [])) },
     dp2Transferencia: { findMany: vi.fn(async () => []) },
+    dp2Rescisao: { findMany: vi.fn(async () => []) },
   }),
 }));
 

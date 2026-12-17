@@ -190,3 +190,44 @@ describe("descartarEvento (BUG-1365)", () => {
     expect(banco.tabelas.dp2EventoEsocial).toHaveLength(1);
   });
 });
+
+describe("o S-2298 aceito devolve o reintegrado à folha (BUG-1402)", () => {
+  const volta = (ambiente = "1") => `<ideEvento><tpAmb>${ambiente}</tpAmb></ideEvento><infoReintegr><dtEfetRetorno>2026-12-10</dtEfetRetorno><dtEfeito>2026-12-01</dtEfeito></infoReintegr>`;
+  const dia = (v: unknown) => (v as Date | null)?.toISOString().slice(0, 10) ?? null;
+  beforeEach(() => {
+    Object.assign(um("person", "p1"), { dismissalDate: new Date("2026-11-20"), employmentStatus: "DESLIGADO", dp2Vinculo: { categoria: "101" } });
+    banco.tabelas.dp2Rescisao = [{ id: "r1", tenantId: "t1", personId: "p1", desligamento: new Date("2026-11-20"), reintegradoEm: null, reintegradoDesde: null }];
+    banco.tabelas.dp2EventoEsocial = [evento({ tipo: "S-2298", xml: volta() })];
+  });
+
+  it("tira o desligamento da ficha, marca a rescisão e reabre a folha dos efeitos em diante", async () => {
+    expect(await registrarRecibo("t1", "e1", RECIBO)).toMatchObject({ ok: true, saida: { efeito: "REINTEGRADA", data: "2026-12-01" } });
+    expect(saiu()).toBeNull();
+    expect(um("person", "p1").employmentStatus).toBe("ATIVO");
+    expect(dia(um("dp2Rescisao", "r1").reintegradoEm)).toBe("2026-12-10");
+    expect(dia(um("dp2Rescisao", "r1").reintegradoDesde)).toBe("2026-12-01");
+    expect(um("dp2Competencia", "dez").situacao).toBe("ABERTA");
+  });
+
+  it("na produção restrita a ficha não muda", async () => {
+    um("dp2EventoEsocial", "e1").xml = volta("2");
+    expect(await registrarRecibo("t1", "e1", RECIBO)).toMatchObject({ ok: true, saida: { efeito: "REINTEGRACAO_NAO_GRAVADA" } });
+    expect(saiu()).toBe("2026-11-20");
+  });
+
+  it("o S-3000 dele devolve o desligamento da rescisão", async () => {
+    await registrarRecibo("t1", "e1", RECIBO);
+    banco.tabelas.dp2EventoEsocial.push(evento({ id: "x1", tipo: "S-3000", xml: "<eSocial/>", alvoId: "e1", idEvento: "ID2" }));
+    expect(await registrarRecibo("t1", "x1", OUTRO_RECIBO)).toMatchObject({ ok: true, saida: { efeito: "REINTEGRACAO_DESFEITA", data: "2026-11-20" } });
+    expect(saiu()).toBe("2026-11-20");
+    expect(um("dp2Rescisao", "r1").reintegradoEm).toBeNull();
+  });
+
+  it("sem rescisão no DP, o desfazer usa a data do S-2299 aceito", async () => {
+    banco.tabelas.dp2Rescisao = [];
+    banco.tabelas.dp2EventoEsocial.push(evento({ id: "s", tipo: "S-2299", situacao: "ACEITO", idEvento: "ID3", xml: "<dtDeslig>2026-11-20</dtDeslig>" }), evento({ id: "x1", tipo: "S-3000", xml: "<eSocial/>", alvoId: "e1", idEvento: "ID2" }));
+    await registrarRecibo("t1", "e1", RECIBO);
+    expect(await registrarRecibo("t1", "x1", OUTRO_RECIBO)).toMatchObject({ ok: true, saida: { efeito: "REINTEGRACAO_DESFEITA" } });
+    expect(saiu()).toBe("2026-11-20");
+  });
+});

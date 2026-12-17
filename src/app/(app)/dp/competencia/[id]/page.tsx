@@ -340,8 +340,8 @@ function PedemAtencao({ d, href, etapa }: { d: DadosDaFolha; href: (extra: Recor
   if (decimoNasFerias.length > 0) {
     alertas.push({
       chave: "decimo-nas-ferias",
-      frase: decimoNasFerias.length === 1 ? "1 já recebeu com as férias" : `${decimoNasFerias.length} já receberam com as férias`,
-      dica: `A 1ª parcela do 13º saiu junto com as férias, então ficam fora desta folha: ${decimoNasFerias.join(", ")}. A 2ª parcela abate o valor.`,
+      frase: decimoNasFerias.length === 1 ? "1 já recebeu a 1ª parcela" : `${decimoNasFerias.length} já receberam a 1ª parcela`,
+      dica: `A 1ª parcela do 13º saiu junto com as férias ou antes do DP, então ficam fora desta folha: ${decimoNasFerias.join(", ")}. A 2ª parcela abate o valor.`,
       href: "/dp/ferias",
       tom: "neutro",
     });

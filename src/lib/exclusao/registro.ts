@@ -265,6 +265,8 @@ const EMPRESA_SOLTAS: ColunaSolta[] = [
   { modelo: "Dp2AdesaoAoPlano", coluna: "companyId", tratamento: "apagar" },
   { modelo: "Dp2Horario", coluna: "companyId", tratamento: "apagar" },
   { modelo: "Dp2SaldoInicialMedia", coluna: "companyId", tratamento: "apagar" },
+  { modelo: "Dp2SaldoInicialPessoa", coluna: "companyId", tratamento: "apagar" },
+  { modelo: "Dp2SaldoInicialFerias", coluna: "companyId", tratamento: "apagar" },
   // O contato do Atendimento (10/11/2026) volta a ser só um telefone.
   { modelo: "AtendimentoContato", coluna: "companyId", tratamento: "manter", motivo: "o contato do Atendimento é do telefone; empresa que some vira só o nome do WhatsApp na tela" },
   // XML recusado pelo leitor (06/11/2026): o arquivo é da empresa e guarda os dados dela.
@@ -314,6 +316,8 @@ const PESSOA: Ligacao[] = [
   { modelo: "Dp2Ocorrencia", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["advertência ou suspensão do DP", "advertências e suspensões do DP"], historico: true },
   { modelo: "Dp2Ausencia", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["atestado ou falta do DP", "atestados e faltas do DP"], historico: true },
   { modelo: "Dp2SaldoInicialMedia", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["linha do saldo inicial das médias do DP", "linhas do saldo inicial das médias do DP"], historico: true },
+  { modelo: "Dp2SaldoInicialPessoa", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["saldo inicial de 13º e FGTS do DP", "saldos iniciais de 13º e FGTS do DP"], historico: true },
+  { modelo: "Dp2SaldoInicialFerias", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["período de férias anterior ao DP", "períodos de férias anteriores ao DP"], historico: true },
   { modelo: "Dp2OutraBaseInss", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["outra base de INSS do DP", "outras bases de INSS do DP"], historico: true },
   { modelo: "Dp2AjusteDeCalculo", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["ajuste manual do cálculo do DP", "ajustes manuais do cálculo do DP"], historico: true },
   { modelo: "Dp2Calculo", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["holerite do DP", "holerites do DP"], historico: true },
@@ -564,6 +568,8 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "Dp2Ausencia", coluna: "criadoPorId", tratamento: "manter", motivo: "quem lançou o atestado ou a falta; a auditoria guarda o nome" },
   { modelo: "Dp2Horario", coluna: "criadoPorId", tratamento: "manter", motivo: "quem criou o horário; a auditoria guarda o nome" },
   { modelo: "Dp2SaldoInicialMedia", coluna: "criadoPorId", tratamento: "manter", motivo: "quem importou o saldo inicial; a auditoria guarda o nome" },
+  { modelo: "Dp2SaldoInicialPessoa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem importou o saldo inicial; a auditoria guarda o nome" },
+  { modelo: "Dp2SaldoInicialFerias", coluna: "criadoPorId", tratamento: "manter", motivo: "quem importou o saldo inicial; a auditoria guarda o nome" },
   { modelo: "Dp2InformacaoDaApuracao", coluna: "criadoPorId", tratamento: "manter", motivo: "quem informou a retenção ou compensação; a auditoria guarda o nome" },
   { modelo: "Dp2OutraBaseInss", coluna: "criadoPorId", tratamento: "manter", motivo: "quem informou a outra base de INSS; a auditoria guarda o nome" },
   { modelo: "Dp2AjusteDeCalculo", coluna: "criadoPorId", tratamento: "manter", motivo: "quem ajustou o cálculo; a auditoria guarda o nome" },

@@ -37,6 +37,7 @@ import { Recibo, type LinhaDeRecibo } from "@/components/dp2/Recibo";
 import { formatCalendarDate } from "@/lib/format";
 import { semVinculo } from "@/lib/dp2/categorias";
 import { colaboradoresDaEmpresa, periodosDaPessoa } from "@/lib/dp2/servidor";
+import { historicoDeFerias } from "@/lib/dp2/historicoAnteriorServidor";
 import { comecaPertoDoDescanso } from "@/lib/dp2/ferias";
 import { lerInteiro } from "@/lib/dp2/entrada";
 import { abrirTelaDeEmpresaDoDp2, brl } from "@/lib/dp2/tela";
@@ -165,6 +166,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
   const gozadas = todas.filter((g) => dataIso(fimDoGozo(g)) < hojeIso);
   const doPeriodo = new Map<string, typeof todas>();
   for (const g of todas) doPeriodo.set(g.personId, [...(doPeriodo.get(g.personId) ?? []), g]);
+  const historico = await historicoDeFerias(tela.tenantId, pessoas.map((p) => p.id));
   const dosPeriodos = pessoas
     .flatMap((p) =>
       p.admissionDate
@@ -173,6 +175,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
             hoje,
             (doPeriodo.get(p.id) ?? []).map((g) => ({ aquisitivoInicio: dataIso(g.aquisitivoInicio), aquisitivoFim: dataIso(g.aquisitivoFim), diasGozo: g.diasGozo, diasAbono: g.diasAbono, faltas: g.faltas, terco: Number(g.terco), tercoAbono: Number(g.tercoAbono) })),
             p.dismissalDate,
+            historico.get(p.id),
           )
             .filter((x) => x.situacao !== "QUITADO" && x.saldo > 0)
             .map((x) => ({ pessoa: p, periodo: x }))

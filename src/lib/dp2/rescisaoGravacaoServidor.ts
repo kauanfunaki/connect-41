@@ -23,7 +23,8 @@ export async function folhaDoDesligamento(tenantId: string, companyId: string, d
 
 /**
  * Grava a rescisão: refaz o cálculo no servidor, grava o desligamento na ficha
- * e tira a pessoa da folha mensal do mês. Uma rescisão por pessoa.
+ * e tira a pessoa da folha mensal do mês. Uma rescisão por pessoa, fora a de
+ * quem foi reintegrado (BUG-1402).
  */
 export async function gravarRescisaoDaPessoa(
   a: { tenantId: string; userId: string },
@@ -34,9 +35,11 @@ export async function gravarRescisaoDaPessoa(
   const nao = (erro: string) => ({ ok: false as const, erro });
   if (!pessoa.dp2Vinculo || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return nao("Escolha um empregado com contrato no DP.");
   const prisma = getPrisma();
-  const ja = await prisma.dp2Rescisao.findFirst({ where: { tenantId: a.tenantId, personId: pessoa.id }, select: { desligamento: true } });
+  const ja = await prisma.dp2Rescisao.findFirst({ where: { tenantId: a.tenantId, personId: pessoa.id, reintegradoEm: null }, select: { desligamento: true } });
   if (ja) return nao(`${pessoa.name} já tem rescisão gravada (desligamento em ${br(ja.desligamento.toISOString().slice(0, 10))}): exclua a gravada para gravar outra.`);
   const data = dia(e.desligamento);
+  const volta = await prisma.dp2Rescisao.findFirst({ where: { tenantId: a.tenantId, personId: pessoa.id, reintegradoEm: { gte: data } }, select: { reintegradoEm: true } });
+  if (volta) return nao(`${pessoa.name} foi reintegrado(a) em ${br(volta.reintegradoEm!.toISOString().slice(0, 10))}: o novo desligamento vem depois.`);
   if (pessoa.admissionDate && data < pessoa.admissionDate) return nao("O desligamento vem antes da admissão.");
   if (e.dataAviso && e.dataAviso > e.desligamento) return nao("O aviso prévio não pode ser dado depois do último dia trabalhado.");
   const folha = await folhaDoDesligamento(a.tenantId, companyId, data);

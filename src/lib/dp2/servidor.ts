@@ -8,6 +8,8 @@ import { consignadosDoMes } from "./consignadoServidor";
 import type { ParcelaDoMes } from "./consignado";
 import { salarioNoMes } from "./reajuste";
 import { periodoNaEmpresa } from "./transferencia";
+import { decimoDeAntes, historicoDeFerias } from "./historicoAnteriorServidor";
+import { reintegradoNoMes } from "./esocial/reintegracao";
 import { avisosDeVencimento } from "./avisos";
 import { lerDadosEsocial } from "./esocial/cadastro";
 import { mesesDoSaldoInicial } from "./saldoInicial";
@@ -289,6 +291,7 @@ export function vinculoDoMotor(v: {
 export async function colaboradoresDaCompetencia(tenantId: string, companyId: string, ano: number, mes: number, tipo: string = "MENSAL") {
   const inicio = new Date(Date.UTC(ano, mes - 1, 1));
   const fim = new Date(Date.UTC(ano, mes, 0));
+  const dataDe = (s: string | null) => (s ? new Date(`${s}T00:00:00.000Z`) : null);
   const prisma = getPrisma();
   const select = { id: true, name: true, cpf: true, currentCompanyId: true, admissionDate: true, dismissalDate: true, currentSalary: true, dp2Vinculo: true } as const;
   const atuais = await prisma.person.findMany({
@@ -302,11 +305,26 @@ export async function colaboradoresDaCompetencia(tenantId: string, companyId: st
     select,
     orderBy: { name: "asc" },
   });
-  type Linha = (typeof atuais)[number] & { transferencia: { entrou: string | null; saiu: string | null } | null };
+  type Linha = (typeof atuais)[number] & { transferencia: { entrou: string | null; saiu: string | null } | null; reintegradoDesde?: string };
   const semTransferencia = (p: (typeof atuais)[number]): Linha => ({ ...p, transferencia: null });
   if (tipo !== "MENSAL") return atuais.map(semTransferencia);
+  // O reintegrado (BUG-1402) não recebe entre o desligamento e o início dos efeitos do S-2298.
+  const foraDaFolha = await prisma.dp2Rescisao.findMany({
+    where: { tenantId, companyId, desligamento: { lte: fim }, reintegradoDesde: { gt: inicio } },
+    select: { personId: true, desligamento: true, reintegradoDesde: true },
+  });
+  const comReintegracao = (linhas: Linha[]): Linha[] =>
+    foraDaFolha.length === 0
+      ? linhas
+      : linhas.flatMap((p) => {
+          const t = foraDaFolha.find((f) => f.personId === p.id);
+          const r = t ? reintegradoNoMes({ personId: p.id, desligamento: t.desligamento.toISOString().slice(0, 10), desde: t.reintegradoDesde!.toISOString().slice(0, 10) }, ano, mes) : null;
+          if (!r) return [p];
+          if (r.fora) return [];
+          return [{ ...p, ...(r.admissao ? { admissionDate: dataDe(r.admissao), reintegradoDesde: r.admissao } : {}), ...(r.desligamento ? { dismissalDate: dataDe(r.desligamento) } : {}) }];
+        });
   const comPassagem = await prisma.dp2Transferencia.findMany({ where: { tenantId, OR: [{ companyId }, { deCompanyId: companyId }] }, select: { personId: true } });
-  if (comPassagem.length === 0) return atuais.map(semTransferencia);
+  if (comPassagem.length === 0) return comReintegracao(atuais.map(semTransferencia));
   const ids = [...new Set(comPassagem.map((t) => t.personId))];
   const jaNaLista = new Set(atuais.map((p) => p.id));
   const [passagens, quemSaiu] = await Promise.all([
@@ -314,7 +332,6 @@ export async function colaboradoresDaCompetencia(tenantId: string, companyId: st
     prisma.person.findMany({ where: { tenantId, id: { in: ids.filter((id) => !jaNaLista.has(id)) }, type: "COLABORADOR" }, select }),
   ]);
   const isoDe = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
-  const dataDe = (s: string | null) => (s ? new Date(`${s}T00:00:00.000Z`) : null);
   const linhas: Linha[] = [];
   for (const p of [...atuais, ...quemSaiu]) {
     const daPessoa = passagens.filter((t) => t.personId === p.id).map((t) => ({ data: isoDe(t.data)!, deCompanyId: t.deCompanyId, paraCompanyId: t.companyId }));
@@ -330,7 +347,7 @@ export async function colaboradoresDaCompetencia(tenantId: string, companyId: st
     }
     linhas.push({ ...p, admissionDate: dataDe(periodo.admissao), dismissalDate: dataDe(periodo.desligamento), transferencia: { entrou: periodo.entrou, saiu: periodo.saiu } });
   }
-  return linhas.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  return comReintegracao(linhas).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
 /** Todos os colaboradores da empresa (ativos primeiro), com o vínculo do DP 2. */
@@ -413,12 +430,13 @@ export async function afastamentosDoMes(tenantId: string, personIds: string[], a
 }
 
 /**
- * A 1ª parcela do 13º que cada pessoa recebeu junto com as férias no ano do
- * pagamento (17/12/2026, FUN-1276). Quem recebeu sai da folha da 1ª parcela, e
- * a 2ª abate o valor (Decreto 10.854/2021, art. 78, § 3º).
+ * A 1ª parcela do 13º que cada pessoa já recebeu fora da folha dela: junto com
+ * as férias, no ano do pagamento (17/12/2026, FUN-1276), ou antes do DP
+ * (FUN-1274). Quem recebeu sai da folha da 1ª parcela, e a 2ª abate o valor
+ * (Decreto 10.854/2021, art. 78, § 3º).
  */
-export async function decimoPagoNasFerias(tenantId: string, personIds: string[], ano: number): Promise<Map<string, number>> {
-  const porPessoa = new Map<string, number>();
+export async function decimoPagoForaDaFolha(tenantId: string, personIds: string[], ano: number): Promise<Map<string, number>> {
+  const porPessoa = await decimoDeAntes(tenantId, personIds, ano);
   if (personIds.length === 0) return porPessoa;
   const gravadas = await getPrisma().dp2Ferias.findMany({
     where: { tenantId, personId: { in: personIds }, decimoAdiantado: { gt: 0 }, dataPagamento: { gte: new Date(Date.UTC(ano, 0, 1)), lte: new Date(Date.UTC(ano, 11, 31)) } },
@@ -428,15 +446,19 @@ export async function decimoPagoNasFerias(tenantId: string, personIds: string[],
   return porPessoa;
 }
 
-/** Os períodos aquisitivos da pessoa com as férias gravadas (funcionalidade-745). */
+/** Os períodos aquisitivos da pessoa com as férias gravadas (funcionalidade-745) e as de antes do DP (FUN-1274). */
 export async function periodosDaPessoa(tenantId: string, p: { id: string; admissionDate: Date | null; dismissalDate: Date | null }, hoje: Date = new Date()): Promise<PeriodoAquisitivo[]> {
   if (!p.admissionDate) return [];
-  const gravadas = await getPrisma().dp2Ferias.findMany({ where: { tenantId, personId: p.id }, select: { aquisitivoInicio: true, aquisitivoFim: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true } });
+  const [gravadas, historico] = await Promise.all([
+    getPrisma().dp2Ferias.findMany({ where: { tenantId, personId: p.id }, select: { aquisitivoInicio: true, aquisitivoFim: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true } }),
+    historicoDeFerias(tenantId, [p.id]),
+  ]);
   return periodosAquisitivos(
     p.admissionDate,
     hoje,
     gravadas.map((g) => ({ aquisitivoInicio: g.aquisitivoInicio.toISOString().slice(0, 10), aquisitivoFim: g.aquisitivoFim.toISOString().slice(0, 10), diasGozo: g.diasGozo, diasAbono: g.diasAbono, faltas: g.faltas, terco: dec(g.terco), tercoAbono: dec(g.tercoAbono) })),
-    p.dismissalDate
+    p.dismissalDate,
+    historico.get(p.id)
   );
 }
 
@@ -513,7 +535,7 @@ export type TotaisDaCompetencia = {
   semVinculo: number;
   /** Quem tem rescisão gravada no mês e saiu da folha mensal (funcionalidade-746). */
   rescindidos?: string[];
-  /** Quem já recebeu a 1ª parcela do 13º com as férias e saiu da folha dela (FUN-1276). */
+  /** Quem já recebeu a 1ª parcela do 13º com as férias (FUN-1276) ou antes do DP (FUN-1274) e saiu da folha dela. */
   decimoNasFerias?: string[];
   /** Ajustes manuais que entraram no cálculo (funcionalidade-768). */
   ajustes?: number;
@@ -654,15 +676,18 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
       ? new Set(
           (
             await prisma.dp2Rescisao.findMany({
-              where: { tenantId, personId: { in: pessoas.map((p) => p.id) }, desligamento: { gte: new Date(Date.UTC(comp.ano, comp.mes - 1, 1)), lte: new Date(Date.UTC(comp.ano, comp.mes, 0)) } },
+              where: { tenantId, personId: { in: pessoas.map((p) => p.id) }, desligamento: { gte: new Date(Date.UTC(comp.ano, comp.mes - 1, 1)), lte: new Date(Date.UTC(comp.ano, comp.mes, 0)) },
+                // Quem foi reintegrado dentro do mesmo mês recebe na folha a partir da volta (BUG-1402).
+                OR: [{ reintegradoDesde: null }, { reintegradoDesde: { gt: new Date(Date.UTC(comp.ano, comp.mes, 0)) } }],
+              },
               select: { personId: true },
             })
           ).map((r) => r.personId)
         )
       : new Set<string>();
   const nomesRescindidos: string[] = [];
-  // A 1ª parcela do 13º paga junto com as férias (FUN-1276).
-  const decimoNasFerias = comp.tipo !== "MENSAL" ? await decimoPagoNasFerias(tenantId, pessoas.map((p) => p.id), comp.ano) : new Map<string, number>();
+  // A 1ª parcela do 13º paga junto com as férias (FUN-1276) ou antes do DP (FUN-1274).
+  const decimoNasFerias = comp.tipo !== "MENSAL" ? await decimoPagoForaDaFolha(tenantId, pessoas.map((p) => p.id), comp.ano) : new Map<string, number>();
   const nomesDoDecimoNasFerias: string[] = [];
   // Diferenças retroativas lançadas na competência (funcionalidade-760): uma rubrica para
   // as diferenças, uma para o INSS delas (apurado mês a mês) e uma para o salário-família.
@@ -815,6 +840,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         convocacoes: convocacoesDe(p.id),
         aposentadoria: aposentadoriaDe(p.id),
       });
+      if (p.reintegradoDesde) c.alertas.push(`Reintegrado(a) com efeitos desde ${p.reintegradoDesde.split("-").reverse().join("/")}: esta folha paga a partir desse dia.`);
       // Transferência no mês (funcionalidade-771): o fim do trecho não é desligamento.
       if (p.transferencia) {
         const br = (d: string) => d.split("-").reverse().join("/");
@@ -1027,6 +1053,7 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
     const agentes = [...s2240.xml.matchAll(/<codAgNoc>([^<]*)<\/codAgNoc>/g)].map((m) => m[1]);
     return agentes.some((c) => c !== SEM_AGENTE_NOCIVO);
   };
+  const historico = await historicoDeFerias(tenantId, vinculos.map((v) => v.person.id));
   return avisosDeVencimento(
     vinculos.map((v) => {
       const es = lerDadosEsocial(v.dadosEsocial);
@@ -1040,6 +1067,7 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
         dataTermino: es.dataTermino,
         estagioPrevisaoTermino: es.estagioPrevisaoTermino,
         ferias: v.person.dp2Ferias.map((f) => ({ aquisitivoInicio: dia(f.aquisitivoInicio)!, aquisitivoFim: dia(f.aquisitivoFim), diasGozo: f.diasGozo, diasAbono: f.diasAbono, faltas: f.faltas, terco: Number(f.terco), tercoAbono: Number(f.tercoAbono) })),
+        historico: historico.get(v.person.id),
         dependentes: v.person.dependentes.map((d) => ({ nome: d.name, nascimento: dia(d.birthDate), relacao: d.relationship, irrf: d.isIRDependent, salarioFamilia: d.isSalarioFamilia })),
         ultimoAso: ultimoAsoDe(v.person.id),
         expostoARisco: expostoDe(v.person.id),

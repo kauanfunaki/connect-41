@@ -3290,6 +3290,8 @@ model Person {
   dp2Ausencias         Dp2Ausencia[]
   dp2AdesoesAoPlano    Dp2AdesaoAoPlano[]
   dp2SaldoInicial      Dp2SaldoInicialMedia[]
+  dp2SaldoInicialFerias Dp2SaldoInicialFerias[]
+  dp2SaldoInicialPessoa Dp2SaldoInicialPessoa?
   dp2OutrasBasesInss   Dp2OutraBaseInss[]
   dp2AjustesDeCalculo  Dp2AjusteDeCalculo[]
   dp2Calculos          Dp2Calculo[]
@@ -7732,6 +7734,10 @@ model Dp2Rescisao {
   dataAviso        DateTime? @db.Date
   /// A conferência da multa com a guia do FGTS Digital (src/lib/dp2/conferenciaDoFgts.ts).
   conferenciaFgts  Json?
+  /// A reintegração (S-2298 aceito, BUG-1402): o dia em que voltou a trabalhar.
+  reintegradoEm    DateTime? @db.Date
+  /// O início dos efeitos financeiros: desde quando a folha paga de novo.
+  reintegradoDesde DateTime? @db.Date
   criadoPorId      String?
   createdAt        DateTime  @default(now())
 
@@ -8268,6 +8274,55 @@ model Dp2SaldoInicialMedia {
   @@unique([personId, competencia, rubricaId])
   @@index([tenantId, companyId])
   @@map("dp2_saldo_inicial_medias")
+}
+
+/// O que o colaborador trouxe de antes do DP (17/12/2026, FUN-1274), uma linha
+/// por pessoa: até quando as férias estão quitadas, o 13º adiantado no ano e o
+/// saldo do FGTS. Regras em src/lib/dp2/historicoAnterior.ts.
+model Dp2SaldoInicialPessoa {
+  id                String    @id @default(uuid())
+  tenantId          String
+  companyId         String
+  personId          String    @unique
+  /// Os períodos aquisitivos que terminam até este dia estão quitados.
+  feriasQuitadasAte DateTime? @db.Date
+  decimoAno         Int?
+  decimoAdiantado   Decimal?  @db.Decimal(12, 2)
+  /// O saldo para fins rescisórios e o dia do extrato.
+  saldoFgts         Decimal?  @db.Decimal(12, 2)
+  saldoFgtsEm       DateTime? @db.Date
+  /// Conferido na tela: só então entra nos cálculos.
+  conferidoEm       DateTime?
+  criadoPorId       String?
+  createdAt         DateTime  @default(now())
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, companyId])
+  @@map("dp2_saldo_inicial_pessoas")
+}
+
+/// Um período aquisitivo de antes do DP (FUN-1274): o que já foi gozado e
+/// abonado, e as faltas injustificadas dele.
+model Dp2SaldoInicialFerias {
+  id               String    @id @default(uuid())
+  tenantId         String
+  companyId        String
+  personId         String
+  aquisitivoInicio DateTime  @db.Date
+  aquisitivoFim    DateTime  @db.Date
+  diasGozados      Int       @default(0)
+  diasAbonados     Int       @default(0)
+  faltas           Int       @default(0)
+  conferidoEm      DateTime?
+  criadoPorId      String?
+  createdAt        DateTime  @default(now())
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([personId, aquisitivoInicio])
+  @@index([tenantId, companyId])
+  @@map("dp2_saldo_inicial_ferias")
 }
 
 /// Ajuste manual do cálculo (25/11/2026, funcionalidade-768): o DP corrige um

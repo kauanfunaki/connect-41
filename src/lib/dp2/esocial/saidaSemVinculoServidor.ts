@@ -1,10 +1,12 @@
 // A gravação da saída pelo S-2399 aceito, e a volta pelo S-3000 (15/12/2026,
-// BUG-1364). As regras estão em saidaSemVinculo.ts.
+// BUG-1364). As regras estão em saidaSemVinculo.ts. Desde 17/12/2026
+// (BUG-1402), também a volta do reintegrado pelo S-2298 (reintegracao.ts).
 
 import type { Prisma } from "@/generated/prisma/client";
 import { logAudit } from "@/lib/audit";
 import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
 import { ambienteDoXml } from "./ambiente";
+import { decidirReintegracao, desligamentoDoXml, retornoDoXml } from "./reintegracao";
 import { decidirSaida, terminoDoXml, type PessoaDaSaida, type SaidaPeloEsocial } from "./saidaSemVinculo";
 
 type EventoAceito = { id: string; tipo: string; xml: string; companyId: string; personId: string | null; alvoId: string | null };
@@ -69,24 +71,69 @@ async function desfazer(tx: Prisma.TransactionClient, tenantId: string, alvoId: 
   return { personId, nome: p.nome, efeito: "DESFEITA", data, motivo: null, fechadas: await reabrirCalculos(tx, tenantId, alvo.companyId, data) };
 }
 
+/** O S-2298 aceito: o desligamento sai da ficha, e a rescisão fica guardada como reintegrada. */
+async function reintegrar(tx: Prisma.TransactionClient, tenantId: string, ev: { xml: string; companyId: string; personId: string }): Promise<SaidaPeloEsocial | null> {
+  const p = await pessoaDaSaida(tx, tenantId, ev.personId);
+  if (!p) return null;
+  const d = decidirReintegracao(ev, p);
+  if (!d.gravar) return { personId: ev.personId, nome: p.nome, efeito: "REINTEGRACAO_NAO_GRAVADA", data: null, motivo: d.motivo, fechadas: [] };
+  await tx.person.update({ where: { id: ev.personId }, data: DESFAZ_O_DESLIGAMENTO });
+  await tx.dp2Rescisao.updateMany({ where: { tenantId, personId: ev.personId, desligamento: dia(d.desligamento) }, data: { reintegradoEm: dia(d.em), reintegradoDesde: dia(d.desde) } });
+  await tocarVinculo(tx, tenantId, ev.personId);
+  return { personId: ev.personId, nome: p.nome, efeito: "REINTEGRADA", data: d.desde, motivo: null, fechadas: await reabrirCalculos(tx, tenantId, ev.companyId, d.desde) };
+}
+
+/** O S-3000 aceito sobre o S-2298: o desligamento volta à ficha, o da rescisão reintegrada ou o do S-2299. */
+async function desfazerReintegracao(tx: Prisma.TransactionClient, tenantId: string, alvo: { xml: string; companyId: string; personId: string | null }): Promise<SaidaPeloEsocial | null> {
+  const r = retornoDoXml(alvo.xml);
+  if (!alvo.personId || !r || ambienteDoXml(alvo.xml) !== "1") return null;
+  const personId = alvo.personId;
+  const p = await pessoaDaSaida(tx, tenantId, personId);
+  if (!p) return null;
+  const nao = (motivo: string): SaidaPeloEsocial => ({ personId, nome: p.nome, efeito: "REINTEGRACAO_NAO_GRAVADA", data: null, motivo, fechadas: [] });
+  if (p.desligamento) return nao("a ficha já tem outro desligamento");
+  if (p.companyId !== alvo.companyId) return nao("a pessoa já está em outra empresa");
+  const rescisao = await tx.dp2Rescisao.findFirst({ where: { tenantId, personId, reintegradoEm: dia(r.em) }, select: { id: true, desligamento: true } });
+  const s2299 = rescisao
+    ? null
+    : await tx.dp2EventoEsocial.findFirst({ where: { tenantId, companyId: alvo.companyId, personId, tipo: "S-2299", situacao: "ACEITO" }, orderBy: { createdAt: "desc" }, select: { xml: true } });
+  const data = iso(rescisao?.desligamento) ?? (s2299 ? desligamentoDoXml(s2299.xml) : null);
+  if (!data) return nao("o Connect não tem a data do desligamento: informe na ficha");
+  await tx.person.update({ where: { id: personId }, data: dadosDoDesligamento(dia(data)) });
+  if (rescisao) await tx.dp2Rescisao.updateMany({ where: { id: rescisao.id, tenantId }, data: { reintegradoEm: null, reintegradoDesde: null } });
+  await tocarVinculo(tx, tenantId, personId);
+  return { personId, nome: p.nome, efeito: "REINTEGRACAO_DESFEITA", data, motivo: null, fechadas: await reabrirCalculos(tx, tenantId, alvo.companyId, r.desde) };
+}
+
 /**
  * O que o evento que acabou de ser aceito faz na ficha, dentro da mesma
- * transação do recibo: ou os dois entram, ou nenhum. Nulo = não é caso de saída.
+ * transação do recibo: ou os dois entram, ou nenhum. Nulo = não é caso de saída nem de volta.
  */
 export async function saidaPeloEventoAceito(tx: Prisma.TransactionClient, tenantId: string, ev: EventoAceito): Promise<SaidaPeloEsocial | null> {
   if (ev.tipo === "S-2399" && ev.personId) return gravar(tx, tenantId, { xml: ev.xml, companyId: ev.companyId, personId: ev.personId });
-  if (ev.tipo === "S-3000" && ev.alvoId) return desfazer(tx, tenantId, ev.alvoId);
+  if (ev.tipo === "S-2298" && ev.personId) return reintegrar(tx, tenantId, { xml: ev.xml, companyId: ev.companyId, personId: ev.personId });
+  if (ev.tipo === "S-3000" && ev.alvoId) {
+    const reintegracao = await tx.dp2EventoEsocial.findFirst({ where: { id: ev.alvoId, tenantId, tipo: "S-2298" }, select: { xml: true, companyId: true, personId: true } });
+    return reintegracao ? desfazerReintegracao(tx, tenantId, reintegracao) : desfazer(tx, tenantId, ev.alvoId);
+  }
   return null;
 }
 
-/** A Auditoria das saídas gravadas e desfeitas, uma por pessoa. */
+const ACAO_DA_AUDITORIA = {
+  GRAVADA: "folha.saida_pelo_esocial",
+  DESFEITA: "folha.saida_pelo_esocial_desfeita",
+  REINTEGRADA: "folha.reintegracao_pelo_esocial",
+  REINTEGRACAO_DESFEITA: "folha.reintegracao_pelo_esocial_desfeita",
+} as const;
+
+/** A Auditoria das saídas e voltas gravadas e desfeitas, uma por pessoa. */
 export async function auditarSaidas(a: { tenantId: string; userId: string }, saidas: readonly SaidaPeloEsocial[]) {
   for (const s of saidas) {
-    if (s.efeito === "NAO_GRAVADA") continue;
+    if (s.efeito === "NAO_GRAVADA" || s.efeito === "REINTEGRACAO_NAO_GRAVADA") continue;
     await logAudit({
       tenantId: a.tenantId,
       userId: a.userId,
-      action: s.efeito === "GRAVADA" ? "folha.saida_pelo_esocial" : "folha.saida_pelo_esocial_desfeita",
+      action: ACAO_DA_AUDITORIA[s.efeito],
       entityType: "Person",
       entityId: s.personId,
       metadata: { nome: s.nome, data: s.data },

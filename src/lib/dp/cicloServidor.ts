@@ -12,6 +12,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { afastamentosDosXml } from "@/lib/dp2/afastamentos";
 import { avisosDasEmpresas } from "@/lib/dp2/servidor";
 import type { Aviso } from "@/lib/dp2/avisos";
+import { historicoDeFerias } from "@/lib/dp2/historicoAnteriorServidor";
 import { afastamentoAbertoNoDia, emGozoNoDia, periodosEmAberto, rescisaoEmAndamento, type AfastamentoDoDp, type PeriodoEmAberto, type SituacaoNoDp } from "./ciclo";
 
 const PESSOA = { select: { id: true, number: true, name: true, currentCompanyId: true, currentCompany: { select: { id: true, name: true, displayName: true } } } } as const;
@@ -79,6 +80,7 @@ export async function feriasEmAbertoDoDp(tenantId: string, f: FiltroDoCiclo = {}
     take: 5000,
   });
   const dia = (d: Date) => d.toISOString().slice(0, 10);
+  const historico = await historicoDeFerias(tenantId, vinculos.map((v) => v.person.id));
   const saida: PessoaComFeriasEmAberto[] = [];
   for (const v of vinculos) {
     const p = v.person;
@@ -86,6 +88,7 @@ export async function feriasEmAbertoDoDp(tenantId: string, f: FiltroDoCiclo = {}
       {
         admissao: p.admissionDate,
         desligamento: p.dismissalDate,
+        historico: historico.get(p.id),
         ferias: p.dp2Ferias.map((x) => ({
           aquisitivoInicio: dia(x.aquisitivoInicio),
           aquisitivoFim: dia(x.aquisitivoFim),
