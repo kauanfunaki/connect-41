@@ -1864,6 +1864,7 @@ model Tenant {
   valoraConfig              ValoraConfig?
   valoraPropostas           ValoraProposta[]
   avaliacoesTributarias     AvaliacaoTributaria[]
+  simulacoesDePreco         SimulacaoDePreco[]
   companyMessages           CompanyMessage[]
   serviceRequests           ServiceRequest[]
   serviceRequestSubjects    ServiceRequestSubject[]
@@ -2686,6 +2687,8 @@ model User {
   valoraPropostas             ValoraProposta[]
   avaliacoesTributariasCriadas   AvaliacaoTributaria[]       @relation("AvaliacaoTributariaCriadaPor")
   avaliacoesTributariasAlteradas AvaliacaoTributaria[]       @relation("AvaliacaoTributariaAlteradaPor")
+  simulacoesDePrecoCriadas       SimulacaoDePreco[]          @relation("SimulacaoDePrecoCriadaPor")
+  simulacoesDePrecoAlteradas     SimulacaoDePreco[]          @relation("SimulacaoDePrecoAlteradaPor")
   versoesDeAvaliacaoTributaria   AvaliacaoTributariaVersao[] @relation("AvaliacaoTributariaVersaoAutor")
   aberturasAutomaticasCriadas    AberturaAutomatica[]        @relation("AberturaAutomaticaCriadaPor")
   aberturasAutomaticasAlteradas  AberturaAutomatica[]        @relation("AberturaAutomaticaAlteradaPor")
@@ -3049,6 +3052,7 @@ model Company {
   recurringObligations     RecurringObligation[]
   obrigacoesGeradas        ObrigacaoGerada[]
   avaliacoesTributarias    AvaliacaoTributaria[]
+  simulacoesDePreco        SimulacaoDePreco[]
   bpoCredentials           BpoCredential[]
   fiscalDocuments          FiscalDocument[]
   omieEmissoes             OmieEmissao[]
@@ -14001,6 +14005,35 @@ model AvaliacaoTributariaVersao {
 
   @@index([avaliacaoId, revisao])
   @@map("avaliacoes_tributarias_versoes")
+}
+
+/// Preço por item até 2033 (17/12/2026, FUN-1434): a simulação que a equipe
+/// guarda, com os impostos da empresa e a lista de produtos e serviços.
+model SimulacaoDePreco {
+  id              String   @id @default(uuid())
+  tenantId        String
+  /// O cliente da simulação; nulo = sem cliente do cadastro.
+  companyId       String?
+  nome            String   @db.VarChar(160)
+  /// Quantos itens há em `dados`, para a lista.
+  itens           Int
+  /// A `SimulacaoDePreco` de src/lib/tributario/calculadora/precoPorItem.ts, validada antes de gravar.
+  dados           Json
+  /// Controle de edição concorrente: salvar e excluir exigem a revisão que a tela leu.
+  revisao         Int      @default(1)
+  criadoPorId     String?
+  atualizadoPorId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  company       Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  criadoPor     User?    @relation("SimulacaoDePrecoCriadaPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  atualizadoPor User?    @relation("SimulacaoDePrecoAlteradaPor", fields: [atualizadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, updatedAt])
+  @@index([tenantId, companyId])
+  @@map("simulacoes_de_preco")
 }
 
 // ─── Revisão do fechamento contábil (AudTool, Fase 2, 05/11/2026) ────────────

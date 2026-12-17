@@ -4,6 +4,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
+import { AbasDaCalculadora } from "@/components/tributario/calculadora/AbasDaCalculadora";
 import { CalculadoraDaReforma } from "@/components/tributario/calculadora/CalculadoraDaReforma";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { hojeIso } from "@/lib/datas/calendario";
@@ -28,6 +29,7 @@ export default async function CalculadoraTributariaPage() {
     <PageContainer>
       {/* Menos texto (MEL-979): o que a calculadora faz está no resumo do artigo de ajuda. */}
       <PageHeader title="Calculadora da reforma" />
+      <AbasDaCalculadora ativa="operacao" />
       {iniciais.ok ? (
         <CalculadoraDaReforma
           consultar={consultarCalculadoraDaEquipe}
