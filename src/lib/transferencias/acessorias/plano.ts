@@ -132,6 +132,33 @@ function acharUsuario(usuarios: readonly UsuarioDaqui[], pessoas: readonly Pesso
   };
 }
 
+type Lida = { tipo: HandoffEventType; texto: string };
+/** Só pontuação ("."): é o que se digita lá para poder anexar. */
+const semNada = (t: string) => !/[\p{L}\p{N}]/u.test(t);
+
+/**
+ * O Acessórias guarda na mesma lista o que a pessoa escreveu ("Comentário: …") e
+ * o que o sistema registrou ("Mudou o Status: de 'Nova' para 'Resolvendo'", com o
+ * comentário embaixo). Começar, finalizar e reabrir viram o evento do Connect; as
+ * outras mudanças de status ficam como comentário, com a frase de lá.
+ */
+export function lerMensagem(mensagem: string): Lida {
+  const status = /^Mudou o Status: de '([^'\n]*)' para '([^'\n]*)'[^\S\n]*(?:\n|$)/i.exec(mensagem);
+  const escrito = mensagem.slice(status?.[0].length ?? 0).replace(/^\s*Comentário:\s*/i, "").trim();
+  const texto = semNada(escrito) ? "" : escrito;
+  if (status) {
+    const [de, para] = [status[1], status[2]].map((s) => normalizarTexto(s).trim());
+    if (para.startsWith("finaliz")) return { tipo: "DONE", texto };
+    if (de.startsWith("finaliz")) return { tipo: "REOPENED", texto };
+    if (de === "nova" && para === "resolvendo") return { tipo: "STARTED", texto };
+    return { tipo: "COMMENT", texto: [`Mudou o status de ${status[1]} para ${status[2]}.`, texto].filter(Boolean).join("\n") };
+  }
+  if (/^Responsável alterado/i.test(mensagem)) return { tipo: "ASSIGNEES_CHANGED", texto };
+  if (/^(Prazo|Assunto|Departamento|Prioridade) alterad[oa]/i.test(mensagem)) return { tipo: "EDITED", texto };
+  return { tipo: "COMMENT", texto };
+}
+const DO_SETOR: ReadonlySet<HandoffEventType> = new Set(["STARTED", "DONE", "REOPENED", "ASSIGNEES_CHANGED"]);
+
 /** Prepara as buscas uma vez e devolve o plano de cada solicitação. */
 export function criarPlanejador(ctx: ContextoDoPlano): (s: SolicitacaoDeLa) => Planejada {
   const empresaDe = acharEmpresa(ctx.empresas);
@@ -157,21 +184,24 @@ export function criarPlanejador(ctx: ContextoDoPlano): (s: SolicitacaoDeLa) => P
     // A mensagem sem data fica logo depois da anterior (ou da abertura).
     let ultima = abertaEm;
     const mensagens = s.interacoes
-      .map((i) => ({ ...i, texto: textoSimples(i.texto), em: (ultima = i.em ?? ultima) }))
+      .map((i) => ({ ...i, ...lerMensagem(textoSimples(i.texto)), em: (ultima = i.em ?? ultima) }))
       .sort((a, b) => a.em.getTime() - b.em.getTime());
     // A primeira, escrita por quem abriu junto com a abertura, é a descrição do pedido.
     const [primeira] = mensagens;
-    const ehDescricao = !!primeira && primeira.em.getTime() - abertaEm.getTime() <= 5 * 60_000;
+    const ehDescricao = primeira?.tipo === "COMMENT" && primeira.em.getTime() - abertaEm.getTime() <= 5 * 60_000;
     const conversa = ehDescricao ? mensagens.slice(1) : mensagens;
 
     const eventos: EventoPlanejado[] = [{ tipo: "CREATED", autor: quemPediu, texto: null, em: abertaEm, doSetor: false }];
     for (const m of conversa) {
       const nomes = m.anexos.map((a) => a.nome).join(", ");
-      if (!m.texto && !nomes) continue;
-      eventos.push({ tipo: m.texto ? "COMMENT" : "ATTACHED", autor: autor({ nome: m.autor, email: null }), texto: caber(m.texto || nomes), em: m.em, doSetor: false });
+      const comentario = m.tipo === "COMMENT";
+      if (comentario && !m.texto && !nomes) continue;
+      eventos.push({ tipo: comentario && !m.texto ? "ATTACHED" : m.tipo, autor: autor({ nome: m.autor, email: null }), texto: caber(m.texto || nomes) || null, em: m.em, doSetor: DO_SETOR.has(m.tipo) });
     }
-    // Sem quem finalizou, a tela deduz a finalização pela data, como nas transferências antigas.
-    if (s.quemFinalizou.nome || s.quemFinalizou.email) eventos.push({ tipo: "DONE", autor: autor(s.quemFinalizou), texto: null, em: finalizadaEm, doSetor: true });
+    // A finalização costuma vir na conversa, com o comentário de quem finalizou. Quando não vem, entra por
+    // aqui; e sem quem finalizou, a tela deduz pela data, como nas transferências antigas.
+    const naConversa = eventos.some((e) => e.tipo === "DONE" && e.em.getTime() >= finalizadaEm.getTime() - 5 * 60_000);
+    if (!naConversa && (s.quemFinalizou.nome || s.quemFinalizou.email)) eventos.push({ tipo: "DONE", autor: autor(s.quemFinalizou), texto: null, em: finalizadaEm, doSetor: true });
 
     const detalhes: DadoDoPedido[] = (
       [

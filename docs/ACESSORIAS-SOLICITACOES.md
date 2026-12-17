@@ -10,7 +10,8 @@ Pedido do Kauan (17/12/2026): trazer as solicitações já finalizadas do Acess�
 | Departamento | O setor que recebe. "Solicitações internas", "Dpto interno" e "Sucesso do cliente" não têm setor igual e vão para a Controladoria; `--setor=` troca |
 | Quem abriu | Quem pediu, pelo e-mail. Sem usuário no Connect, fica o nome de lá (`originRequester`), e o lado de origem mostra "Cliente" ou "Acessórias" |
 | Primeira mensagem, junto com a abertura | A descrição |
-| As outras mensagens | Comentários na Atividade, com o autor e a data de lá |
+| As outras mensagens | Comentários na Atividade, com o autor e a data de lá, sem o "Comentário:" que o Acessórias põe na frente |
+| Mudanças de status, responsável e prazo, que lá são mensagens | Os eventos do Connect: começou, finalizou, reabriu, mudou os responsáveis, editou. "Aguardando o cliente" fica como comentário |
 | Anexos | Documentos da transferência |
 | Número, tipo, departamento, responsáveis, contatos, prazo, avaliação | "Dados do pedido" |
 
