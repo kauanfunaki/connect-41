@@ -20,7 +20,7 @@ function montaLista(): boolean {
 }
 
 /**
- * Vários anexos num campo só, com `name="anexos"` — a action lê com `getAll`,
+ * Vários anexos num campo só, com `name="anexos"` (ou o `nome`) — a action lê com `getAll`,
  * como antes.
  *
  * Até 11/11/2026 era um campo por arquivo e um toque em "Outro anexo" para
@@ -41,11 +41,14 @@ function montaLista(): boolean {
  */
 export function CampoDeAnexos({
   idBase,
+  nome = "anexos",
   variante = "faixa",
   regras = REGRAS,
   aoMudar,
 }: {
   idBase: string;
+  /** O nome do campo no formulário, quando há mais de um na mesma tela (17/12/2026). */
+  nome?: string;
   variante?: "faixa" | "botao";
   regras?: RegrasDosAnexos;
   aoMudar?: (arquivos: File[]) => void;
@@ -127,7 +130,7 @@ export function CampoDeAnexos({
         <input
           ref={campo}
           id={inputId}
-          name="anexos"
+          name={nome}
           type="file"
           multiple
           accept={regras.accept}
@@ -194,7 +197,7 @@ export function CampoDeAnexos({
       <input
         ref={campo}
         id={inputId}
-        name="anexos"
+        name={nome}
         type="file"
         multiple
         accept={regras.accept}

@@ -8,7 +8,7 @@ import { getAuthContext } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
 import { getPrisma } from "@/lib/prisma";
 import { arquivosParaATransferencia } from "@/lib/transferencias/anexos";
-import { anexarNaTransferencia, tirarDaTransferencia } from "@/lib/transferencias/anexar";
+import { anexarNaTransferencia, marcarComoContrato, tirarDaTransferencia } from "@/lib/transferencias/anexar";
 import { MAXIMO_DE_ANEXOS_DA_TRANSFERENCIA, type ArquivoEscolhido } from "@/lib/transferencias/anexosNaTela";
 
 type Resultado = { ok: true } | { ok: false; erro: string };
@@ -32,6 +32,15 @@ export async function anexarDosArquivos(handoffId: string, ids: string[]): Promi
     return { ok: false, erro: "Não foi possível anexar. Tente de novo." };
   }
   revalidatePath(`/transferencias/${handoffId}`);
+  return { ok: true };
+}
+
+export async function marcarAnexoComoContrato(anexoId: string): Promise<Resultado> {
+  const ctx = await getAuthContext();
+  if (!ctx.userId || !ctx.tenantId) return { ok: false, erro: "Não autenticado." };
+  const r = await marcarComoContrato(ctx, String(anexoId));
+  if (!r.ok) return { ok: false, erro: r.erro };
+  revalidatePath(`/transferencias/${r.handoffId}`);
   return { ok: true };
 }
 

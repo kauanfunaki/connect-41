@@ -9,6 +9,7 @@
 // o prazo e a Descrição).
 
 import { erroDoPrazo } from "@/lib/handoffPrazo";
+import { FALTA_O_CONTRATO } from "@/lib/transferencias/anexosNaTela";
 
 export const PASSOS_DA_TRANSFERENCIA = ["Empresa e assunto", "Setores e responsáveis", "Detalhes do pedido", "Revisar e enviar"] as const;
 
@@ -18,7 +19,7 @@ export const PASSO_DOS_DETALHES = 2;
 export const PASSO_DA_REVISAO = 3;
 
 /** Os campos que o servidor pode apontar no erro (`CampoDaTransferencia`, sem o "geral"). */
-export type CampoDoPasso = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo" | "documentos";
+export type CampoDoPasso = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo" | "contrato" | "documentos";
 
 /** Em que passo mora cada campo: o erro do servidor volta a pessoa para ele. */
 export const PASSO_DO_CAMPO: Record<CampoDoPasso, number> = {
@@ -28,6 +29,7 @@ export const PASSO_DO_CAMPO: Record<CampoDoPasso, number> = {
   origem: PASSO_DOS_SETORES,
   setores: PASSO_DOS_SETORES,
   prazo: PASSO_DOS_DETALHES,
+  contrato: PASSO_DOS_DETALHES,
   documentos: PASSO_DOS_DETALHES,
 };
 
@@ -45,11 +47,15 @@ export type DadosDoAssistente = {
   comPrazo: boolean;
   /** "AAAA-MM-DD" ou "". */
   prazo: string;
+  /** O modelo exige o contrato de prestação de serviço (17/12/2026, MEL-1438). */
+  exigeContrato: boolean;
+  /** Quantos arquivos estão no campo do contrato. */
+  contratos: number;
 };
 
 /**
  * Os erros que barram o "Continuar" de um passo. O passo dos detalhes só
- * confere o prazo (as perguntas do modelo são opcionais, como sempre foram); a
+ * confere o prazo e o contrato (as perguntas do modelo são opcionais, como sempre foram); a
  * revisão não tem o que conferir — o servidor confere tudo de novo no envio.
  */
 export function errosDoPasso(passo: number, d: DadosDoAssistente, hoje: string): Partial<Record<CampoDoPasso, string>> {
@@ -62,6 +68,7 @@ export function errosDoPasso(passo: number, d: DadosDoAssistente, hoje: string):
     if (!d.origem) e.origem = "Escolha o setor que pede a transferência.";
     if (d.setores === 0) e.setores = "Escolha pelo menos um setor para receber.";
   }
+  if (passo === PASSO_DOS_DETALHES && d.exigeContrato && d.contratos === 0) e.contrato = FALTA_O_CONTRATO;
   if (passo === PASSO_DOS_DETALHES && d.comPrazo) {
     const erro = erroDoPrazo(d.prazo, hoje);
     if (erro) e.prazo = erro;

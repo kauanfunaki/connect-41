@@ -40,7 +40,8 @@ import {
   tituloDaTransferencia,
 } from "@/lib/handoffs";
 import { acoesDaParte, aoSetor, podeComentar, podeEditarATransferencia, podeMarcarTarefa, podeMudarResponsaveis } from "@/lib/handoffTransicoes";
-import { getHandoffTemplate, lerDetalhes } from "@/lib/handoffTemplates";
+import { lerDetalhes } from "@/lib/handoffTemplates";
+import { modeloDaTransferencia } from "@/lib/transferencias/modelosServidor";
 import { isoDoPrazo, prazoBR, seloDoPrazo } from "@/lib/handoffPrazo";
 import {
   fraseDoItem,
@@ -111,7 +112,7 @@ export default async function HandoffDetailPage({
   if (ctx.userId) await registrarVisualizacao(handoff.id);
 
   const tiraQualquer = isFullWrite(ctx.role) || podeEditarATransferencia(ctx, { requestedBy: handoff.requestedBy, fromSector: handoff.fromSector });
-  const [entidade, { labels: sectorLabels }, pessoasDoEscritorio, views, anexos, arquivosLigados] = await Promise.all([
+  const [entidade, { labels: sectorLabels }, pessoasDoEscritorio, views, anexos, arquivosLigados, modelo] = await Promise.all([
     handoff.entityType === "COMPANY"
       ? prisma.company
           .findFirst({ where: { id: handoff.entityId, tenantId: ctx.tenantId }, select: { number: true, name: true, displayName: true, kind: true, cnpj: true, cpf: true } })
@@ -134,6 +135,7 @@ export default async function HandoffDetailPage({
     }),
     anexosDaTransferencia(ctx, handoff, tiraQualquer),
     isModuleEnabled(ctx.tenantId, MODULO_ARQUIVOS),
+    modeloDaTransferencia(ctx.tenantId, handoff.templateKey),
   ]);
 
   const agora = new Date();
@@ -176,8 +178,8 @@ export default async function HandoffDetailPage({
   // O prazo de verdade (02/12/2026, melhoria-959): a data e, quando pede
   // atenção, o selo — perto de vencer, atenção; vencido, perigo.
   const seloDoPrazoAtual = seloDoPrazo(handoff.prazo, agora, aggregate === "DONE");
-  const rotuloDoPrazo = (handoff.templateKey ? getHandoffTemplate(handoff.templateKey)?.prazo?.rotulo : undefined) ?? "Prazo";
-  const editaPrazo = Boolean(handoff.prazo) || Boolean(handoff.templateKey && getHandoffTemplate(handoff.templateKey)?.prazo);
+  const rotuloDoPrazo = modelo?.prazo?.rotulo ?? "Prazo";
+  const editaPrazo = Boolean(handoff.prazo) || Boolean(modelo?.prazo);
 
   const colunas: ColunaDoAndamento[] = partes.map((p) => ({
     id: p.s.id,
@@ -470,6 +472,7 @@ export default async function HandoffDetailPage({
             handoffId={handoff.id}
             anexos={anexos}
             podeAnexar={comenta}
+            contratoExigido={handoff.contratoExigido}
             empresaId={handoff.entityType === "COMPANY" && entidade && arquivosLigados ? handoff.entityId : null}
             tamanhoMaximo={tamanhoMaximoNoDrive()}
           />

@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Building2, Check, ExternalLink, Info, Plus, Search, Send, TriangleAlert, User, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, ExternalLink, FileSignature, Info, Plus, Search, Send, TriangleAlert, User, X } from "lucide-react";
 import type { CampoDaTransferencia, HandoffState } from "@/app/(app)/transferencias/actions";
 import type { EntityType, HandoffPriority } from "@/generated/prisma/enums";
 import { Card } from "@/components/ui/Card";
@@ -20,7 +20,7 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { useConfirm } from "@/components/ui/useConfirm";
 import type { Opcao } from "@/components/shared/SearchableSelect";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
-import { DocumentosDoPedido } from "@/components/transferencias/DocumentosDoPedido";
+import { DocumentosDoPedido, SEM_ANEXOS, nomesDosAnexados, type Anexados } from "@/components/transferencias/DocumentosDoPedido";
 import { MentionTextarea, type MentionUser } from "@/components/transferencias/MentionTextarea";
 import { SectorAssigneePicker } from "@/components/transferencias/SectorAssigneePicker";
 import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_OPTIONS } from "@/lib/handoffs";
@@ -32,7 +32,6 @@ import {
   TAREFA_MAXIMA,
   TAREFAS_POR_SETOR,
   detalhesDoModelo,
-  getHandoffTemplate,
   normalizarTexto,
   setoresDoModelo,
   type CampoDoModelo,
@@ -42,7 +41,6 @@ import { PASSOS_DA_TRANSFERENCIA, PASSO_DO_CAMPO, PASSO_DOS_DETALHES, PASSO_DOS_
 import { dataBR, hojeIso } from "@/lib/datas/calendario";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import { formatCnpj } from "@/lib/format";
-import type { ArquivoEscolhido } from "@/lib/transferencias/anexosNaTela";
 
 type FixedEntity = { entityType: EntityType; entityId: string; entityName: string; entityCnpj?: string | null };
 
@@ -67,8 +65,8 @@ type Props = {
   assigneeOptionsBySector?: Record<string, (MentionUser & { photoUrl?: string | null })[]>;
   /** Preenchimento inicial — a transferência sugerida pelo chat de IA. */
   inicial?: { toSectors: string[]; description: string };
-  /** As chaves dos 16 modelos, do mais usado no escritório para o menos. */
-  ordemDosModelos: string[];
+  /** Os modelos do escritório, do mais usado para o menos (17/12/2026, FUN-1439: a Controladoria os mantém). */
+  modelos: HandoffTemplate[];
 };
 
 // Quatro passos (02/12/2026, melhoria-959): a lista, o passo de cada campo e o
@@ -91,7 +89,7 @@ const coordenacaoDecide = (setor: string) => `A coordenação ${doSetor(setor)} 
  * marcáveis e a coordenação como responsável") e 02/12/2026 (melhoria-959,
  * quatro passos):
  * 1. a empresa ou pessoa e o assunto em blocos, cada um com os setores que o
- *    modelo marca, com busca entre os 16; a prioridade fica na linha dos botões;
+ *    modelo marca, com busca; a prioridade fica na linha dos botões;
  * 2. "Setores e responsáveis": a origem, os setores que recebem e, por setor,
  *    as tarefas e o responsável — ou "A coordenação do setor decide";
  * 3. "Detalhes do pedido": as perguntas que ficaram no modelo, o prazo (nos
@@ -113,7 +111,7 @@ export function HandoffForm({
   mentionUsers = [],
   assigneeOptionsBySector = {},
   inicial,
-  ordemDosModelos,
+  modelos,
 }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
   const [passo, setPasso] = useState(0);
@@ -145,10 +143,13 @@ export function HandoffForm({
   const [prazo, setPrazo] = useState("");
   const [assignees, setAssignees] = useState<Record<string, string[]>>({});
   const [description, setDescription] = useState(inicial?.description ?? "");
-  // Os documentos (17/12/2026, FUN-1421): os do computador moram no campo de
-  // arquivo; aqui, só os nomes, para a revisão.
-  const [doComputador, setDoComputador] = useState<string[]>([]);
-  const [dosArquivos, setDosArquivos] = useState<ArquivoEscolhido[]>([]);
+  // Os documentos (17/12/2026, FUN-1421) e o contrato que alguns modelos exigem
+  // (MEL-1438): os do computador moram no campo de arquivo; aqui, o nome e o tamanho.
+  const [documentos, setDocumentos] = useState<Anexados>(SEM_ANEXOS);
+  const [contrato, setContrato] = useState<Anexados>(SEM_ANEXOS);
+  // O servidor pediu o contrato num modelo que não o exigia quando a tela abriu
+  // (a Controladoria mudou no meio): o campo aparece mesmo assim.
+  const [contratoPedidoEm, setContratoPedidoEm] = useState<string | null>(null);
   const { dialog: templateConfirmDialog, requestConfirm: requestTemplateConfirm } = useConfirm();
 
   // O erro do servidor leva ao passo do campo que o causou (ajustado durante a
@@ -160,6 +161,7 @@ export function HandoffForm({
     setEstadoVisto(state);
     setErroDispensado(false);
     if (state?.campo && state.campo !== "geral") setPasso(PASSO_DO_CAMPO[state.campo]);
+    if (state?.campo === "contrato") setContratoPedidoEm(modelo);
   }
   const erroDoServidor = state?.error && !erroDispensado ? { campo: state.campo ?? "geral", texto: state.error } : null;
   const erroDe = (campo: CampoDaTransferencia) => erros[campo] ?? (erroDoServidor?.campo === campo ? erroDoServidor.texto : undefined);
@@ -173,12 +175,8 @@ export function HandoffForm({
     [buscarEntidades, entityType]
   );
 
-  const modelos = useMemo(
-    () => ordemDosModelos.map((k) => getHandoffTemplate(k)).filter((t): t is HandoffTemplate => Boolean(t)),
-    [ordemDosModelos]
-  );
   const setoresPorModelo = useMemo(
-    () => Object.fromEntries(modelos.map((t) => [t.key, setoresDoModelo(t.key, toSectorOptions)])),
+    () => Object.fromEntries(modelos.map((t) => [t.key, setoresDoModelo(t, toSectorOptions)])),
     [modelos, toSectorOptions]
   );
   const termo = normalizarTexto(busca);
@@ -197,8 +195,9 @@ export function HandoffForm({
   const destinationOptions = toSectorOptions.filter((s) => s.value !== fromSector);
   const selectedInOrder = destinationOptions.filter((s) => selectedSectors.includes(s.value));
   const origemFixa = fromSectorOptions.length === 1;
-  const modeloEscolhido = modelo ? getHandoffTemplate(modelo) : undefined;
-  const detalhesDoPedido = detalhesDoModelo(modelo);
+  const modeloEscolhido = modelos.find((t) => t.key === modelo);
+  const detalhesDoPedido = detalhesDoModelo(modeloEscolhido);
+  const exigeContrato = modeloEscolhido !== undefined && (Boolean(modeloEscolhido.exigeContrato) || contratoPedidoEm === modelo);
   const campos = detalhesDoPedido.campos;
   const comPrazo = detalhesDoPedido.prazo !== null;
 
@@ -215,7 +214,7 @@ export function HandoffForm({
   // O modelo marca os setores e põe as tarefas de cada um. As tarefas que o
   // modelo anterior pôs e a pessoa não mexeu saem junto com ele.
   function aplicarModelo(key: string) {
-    const doModelo = setoresDoModelo(key, toSectorOptions);
+    const doModelo = setoresPorModelo[key] ?? [];
     const porSetor = Object.fromEntries(doModelo.map((s) => [s.setor, s.tarefas]));
     if (doModelo.length > 0) setSelectedSectors(doModelo.map((s) => s.setor));
     setTarefas((atuais) => {
@@ -234,6 +233,8 @@ export function HandoffForm({
       setOutroAssunto(false);
       setModelo(key);
       aplicarModelo(key);
+      // O campo do contrato sai da tela, e os arquivos dele saem junto.
+      if (!modelos.find((t) => t.key === key)?.exigeContrato) setContrato(SEM_ANEXOS);
     };
     if (mexeuNasTarefas) {
       requestTemplateConfirm(
@@ -253,12 +254,16 @@ export function HandoffForm({
     limparErro("assunto");
     setModelo("");
     setOutroAssunto(true);
+    setContrato(SEM_ANEXOS);
   }
 
   function trocarEntidade(id: string, opcao?: Opcao) {
     limparErro("entidade");
     // Os documentos escolhidos eram da empresa de antes.
-    if (id !== entityId) setDosArquivos([]);
+    if (id !== entityId) {
+      setDocumentos((a) => ({ ...a, dosArquivos: [] }));
+      setContrato((a) => ({ ...a, dosArquivos: [] }));
+    }
     setEntityId(id);
     // O CNPJ da empresa é a descrição da opção, já formatado.
     setEscolhida(id && opcao ? { id, name: opcao.label, cnpj: entityType === "COMPANY" ? (opcao.descricao ?? null) : null } : null);
@@ -300,6 +305,8 @@ export function HandoffForm({
         setores: selectedInOrder.length,
         comPrazo,
         prazo,
+        exigeContrato,
+        contratos: nomesDosAnexados(contrato).length,
       },
       hojeIso()
     );
@@ -466,6 +473,11 @@ export function HandoffForm({
                           </span>
                         ) : (
                           <span className="text-helper text-fg-muted">Você escolhe os setores</span>
+                        )}
+                        {t.exigeContrato && (
+                          <span className="inline-flex items-center gap-1 text-helper text-fg-secondary">
+                            <FileSignature size={12} aria-hidden className="flex-shrink-0" /> Exige o contrato de prestação de serviço
+                          </span>
                         )}
                       </button>
                     );
@@ -717,12 +729,26 @@ export function HandoffForm({
             </>
           )}
 
+          {exigeContrato && (
+            <DocumentosDoPedido
+              campo="contrato"
+              visivel={passo === PASSO_DOS_DETALHES}
+              empresaId={ehEmpresa && idDaEntidade ? idDaEntidade : null}
+              valor={contrato}
+              onChange={(mudar) => {
+                limparErro("contrato");
+                setContrato(mudar);
+              }}
+              outro={documentos}
+              erro={erroDe("contrato")}
+            />
+          )}
           <DocumentosDoPedido
             visivel={passo === PASSO_DOS_DETALHES}
             empresaId={ehEmpresa && idDaEntidade ? idDaEntidade : null}
-            escolhidos={dosArquivos}
-            onEscolhidos={setDosArquivos}
-            onDoComputador={setDoComputador}
+            valor={documentos}
+            onChange={setDocumentos}
+            outro={contrato}
             erro={erroDe("documentos")}
           />
 
@@ -771,10 +797,16 @@ export function HandoffForm({
                       <span className="text-fg-muted">Sem descrição</span>
                     )}
                   </dd>
+                  {exigeContrato && (
+                    <>
+                      <dt className="text-fg-muted">Contrato de prestação de serviço</dt>
+                      <dd className="min-w-0 wrap-anywhere text-fg-secondary">{nomesDosAnexados(contrato).join(", ")}</dd>
+                    </>
+                  )}
                   <dt className="text-fg-muted">Documentos</dt>
                   <dd className="min-w-0 wrap-anywhere text-fg-secondary">
-                    {doComputador.length + dosArquivos.length > 0 ? (
-                      [...doComputador, ...dosArquivos.map((a) => a.nome)].join(", ")
+                    {nomesDosAnexados(documentos).length > 0 ? (
+                      nomesDosAnexados(documentos).join(", ")
                     ) : (
                       <span className="text-fg-muted">Nenhum</span>
                     )}

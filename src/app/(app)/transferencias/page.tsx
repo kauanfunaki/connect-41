@@ -20,6 +20,7 @@ import { RotaDosSetores } from "@/components/transferencias/RotaDosSetores";
 import { BotaoDaLegenda } from "@/components/transferencias/LegendaDosSinais";
 import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps } from "@/lib/sectors";
+import { podeAdministrarModelos } from "@/lib/transferencias/modelosServidor";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { scopedCompanyWhere, scopedHandoffWhere, scopedPersonWhere } from "@/lib/auth/scope";
 import { nomeExibicao } from "@/lib/companyName";
@@ -141,6 +142,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const ctx = await getAuthContext();
   const canCreate = isFullWrite(ctx.role) || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.length > 0);
+  const administraModelos = await podeAdministrarModelos(ctx);
   const quem = quemVeAsTransferencias(ctx);
   const recortes = recortesVisiveis(quem);
   const visao = lerVisao(params, quem);
@@ -298,10 +300,20 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
         title="Transferências"
         subtitle="Pedidos de acompanhamento entre setores"
         action={
-          canCreate ? (
-            <Button href="/transferencias/novo" variant="primary">
-              <Plus size={14} aria-hidden /> Nova transferência
-            </Button>
+          canCreate || administraModelos ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Os modelos são da Controladoria e do administrador (17/12/2026, FUN-1439). */}
+              {administraModelos && (
+                <Button href="/controladoria/modelos" variant="secondary">
+                  Modelos
+                </Button>
+              )}
+              {canCreate && (
+                <Button href="/transferencias/novo" variant="primary">
+                  <Plus size={14} aria-hidden /> Nova transferência
+                </Button>
+              )}
+            </div>
           ) : undefined
         }
       />

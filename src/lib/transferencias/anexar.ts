@@ -13,7 +13,7 @@ import { getPrisma } from "@/lib/prisma";
 import type { ArquivoParaGravar } from "@/lib/financeiro/pendencias/armazenamento";
 import { armazenamentoDoDrive } from "@/lib/drive/servidor";
 import { anexoDaTransferencia, desfazerAnexos, guardarAnexosDaTransferencia } from "./anexos";
-import { nomesDosAnexos } from "./anexosNaTela";
+import { SO_HA_UM_CONTRATO, nomesDosAnexos } from "./anexosNaTela";
 
 type Recusa = { ok: false; erro: string; naoAchou?: true };
 
@@ -95,18 +95,54 @@ export async function anexarNaTransferencia(
   return { ok: true, ids: linhas.map((l) => l.id) };
 }
 
-/** Tira um documento: quem anexou, quem responde pelo pedido ou o administrador. A linha sai antes do arquivo. */
+type Anexo = NonNullable<Awaited<ReturnType<typeof anexoDaTransferencia>>>;
+
+const podeMexerNoAnexo = (ctx: AuthContext, anexo: Anexo) =>
+  podeComentar(ctx) && (anexo.uploadedByUserId === ctx.userId || isFullWrite(ctx.role) || podeEditarATransferencia(ctx, anexo.handoff));
+
+/**
+ * Tira um documento: quem anexou, quem responde pelo pedido ou o administrador.
+ * A linha sai antes do arquivo. Onde o modelo exigiu o contrato de prestação de
+ * serviço, o último contrato não sai (17/12/2026, MEL-1438).
+ */
 export async function tirarDaTransferencia(ctx: AuthContext, anexoId: string): Promise<{ ok: true; handoffId: string } | Recusa> {
   const anexo = await anexoDaTransferencia(ctx, anexoId);
   if (!anexo) return { ok: false, erro: "Documento não encontrado.", naoAchou: true };
-  const pode = podeComentar(ctx) && (anexo.uploadedByUserId === ctx.userId || isFullWrite(ctx.role) || podeEditarATransferencia(ctx, anexo.handoff));
-  if (!pode) return { ok: false, erro: "Só quem anexou ou quem pediu a transferência tira o documento." };
-  const apagado = await getPrisma().handoffAttachment.deleteMany({ where: { id: anexo.id, tenantId: ctx.tenantId } });
+  if (!podeMexerNoAnexo(ctx, anexo)) return { ok: false, erro: "Só quem anexou ou quem pediu a transferência tira o documento." };
+  const apagado = await getPrisma().$transaction(async (tx) => {
+    if (anexo.handoff.contratoExigido) {
+      // A trava é a própria leitura: duas pessoas tirando um contrato cada uma
+      // não deixam a transferência sem nenhum.
+      const contratos = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM handoff_attachments WHERE handoffId = ${anexo.handoff.id} AND contrato = true FOR UPDATE`;
+      if (contratos.length === 1 && contratos[0].id === anexo.id) return null;
+    }
+    return tx.handoffAttachment.deleteMany({ where: { id: anexo.id, tenantId: ctx.tenantId } });
+  });
+  if (!apagado) return { ok: false, erro: SO_HA_UM_CONTRATO };
   if (apagado.count === 1) await armazenamentoDoDrive.apagarArquivos([anexo.fileUrl]);
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
     action: "handoff.attachment_removed",
+    entityType: "Handoff",
+    entityId: anexo.handoff.id,
+    metadata: { arquivo: anexo.fileName },
+  });
+  return { ok: true, handoffId: anexo.handoff.id };
+}
+
+/** Marca um documento como o contrato de prestação de serviço, para trocar o que foi no pedido (17/12/2026, MEL-1438). */
+export async function marcarComoContrato(ctx: AuthContext, anexoId: string): Promise<{ ok: true; handoffId: string } | Recusa> {
+  const anexo = await anexoDaTransferencia(ctx, anexoId);
+  if (!anexo) return { ok: false, erro: "Documento não encontrado.", naoAchou: true };
+  if (!podeMexerNoAnexo(ctx, anexo)) return { ok: false, erro: "Só quem anexou ou quem pediu a transferência marca o contrato." };
+  if (!anexo.handoff.contratoExigido) return { ok: false, erro: "Esta transferência não pede o contrato de prestação de serviço." };
+  if (anexo.contrato) return { ok: true, handoffId: anexo.handoff.id };
+  await getPrisma().handoffAttachment.updateMany({ where: { id: anexo.id, tenantId: ctx.tenantId }, data: { contrato: true } });
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "handoff.attachment_contract",
     entityType: "Handoff",
     entityId: anexo.handoff.id,
     metadata: { arquivo: anexo.fileName },
