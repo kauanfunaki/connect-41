@@ -72,7 +72,7 @@ export async function feriasEmAbertoDoDp(tenantId: string, f: FiltroDoCiclo = {}
           admissionDate: true,
           dismissalDate: true,
           currentCompany: { select: { id: true, name: true, displayName: true } },
-          dp2Ferias: { select: { aquisitivoInicio: true, inicioGozo: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true, createdAt: true } },
+          dp2Ferias: { select: { aquisitivoInicio: true, aquisitivoFim: true, inicioGozo: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true, createdAt: true } },
         },
       },
     },
@@ -88,6 +88,7 @@ export async function feriasEmAbertoDoDp(tenantId: string, f: FiltroDoCiclo = {}
         desligamento: p.dismissalDate,
         ferias: p.dp2Ferias.map((x) => ({
           aquisitivoInicio: dia(x.aquisitivoInicio),
+          aquisitivoFim: dia(x.aquisitivoFim),
           diasGozo: x.diasGozo,
           diasAbono: x.diasAbono,
           faltas: x.faltas,

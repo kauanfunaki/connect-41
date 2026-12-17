@@ -151,7 +151,7 @@ export async function carregarIndicadoresRH(
           select: {
             admissionDate: true,
             dismissalDate: true,
-            dp2Ferias: { select: { aquisitivoInicio: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true, createdAt: true } },
+            dp2Ferias: { select: { aquisitivoInicio: true, aquisitivoFim: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true, createdAt: true } },
           },
         },
       },
@@ -203,6 +203,7 @@ export async function carregarIndicadoresRH(
         desligamento: v.person.dismissalDate,
         ferias: v.person.dp2Ferias.map((x) => ({
           aquisitivoInicio: x.aquisitivoInicio.toISOString().slice(0, 10),
+          aquisitivoFim: x.aquisitivoFim.toISOString().slice(0, 10),
           diasGozo: x.diasGozo,
           diasAbono: x.diasAbono,
           faltas: x.faltas,

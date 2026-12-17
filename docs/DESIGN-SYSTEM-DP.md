@@ -19,6 +19,8 @@ ela está escrita aqui.
 | `FocoNoCampo` | `components/shared/FocoNoCampo.tsx` | O foco no campo que o endereço pede (`?campo=cpf`), abrindo a etapa do `Stepper` em que ele está. Regra 16. |
 | `CampoComMascara` | `components/dp2/CampoComMascara.tsx` | Campo numérico com máscara: CPF, CNPJ, CPF ou CNPJ, CEP, PIS, CBO, dígitos (código com zero à esquerda), inteiro, decimal, dinheiro e percentual. As funções puras em `lib/dp2/mascaras.ts`. Ver "Campos numéricos", abaixo. |
 | `AvisoSemAssinador`, `AvisoAssinadorDesatualizado`, `BotaoBaixarAssinador` | `components/dp2/BaixarAssinador.tsx` | O Assinador do Connect que falta ou está velho: os passos e o "Baixar o Assinador" (o exe do deploy, `/api/dp/assinador`). Regra 18. |
+| `JanelaDoGrupo` | `components/dp2/JanelaDoGrupo.tsx` | Gravar vários de uma vez (férias coletivas e em grupo, rescisão em grupo). Regra 20. |
+| `DocumentosDoRegistro` | `components/dp2/DocumentosDoRegistro.tsx` | Os PDFs de um registro gravado, um botão por documento, e o "Guardar nos Arquivos". Regra 21. |
 | `AvisoDoAmbiente`, `EscolhaDoAmbiente` | `components/dp2/AmbienteDoEsocial.tsx` | O ambiente do eSocial da empresa (produção × produção restrita): o aviso na janela de envio e a escolha, com confirmação para a produção. Regra 19. |
 
 ## Regras
@@ -97,6 +99,18 @@ ela está escrita aqui.
     atenção, restrita no tom de teste). Sem ambiente escolhido, a janela pede
     a escolha antes de enviar (`EscolhaDoAmbiente`), a mesma da Configuração
     do DP › Folha; a produção pede confirmação.
+20. **Gravar vários de uma vez (17/12/2026, FUN-1276 e FUN-1277).** A
+    `JanelaDoGrupo`: os campos comuns em cima, "Ver a prévia" e a tabela com
+    cada colaborador, os valores e quem fica de fora, com o motivo escrito na
+    linha. O botão só vira o de gravar depois da prévia, e mudar um campo pede
+    a prévia de novo. O que desliga gente (rescisão) vem com ninguém marcado;
+    as férias coletivas, com todos.
+21. **Documento de um registro gravado (17/12/2026, FUN-1276 e FUN-1277).** Os
+    PDFs saem de dois lugares: no "⋯" da linha ("Baixar o aviso", pelo item
+    `baixar` do `MaisAcoesDaLinha`) e no registro aberto
+    (`DocumentosDoRegistro`). Baixam na mesma tela; a recusa e o que falta no
+    cadastro vão no aviso rápido. O dado que o Connect não tem sai em branco ou
+    como "conferir", nunca deduzido.
 
 ## Exceções aceitas
 

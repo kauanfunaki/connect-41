@@ -329,6 +329,34 @@ function Apuracao({ d }: { d: DadosDaFolha }) {
             </table>
           </TabelaPadrao>
         )}
+        {d.rescisoesDoMes && (
+          <>
+            <TabelaPadrao>
+              <table className="w-full min-w-120">
+                <thead>
+                  <tr>
+                    <th>
+                      <span className="inline-flex items-center gap-1.5">
+                        {d.rescisoesDoMes.pessoas.length === 1 ? "Da rescisão do mês" : `Das ${d.rescisoesDoMes.pessoas.length} rescisões do mês`}
+                        <AjudaDoCampo rotulo="Rescisões do mês" texto={`${d.rescisoesDoMes.pessoas.join(", ")}. Saem da folha, mas o INSS e o IRRF vão no mesmo DARF: já estão somados no que se recolhe, abaixo.`} />
+                      </span>
+                    </th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {linha("INSS descontado (saldo de salário e 13º)", d.rescisoesDoMes.inss)}
+                  {linha("IRRF retido", d.rescisoesDoMes.irrf)}
+                  {linha("Encargos da empresa, sem o FGTS", d.rescisoesDoMes.encargos)}
+                  {linha("FGTS das verbas (guia rescisória, fora da guia do mês)", d.rescisoesDoMes.fgts)}
+                </tbody>
+              </table>
+            </TabelaPadrao>
+            {d.rescisoesDoMes.pagasEmOutroMes.length > 0 && d.rescisoesDoMes.irrf > 0 && (
+              <Aviso tom="info">Paga em outro mês: {d.rescisoesDoMes.pagasEmOutroMes.join(", ")}. O IRRF é recolhido pelo mês do pagamento; aqui ele está no mês do desligamento.</Aviso>
+            )}
+          </>
+        )}
         {a && (
           <>
             <TabelaPadrao>

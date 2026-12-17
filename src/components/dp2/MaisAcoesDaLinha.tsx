@@ -2,20 +2,23 @@
 
 import { useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { CalendarClock, RotateCcw, Trash2, Merge } from "lucide-react";
+import { CalendarClock, Download, FolderInput, ListChecks, RotateCcw, Trash2, Merge } from "lucide-react";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToastSeHouver } from "@/components/ui/Toast";
+import { baixarPelaApi } from "@/components/dp2/FormularioDeDownload";
 import { chamarComSessao } from "@/lib/auth/sessaoNaAcao";
 import type { AcaoDoDp2, EstadoDoDp2 } from "@/components/dp2/Formulario";
 
 /** Os ícones do menu por nome: o servidor não passa componente para o cliente. */
-const ICONES = { data: <CalendarClock />, refazer: <RotateCcw />, unificar: <Merge />, excluir: <Trash2 /> } as const;
+const ICONES = { baixar: <Download />, guardar: <FolderInput />, conferir: <ListChecks />, data: <CalendarClock />, refazer: <RotateCcw />, unificar: <Merge />, excluir: <Trash2 /> } as const;
 
 export type ItemDaLinha =
   /** Abre uma janela ou outra tela (o "Acertar a data do pagamento", o "Unificar com…"). */
   | { rotulo: string; href: string; icone?: keyof typeof ICONES }
+  /** Baixa o PDF da rota na mesma tela; a recusa vai no aviso rápido (17/12/2026, FUN-1276). */
+  | { rotulo: string; baixar: string; icone?: keyof typeof ICONES }
   /** Roda a ação com os campos dados; o resultado vai no aviso rápido. */
   | {
       rotulo: string;
@@ -71,6 +74,19 @@ export function MaisAcoesDaLinha({ itens, rotulo = "Mais ações" }: { itens: It
             {itens.map((item, i) =>
               "href" in item ? (
                 <ItemDoMenu key={item.rotulo} href={item.href} icone={item.icone ? ICONES[item.icone] : undefined} onClick={close}>
+                  {item.rotulo}
+                </ItemDoMenu>
+              ) : "baixar" in item ? (
+                <ItemDoMenu
+                  key={item.rotulo}
+                  icone={ICONES[item.icone ?? "baixar"]}
+                  onClick={() => {
+                    close();
+                    void baixarPelaApi(item.baixar).then((erro) => {
+                      if (erro) avisos?.error(erro);
+                    });
+                  }}
+                >
                   {item.rotulo}
                 </ItemDoMenu>
               ) : (

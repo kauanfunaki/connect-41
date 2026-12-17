@@ -8,7 +8,9 @@ import { avisoDeEstabilidade } from "./doencaEmAcidente";
 import type { MotivoCanonico } from "@/lib/rescisao/motivos";
 import { getPrisma } from "@/lib/prisma";
 import { calcularRescisaoDoDp2, type CalculoDaRescisao } from "./rescisao";
-import { mediaDaPessoa, tabelasDoEscritorio, vinculoDoMotor } from "./servidor";
+import { diasDeFeriasPorFaltas } from "@/lib/rescisao/constantes";
+import { faltasNoPeriodo } from "./feriasServidor";
+import { mediaDaPessoa, periodosDaPessoa, tabelasDoEscritorio, vinculoDoMotor } from "./servidor";
 import { tabelasDaCompetencia } from "./tabelas";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -60,6 +62,7 @@ export async function calcularRescisaoDaPessoa(
       .filter((v) => v > 0);
     mediaDoIntermitente = porMes.length ? { valor: Math.round((porMes.reduce((s, v) => s + v, 0) / porMes.length) * 100) / 100, meses: porMes.length } : { valor: 0, meses: 0 };
   }
+  const periodos = await periodosNaRescisao(tenantId, pessoa, e);
   const calculo = calcularRescisaoDoDp2({
     motivo: e.motivo,
     admissao: pessoa.admissionDate,
@@ -69,6 +72,8 @@ export async function calcularRescisaoDaPessoa(
     vinculo: vinculoDoMotor(pessoa.dp2Vinculo),
     mediaVariaveis: media.media,
     periodosVencidos: e.vencidos,
+    vencidos: periodos.vencidos,
+    inicioDoPeriodoEmCurso: periodos.inicioDoAtual,
     faltas: e.faltas,
     saldoFgts: e.saldoFgts,
     decimoAdiantado: e.adiantado,
@@ -85,7 +90,46 @@ export async function calcularRescisaoDaPessoa(
   });
   const estabilidade = avisoDeEstabilidade(afastamentosDosXml(s2230.map((x) => x.xml)), e.desligamento);
   if (estabilidade) calculo.alertas.unshift(estabilidade);
+  // Quem tem rescisão sai da folha do mês, e os lançamentos dele (hora extra, comissão, falta) não entram no termo.
+  const lancamentos = await getPrisma().dp2Evento.findMany({
+    where: { tenantId, personId: pessoa.id, competencia: { tipo: "MENSAL", ano: Number(competencia.slice(0, 4)), mes: Number(competencia.slice(5, 7)) } },
+    select: { rubrica: { select: { nome: true } } },
+  });
+  if (lancamentos.length > 0) {
+    calculo.alertas.unshift(`Há lançamentos na folha de ${competencia.split("-").reverse().join("/")} (${[...new Set(lancamentos.map((l) => l.rubrica.nome))].join(", ")}) que não entram nesta rescisão: some por fora antes de pagar.`);
+  }
+  const depois = await feriasDepoisDoDesligamento(tenantId, pessoa.id, e.desligamento);
+  if (depois) calculo.alertas.unshift(`Há férias gravadas que terminam depois do desligamento (início em ${depois.split("-").reverse().join("/")}): elas baixam o saldo pago aqui. Exclua as que não serão gozadas e refaça o recibo.`);
+  if (periodos.emDobro) calculo.alertas.unshift("Há férias vencidas que passaram do concessivo: são devidas em dobro também na rescisão (CLT arts. 137 e 146), e o DP ainda paga o valor simples. Calcule a dobra por fora antes de pagar.");
   return { ok: true, calculo, media };
+}
+
+/** O início das férias gravadas cujo gozo passa do desligamento, ou nulo. O gozo tem até 30 dias. */
+export async function feriasDepoisDoDesligamento(tenantId: string, personId: string, desligamento: string): Promise<string | null> {
+  const fim = new Date(`${desligamento}T00:00:00.000Z`);
+  const gravadas = await getPrisma().dp2Ferias.findMany({ where: { tenantId, personId, inicioGozo: { gte: new Date(fim.getTime() - 30 * 86_400_000) } }, select: { inicioGozo: true, diasGozo: true }, orderBy: { inicioGozo: "desc" } });
+  const passa = gravadas.find((g) => g.inicioGozo.getTime() + (g.diasGozo - 1) * 86_400_000 > fim.getTime());
+  return passa ? passa.inicioGozo.toISOString().slice(0, 10) : null;
+}
+
+/**
+ * Os períodos de férias na rescisão como as férias gravadas os deixaram
+ * (17/12/2026, FUN-1277): quem gozou parte de um período vencido recebe só o
+ * saldo dele (antes, cada vencido pagava 30 dias), e o período em curso começa
+ * onde as férias coletivas o puseram (CLT art. 140).
+ */
+async function periodosNaRescisao(tenantId: string, pessoa: PessoaComContrato, e: EntradaDaTela) {
+  const dia = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+  const todos = await periodosDaPessoa(tenantId, { id: pessoa.id, admissionDate: pessoa.admissionDate, dismissalDate: null }, dia(e.desligamento));
+  const completos = todos.filter((p) => p.situacao === "A_GOZAR" || p.situacao === "EM_DOBRO");
+  const atual = todos.find((p) => p.situacao === "EM_AQUISICAO");
+  const usados = e.vencidos > 0 ? completos.slice(-e.vencidos) : [];
+  const vencidos: { inicio: Date; fim: Date; dias: number }[] = [];
+  for (const p of usados) {
+    const faltas = await faltasNoPeriodo(tenantId, pessoa.id, p.inicio, p.fim);
+    vencidos.push({ inicio: dia(p.inicio), fim: dia(p.fim), dias: Math.max(0, Math.min(p.saldo, diasDeFeriasPorFaltas(faltas) - p.usados)) });
+  }
+  return { vencidos, inicioDoAtual: atual ? dia(atual.inicio) : null, emDobro: usados.some((p) => p.situacao === "EM_DOBRO") };
 }
 
 /** Os dados da rescisão para gravar (valores e linhas como saíram do cálculo). */

@@ -6,7 +6,6 @@
 import { tomadorNoMes, type TipoDeAlocacao } from "../alocacao";
 import { afastamentosDosXml } from "../afastamentos";
 import { fatorDoAnexoIv } from "../apuracao";
-import { consignadosNaRescisao } from "../consignadoServidor";
 import { lotacaoDoTomador } from "./leiaute";
 import { ambienteDeGeracao, comAmbiente } from "./ambiente";
 import { ESPERA_DO_ENVIO_MS, motivoParaNaoDescartar, SITUACOES_QUE_SE_DESCARTAM } from "./descarte";
@@ -15,11 +14,11 @@ import { saidaPeloEventoAceito } from "./saidaSemVinculoServidor";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
-import { garantirRubricas, mediaDaPessoa, tabelasDoEscritorio, vinculoDoMotor } from "@/lib/dp2/servidor";
+import { garantirRubricas } from "@/lib/dp2/servidor";
 import { cboDoCargo } from "@/lib/dp2/cargosEFuncoes";
 import { adesaoNoMes, faixasGravadas, planosParaS1210, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
-import { competenciaDe, tabelasDaCompetencia } from "@/lib/dp2/tabelas";
-import { calcularRescisaoDoDp2 } from "@/lib/dp2/rescisao";
+import { competenciaDe } from "@/lib/dp2/tabelas";
+import { calcularRescisaoDaPessoa } from "@/lib/dp2/rescisaoServidor";
 import { dataProjetada, diasDeAvisoPrevio } from "@/lib/rescisao/avos";
 import type { MotivoCanonico } from "@/lib/rescisao/motivos";
 import { lerDadosEsocial } from "./cadastro";
@@ -675,33 +674,18 @@ export async function gerarDesligamento(tenantId: string, personId: string, d: P
   if (semVinculo(v.t.categoria)) return { ok: false, erro: SEM_VINCULO_NAO };
   if (!v.t.admissao) return { ok: false, erro: "Sem data de admissão no cadastro da pessoa." };
   const prisma = getPrisma();
-  const competencia = d.data.slice(0, 7);
-  const tab = tabelasDaCompetencia(competencia, await tabelasDoEscritorio(tenantId));
-  if (!tab.ok) return { ok: false, erro: `Faltam tabelas para ${competencia}: ${tab.faltam.join(", ")}.` };
-  const [pessoa, media] = await Promise.all([
-    prisma.person.findFirst({ where: { id: personId, tenantId }, select: { dp2Vinculo: true } }),
-    mediaDaPessoa(tenantId, personId, competencia, "RESCISAO"),
-  ]);
+  const pessoa = await prisma.person.findFirst({ where: { id: personId, tenantId }, select: { id: true, admissionDate: true, dp2Vinculo: true } });
+  if (!pessoa) return { ok: false, erro: SEM_CONTRATO };
   await garantirRubricas(tenantId);
   const rubricas = await prisma.dp2Rubrica.findMany({ where: { tenantId }, select: { codigo: true, papel: true } });
   const codigoDoPapel = new Map(rubricas.filter((r) => r.papel).map((r) => [r.papel as string, r.codigo]));
   const admissao = new Date(`${v.t.admissao}T00:00:00.000Z`);
   const desligamento = new Date(`${d.data}T00:00:00.000Z`);
-  const calc = calcularRescisaoDoDp2({
-    motivo: d.motivo,
-    admissao,
-    desligamento,
-    avisoIndenizado: d.aviso === "INDENIZADO",
-    avisoDispensado: d.aviso === "DISPENSADO",
-    vinculo: vinculoDoMotor(pessoa!.dp2Vinculo!),
-    mediaVariaveis: media.media,
-    periodosVencidos: d.vencidos,
-    faltas: d.faltas,
-    saldoFgts: d.saldoFgts,
-    decimoAdiantado: d.adiantado,
-    tabelas: tab.tabelas,
-    consignados: await consignadosNaRescisao(tenantId, personId, d.data),
-  });
+  // O mesmo cálculo da tela e da gravação (17/12/2026, FUN-1277): era uma cópia, sem a
+  // média do intermitente e sem o saldo dos períodos de férias.
+  const r = await calcularRescisaoDaPessoa(tenantId, pessoa, { desligamento: d.data, motivo: d.motivo, aviso: d.aviso, vencidos: d.vencidos, faltas: d.faltas, saldoFgts: d.saldoFgts, adiantado: d.adiantado });
+  if (!r.ok) return r;
+  const calc = r.calculo;
   const verbas = calc.linhas
     .filter((l) => l.valor > 0 && l.chave !== "fgts_multa")
     .map((l) => {

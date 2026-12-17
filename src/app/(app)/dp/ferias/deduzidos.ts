@@ -5,22 +5,10 @@
 // com a origem e o "trocar" (`ValorComTrocar`); quem grava continua lendo o
 // número do formulário, então as ações não mudaram.
 
-import { getPrisma } from "@/lib/prisma";
+import { faltasNoPeriodo, primeiraParcelaJaPaga } from "@/lib/dp2/feriasServidor";
 import { periodosDaPessoa } from "@/lib/dp2/servidor";
 
 const dia = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-
-/** As faltas injustificadas (não abonadas) da pessoa entre `inicio` e `fim`, "AAAA-MM-DD", inclusive. */
-export async function faltasNoPeriodo(tenantId: string, personId: string, inicio: string, fim: string): Promise<number> {
-  if (fim < inicio) return 0;
-  try {
-    return await getPrisma().dp2Ausencia.count({ where: { tenantId, personId, tipo: "FALTA", abonada: false, inicio: { gte: dia(inicio), lte: dia(fim) } } });
-  } catch (err) {
-    // Sem a tabela (deploy antes da migration): o campo começa aberto, como antes.
-    console.error("[dp2] faltas do período", err);
-    return 0;
-  }
-}
 
 /**
  * Os deduzidos da rescisão no último dia trabalhado: quantos períodos
@@ -38,13 +26,12 @@ export async function deduzidosDaRescisao(
   const atual = periodos.find((p) => p.situacao === "EM_AQUISICAO") ?? null;
   const faltas = atual ? await faltasNoPeriodo(tenantId, pessoa.id, atual.inicio, desligamento < atual.fim ? desligamento : atual.fim) : 0;
   const ano = Number(desligamento.slice(0, 4));
-  const prisma = getPrisma();
-  const primeira = await prisma.dp2Competencia.findFirst({ where: { tenantId, companyId, ano, tipo: "DECIMO_1", situacao: "FECHADA" }, select: { id: true } });
-  const calculo = primeira ? await prisma.dp2Calculo.findFirst({ where: { competenciaId: primeira.id, personId: pessoa.id, tenantId }, select: { proventos: true } }) : null;
+  // A 1ª parcela da folha fechada e a paga com as férias (FUN-1276).
+  const adiantado = await primeiraParcelaJaPaga(tenantId, companyId, pessoa.id, ano);
   return {
     vencidos,
     faltas,
     periodoAtual: atual ? { inicio: atual.inicio, fim: atual.fim } : null,
-    adiantado: calculo ? { valor: Number(calculo.proventos), ano } : null,
+    adiantado: adiantado > 0 ? { valor: adiantado, ano } : null,
   };
 }

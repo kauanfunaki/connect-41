@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleCheck, FileSignature, Hourglass, List, Plus, Search } from "lucide-react";
+import { CircleCheck, FileSignature, Hourglass, List, Plus, Search, Users } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -12,13 +12,19 @@ import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Select } from "@/components/ui/Select";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { DocumentosDoRegistro } from "@/components/dp2/DocumentosDoRegistro";
+import { JanelaDoGrupo } from "@/components/dp2/JanelaDoGrupo";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { Pagination } from "@/components/shared/Pagination";
-import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
 import { MaisAcoesDaLinha, type ItemDaLinha } from "@/components/dp2/MaisAcoesDaLinha";
 import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
@@ -27,7 +33,12 @@ import { getPrisma } from "@/lib/prisma";
 import { calcularRescisaoDaPessoa } from "@/lib/dp2/rescisaoServidor";
 import { Recibo, type LinhaDeRecibo } from "@/components/dp2/Recibo";
 import { formatCalendarDate } from "@/lib/format";
-import { semVinculo } from "@/lib/dp2/categorias";
+import { ehDomestico, semVinculo } from "@/lib/dp2/categorias";
+import { conferenciaGravada, recusaDaConferencia } from "@/lib/dp2/conferenciaDoFgts";
+import { motivoTemAviso, recusaDoAvisoPrevio, recusaDoSeguro } from "@/lib/dp2/rescisaoDocumentos";
+import { diasDeAvisoPrevio } from "@/lib/rescisao/avos";
+import { FGTS_MULTA_PCT } from "@/lib/rescisao/constantes";
+import { conferirMultaDoFgtsAction, gravarRescisoesEmGrupoAction, guardarDocumentosDaRescisaoAction } from "../acoes/rescisoes";
 import { colaboradoresDaEmpresa } from "@/lib/dp2/servidor";
 import { lerInteiro, lerNumero } from "@/lib/dp2/entrada";
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
@@ -66,7 +77,15 @@ type Params = {
   page?: string;
   rescisao?: string;
   acertar?: string;
+  conferir?: string;
+  grupo?: string;
+  dataAviso?: string;
+  departamento?: string;
 };
+
+/** Os campos da janela da rescisão em grupo que refazem a prévia. */
+const PARAMETROS_DO_GRUPO = ["desligamento", "motivo", "aviso", "dataAviso", "departamento"] as const;
+const urlDoDocumento = (id: string, tipo: "TRCT" | "AVISO_PREVIO" | "SEGURO") => `/api/dp2/rescisoes?id=${encodeURIComponent(id)}&tipo=${tipo}`;
 
 type Aba = "em-andamento" | "pagas" | "todas";
 const ABAS: Aba[] = ["em-andamento", "pagas", "todas"];
@@ -90,6 +109,11 @@ const decimal = (n: number) => n.toFixed(2).replace(".", ",");
  * linha; o "⋯" leva o "Acertar a data do pagamento", o "Refazer" e o Excluir.
  * "Paga" é a rescisão cuja data do pagamento (a acertada ou, sem ela, o prazo
  * de 10 dias) já passou.
+ *
+ * Desde 17/12/2026 (FUN-1277): o TRCT com a quitação, a carta do aviso prévio e
+ * os dados do seguro-desemprego em PDF saem da linha e do termo aberto,
+ * "Conferir a multa do FGTS" refaz a conta do FGTS Digital e "Em grupo" grava
+ * vários desligamentos de uma vez.
  */
 export default async function RescisoesDoDp2({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -119,7 +143,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
   const prisma = getPrisma();
   const gravadas = await prisma.dp2Rescisao.findMany({
     where: { tenantId: tela.tenantId, companyId: empresaId },
-    include: { person: { select: { name: true } } },
+    include: { person: { select: { name: true, dp2Vinculo: { select: { categoria: true } } } } },
     orderBy: { desligamento: "desc" },
   });
   const eventos = await prisma.dp2EventoEsocial.findMany({
@@ -141,16 +165,23 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
 
   const podeSimular = tela.podeAgir && !restrito && pessoas.length > 0;
   const novaHref = (extra = "") => `${raiz}${aba === "em-andamento" ? "" : `&aba=${aba}`}&nova=1${extra}`;
+  const grupoHref = `${raiz}${aba === "em-andamento" ? "" : `&aba=${aba}`}&grupo=1`;
   const cabecalho = (
     <PageHeader
       title="Rescisões"
       action={
         pessoas.length > 0 && !restrito && (tela.podeAgir || tela.semFolha) ? (
           tela.podeAgir ? (
-            <Button href={novaHref()} scroll={false}>
-              <Plus size={14} aria-hidden="true" />
-              Nova rescisão
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button href={grupoHref} scroll={false} variant="secondary">
+                <Users size={14} aria-hidden="true" />
+                Em grupo
+              </Button>
+              <Button href={novaHref()} scroll={false}>
+                <Plus size={14} aria-hidden="true" />
+                Nova rescisão
+              </Button>
+            </div>
           ) : (
             // Quem chega pelo "Também em…" vê o botão desabilitado com o motivo (BUG-1273).
             <Button disabled title={tela.semFolha ?? undefined}>
@@ -176,6 +207,13 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
     const completo = !!pessoa && desligamento !== "";
     const passo: 1 | 2 = params.passo === "2" && completo ? 2 : 1;
     let deduzidos: { vencidos: Deduzido; faltas: Deduzido; adiantado: Deduzido } | null = null;
+    // A data do aviso: no indenizado, o último dia; no trabalhado, os dias devidos antes dele.
+    const avisoAuto =
+      passo === 2 && pessoa?.admissionDate && motivoTemAviso(motivo)
+        ? aviso === "TRABALHADO"
+          ? new Date(new Date(`${desligamento}T00:00:00.000Z`).getTime() - (motivo === "PEDIDO_DEMISSAO" ? 30 : diasDeAvisoPrevio(pessoa.admissionDate, new Date(`${desligamento}T00:00:00.000Z`))) * 86_400_000).toISOString().slice(0, 10)
+          : desligamento
+        : "";
     let recibo: React.ReactNode = null;
     let podeGravar = false;
     const jaGravada = pessoa ? gravadas.find((g) => g.personId === pessoa.id) : undefined;
@@ -256,6 +294,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         campos={{ pessoa: pessoa?.id ?? "", desligamento, motivo, aviso }}
         passo={passo}
         deduzidos={deduzidos}
+        dataAviso={motivoTemAviso(motivo) ? avisoAuto : null}
         saldoFgts={params.saldoFgts ?? ""}
         jaGravada={
           jaGravada && pessoa
@@ -268,14 +307,182 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
     );
   }
 
+  // ─── Em grupo (FUN-1277) ─────────────────────────────────────────────────
+  let grupo: React.ReactNode = null;
+  if (podeSimular && params.grupo === "1") {
+    const motivo = (MOTIVOS as string[]).includes(params.motivo ?? "") ? (params.motivo as MotivoCanonico) : "DISPENSA_SEM_JUSTA_CAUSA";
+    const aviso = params.aviso === "TRABALHADO" || params.aviso === "DISPENSADO" ? params.aviso : "INDENIZADO";
+    const desligamento = ISO.test(params.desligamento ?? "") ? params.desligamento! : "";
+    const departamento = params.departamento ?? "";
+    const jaTem = new Set(gravadas.map((g) => g.personId));
+    const candidatas = pessoas.filter((p) => !jaTem.has(p.id) && !p.dismissalDate);
+    const departamentos = [...new Set(candidatas.map((p) => p.dp2Vinculo?.departamento).filter((d): d is string => !!d))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const previa: { id: string; nome: string; vencidos: number; faltas: number; adiantado: number; liquido: number | null; avisos: string[]; motivo: string | null }[] = [];
+    if (desligamento) {
+      for (const p of candidatas.filter((x) => !departamento || x.dp2Vinculo?.departamento === departamento)) {
+        const d = await deduzidosDaRescisao(tela.tenantId, empresaId, p, desligamento);
+        const adiantado = d.adiantado?.valor ?? 0;
+        const base = { id: p.id, nome: p.name, vencidos: d.vencidos, faltas: d.faltas, adiantado };
+        const admissaoDepois = p.admissionDate !== null && p.admissionDate.toISOString().slice(0, 10) > desligamento;
+        const r = admissaoDepois ? ({ ok: false, erro: "Admissão depois do desligamento." } as const) : await calcularRescisaoDaPessoa(tela.tenantId, p, { desligamento, motivo, aviso, vencidos: d.vencidos, faltas: d.faltas, saldoFgts: null, adiantado });
+        previa.push(r.ok ? { ...base, liquido: r.calculo.liquido, avisos: r.calculo.alertas, motivo: null } : { ...base, liquido: null, avisos: [], motivo: r.erro });
+      }
+    }
+    grupo = (
+      <JanelaDoGrupo
+        key="grupo"
+        titulo="Rescisão em grupo"
+        acao={gravarRescisoesEmGrupoAction}
+        companyId={empresaId}
+        endereco={grupoHref}
+        fecharHref={fecharHref}
+        gravadaHref={daAba("em-andamento")}
+        parametros={PARAMETROS_DO_GRUPO}
+        previaDe={desligamento ? PARAMETROS_DO_GRUPO.map((p) => params[p] ?? "") : null}
+        rotulo="Gravar as rescisões"
+        podeGravar={previa.some((l) => l.liquido !== null)}
+        previa={
+          !desligamento ? (
+            <VazioDeSecao>Preencha o último dia e o motivo e veja a prévia: o líquido de cada um, e quem fica de fora.</VazioDeSecao>
+          ) : previa.length === 0 ? (
+            <VazioDeSecao>Ninguém ativo sem rescisão gravada neste recorte.</VazioDeSecao>
+          ) : (
+            <>
+              <Aviso tom="atencao" className="mb-4">
+                Gravar desliga da empresa cada colaborador marcado e tira todos da folha do mês. Para rever um caso antes (férias vencidas, faltas, 13º), use “Nova rescisão”. O saldo do FGTS de cada um se informa depois, em “Conferir a multa do FGTS”.
+              </Aviso>
+              <TabelaPadrao key={PARAMETROS_DO_GRUPO.map((p) => params[p] ?? "").join("|")}>
+                <table className="w-full">
+                  <thead>
+                    <tr>
+                      <th className={TH}>Colaborador</th>
+                      <th className={TH_NUM}>Férias vencidas</th>
+                      <th className={TH_NUM}>Faltas</th>
+                      <th className={TH_NUM}>13º adiantado</th>
+                      <th className={TH_NUM}>Líquido</th>
+                      <th className={TH}>Observação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {previa.map((l) => (
+                      <tr key={l.id} className={TR}>
+                        <td className={TD}>
+                          <Checkbox id={`grupo-${l.id}`} name="pessoas" value={l.id} disabled={l.liquido === null} label={l.nome} />
+                        </td>
+                        <td className={TD_NUM}>{l.vencidos}</td>
+                        <td className={TD_NUM}>{l.faltas}</td>
+                        <td className={TD_NUM}>{l.adiantado > 0 ? brl(l.adiantado) : "—"}</td>
+                        <td className={TD_NUM}>{l.liquido === null ? "—" : brl(l.liquido)}</td>
+                        <td className={`${TD} text-helper text-fg-muted max-w-md`}>{l.motivo ?? l.avisos.join(" ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TabelaPadrao>
+            </>
+          )
+        }
+      >
+        <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <CampoForm label="Último dia trabalhado" htmlFor="grupo-desligamento" required>
+            <CampoData id="grupo-desligamento" name="desligamento" defaultValue={desligamento} required />
+          </CampoForm>
+          <CampoForm label="Motivo" htmlFor="grupo-motivo">
+            <Select id="grupo-motivo" name="motivo" defaultValue={motivo}>
+              {MOTIVOS.map((m) => (
+                <option key={m} value={m}>
+                  {MOTIVO_LABEL[m]}
+                </option>
+              ))}
+            </Select>
+          </CampoForm>
+          <CampoForm label="Aviso prévio" htmlFor="grupo-aviso">
+            <Select id="grupo-aviso" name="aviso" defaultValue={aviso}>
+              <option value="INDENIZADO">Indenizado</option>
+              <option value="TRABALHADO">Trabalhado</option>
+              <option value="DISPENSADO">Dispensado</option>
+            </Select>
+          </CampoForm>
+          <CampoForm label="Data do aviso" htmlFor="grupo-data-aviso" dica="Vai no TRCT e na carta. Em branco, sai para preencher à mão.">
+            <CampoData id="grupo-data-aviso" name="dataAviso" defaultValue={ISO.test(params.dataAviso ?? "") ? params.dataAviso! : ""} />
+          </CampoForm>
+          <CampoForm label="Departamento" htmlFor="grupo-departamento">
+            <Select id="grupo-departamento" name="departamento" defaultValue={departamento} disabled={departamentos.length === 0}>
+              <option value="">{departamentos.length === 0 ? "Cadastre no contrato, em Colaboradores" : "Todos"}</option>
+              {departamentos.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </Select>
+          </CampoForm>
+        </div>
+      </JanelaDoGrupo>
+    );
+  }
+
+  // ─── Os documentos e a conferência da multa de cada gravada (FUN-1277) ───
+  const documentosDe = (g: (typeof gravadas)[number]) => {
+    const motivo = g.motivo as MotivoCanonico;
+    return [
+      ...(restrito ? [] : [{ tipo: "TRCT" as const, botao: "TRCT e quitação", menu: "Baixar o TRCT e a quitação" }]),
+      ...(recusaDoAvisoPrevio(motivo) ? [] : [{ tipo: "AVISO_PREVIO" as const, botao: "Aviso prévio", menu: "Baixar o aviso prévio" }]),
+      ...(restrito || recusaDoSeguro(motivo) ? [] : [{ tipo: "SEGURO" as const, botao: "Dados do seguro-desemprego", menu: "Baixar os dados do seguro" }]),
+    ];
+  };
+  const temMulta = (g: (typeof gravadas)[number]) => recusaDaConferencia(g.motivo as MotivoCanonico, ehDomestico(g.person.dp2Vinculo?.categoria)) === null;
+  const daConferencia = tela.podeAgir && !restrito && params.conferir ? gravadas.find((g) => g.id === params.conferir && temMulta(g)) : undefined;
+  const anterior = daConferencia ? conferenciaGravada(daConferencia.conferenciaFgts) : null;
+  const conferencia = daConferencia && (
+    <ModalDoDp2
+      titulo="Conferir a multa do FGTS"
+      apoio={`Rescisão de ${daConferencia.person.name} · FGTS das verbas ${brl(Number(daConferencia.fgts))} · multa de ${FGTS_MULTA_PCT[daConferencia.motivo as MotivoCanonico] * 100}%`}
+      acao={conferirMultaDoFgtsAction}
+      rotulo="Conferir"
+      fecharHref={`${fecharHref}&rescisao=${daConferencia.id}`}
+    >
+      <input type="hidden" name="rescisaoId" value={daConferencia.id} />
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <CampoForm label="Base para fins rescisórios" htmlFor="fgts-base" required dica="O valor que a Caixa informa para o trabalhador, usado no FGTS Digital em Remunerações para fins rescisórios.">
+          <CampoComMascara id="fgts-base" name="base" mascara="dinheiro" defaultValue={anterior ? decimal(anterior.base) : daConferencia.saldoFgts !== null ? decimal(Number(daConferencia.saldoFgts)) : ""} required />
+        </CampoForm>
+        <CampoForm label="Multa na guia" htmlFor="fgts-guia" required dica="A indenização compensatória que o FGTS Digital calculou.">
+          <CampoComMascara id="fgts-guia" name="multaNaGuia" mascara="dinheiro" defaultValue={anterior ? decimal(anterior.multaNaGuia) : ""} required />
+        </CampoForm>
+        <CampoForm label="FGTS do mês anterior fora da base" htmlFor="fgts-mes-anterior" dica="Se o depósito do mês anterior ainda não aparece na base, informe o valor. Em branco, já está nela.">
+          <CampoComMascara id="fgts-mes-anterior" name="mesAnterior" mascara="dinheiro" defaultValue={anterior && anterior.mesAnterior > 0 ? decimal(anterior.mesAnterior) : ""} />
+        </CampoForm>
+        <div className="sm:col-span-2">
+          <Checkbox id="fgts-inclui" name="incluiVerbas" defaultChecked={anterior?.incluiVerbas ?? false} label="A base já inclui o FGTS das verbas da rescisão" helper="Sem marcar, o Connect soma o FGTS do mês da rescisão, do 13º e do aviso indenizado, como o FGTS Digital faz." />
+        </div>
+      </div>
+    </ModalDoDp2>
+  );
+
   // ─── O termo gravado, ao abrir a linha ───────────────────────────────────
   const aberta = params.rescisao ? gravadas.find((g) => g.id === params.rescisao) : undefined;
+  const conferenciaAberta = aberta ? conferenciaGravada(aberta.conferenciaFgts) : null;
   const termoGravado = aberta && (
     <ModalDoDp2 titulo={`Rescisão de ${aberta.person.name}`} fecharHref={fecharHref}>
       <p className="text-ui text-fg-muted mb-3">
         {MOTIVO_LABEL[aberta.motivo as MotivoCanonico] ?? aberta.motivo} · aviso {NOME_DO_AVISO[aberta.aviso] ?? aberta.aviso} · desligado em {formatCalendarDate(aberta.desligamento)} · pagamento{" "}
         {aberta.dataPagamento ? `em ${formatCalendarDate(aberta.dataPagamento)}` : `até ${dataBr(prazoDaRescisao(aberta.desligamento.toISOString().slice(0, 10)))}`} · férias vencidas {aberta.periodosVencidos} · faltas {aberta.faltas}
+        {aberta.dataAviso ? ` · aviso dado em ${formatCalendarDate(aberta.dataAviso)}` : ""}
       </p>
+      <div className="mb-4">
+        <DocumentosDoRegistro
+          documentos={documentosDe(aberta).map((d) => ({ rotulo: d.botao, url: urlDoDocumento(aberta.id, d.tipo) }))}
+          guardar={tela.podeAgir && !restrito ? { acao: guardarDocumentosDaRescisaoAction, campos: { rescisaoId: aberta.id } } : undefined}
+        />
+      </div>
+      {!restrito && conferenciaAberta && (
+        <Aviso tom={conferenciaAberta.bate ? "sucesso" : "perigo"} className="mb-4">
+          {conferenciaAberta.bate
+            ? `Multa do FGTS conferida com a guia: ${brl(conferenciaAberta.multaNaGuia)}.`
+            : `A multa na guia é ${brl(conferenciaAberta.multaNaGuia)} e o esperado é ${brl(conferenciaAberta.esperada)} (diferença de ${brl(conferenciaAberta.diferenca)}).`}{" "}
+          Conta: {conferenciaAberta.memoria}.
+        </Aviso>
+      )}
       {restrito ? (
         <Aviso tom="neutro">
           <strong className="font-medium">Salário restrito.</strong> {TEXTO_DO_SALARIO_RESTRITO[restrito]}
@@ -325,6 +532,9 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
     { chave: "todas", rotulo: "Todas", href: daAba("todas"), icone: <List />, contagem: gravadas.length },
   ];
   const itensDaLinha = (g: (typeof gravadas)[number]): ItemDaLinha[] => [
+    ...documentosDe(g).map((d) => ({ rotulo: d.menu, baixar: urlDoDocumento(g.id, d.tipo) })),
+    ...(restrito ? [] : [{ rotulo: "Guardar nos Arquivos", acao: guardarDocumentosDaRescisaoAction, campos: { rescisaoId: g.id }, icone: "guardar" as const }]),
+    ...(!restrito && temMulta(g) ? [{ rotulo: "Conferir a multa do FGTS", href: `${fecharHref}&conferir=${g.id}`, icone: "conferir" as const }] : []),
     { rotulo: "Acertar a data do pagamento", href: `${fecharHref}&acertar=${g.id}`, icone: "data" },
     ...(podeSimular
       ? [
@@ -411,8 +621,8 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                     </Selo>
                   </td>
                   {tela.podeAgir && (
-                    <td className={TD}>
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className={`${TD} ${COLUNA_PELO_CONTEUDO}`}>
+                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
                         {gera && (
                           <FormularioDoDp2 acao={gerarDesligamentoAction} rotulo={situacao ? "Gerar de novo" : "Gerar o evento"} rotuloEnviando="Gerando…" variante="secondary" tamanho="xs" className="relative z-10">
                             <input type="hidden" name="rescisaoId" value={g.id} />
@@ -463,6 +673,8 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         </>
       )}
       {janela}
+      {grupo}
+      {conferencia}
       {termoGravado}
       {acerto}
     </PageContainer>

@@ -331,8 +331,18 @@ function PedemAtencao({ d, href, etapa }: { d: DadosDaFolha; href: (extra: Recor
     alertas.push({
       chave: "rescisoes",
       frase: rescindidos.length === 1 ? "1 rescisão no mês" : `${rescindidos.length} rescisões no mês`,
-      dica: `Com rescisão gravada no mês, fora desta folha: ${rescindidos.join(", ")}. As verbas do mês estão na rescisão e vão no S-2299 (o evento de desligamento do eSocial).`,
+      dica: `Com rescisão gravada no mês, fora desta folha: ${rescindidos.join(", ")}. As verbas do mês estão na rescisão e vão no S-2299 (o evento de desligamento do eSocial). O INSS e o IRRF delas entram na Apuração, em Conferir.`,
       href: "/dp/rescisoes",
+      tom: "neutro",
+    });
+  }
+  const decimoNasFerias = d.totais?.decimoNasFerias ?? [];
+  if (decimoNasFerias.length > 0) {
+    alertas.push({
+      chave: "decimo-nas-ferias",
+      frase: decimoNasFerias.length === 1 ? "1 já recebeu com as férias" : `${decimoNasFerias.length} já receberam com as férias`,
+      dica: `A 1ª parcela do 13º saiu junto com as férias, então ficam fora desta folha: ${decimoNasFerias.join(", ")}. A 2ª parcela abate o valor.`,
+      href: "/dp/ferias",
       tom: "neutro",
     });
   }

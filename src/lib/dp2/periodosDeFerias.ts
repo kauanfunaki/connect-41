@@ -15,6 +15,7 @@
 //
 // Puro, sem banco.
 
+import { avosFeriasProporcionais } from "@/lib/rescisao/avos";
 import { diasDeFeriasPorFaltas } from "@/lib/rescisao/constantes";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -37,7 +38,34 @@ export const NOME_DA_SITUACAO_DO_PERIODO: Record<SituacaoDoPeriodo, string> = {
   QUITADO: "Quitado",
 };
 
-export type FeriasDoPeriodo = { aquisitivoInicio: string; diasGozo: number; diasAbono: number; faltas: number; terco: number; tercoAbono: number };
+export type FeriasDoPeriodo = {
+  aquisitivoInicio: string;
+  /**
+   * O fim do período gravado ("AAAA-MM-DD"). Antes dos 12 meses, é o corte das
+   * férias coletivas de quem tinha menos de um ano de casa (CLT art. 140): as
+   * férias são proporcionais e um período novo começa com o gozo (FUN-1276).
+   */
+  aquisitivoFim?: string | null;
+  diasGozo: number;
+  diasAbono: number;
+  faltas: number;
+  terco: number;
+  tercoAbono: number;
+};
+
+/**
+ * Os dias de férias proporcionais: 1/12 do direito por mês do período ou fração
+ * superior a 14 dias (CLT art. 146, parágrafo único). A fração de dia sobe,
+ * a favor do empregado (7/12 de 30 = 17,5 → 18).
+ */
+export function diasProporcionais(avos: number, faltas = 0): number {
+  return Math.ceil(Math.round(((diasDeFeriasPorFaltas(faltas) * avos) / 12) * 100) / 100);
+}
+
+/** O último dia para começar o gozo do saldo inteiro sem pagar em dobro: o gozo termina até o fim do concessivo. */
+export function ultimoInicioSemDobra(p: { concessivoFim: string; saldo: number }): string {
+  return iso(new Date(Date.parse(`${p.concessivoFim}T00:00:00.000Z`) - (Math.max(1, p.saldo) - 1) * DIA));
+}
 
 export type PeriodoAquisitivo = {
   /** "AAAA-MM-DD". */
@@ -60,19 +88,30 @@ export type PeriodoAquisitivo = {
 export function periodosAquisitivos(admissao: Date, hoje: Date, ferias: readonly FeriasDoPeriodo[], desligamento?: Date | null): PeriodoAquisitivo[] {
   const limite = desligamento && desligamento < hoje ? desligamento : hoje;
   const periodos: PeriodoAquisitivo[] = [];
-  for (let k = 0; k < 80; k++) {
-    const inicio = somarAnos(admissao, k);
+  // A contagem parte da admissão e, depois do corte das férias coletivas
+  // (CLT art. 140), do primeiro dia daquele gozo.
+  let ancora = admissao;
+  let k = 0;
+  for (let voltas = 0; voltas < 80; voltas++) {
+    const inicio = somarAnos(ancora, k);
     if (inicio > limite) break;
-    const fim = new Date(somarAnos(admissao, k + 1).getTime() - DIA);
-    const concessivoFim = new Date(somarAnos(admissao, k + 2).getTime() - DIA);
+    const fimNormal = new Date(somarAnos(ancora, k + 1).getTime() - DIA);
     const doPeriodo = ferias.filter((f) => f.aquisitivoInicio === iso(inicio));
+    const corte = doPeriodo.find((f) => f.aquisitivoFim && f.aquisitivoFim >= iso(inicio) && f.aquisitivoFim < iso(fimNormal))?.aquisitivoFim ?? null;
+    const fim = corte ? new Date(`${corte}T00:00:00.000Z`) : fimNormal;
+    const novaAncora = new Date(fim.getTime() + DIA);
+    const concessivoFim = new Date((corte ? somarAnos(novaAncora, 1) : somarAnos(ancora, k + 2)).getTime() - DIA);
     const faltas = doPeriodo.length ? Math.max(...doPeriodo.map((f) => f.faltas)) : 0;
-    const direito = diasDeFeriasPorFaltas(faltas);
+    const direito = corte ? diasProporcionais(avosFeriasProporcionais(inicio, fim), faltas) : diasDeFeriasPorFaltas(faltas);
     const usados = doPeriodo.reduce((s, f) => s + f.diasGozo + f.diasAbono, 0);
     const saldo = Math.max(0, direito - usados);
     const tercoPago = r2(doPeriodo.reduce((s, f) => s + f.terco + f.tercoAbono, 0));
     const situacao: SituacaoDoPeriodo = hoje <= fim ? "EM_AQUISICAO" : saldo <= 0 ? "QUITADO" : hoje > concessivoFim ? "EM_DOBRO" : "A_GOZAR";
     periodos.push({ inicio: iso(inicio), fim: iso(fim), concessivoFim: iso(concessivoFim), direito, usados, saldo, tercoPago, situacao });
+    if (corte) {
+      ancora = novaAncora;
+      k = 0;
+    } else k++;
   }
   return periodos;
 }
@@ -91,6 +130,8 @@ export type FeriasGravadasParaOMes = {
   tercoAbono: number;
   inss: number;
   irrf: number;
+  /** A 1ª parcela do 13º paga junto (FUN-1276): entra no mês em que o gozo começa, como o abono. */
+  decimo?: number;
 };
 
 export type FeriasNoMes = {
@@ -103,6 +144,8 @@ export type FeriasNoMes = {
   terco: number;
   abono: number;
   tercoAbono: number;
+  /** A 1ª parcela do 13º paga no recibo (FUN-1276): só FGTS. */
+  decimo?: number;
   /** INSS das férias já descontado no recibo, na parte deste mês. */
   inssRetido: number;
   /** IRRF das férias (separado, no mês do pagamento). */
@@ -146,6 +189,7 @@ export function feriasNoMes(f: FeriasGravadasParaOMes, ano: number, mes: number)
   const abono = primeiroMes ? f.abono : 0;
   const tercoAbono = primeiroMes ? f.tercoAbono : 0;
   const irrfRetido = primeiroMes ? f.irrf : 0;
+  const decimo = primeiroMes ? (f.decimo ?? 0) : 0;
   return {
     diasDeFerias,
     diasCorridos,
@@ -154,9 +198,10 @@ export function feriasNoMes(f: FeriasGravadasParaOMes, ano: number, mes: number)
     terco,
     abono,
     tercoAbono,
+    ...(decimo > 0 ? { decimo } : {}),
     inssRetido,
     irrfRetido,
-    liquidoPago: r2(ferias + terco + abono + tercoAbono - inssRetido - irrfRetido),
+    liquidoPago: r2(ferias + terco + abono + tercoAbono + decimo - inssRetido - irrfRetido),
     periodo: `${ddmm(inicio)} a ${ddmm(fim)}`,
     de: de.toISOString().slice(0, 10),
     ate: ate.toISOString().slice(0, 10),

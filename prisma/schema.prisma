@@ -3278,6 +3278,7 @@ model Person {
   dp2Totalizadores     Dp2TotalizadorEsocial[]
   dp2Rescisoes         Dp2Rescisao[]
   dp2Ferias            Dp2Ferias[]
+  dp2PlanosDeFerias    Dp2PlanoDeFerias[]
   dp2Transferencias    Dp2Transferencia[]
   dp2Alocacoes         Dp2Alocacao[]
   dp2EntregasDeEpi     Dp2EntregaDeEpi[]
@@ -7727,6 +7728,10 @@ model Dp2Rescisao {
   eventoEsocialId  String?
   /// Quando a rescisão foi paga (melhoria-866). Nula = o prazo, 10 dias do término.
   dataPagamento    DateTime? @db.Date
+  /// Quando o aviso prévio foi dado (campo 25 do TRCT), 17/12/2026, FUN-1277.
+  dataAviso        DateTime? @db.Date
+  /// A conferência da multa com a guia do FGTS Digital (src/lib/dp2/conferenciaDoFgts.ts).
+  conferenciaFgts  Json?
   criadoPorId      String?
   createdAt        DateTime  @default(now())
 
@@ -7763,6 +7768,14 @@ model Dp2Ferias {
   irrf             Decimal  @db.Decimal(12, 2)
   liquido          Decimal  @db.Decimal(12, 2)
   fgts             Decimal  @db.Decimal(12, 2)
+  /// A 1ª parcela do 13º paga junto (Lei 4.749/1965, art. 2º, § 2º), já somada
+  /// no líquido e no FGTS (17/12/2026, FUN-1276). Abatida na 2ª parcela.
+  decimoAdiantado  Decimal  @default(0) @db.Decimal(12, 2)
+  /// A data do aviso de férias (CLT art. 135); nula nas gravadas antes.
+  dataAviso        DateTime? @db.Date
+  /// Férias coletivas (CLT art. 139). Com menos de 12 meses de casa, o
+  /// aquisitivoFim é a véspera do gozo (art. 140).
+  coletiva         Boolean  @default(false)
   /// As linhas do recibo e a memória, como saíram do cálculo.
   recibo           Json
   criadoPorId      String?
@@ -7773,6 +7786,30 @@ model Dp2Ferias {
   @@index([tenantId, companyId])
   @@index([personId])
   @@map("dp2_ferias")
+}
+
+/// O planejamento das férias (17/12/2026, FUN-1276): quando a pessoa deve sair,
+/// um por período aquisitivo. Não calcula nem lança nada; gravar as férias do
+/// período apaga o plano dele.
+model Dp2PlanoDeFerias {
+  id               String   @id @default(uuid())
+  tenantId         String
+  companyId        String
+  personId         String
+  aquisitivoInicio DateTime @db.Date
+  inicioPrevisto   DateTime @db.Date
+  dias             Int
+  abono            Int      @default(0)
+  observacao       String?  @db.VarChar(300)
+  criadoPorId      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([personId, aquisitivoInicio])
+  @@index([tenantId, companyId])
+  @@map("dp2_planos_de_ferias")
 }
 
 /// Alocação do colaborador num tomador de serviço: cessão de mão de obra ou

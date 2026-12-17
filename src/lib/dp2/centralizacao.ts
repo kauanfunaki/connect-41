@@ -10,6 +10,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { apurarCompetencia } from "./apuracao";
 import { regimeDaCategoria } from "./categorias";
 import type { Encargos, ItemDoHolerite } from "./mensal";
+import { rescisoesNaApuracao } from "./rescisaoNaApuracaoServidor";
 import { configDaEmpresa } from "./servidor";
 
 export type ApuracaoDoEstabelecimento = {
@@ -45,16 +46,18 @@ export async function apuracaoDasCentralizadas(tenantId: string, companyId: stri
         prisma.dp2InformacaoDaApuracao.findMany({ where: { tenantId, competenciaId: comp.id }, select: { tipo: true, valor: true } }),
         configDaEmpresa(tenantId, e.id),
       ]);
-      if (calculos.length) {
+      // As rescisões do mês no estabelecimento, como na apuração da centralizadora (FUN-1277).
+      const rescisoes = await rescisoesNaApuracao(tenantId, e.id, ano, mes, cfg.empresa);
+      if (calculos.length || rescisoes.calculos.length) {
         const a = apurarCompetencia({
-          calculos: calculos.map((c) => ({
+          calculos: [...calculos.map((c) => ({
             proventos: n(c.proventos),
             inss: n(c.inss),
             irrf: n(c.irrf),
             encargos: c.encargos as unknown as Encargos,
             itens: (c.itens as unknown as ItemDoHolerite[]) ?? [],
             empregado: regimeDaCategoria(c.person.dp2Vinculo?.categoria) === "CLT",
-          })),
+          })), ...rescisoes.calculos],
           informacoes: informacoes.map((i) => ({ tipo: i.tipo, valor: n(i.valor) })),
           pisSobreFolha: cfg.pisSobreFolha,
           cprb: cfg.empresa.cprbAliquota ? { aliquota: cfg.empresa.cprbAliquota, ano } : null,
