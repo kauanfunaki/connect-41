@@ -288,6 +288,19 @@ function gravarRelatorio(pasta: string, linhas: readonly LinhaDoRelatorio[]): st
   return arquivo;
 }
 
+/** As que já vieram. A simulação roda também antes da migration, quando a coluna da origem ainda não existe. */
+async function trazidasAntes(tenantId: string): Promise<{ originId: string | null; number: number }[]> {
+  try {
+    return await getPrisma().handoff.findMany({ where: { tenantId, origin: ORIGEM_ACESSORIAS }, select: { originId: true, number: true } });
+  } catch (e) {
+    const semColuna = e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2022";
+    if (!semColuna) throw e;
+    if (GRAVAR) throw new Error("Falta a migration 20261217190000_transferencias_origem neste banco: rode npx prisma migrate deploy.");
+    console.log("\nA migration 20261217190000_transferencias_origem ainda não rodou neste banco: dá para simular, mas não para gravar.");
+    return [];
+  }
+}
+
 const duracao = (ms: number) => (ms < 90_000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60_000)} min`);
 
 async function importar(tenant: { id: string }, conexao: ConexaoAcessorias, lista: readonly SolicitacaoDeLa[], pasta: string) {
@@ -297,7 +310,7 @@ async function importar(tenant: { id: string }, conexao: ConexaoAcessorias, list
     prisma.company.findMany({ where: { tenantId }, select: { id: true, cnpj: true, externalId: true } }),
     prisma.user.findMany({ where: { tenantId }, select: { id: true, name: true, email: true, originSectorCode: true, sectors: { select: { sectorCode: true }, orderBy: { sectorCode: "asc" } } } }),
     prisma.sector.findMany({ where: { tenantId }, select: { code: true } }),
-    prisma.handoff.findMany({ where: { tenantId, origin: ORIGEM_ACESSORIAS }, select: { originId: true, number: true } }),
+    trazidasAntes(tenantId),
   ]);
   const codigos = new Set(setores.map((s) => s.code));
   const trocasDeSetor = new Map(argumentos("setor").map((t) => {
