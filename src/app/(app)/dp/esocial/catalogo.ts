@@ -28,7 +28,7 @@ export function nomeDoEvento(tipo: string): string {
   return nome ? `${nome} · ${tipo}` : tipo;
 }
 
-/** Um evento que se gera pelo menu "Gerar evento ▾" (E2): abre a janela `?gerar=`. */
+/** Um não periódico da aba Gerar: abre a janela `?gerar=`. */
 export type EventoDoCatalogo = {
   /** O valor de `?gerar=`. */
   chave: string;
@@ -41,6 +41,16 @@ export type EventoDoCatalogo = {
 };
 
 /** Os não periódicos, na ordem do menu (E2). O S-2200 sai da linha do trabalhador, na aba Gerar. */
+/** O evento na lista da aba Gerar, com o endereço da janela e o motivo de estar apagado. */
+export type ItemDoGerar = {
+  chave: string;
+  titulo: string;
+  descricao: string;
+  href: string;
+  /** O motivo de o evento não se gerar agora ("Ninguém desligado com contrato"): o item aparece apagado, com ele. */
+  desabilitado?: string;
+};
+
 export const EVENTOS_DO_CATALOGO: readonly EventoDoCatalogo[] = [
   { chave: "S-2206", nome: "Alteração contratual", codigo: "S-2206", descricao: "Salário, cargo, horário (S-2306 para sócio, autônomo e estagiário)", daPessoa: true },
   { chave: "S-2230", nome: "Afastamento", codigo: "S-2230", descricao: "Doença, acidente, licença", daPessoa: true },

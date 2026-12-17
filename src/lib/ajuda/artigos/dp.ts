@@ -21,8 +21,8 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
         titulo: "Gerar o término sem vínculo (S-2399)",
         passos: [
           "No menu do DP, grupo “Operação”, abra “eSocial” e confira a empresa na faixa da empresa, no alto da tela.",
-          "Clique em “Gerar evento ▾” e escolha “Término sem vínculo · S-2399”. O mesmo evento está na aba “Gerar”, no quadro “Não periódicos”.",
-          "Escolha o “Trabalhador” e informe a “Data do término”. A lista traz só quem tem contrato no DP como sócio com pró-labore (723), autônomo (701) ou estagiário (901); sem ninguém assim, o item do menu fica apagado.",
+          "Na aba “Gerar”, quadro “Não periódicos”, clique em “Gerar” na linha “Término sem vínculo · S-2399”.",
+          "Escolha o “Trabalhador” e informe a “Data do término”. A lista traz só quem tem contrato no DP como sócio com pró-labore (723), autônomo (701) ou estagiário (901); sem ninguém assim, a linha fica apagada.",
           "Confira a data antes de gerar. Gerar de novo com a mesma data troca o evento que ainda não foi enviado; com outra data, nasce um segundo evento, e o primeiro continua na fila: tire o errado em “⋯” › “Descartar evento”.",
           "O evento entra na aba “Fila de eventos”, como “Pronto” ou “Com pendência”. Com pendência, corrija em “O que falta no cadastro” e gere de novo, com a mesma data.",
           "Transmita em “Enviar ao eSocial”, pelo grupo dos não periódicos. O passo a passo está em “Transmitir os eventos ao eSocial”.",
@@ -33,7 +33,7 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
         titulo: "S-2399 ou S-2299? Qual é o fim do contrato",
         passos: [
           "S-2299 é o desligamento do empregado, com as verbas: nasce em DP › Rescisões, no botão “Gerar o evento” da rescisão gravada.",
-          "S-2399 é o fim do sócio, do autônomo ou do estagiário, sem verbas rescisórias: nasce aqui, em “Gerar evento ▾”. Eles não aparecem em Rescisões, e o empregado não aparece no S-2399.",
+          "S-2399 é o fim do sócio, do autônomo ou do estagiário, sem verbas rescisórias: nasce aqui, na aba “Gerar”, quadro “Não periódicos”. Eles não aparecem em Rescisões, e o empregado não aparece no S-2399.",
           "Quem decide é a categoria do contrato, em DP › Colaboradores, na etapa “Categoria e salário”. Se ela está errada, corrija antes de gerar o evento.",
         ],
       },
@@ -49,13 +49,13 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
         titulo: "Gerar a admissão (S-2200 ou S-2300)",
         passos: [
           "Na aba “Gerar”, quadro “Admissão no eSocial”, clique no botão da linha da pessoa. Para empregado sai o S-2200; para sócio, autônomo e estagiário, o S-2300.",
-          "Se o cadastro completo ainda não está pronto e o prazo da admissão chegou, use “Gerar evento ▾” › “Registro preliminar · S-2190”.",
+          "Se o cadastro completo ainda não está pronto e o prazo da admissão chegou, use a linha “Registro preliminar · S-2190” do quadro “Não periódicos”, na mesma aba.",
         ],
       },
       {
         titulo: "Gerar alteração contratual, afastamento e outros eventos da pessoa",
         passos: [
-          "Abra “Gerar evento ▾”, no alto da tela, e escolha o evento. O que depende de cadastro aparece apagado, com o motivo.",
+          "Na aba “Gerar”, quadro “Não periódicos”, clique em “Gerar” na linha do evento. O que depende de cadastro aparece apagado, com o motivo.",
           "Alteração contratual (S-2206, ou S-2306 para sócio, autônomo e estagiário): atualize antes o contrato em DP › Colaboradores e informe a data em que a mudança vale.",
           "Afastamento (S-2230): na doença ou no acidente, os 15 primeiros dias são pagos pela empresa, e os seguintes saem do salário do mês. Na licença-maternidade o salário continua. Quando a pessoa voltar, gere um novo S-2230 com o mesmo início e o fim do afastamento.",
           "Reintegração (S-2298): escolha o colaborador desligado, o tipo e a data do retorno. Quando o eSocial aceitar, o desligamento sai da ficha e a pessoa volta à folha a partir do início dos efeitos financeiros, sem receber pelo tempo em que ficou fora. A rescisão fica guardada, com o selo “Reintegrado”. O que ela já pagou (férias, 13º, aviso e multa) não se abate sozinho: acerte por fora. Se o S-2299 ainda não foi enviado, exclua a rescisão em vez de reintegrar.",
@@ -65,7 +65,7 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
       {
         titulo: "Gerar os eventos de saúde e segurança",
         passos: [
-          "Em “Gerar evento ▾”, escolha “ASO · S-2220” (um por exame), “Condições ambientais · S-2240” (na admissão e quando a condição mudar) ou “CAT · S-2210” (acidente de trabalho).",
+          "Na aba “Gerar”, quadro “Não periódicos”, escolha “ASO · S-2220” (um por exame), “Condições ambientais · S-2240” (na admissão e quando a condição mudar) ou “CAT · S-2210” (acidente de trabalho).",
           "No S-2240, escolha o ambiente: o que ficar em branco vem dele. Sem ambiente escolhido, vale o do contrato. Os ambientes e os médicos do ASO são cadastrados em DP › Configuração da empresa, aba “SST”.",
         ],
       },

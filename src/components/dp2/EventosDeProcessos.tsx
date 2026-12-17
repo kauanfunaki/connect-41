@@ -2,7 +2,7 @@
 // (01/12/2026, funcionalidade-756): S-1070, S-2190, S-2231, S-2500 e S-2501.
 //
 // Desde 09/12/2026 (MEL-1280, escolhas E2, X10 e X15) são os campos das
-// janelas do menu "Gerar evento ▾", e não mais cinco formulários seguidos na
+// janelas dos não periódicos da aba Gerar, e não mais cinco formulários seguidos na
 // tela. As caixas "uma linha por …" com ponto e vírgula viraram a grade
 // editável (`GradeEditavel`), que envia o mesmo texto que as ações já leem; o
 // raro (vara, CCP, IRRF) fica num recolhível fechado com o resumo.

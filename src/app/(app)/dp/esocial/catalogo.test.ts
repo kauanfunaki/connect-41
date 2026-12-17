@@ -18,7 +18,7 @@ describe("nomes dos eventos (E5)", () => {
   });
 });
 
-describe("catálogo do Gerar evento (E2)", () => {
+describe("catálogo dos não periódicos da aba Gerar", () => {
   it("tem os onze não periódicos da escolha, cada um com janela", () => {
     const chaves = EVENTOS_DO_CATALOGO.map((e) => e.chave);
     for (const c of ["S-2206", "S-2230", "S-2298", "S-2399", "S-2220", "S-2240", "S-2210", "S-1070", "S-2190", "S-2231", "S-2500", "S-2501"]) expect(chaves).toContain(c);

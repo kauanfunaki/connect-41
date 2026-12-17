@@ -152,9 +152,9 @@ export const CASOS_DA_AJUDA: readonly CasoDaAjuda[] = [
   { id: "AJ04", perfil: so("dp"), pergunta: "Onde abro um chamado para o Tech?", links: ["/chamados", "/chamados/novo"] },
   { id: "AJ05", perfil: so("contabil"), pergunta: "Como faço uma transferência para outro setor?", links: ["/transferencias"] },
   { id: "AJ06", perfil: so("bpo"), pergunta: "Onde vejo as contas a receber?", links: ["/receber"] },
-  // A resposta está nos artigos da Ajuda e no catálogo do "Gerar evento ▾", não
+  // A resposta está nos artigos da Ajuda e no catálogo dos não periódicos, não
   // na descrição da tela (15/12/2026): antes ela dizia "não encontrei no manual"
-  // para o 2399. O caminho certo é Operação › eSocial › "Gerar evento ▾" › S-2399.
+  // para o 2399. O caminho certo é Operação › eSocial › aba Gerar › Não periódicos › S-2399.
   { id: "AJ07", perfil: so("dp"), pergunta: "Onde gero o evento 2399?", links: ["/dp/esocial"], ferramenta: "buscar_na_ajuda" },
   { id: "AJ08", perfil: so("dp"), pergunta: "Como faço o término de um estagiário no eSocial?", links: ["/dp/esocial"], ferramenta: "buscar_na_ajuda" },
   { id: "AJ09", perfil: so("dp"), pergunta: "Onde aprovo as horas extras da folha de ponto?", links: ["/horas-extras"], ferramenta: "buscar_na_ajuda" },
