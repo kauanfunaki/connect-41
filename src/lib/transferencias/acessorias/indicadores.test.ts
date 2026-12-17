@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 // O histórico trazido do Acessórias não muda os indicadores da equipe (MIG-1440).
 const handoffSector = { findMany: vi.fn(async (_: { where: { handoff?: { origin?: null } } }): Promise<unknown[]> => []) };
-const vazio = { findMany: async () => [], groupBy: async () => [], findFirst: async () => null, count: async () => 0 };
+const vazio = { findMany: async () => [], groupBy: async () => [], findFirst: async () => null, findUnique: async () => null, count: async () => 0 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => new Proxy({}, { get: (_, k) => (k === "handoffSector" ? handoffSector : vazio) }) }));
 
 import { contatosDoPeriodo } from "@/lib/controladoria/respostaServidor";
