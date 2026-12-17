@@ -11,7 +11,7 @@ import { saoPauloParts } from "@/lib/agenda";
 import { SO_EMPRESA_DE_VERDADE } from "@/lib/demonstracao/marca";
 import { dataDaConclusao } from "@/lib/kanban/conclusao";
 import { diaDoPrazo } from "@/lib/gestao/regras";
-import { assuntoDaTransferencia } from "@/lib/handoffs";
+import { assuntoDaTransferencia, SO_DO_CONNECT } from "@/lib/handoffs";
 import { enderecoDaTarefa, enderecoDe } from "@/lib/enderecoCurto";
 import { somarDias } from "./datas";
 import type { Entrega } from "./entregas";
@@ -45,7 +45,7 @@ export async function entregasDoPeriodo(tenantId: string, de: string, ate: strin
       select: { id: true, number: true, status: true, dueAt: true, concludedAt: true, type: { select: { name: true } }, company: { select: { name: true, displayName: true } } },
     }),
     prisma.handoffSector.findMany({
-      where: { tenantId, handoff: { prazo: { gte: instante(de), lte: instante(ate) } } },
+      where: { tenantId, handoff: { ...SO_DO_CONNECT, prazo: { gte: instante(de), lte: instante(ate) } } },
       select: { id: true, sectorCode: true, status: true, resolvedAt: true, handoffId: true, handoff: { select: { number: true, prazo: true, subject: true, message: true, description: true } } },
     }),
   ]);

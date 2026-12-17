@@ -2,6 +2,7 @@
 // aberto nele, com a primeira resposta e o fim.
 
 import { getPrisma } from "@/lib/prisma";
+import { SO_DO_CONNECT } from "@/lib/handoffs";
 import type { Contato } from "./resposta";
 
 export async function contatosDoPeriodo(tenantId: string, de: Date, ate: Date): Promise<Contato[]> {
@@ -17,7 +18,7 @@ export async function contatosDoPeriodo(tenantId: string, de: Date, ate: Date): 
       where: { tenantId, openedAt: aberto, ticket: { status: { not: "CANCELADO" } } },
       select: { openedAt: true, firstResponseAt: true, firstResponseDueAt: true, resolvedAt: true, ticket: { select: { handlingSectorCode: true } } },
     }),
-    prisma.handoffSector.findMany({ where: { tenantId, createdAt: aberto }, select: { id: true, sectorCode: true, createdAt: true, resolvedAt: true } }),
+    prisma.handoffSector.findMany({ where: { tenantId, createdAt: aberto, handoff: SO_DO_CONNECT }, select: { id: true, sectorCode: true, createdAt: true, resolvedAt: true } }),
   ]);
 
   const idsDosCiclos = ciclos.map((c) => c.id);

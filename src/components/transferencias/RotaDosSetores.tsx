@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import type { HandoffSectorStatus } from "@/generated/prisma/enums";
 import { SectorChip } from "@/components/ui/SectorChip";
 import { HANDOFF_STATUS_LABEL } from "@/lib/handoffs";
+import { ORIGENS_DE_FORA } from "@/lib/sector-constants";
 
 // O sinal da situação de cada setor de destino, dentro do chip dele
 // (10/11/2026, lista "Caixa de entrada em tabela" do Kauan): nova é o círculo
@@ -78,7 +79,7 @@ export function RotaDosSetores({
   cores: Record<string, string>;
   className?: string;
 }) {
-  const nome = (code: string) => rotulos[code] ?? code;
+  const nome = (code: string) => rotulos[code] ?? ORIGENS_DE_FORA[code] ?? code;
   const cor = (code: string) => cores[code] ?? "#586577";
   return (
     <span className={`inline-flex flex-wrap items-center gap-1.5 ${className}`.trim()}>

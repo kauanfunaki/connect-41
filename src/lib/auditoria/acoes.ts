@@ -909,6 +909,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "handoff.task.undone": e("desmarcou uma tarefa da transferência"),
   "handoff.comment": e("comentou na transferência"),
   "handoff.edit": e("editou a transferência"),
+  "handoff.importar_acessorias": c("trouxe as solicitações finalizadas do Acessórias"),
   "handoff.attachment_added": e("anexou documento à transferência"),
   "handoff.attachment_removed": e("tirou um documento da transferência"),
   "handoff.attachment_download": e("baixou um documento da transferência"),

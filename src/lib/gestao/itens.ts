@@ -18,7 +18,7 @@ import { getPrisma } from "@/lib/prisma";
 import { isModuleEnabled, setorDoModulo } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { sectorLabel } from "@/lib/sectors";
-import { assuntoDaTransferencia } from "@/lib/handoffs";
+import { assuntoDaTransferencia, SO_DO_CONNECT } from "@/lib/handoffs";
 import { enderecoDaTarefa, enderecoDe } from "@/lib/enderecoCurto";
 import {
   classificar,
@@ -319,6 +319,7 @@ async function transferencias(tenantId: string, agora: Date, filtro: FiltroDeIte
   const lista = await getPrisma().handoffSector.findMany({
     where: {
       tenantId,
+      handoff: SO_DO_CONNECT,
       ...(filtro.responsavel ? { assignees: { some: { userId: filtro.responsavel } } } : {}),
       ...(setores ? { sectorCode: { in: setores } } : {}),
       OR: [{ status: { not: "DONE" } }, { resolvedAt: { gte: inicioDosConcluidos(agora, filtro) } }],

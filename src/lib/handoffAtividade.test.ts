@@ -202,3 +202,10 @@ describe("menções no comentário", () => {
     expect(trechosComMencao("sem arroba", nomes)).toEqual([{ texto: "sem arroba", mencao: false }]);
   });
 });
+
+it("quem agiu fora do Connect aparece pelo nome de lá, e não pelo usuário que trouxe o histórico (MIG-1440)", () => {
+  const p = parte("p1", "fiscal", { status: "DONE", resolvedAt: dia(10) });
+  const fim = evento("DONE", { handoffSectorId: "p1", createdAt: dia(10), originAuthor: "Carla de Fora" });
+  expect(itensDaAtividade(TRANSFERENCIA, [p], [fim])[0]).toMatchObject({ tipo: "DONE", autorDeFora: "Carla de Fora" });
+  expect(resumoDaParte({ ...p, responsaveis: [] }, [fim], () => "Quem trouxe", dia(12)).texto).toContain("por Carla de Fora");
+});

@@ -38,6 +38,7 @@ import {
   HANDOFF_PRIORITY_OPTIONS,
   HANDOFF_STATUS_LABEL,
   HANDOFF_STATUS_TOM,
+  ORIGEM_ACESSORIAS,
   SEM_ASSUNTO,
   SITUACOES_COM_O_SETOR,
 } from "@/lib/handoffs";
@@ -192,6 +193,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
         id: true,
         number: true,
         subject: true,
+        origin: true,
         fromSector: true,
         entityType: true,
         entityId: true,
@@ -278,7 +280,9 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
       // O endereço curto (10/11/2026, pedido do Kauan): /transferencias/transferencia-8.
       href: endereco("transferencia", h.number),
       assunto,
-      naoLida: h.views.length === 0,
+      // O histórico trazido do Acessórias não acende o ponto de "ainda não aberta" (MIG-1440).
+      naoLida: h.views.length === 0 && h.origin === null,
+      doAcessorias: h.origin === ORIGEM_ACESSORIAS,
       entidade: entityNames[h.entityId] ?? null,
       fromSector: h.fromSector,
       sectors: h.sectors,
@@ -452,6 +456,8 @@ type Linha = {
   parada: boolean;
   /** Algum setor devolveu a parte a quem pediu (10/11/2026). */
   devolvida: boolean;
+  /** Solicitação finalizada trazida do Acessórias (17/12/2026, MIG-1440). */
+  doAcessorias: boolean;
 };
 
 /**
@@ -487,6 +493,10 @@ function Assunto({ linha, naTabela = false }: { linha: Linha; naTabela?: boolean
   const selo = linha.devolvida ? (
     <span aria-hidden className="relative z-10 inline-flex flex-shrink-0" title="Um setor devolveu a parte dele: espera a resposta de quem pediu">
       <Selo tom={HANDOFF_STATUS_TOM.RETURNED}>{HANDOFF_STATUS_LABEL.RETURNED}</Selo>
+    </span>
+  ) : linha.doAcessorias ? (
+    <span className="relative z-10 inline-flex flex-shrink-0" title="Solicitação finalizada trazida do Acessórias">
+      <Selo tom="neutro">Acessórias</Selo>
     </span>
   ) : null;
 

@@ -1,5 +1,5 @@
 import { getPrisma } from "@/lib/prisma";
-import { DEFAULT_SECTORS } from "@/lib/sector-constants";
+import { DEFAULT_SECTORS, ORIGENS_DE_FORA } from "@/lib/sector-constants";
 
 export { SECTOR_COLOR_PALETTE } from "@/lib/sector-constants";
 
@@ -75,5 +75,5 @@ export async function getSectorMaps(tenantId: string): Promise<SectorMaps> {
 // tiver label cadastrado (setor removido/renomeado), formata o código como
 // título em vez de mostrar o slug cru (ex.: "dp" -> "Dp").
 export function sectorLabel(labels: Record<string, string>, code: string): string {
-  return labels[code] ?? code.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return labels[code] ?? ORIGENS_DE_FORA[code] ?? code.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }

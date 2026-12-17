@@ -16,6 +16,7 @@
 import { getPrisma } from "@/lib/prisma";
 import type { ContextoDaFerramenta, FerramentaRegistrada } from "@/lib/ia/ferramentas";
 import { itensDaGestao } from "@/lib/gestao/itens";
+import { SO_DO_CONNECT } from "@/lib/handoffs";
 import { saoPauloParts, addDaysToKey } from "@/lib/agenda";
 
 const MAX_PESSOAS = 40;
@@ -93,7 +94,7 @@ export const FERRAMENTAS_DA_EQUIPE: Record<string, FerramentaRegistrada> = {
         }),
         prisma.handoff.groupBy({
           by: ["requestedBy"],
-          where: { tenantId: ctx.tenantId, requestedBy: { in: ids }, createdAt: noDia },
+          where: { tenantId: ctx.tenantId, requestedBy: { in: ids }, createdAt: noDia, ...SO_DO_CONNECT },
           _count: { _all: true },
         }),
         prisma.auditLog.groupBy({

@@ -8922,6 +8922,15 @@ model Handoff {
   priority    HandoffPriority @default(MEDIUM)
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
+  /// De onde veio (17/12/2026, MIG-1440): "acessorias" na solicitação finalizada
+  /// trazida por scripts/acessorias/importar-solicitacoes.ts; nulo na aberta no
+  /// Connect. Com o id de lá, rodar de novo não duplica. O histórico trazido não
+  /// entra nos indicadores da equipe (`SO_DO_CONNECT`, src/lib/handoffs.ts).
+  origin      String?         @db.VarChar(20)
+  originId    String?         @db.VarChar(64)
+  /// O nome de quem abriu lá, quando a pessoa não tem usuário no Connect: o
+  /// `requestedBy`, obrigatório, guarda quem rodou a carga, e a tela mostra este.
+  originRequester String?     @db.VarChar(160)
 
   tenant    Tenant          @relation(fields: [tenantId], references: [id])
   requester User            @relation("HandoffRequester", fields: [requestedBy], references: [id])
@@ -8931,6 +8940,7 @@ model Handoff {
   attachments HandoffAttachment[]
 
   @@unique([tenantId, number])
+  @@unique([tenantId, origin, originId])
   @@index([tenantId, createdAt])
   @@index([tenantId, entityType, entityId])
   @@map("handoffs")
@@ -9048,6 +9058,9 @@ model HandoffEvent {
   /// O texto do comentário, o motivo da devolução, a resposta do reenvio, ou o
   /// resumo do que mudou (responsáveis, dados). Nulo em começar e finalizar.
   body            String?          @db.Text
+  /// O nome de quem agiu no sistema de origem, quando a pessoa não tem usuário
+  /// no Connect (17/12/2026, MIG-1440). A tela mostra este no lugar do usuário.
+  originAuthor    String?          @db.VarChar(160)
   createdAt       DateTime         @default(now())
 
   tenant        Tenant         @relation(fields: [tenantId], references: [id])
