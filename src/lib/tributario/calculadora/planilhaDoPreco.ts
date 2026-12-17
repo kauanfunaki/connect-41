@@ -153,7 +153,7 @@ export async function lerPlanilhaDePrecos(bytes: Uint8Array): Promise<PlanilhaDe
       erros.push({ linha: l, mensagem: "O tipo é Produto ou Serviço." });
       continue;
     }
-    const reducao = Number(ler("reducao").replace("%", "").replace(",", ".") || "0");
+    const reducao = Number(ler("reducao").replace(/%/g, "").replace(",", ".") || "0");
     if (![0, 30, 60, 100].includes(reducao)) {
       erros.push({ linha: l, mensagem: "A redução é 0, 30, 60 ou 100." });
       continue;
