@@ -657,6 +657,17 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como mover ou mandar para a lixeira vários arquivos de uma vez",
+        passos: [
+          "Abra a pasta e marque a caixa de cada arquivo, ou “Selecionar os arquivos”, no alto da lista, para marcar todos os da página. As pastas não entram na seleção.",
+          "Na barra que aparece embaixo, clique em “Mover” e escolha a pasta, ou em “Mandar para a lixeira”. Só aparecem as pastas em que você pode mexer, da mesma empresa.",
+          "Confira a prévia. O arquivo que não pode ir aparece primeiro, com o motivo, e fica como está: por exemplo, quando já existe outro com o mesmo nome na pasta de destino. Se o cliente passar a ver os arquivos, ou deixar de ver, a prévia avisa.",
+          "Confirme no botão, que diz quantos arquivos mudam.",
+          "Para voltar atrás, clique em “Desfazer”, na faixa verde acima da lista. Ela fica ali até você fechar, fazer outra ação em lote ou sair da tela. Depois disso, o que foi para a lixeira ainda pode ser restaurado por 30 dias.",
+          "“Renomear pelo padrão” está em teste e, por enquanto, só a Tech e o Super Admin veem: o Connect lê até 25 notas por vez e monta o nome pelo mesmo padrão das regras automáticas.",
+        ],
+      },
+      {
         titulo: "Como compartilhar uma pasta só com alguns setores",
         passos: [
           "Clique no “⋯” da pasta, na linha dela ou com ela aberta, e em “Compartilhar”.",
@@ -703,11 +714,11 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         passos: [
           "Em teste: por enquanto só a Tech e o Super Admin veem as regras. Quando for liberada, aparece para todos.",
           "Abra a pasta, clique no “⋯” ao lado de “Enviar arquivos” e escolha “Regras desta pasta”. Configura quem coordena um dos setores da pasta; em pasta sem setor, quem coordena qualquer setor; nas pastas do escritório, quem coordena a Controladoria.",
-          "Escolha o tipo de documento (hoje, as notas de serviço) e o padrão do nome, por exemplo “NFS - 988 PINHAIS - 2.275,00”. Use “Ver prévia” para ver como ficariam os PDFs mais novos da pasta, sem mudar nada.",
-          "Com “Mover para a pasta do prestador” ligado, a nota vai para a subpasta com o nome da empresa do CNPJ do prestador no Connect. A subpasta é criada na primeira vez.",
+          "Escolha o tipo de documento e o padrão do nome. “Notas de serviço (NFS-e)” lê PDF e dá nomes como “NFS - 988 PINHAIS - 2.275,00”. “Notas de saída (NF-e)” lê o XML e o PDF e dá nomes como “NF 1234 - EMPRESA EXEMPLO”, pelo destinatário. Use “Ver prévia” para ver como ficariam os arquivos mais novos da pasta, sem mudar nada.",
+          "Com “Mover para a pasta do prestador” ligado (na NF-e, “do emitente”), a nota vai para a subpasta com o nome da empresa desse CNPJ no Connect. A subpasta é criada na primeira vez.",
           "Confira os interruptores — “Regra ligada”, “Vale para as subpastas” e os outros já vêm ligados — e clique em “Salvar regra”. Para parar, desligue “Regra ligada” e salve de novo: a regra fica guardada.",
           "A regra lê o que chega pela tela, pelo portal, pela API e pela pasta de rede, em até um minuto. O que os módulos do Connect guardam sozinhos não passa pela regra.",
-          "O que der errado fica onde chegou, com o selo “Precisa de revisão” e o motivo. O mesmo arquivo, ou a mesma nota, enviado de novo fica com o selo “Duplicado”. Nada é apagado. Depois de acertar, use “Tentar de novo na regra” no “⋯” do arquivo.",
+          "O que der errado fica onde chegou, com o selo “Precisa de revisão” e o motivo. O mesmo arquivo, ou a mesma nota, enviado de novo fica com o selo “Duplicado”; o XML e o PDF da mesma NF-e não contam como repetidos. A NF-e recebida, em que a empresa da pasta é a destinatária, também fica para revisão. Nada é apagado. Depois de acertar, use “Tentar de novo na regra” no “⋯” do arquivo.",
           "Para receber um cartão quando um envio precisar de revisão, deixe ligado “Abrir cartão quando precisar de revisão” e escolha o “Setor do quadro”. No quadro desse setor, ligue o gatilho “Arquivo precisa de revisão (regra da pasta)”, na Abertura automática.",
           "O histórico de cada envio fica em “Regras desta pasta”, em “Histórico”.",
         ],

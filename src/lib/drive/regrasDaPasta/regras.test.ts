@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   PADROES_DE_NOME,
+  TIPOS_DE_REGRA,
   arquivoEntraNaRegra,
+  chaveDaNfe,
   chaveDaNota,
   escopoDaRegra,
   esperaDaTentativa,
+  faltasDaNfe,
   faltasDaNota,
   lerLote,
   limparParaNome,
   montarNome,
+  montarNomeDaNfe,
   motivoDasFaltas,
   nomeDaPastaDoPrestador,
+  padraoInicial,
   podeConfigurarRegra,
   podeTentarDeNovo,
   regraDoCaminho,
@@ -21,6 +26,7 @@ import {
   tituloDoCartao,
   validarRegra,
 } from "./regras";
+import type { NfeLida } from "./nfe";
 import type { NfseLida } from "./nfse";
 
 const nota = (m: Partial<NfseLida> = {}): NfseLida => ({
@@ -28,6 +34,16 @@ const nota = (m: Partial<NfseLida> = {}): NfseLida => ({
   prestador: { nome: "EMPRESA PRESTADORA EXEMPLO LTDA", documento: "11222333000181" },
   tomador: { nome: "Cliente Tomador S/A", documento: null },
   cidade: "PINHAIS",
+  valor: "2.275,00",
+  cancelada: false,
+  ...m,
+});
+
+const nfe = (m: Partial<NfeLida> = {}): NfeLida => ({
+  chave: "41261211222333000181550010000012341123456780",
+  numero: "1234",
+  emitente: { nome: null, documento: "11222333000181" },
+  destinatario: { nome: "Cliente Exemplo S/A", documento: "44555666000101" },
   valor: "2.275,00",
   cancelada: false,
   ...m,
@@ -59,13 +75,49 @@ describe("o nome pelo padrão", () => {
   });
 
   it("os exemplos da tela batem com o padrão", () => {
-    expect(PADROES_DE_NOME.map((p) => p.codigo)).toEqual(["nfs-cidade-valor", "nfse-tomador"]);
+    expect(PADROES_DE_NOME.map((p) => p.codigo)).toEqual(["nfs-cidade-valor", "nfse-tomador", "nfe-destinatario", "nfe-destinatario-valor"]);
+    for (const t of TIPOS_DE_REGRA) expect(PADROES_DE_NOME.find((p) => p.codigo === padraoInicial(t))?.tipo).toBe(t);
   });
 
   it("limpa para nome e para pasta", () => {
     expect(limparParaNome(" a/b:c*d. ")).toBe("ABCD");
     expect(nomeDaPastaDoPrestador("Empresa: Exemplo.")).toBe("Empresa Exemplo");
     expect(nomeDaPastaDoPrestador("///")).toBe("Prestador");
+  });
+});
+
+describe("a NF-e de saída", () => {
+  it("NF número - DESTINATÁRIO, com o valor no segundo padrão e a extensão do arquivo", () => {
+    expect(montarNomeDaNfe("nfe-destinatario", nfe(), ".pdf")).toBe("NF 1234 - CLIENTE EXEMPLO SA.pdf");
+    expect(montarNomeDaNfe("nfe-destinatario", nfe({ cancelada: true }), ".xml")).toBe("NF 1234 - CLIENTE EXEMPLO SA CANCELADA.xml");
+    expect(montarNomeDaNfe("nfe-destinatario-valor", nfe(), ".pdf")).toBe("NF 1234 - CLIENTE EXEMPLO SA - 2.275,00.pdf");
+  });
+
+  it("corta o destinatário, nunca o número nem o valor", () => {
+    const nome = montarNomeDaNfe("nfe-destinatario-valor", nfe({ destinatario: { nome: "X".repeat(400), documento: null } }), ".pdf")!;
+    expect(nome).toHaveLength(160);
+    expect(nome.endsWith(" - 2.275,00.pdf")).toBe(true);
+  });
+
+  it("sem campo não há nome, e a frase diz o que faltou", () => {
+    const semNada = nfe({ chave: null, numero: null, destinatario: { nome: null, documento: null }, valor: null });
+    expect(montarNomeDaNfe("nfe-destinatario", semNada, ".pdf")).toBeNull();
+    expect(montarNomeDaNfe("nfs-cidade-valor", nfe(), ".pdf")).toBeNull();
+    expect(faltasDaNfe("nfe-destinatario", semNada)).toEqual(["chave de acesso", "destinatário"]);
+    expect(faltasDaNfe("nfe-destinatario-valor", nfe({ valor: null }))).toEqual(["valor"]);
+    expect(motivoDasFaltas(["destinatário"], "XML")).toBe("Não achei no XML: destinatário.");
+  });
+
+  it("o XML e o PDF da mesma nota não são duplicados um do outro", () => {
+    expect(chaveDaNfe("9".repeat(44), "xml")).not.toBe(chaveDaNfe("9".repeat(44), "pdf"));
+    expect(chaveDaNfe("9".repeat(44), "xml")!.length).toBeLessThanOrEqual(80);
+    expect(chaveDaNfe(null, "pdf")).toBeNull();
+  });
+
+  it("entram o XML e o PDF", () => {
+    expect(arquivoEntraNaRegra("nfe", "nota.XML", "application/octet-stream")).toBe(true);
+    expect(arquivoEntraNaRegra("nfe", "nota.pdf", "application/pdf")).toBe(true);
+    expect(arquivoEntraNaRegra("nfe", "nota.zip", "application/zip")).toBe(false);
   });
 });
 
@@ -182,7 +234,10 @@ describe("validarRegra", () => {
     expect(validarRegra(ok, ["bpo"])).toEqual({ ok: true, regra: ok });
   });
   it("recusa tipo, padrão e setor fora do lugar", () => {
-    expect(validarRegra({ ...ok, tipo: "nfe" }, ["bpo"])).toEqual({ ok: false, erro: "Escolha o tipo da regra." });
+    expect(validarRegra({ ...ok, tipo: "contrato" }, ["bpo"])).toEqual({ ok: false, erro: "Escolha o tipo da regra." });
+    // O padrão de um tipo não serve para o outro.
+    expect(validarRegra({ ...ok, tipo: "nfe" }, ["bpo"])).toEqual({ ok: false, erro: "Escolha o padrão do nome." });
+    expect(validarRegra({ ...ok, tipo: "nfe", padrao: "nfe-destinatario" }, ["bpo"]).ok).toBe(true);
     expect(validarRegra({ ...ok, padrao: "x" }, ["bpo"])).toEqual({ ok: false, erro: "Escolha o padrão do nome." });
     expect(validarRegra({ ...ok, setorDoCartao: null }, ["bpo"])).toEqual({ ok: false, erro: "Escolha o setor do quadro que recebe o cartão." });
     expect(validarRegra({ ...ok, setorDoCartao: "dp" }, ["bpo"])).toEqual({ ok: false, erro: "Esse setor não pode receber o cartão desta pasta." });

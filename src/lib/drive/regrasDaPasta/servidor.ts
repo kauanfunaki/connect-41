@@ -1,7 +1,7 @@
 // As regras da pasta dos Arquivos no servidor (15/12/2026, FUN-1335, lote 1):
 // enfileirar no envio, a fila de minuto em minuto, a leitura da nota, o que a
 // tela mostra e o "Tentar de novo". As regras sem banco estão em ./regras.ts
-// e a leitura da NFS-e em ./nfse.ts.
+// e a leitura em ./nfse.ts e ./nfe.ts.
 //
 // O arquivo nunca é apagado aqui: a regra renomeia e move, ou marca o arquivo
 // ("Precisa de revisão", "Duplicado") e deixa onde chegou.
@@ -16,17 +16,23 @@ import type { PastaDoDrive } from "@/lib/drive/regras";
 import type { RegrasNaTela } from "@/lib/drive/tela";
 import type { AuthContext } from "@/lib/auth/context";
 import { passaPelaManutencao } from "@/lib/manutencao/regras";
-import { lerNfse, temTexto, type NfseLida, type PedacoDoPdf } from "./nfse";
+import { ehNotaRecebida, lerDanfe, lerNfeDoXml, nomeSemDocumento, textoDoXml, valorNoFormatoDaNota, type NfeLida } from "./nfe";
+import { lerNfse, temTexto, type NfseLida, type ParteDaNota, type PedacoDoPdf } from "./nfse";
 import {
   EXECUCOES_POR_PASSADA,
   MAXIMO_DE_TENTATIVAS,
   RESERVA_EM_MINUTOS,
+  TEXTOS_DO_TIPO,
   arquivoEntraNaRegra,
+  chaveDaNfe,
   chaveDaNota,
+  ehXml,
   escopoDaRegra,
   esperaDaTentativa,
+  faltasDaNfe,
   faltasDaNota,
   montarNome,
+  montarNomeDaNfe,
   motivoDasFaltas,
   nomeDaPastaDoPrestador,
   podeConfigurarRegra,
@@ -114,11 +120,6 @@ export async function pedacosDoPdf(bytes: Uint8Array): Promise<PedacoDoPdf[][]> 
   return items;
 }
 
-/** "2275.5" → "2.275,50": como o DANFSe escreve. */
-function valorNoFormatoDaNota(valor: number): string {
-  return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor);
-}
-
 /**
  * A nota que o Connect já tem no acervo fiscal (o XML), pelo CNPJ do prestador
  * e o número. O que o XML traz vale mais que o PDF: o valor, se foi cancelada
@@ -151,7 +152,7 @@ type RegraParaRodar = {
   moverParaPrestador: boolean;
 };
 
-type ArquivoParaRodar = { id: string; name: string; storageKey: string; folderId: string; createdAt: Date };
+type ArquivoParaRodar = { id: string; name: string; mimeType: string; storageKey: string; folderId: string; createdAt: Date };
 
 /** O que a regra decidiu para um arquivo, antes de mexer em qualquer coisa. */
 export type Analise = {
@@ -160,10 +161,133 @@ export type Analise = {
   sha256: string | null;
   chaveDaNota: string | null;
   nomeDepois: string | null;
-  /** A empresa do prestador no Connect, quando a regra move. */
+  /** A empresa de quem emitiu (o prestador, o emitente) no Connect, quando a regra move. */
   prestador: { id: string; nome: string } | null;
   dados: Record<string, unknown> | null;
 };
+
+/** O que a leitura de um documento trouxe, igual para todos os tipos de regra. */
+type Leitura =
+  | { ok: false; motivo: string }
+  | {
+      ok: true;
+      /** A chave do duplicado (`chaveDaNota`, `chaveDaNfe`). */
+      chave: string | null;
+      numero: string | null;
+      emitente: ParteDaNota;
+      nomeDepois: string | null;
+      /** Por que a nota não segue, quando não segue. */
+      revisao: string | null;
+      dados: Record<string, unknown>;
+    };
+
+/** A primeira página do PDF, ou a frase do que impede a leitura. */
+async function primeiraPagina(bytes: Uint8Array): Promise<{ ok: true; pedacos: PedacoDoPdf[] } | { ok: false; motivo: string }> {
+  let paginas: PedacoDoPdf[][];
+  try {
+    paginas = await pedacosDoPdf(bytes);
+  } catch {
+    return { ok: false, motivo: "Não deu para abrir o PDF: o arquivo pode estar corrompido ou com senha." };
+  }
+  if (!temTexto(paginas)) {
+    return { ok: false, motivo: "Sem texto: o PDF é uma imagem (escaneado). A leitura por OCR ainda não está nos Arquivos." };
+  }
+  return { ok: true, pedacos: paginas[0] ?? [] };
+}
+
+/** A nota de serviço (NFS-e), do PDF. */
+async function lerComoNfse(regra: RegraParaRodar, bytes: Uint8Array): Promise<Leitura> {
+  const pagina = await primeiraPagina(bytes);
+  if (!pagina.ok) return pagina;
+  const { nota, doAcervo } = await completarPeloAcervo(regra.tenantId, lerNfse(pagina.pedacos));
+  return {
+    ok: true,
+    chave: chaveDaNota("nfs", nota.prestador.documento, nota.numero),
+    numero: nota.numero,
+    emitente: nota.prestador,
+    nomeDepois: montarNome(regra.padrao, nota),
+    revisao: motivoDasFaltas(faltasDaNota(regra.padrao, nota, regra.moverParaPrestador)) || null,
+    dados: {
+      numero: nota.numero,
+      prestador: nota.prestador.nome,
+      prestadorDocumento: nota.prestador.documento,
+      tomador: nota.tomador.nome,
+      cidade: nota.cidade,
+      valor: nota.valor,
+      cancelada: nota.cancelada,
+      doAcervo,
+    },
+  };
+}
+
+/**
+ * A NF-e do PDF, completada pelo acervo fiscal (o XML que o Connect já tem,
+ * pela chave de acesso). Do XML enviado só falta saber se foi cancelada: o
+ * cancelamento vem em outro arquivo, e quem o conhece é o acervo.
+ */
+async function completarNfePeloAcervo(tenantId: string, nota: NfeLida, doXml: boolean): Promise<{ nota: NfeLida; doAcervo: boolean }> {
+  if (!nota.chave) return { nota, doAcervo: false };
+  const doc = await getPrisma().fiscalDocument.findFirst({
+    where: { tenantId, type: "NFE", accessKey: nota.chave },
+    select: { amount: true, situation: true, issuerName: true, recipientName: true, recipientDocument: true },
+  });
+  if (!doc) return { nota, doAcervo: false };
+  const cancelada = nota.cancelada || doc.situation === "CANCELADA";
+  if (doXml) return { doAcervo: true, nota: { ...nota, cancelada } };
+  return {
+    doAcervo: true,
+    nota: {
+      ...nota,
+      cancelada,
+      valor: doc.amount !== null ? valorNoFormatoDaNota(Number(doc.amount)) : nota.valor,
+      emitente: { ...nota.emitente, nome: doc.issuerName || nota.emitente.nome },
+      destinatario: { nome: nomeSemDocumento(doc.recipientName) ?? nota.destinatario.nome, documento: doc.recipientDocument ?? nota.destinatario.documento },
+    },
+  };
+}
+
+/** A NF-e de saída, do XML ou do PDF. */
+async function lerComoNfe(regra: RegraParaRodar, arquivo: ArquivoParaRodar, bytes: Uint8Array): Promise<Leitura> {
+  const doXml = ehXml(arquivo.name, arquivo.mimeType);
+  let lida: NfeLida;
+  if (doXml) {
+    const r = lerNfeDoXml(textoDoXml(bytes));
+    if (!r.ok) return r;
+    lida = r.nota;
+  } else {
+    const pagina = await primeiraPagina(bytes);
+    if (!pagina.ok) return pagina;
+    lida = lerDanfe(pagina.pedacos);
+  }
+  const { nota, doAcervo } = await completarNfePeloAcervo(regra.tenantId, lida, doXml);
+  const pasta = await getPrisma().driveFolder.findFirst({
+    where: { id: regra.folderId, tenantId: regra.tenantId },
+    select: { company: { select: { cnpj: true, cpf: true } } },
+  });
+  const faltas = motivoDasFaltas(faltasDaNfe(regra.padrao, nota), doXml ? "XML" : "PDF");
+  return {
+    ok: true,
+    chave: chaveDaNfe(nota.chave, doXml ? "xml" : "pdf"),
+    numero: nota.numero,
+    emitente: nota.emitente,
+    nomeDepois: montarNomeDaNfe(regra.padrao, nota, doXml ? ".xml" : ".pdf"),
+    revisao:
+      faltas ||
+      (ehNotaRecebida(nota, pasta?.company?.cnpj ?? pasta?.company?.cpf ?? null)
+        ? "É uma nota recebida: a empresa desta pasta é a destinatária. Esta regra é das notas de saída."
+        : null),
+    dados: {
+      chaveDeAcesso: nota.chave,
+      numero: nota.numero,
+      emitente: nota.emitente.nome,
+      emitenteDocumento: nota.emitente.documento,
+      destinatario: nota.destinatario.nome,
+      valor: nota.valor,
+      cancelada: nota.cancelada,
+      doAcervo,
+    },
+  };
+}
 
 /**
  * Lê e decide, sem gravar nada: a fila e a prévia usam a mesma análise. O
@@ -197,29 +321,10 @@ export async function analisarArquivo(
     if (igual) return { ...vazio, situacao: "DUPLICADO", motivo: `O mesmo arquivo já chegou antes: “${igual.arquivo.name}”.` };
   }
 
-  let paginas: PedacoDoPdf[][];
-  try {
-    paginas = await pedacosDoPdf(bytes);
-  } catch {
-    return { ...vazio, situacao: "REVISAO", motivo: "Não deu para abrir o PDF: o arquivo pode estar corrompido ou com senha." };
-  }
-  if (!temTexto(paginas)) {
-    return { ...vazio, situacao: "REVISAO", motivo: "Sem texto: o PDF é uma imagem (escaneado). A leitura por OCR ainda não está nos Arquivos." };
-  }
-
-  const lida = lerNfse(paginas[0] ?? []);
-  const { nota, doAcervo } = await completarPeloAcervo(regra.tenantId, lida);
-  const chave = chaveDaNota(regra.tipo as TipoDeRegra, nota.prestador.documento, nota.numero);
-  const dados = {
-    numero: nota.numero,
-    prestador: nota.prestador.nome,
-    prestadorDocumento: nota.prestador.documento,
-    tomador: nota.tomador.nome,
-    cidade: nota.cidade,
-    valor: nota.valor,
-    cancelada: nota.cancelada,
-    doAcervo,
-  };
+  const lido = regra.tipo === "nfe" ? await lerComoNfe(regra, arquivo, bytes) : await lerComoNfse(regra, bytes);
+  if (!lido.ok) return { ...vazio, situacao: "REVISAO", motivo: lido.motivo };
+  const { chave, dados, nomeDepois, emitente } = lido;
+  const quemEmite = TEXTOS_DO_TIPO[regra.tipo as TipoDeRegra]?.emitente ?? "emitente";
 
   if (duplicado && chave) {
     const mesma = await prisma.driveRuleRun.findFirst({
@@ -227,19 +332,17 @@ export async function analisarArquivo(
       select: { arquivo: { select: { name: true } } },
     });
     if (mesma) {
-      return { ...vazio, chaveDaNota: chave, dados, situacao: "DUPLICADO", motivo: `A mesma nota (nº ${nota.numero}, do mesmo prestador) já chegou antes: “${mesma.arquivo.name}”.` };
+      return { ...vazio, chaveDaNota: chave, dados, situacao: "DUPLICADO", motivo: `A mesma nota (nº ${lido.numero}, do mesmo ${quemEmite}) já chegou antes: “${mesma.arquivo.name}”.` };
     }
   }
 
-  const faltas = faltasDaNota(regra.padrao, nota, regra.moverParaPrestador);
-  const nomeDepois = montarNome(regra.padrao, nota);
-  if (faltas.length > 0 || !nomeDepois) {
-    return { ...vazio, chaveDaNota: chave, dados, situacao: "REVISAO", motivo: motivoDasFaltas(faltas) || "Não deu para montar o nome pelo padrão." };
+  if (lido.revisao || !nomeDepois) {
+    return { ...vazio, chaveDaNota: chave, dados, situacao: "REVISAO", motivo: lido.revisao || "Não deu para montar o nome pelo padrão." };
   }
 
   let prestador: Analise["prestador"] = null;
   if (regra.moverParaPrestador) {
-    const doc = lerDocumentoFiscal(nota.prestador.documento);
+    const doc = lerDocumentoFiscal(emitente.documento);
     const empresa = doc
       ? await prisma.company.findFirst({ where: { tenantId: regra.tenantId, ...filtroDeCasamento(doc) }, select: { id: true, name: true, displayName: true } })
       : null;
@@ -250,7 +353,7 @@ export async function analisarArquivo(
         dados,
         nomeDepois,
         situacao: "REVISAO",
-        motivo: `O prestador${nota.prestador.nome ? ` (${nota.prestador.nome})` : ""} não está cadastrado no Connect pelo CNPJ ${nota.prestador.documento ?? "lido"}.`,
+        motivo: `O ${quemEmite}${emitente.nome ? ` (${emitente.nome})` : ""} não está cadastrado no Connect pelo ${doc?.tipo ?? "CNPJ"} ${emitente.documento ?? "lido"}.`,
       };
     }
     prestador = { id: empresa.id, nome: nomeExibicao(empresa) };
@@ -315,7 +418,7 @@ async function rodarExecucao(execucao: { id: string; tenantId: string; ruleId: s
       }),
       prisma.driveFile.findFirst({
         where: { id: execucao.fileId, tenantId: execucao.tenantId },
-        select: { id: true, name: true, storageKey: true, folderId: true, createdAt: true, deletedAt: true },
+        select: { id: true, name: true, mimeType: true, storageKey: true, folderId: true, createdAt: true, deletedAt: true },
       }),
     ]);
     if (!regra || !regra.ativa) return concluir(execucao.id, { situacao: "IGNORADO", motivo: "A regra foi desligada antes da leitura." });
@@ -500,11 +603,17 @@ export async function historicoDaRegra(tenantId: string, regraId: string): Promi
 
 export type LinhaDaPrevia = { arquivoId: string; nomeAntes: string; nomeDepois: string | null; situacao: string; motivo: string | null; destino: string | null };
 
-/** Quantos PDFs a prévia lê: os mais novos da pasta. */
+const PDF = { mimes: ["application/pdf"], fim: ".pdf" };
+const XML = { mimes: ["application/xml", "text/xml"], fim: ".xml" };
+
+/** Os formatos de `arquivoEntraNaRegra`, no jeito que o banco filtra. */
+const FORMATOS_DO_TIPO: Record<TipoDeRegra, { mimes: string[]; fim: string }[]> = { nfs: [PDF], nfe: [PDF, XML] };
+
+/** Quantos arquivos a prévia lê: os mais novos da pasta. */
 export const ARQUIVOS_NA_PREVIA = 5;
 
 /**
- * A prévia da regra antes de ligar: lê os PDFs mais novos da pasta e mostra
+ * A prévia da regra antes de ligar: lê os arquivos mais novos da pasta e mostra
  * como cada um ficaria, sem mexer em nada.
  */
 export async function previaDaRegra(
@@ -512,10 +621,10 @@ export async function previaDaRegra(
 ): Promise<LinhaDaPrevia[]> {
   const prisma = getPrisma();
   const arquivos = await prisma.driveFile.findMany({
-    where: { tenantId: regra.tenantId, folderId: regra.folderId, deletedAt: null, OR: [{ mimeType: "application/pdf" }, { name: { endsWith: ".pdf" } }] },
+    where: { tenantId: regra.tenantId, folderId: regra.folderId, deletedAt: null, OR: FORMATOS_DO_TIPO[regra.tipo].flatMap((f) => [{ mimeType: { in: f.mimes } }, { name: { endsWith: f.fim } }]) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: ARQUIVOS_NA_PREVIA,
-    select: { id: true, name: true, storageKey: true, folderId: true, createdAt: true },
+    select: { id: true, name: true, mimeType: true, storageKey: true, folderId: true, createdAt: true },
   });
   const { armazenamentoDoDrive } = await import("@/lib/drive/servidor");
   const linhas: LinhaDaPrevia[] = [];

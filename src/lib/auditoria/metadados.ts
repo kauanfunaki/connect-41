@@ -41,6 +41,7 @@ const CAMPO_DO_DE_PARA: Readonly<Record<string, string>> = {
   "drive.folder_sector": "Setor",
   "drive.folder_move": "Pasta",
   "drive.file_move": "Pasta",
+  "drive.batch_move": "Pasta",
   "lead.situacao": "Situação",
   "lead.responsavel": "Responsável",
   "fiscal.document.destination": "Destino",

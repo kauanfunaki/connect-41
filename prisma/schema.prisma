@@ -13554,12 +13554,12 @@ model DriveFolderRule {
   id                 String   @id @default(uuid())
   tenantId           String
   folderId           String
-  /// "nfs" (notas de serviço). As outras regras prontas vêm nos lotes 2 e 3.
+  /// "nfs" (notas de serviço) ou "nfe" (notas de saída). As outras regras prontas vêm no lote 3.
   tipo               String   @db.VarChar(20)
-  /// O padrão do nome (`PADROES_DE_NOME`): "nfs-cidade-valor", "nfse-tomador".
+  /// O padrão do nome (`PADROES_DE_NOME`): "nfs-cidade-valor", "nfse-tomador", "nfe-destinatario", "nfe-destinatario-valor".
   padrao             String   @db.VarChar(40)
   incluirSubpastas   Boolean  @default(true)
-  /// Move o arquivo para a subpasta com o nome da empresa do CNPJ do prestador no Connect.
+  /// Move o arquivo para a subpasta com o nome da empresa de quem emitiu (o prestador, ou o emitente da NF-e), pelo CNPJ no Connect.
   moverParaPrestador Boolean  @default(true)
   /// Abre um cartão no quadro do setor quando um lote precisa de revisão (o gatilho
   /// "arquivos.precisa_de_revisao" da Abertura automática).
@@ -13599,7 +13599,7 @@ model DriveRuleRun {
   /// "c:<empresa>" ou "escritorio": onde o duplicado é procurado.
   escopo       String    @db.VarChar(60)
   sha256       String?   @db.Char(64)
-  /// "nfs:<CNPJ do emitente>:<número>".
+  /// "nfs:<CNPJ do emitente>:<número>" ou "nfe:<chave de acesso>:<pdf ou xml>".
   chaveDaNota  String?   @db.VarChar(80)
   nomeAntes    String    @db.VarChar(160)
   nomeDepois   String?   @db.VarChar(160)
