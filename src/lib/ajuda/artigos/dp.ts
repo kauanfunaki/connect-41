@@ -8,6 +8,9 @@
 
 import type { ArtigoDeAjuda } from "../tipos";
 
+export const GERAR_PERIODICOS =
+  "Em DP › eSocial, selecione a empresa e abra a aba “Gerar”. No quadro “Periódicos”, escolha uma competência fechada (folha mensal ou 2ª parcela do 13º) e clique em “Gerar periódicos”. Confira os eventos na Fila de eventos antes de enviar.";
+
 export const ARTIGOS_DP: ArtigoDeAjuda[] = [
   // ─── eSocial ──────────────────────────────────────────────────────────────
   {
@@ -70,9 +73,10 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
         ],
       },
       {
-        titulo: "Gerar os eventos da folha (S-1200, S-1210 e S-1299)",
+        titulo: "Gerar os eventos da folha (S-1200, S-1210, S-1280 e S-1299)",
         passos: [
-          "Feche a competência em DP › Competência do mês. Na aba “Gerar”, quadro “Periódicos”, escolha a competência e clique em “Gerar periódicos”. O 13º sai da 2ª parcela fechada, na apuração anual, com a 1ª parcela dentro.",
+          GERAR_PERIODICOS,
+          "Se a competência não aparecer, confira o fechamento em DP › Competência do mês. O 13º sai da 2ª parcela fechada, na apuração anual, com a 1ª parcela dentro.",
           "Para corrigir uma folha já fechada no eSocial (S-1299 aceito), reabra a competência no DP: o S-1298 (reabertura) sai junto na fila.",
           "Com o S-1298 aceito, feche a competência de novo e gere os periódicos: quem já tinha S-1200 ou S-1210 aceito recebe a retificação, e sai um novo S-1299.",
         ],

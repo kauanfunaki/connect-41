@@ -14,6 +14,9 @@
 // consulta.
 
 import type { AuthContext } from "@/lib/auth/context";
+import { ajudaDaPessoa } from "@/lib/ajuda/acessoServidor";
+import { GERAR_PERIODICOS } from "@/lib/ajuda/artigos/dp";
+import { normalizar } from "@/lib/ajuda/texto";
 import { getSectorMaps } from "@/lib/sectors";
 import { conversarComAgente } from "@/lib/ai";
 import { logAudit } from "@/lib/audit";
@@ -199,6 +202,21 @@ export async function prepararPerguntaDoChat(
           });
 
       try {
+        // A orientação é a mesma em Início e no DP. Perguntas de situação,
+        // correção ou envio seguem para o agente com o histórico e os anexos.
+        const evento = normalizar(pergunta).replace(/\s+/g, " ").match(
+          /^(?:onde|como) (?:eu )?(?:posso |consigo |faco para )?(?:gero|gerar|gera) (?:o )?(?:evento )?s?(1200|1210|1280|1299)[?!.]*$/,
+        );
+        if (evento && !anexos.length) {
+          const { abre } = await ajudaDaPessoa(ctx);
+          if (abre.has("dp2_esocial")) {
+            const data = evento[1] === "1210" ? " Para o S-1210, confira a data do pagamento antes de gerar." : "";
+            const texto = `S-${evento[1]} · ${GERAR_PERIODICOS}${data}\n\n[Abrir eSocial na aba Gerar](/dp/esocial?aba=gerar)`;
+            const mensagem = await gravarMensagem({ conversaId: conversa.id, papel: "assistente", texto });
+            enviar({ tipo: "mensagem", mensagem });
+            return;
+          }
+        }
         let r = await perguntarA(agente, true);
         let pedido = encaminhamentoPedido(r.propostas.map((p) => ({ ferramenta: p.ferramenta, argumentos: p.argumentos ?? {} })));
         // A IA "encaminhou" para o próprio setor (visto na bateria de 25/09: a
