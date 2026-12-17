@@ -58,7 +58,7 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
           "Abra “Gerar evento ▾”, no alto da tela, e escolha o evento. O que depende de cadastro aparece apagado, com o motivo.",
           "Alteração contratual (S-2206, ou S-2306 para sócio, autônomo e estagiário): atualize antes o contrato em DP › Colaboradores e informe a data em que a mudança vale.",
           "Afastamento (S-2230): na doença ou no acidente, os 15 primeiros dias são pagos pela empresa, e os seguintes saem do salário do mês. Na licença-maternidade o salário continua. Quando a pessoa voltar, gere um novo S-2230 com o mesmo início e o fim do afastamento.",
-          "Reintegração (S-2298): escolha o colaborador desligado, o tipo e a data do retorno. O evento não tira o desligamento da ficha nem devolve a pessoa à folha: se o S-2299 já foi enviado, peça esse acerto a quem cuida do Connect no escritório.",
+          "Reintegração (S-2298): escolha o colaborador desligado, o tipo e a data do retorno. Quando o eSocial aceitar, o desligamento sai da ficha e a pessoa volta à folha a partir do início dos efeitos financeiros, sem receber pelo tempo em que ficou fora. A rescisão fica guardada, com o selo “Reintegrado”. O que ela já pagou (férias, 13º, aviso e multa) não se abate sozinho: acerte por fora. Se o S-2299 ainda não foi enviado, exclua a rescisão em vez de reintegrar.",
           "Também saem dali a cessão (S-2231), o processo da empresa (S-1070), o processo trabalhista (S-2500) e os tributos dele (S-2501).",
         ],
       },
@@ -362,6 +362,9 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
         passos: [
           "Na aba “Implantação”, importe os colaboradores por planilha ou em “Importar do eSocial”, que traz as pessoas, os contratos e os dependentes. Nada é enviado ao eSocial, e nada é gravado antes de você conferir a prévia.",
           "No eSocial, busque por CPF e admissão, com o certificado ligado no CertDigital deste computador, ou envie os .xml ou o .zip baixados no portal.",
+          "Para quem já trabalhava antes do Connect, informe em “Férias, 13º e FGTS de antes do DP” o que já foi gozado e pago. Use “Informar um colaborador…” ou “Colar a lista…”. Sem isso, as férias são contadas desde a admissão, aparecem como vencidas, e a rescisão paga a mais.",
+          "Se as férias antigas já foram todas gozadas, basta o campo “Férias quitadas até”, com o fim do último período gozado. O período gozado em parte vai com o início, o fim e os dias.",
+          "Confira a coluna “Ficam a gozar” e clique em “Conferir”, no “⋯” da linha. Só depois disso os dados valem nas férias, no 13º e na rescisão.",
           "Para a média de férias, 13º e rescisão de quem já trabalhava antes, use “Importar saldo inicial…”: cole da Domínio uma linha por rubrica e mês. As linhas só entram na média depois de conferidas.",
           "Se a mesma pessoa tem dois cadastros, quem gere o DP usa “Unificar…”, na mesma aba. Não dá para desfazer.",
         ],
@@ -491,7 +494,7 @@ export const ARTIGOS_DP: ArtigoDeAjuda[] = [
         titulo: "Fazer a rescisão de um empregado",
         passos: [
           "Clique em “+ Nova rescisão” e informe o colaborador, o último dia trabalhado, o motivo e o aviso.",
-          "Clique em “Ver o recibo”. Confira as férias vencidas, as faltas e o 13º já adiantado, que vêm deduzidos, e informe o “Saldo do FGTS”.",
+          "Clique em “Ver o recibo”. Confira as férias vencidas, as faltas e o 13º já adiantado, que vêm deduzidos, e o “Saldo do FGTS”: ele vem da Implantação, quando informado lá, ou você digita o do extrato da Caixa.",
           "Clique em “Gravar rescisão”. Ela grava o desligamento na ficha e tira a pessoa da folha mensal do mês, porque as verbas do mês estão na rescisão.",
         ],
       },

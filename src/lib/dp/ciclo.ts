@@ -9,7 +9,7 @@
 //
 // Sem banco: o servidor está em `cicloServidor.ts`.
 
-import { periodosAquisitivos, type FeriasDoPeriodo, type SituacaoDoPeriodo } from "@/lib/dp2/periodosDeFerias";
+import { periodosAquisitivos, type FeriasDoPeriodo, type HistoricoDeFerias, type SituacaoDoPeriodo } from "@/lib/dp2/periodosDeFerias";
 import { NOME_DO_MOTIVO } from "@/lib/dp2/afastamentos";
 import { PRAZO_PAGAMENTO_DIAS, statusPrazoPagamento, type PrazoStatus } from "@/lib/rescisaoChecklist";
 import type { PersonEmploymentStatus } from "@/generated/prisma/enums";
@@ -40,6 +40,8 @@ export type PessoaDasFerias = {
   desligamento: Date | null;
   /** As férias gravadas, com o início do gozo (para olhar o passado: as gravadas depois de `ref` não contam). */
   ferias: readonly (FeriasDoPeriodo & { inicioGozo?: Date | null; gravadaEm?: Date | null })[];
+  /** As férias de antes do DP (FUN-1274). */
+  historico?: HistoricoDeFerias | null;
 };
 
 export type PeriodoEmAberto = {
@@ -62,7 +64,7 @@ export function periodosEmAberto(p: PessoaDasFerias, ref: Date): PeriodoEmAberto
   if (p.desligamento && p.desligamento <= ref) return [];
   const ate = (d: Date | null | undefined) => !d || d <= ref;
   const gravadas = p.ferias.filter((f) => ate(f.gravadaEm ?? null));
-  return periodosAquisitivos(p.admissao, ref, gravadas, p.desligamento)
+  return periodosAquisitivos(p.admissao, ref, gravadas, p.desligamento, p.historico)
     .filter((x): x is typeof x & { situacao: "A_GOZAR" | "EM_DOBRO" } => x.situacao === "A_GOZAR" || x.situacao === "EM_DOBRO")
     .map((x) => ({ aquisitivoInicio: x.inicio, concessivoFim: meiaNoite(x.concessivoFim), saldo: x.saldo, situacao: x.situacao }));
 }

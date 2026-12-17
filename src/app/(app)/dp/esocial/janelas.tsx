@@ -118,6 +118,7 @@ function janelaDe(chave: string, d: DadosDasJanelas, escolhida: string | null): 
       return {
         titulo: nomeDoEvento("S-2298"),
         acao: gerarReintegracaoAction,
+        apoio: "Quando o eSocial aceitar, o desligamento sai da ficha e a pessoa volta à folha a partir do início dos efeitos financeiros.",
         campos: (
           <div className="flex flex-col gap-4">
             <div className={GRADE}>

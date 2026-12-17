@@ -81,11 +81,19 @@ export type PeriodoAquisitivo = {
   situacao: SituacaoDoPeriodo;
 };
 
+/** As férias de antes do DP, conferidas na Implantação (FUN-1274). Regras em historicoAnterior.ts. */
+export type HistoricoDeFerias = {
+  /** "AAAA-MM-DD": os períodos que terminam até este dia estão quitados. */
+  quitadasAte: string | null;
+  periodos: readonly { inicio: string; fim: string; dias: number; faltas: number }[];
+};
+
 /**
  * Os períodos aquisitivos da admissão até hoje, do mais antigo ao mais novo,
- * com o que as férias gravadas já usaram. Desligado: só até o desligamento.
+ * com o que as férias gravadas e as de antes do DP já usaram. Desligado: só
+ * até o desligamento.
  */
-export function periodosAquisitivos(admissao: Date, hoje: Date, ferias: readonly FeriasDoPeriodo[], desligamento?: Date | null): PeriodoAquisitivo[] {
+export function periodosAquisitivos(admissao: Date, hoje: Date, ferias: readonly FeriasDoPeriodo[], desligamento?: Date | null, historico?: HistoricoDeFerias | null): PeriodoAquisitivo[] {
   const limite = desligamento && desligamento < hoje ? desligamento : hoje;
   const periodos: PeriodoAquisitivo[] = [];
   // A contagem parte da admissão e, depois do corte das férias coletivas
@@ -96,14 +104,29 @@ export function periodosAquisitivos(admissao: Date, hoje: Date, ferias: readonly
     const inicio = somarAnos(ancora, k);
     if (inicio > limite) break;
     const fimNormal = new Date(somarAnos(ancora, k + 1).getTime() - DIA);
+    // O período de antes do DP que começa no meio deste (afastamento, CLT art.
+    // 133; coletivas, art. 140) manda: a contagem segue dele. Começando nos
+    // últimos dias, é só a conta do outro sistema: este fica, mais curto.
+    const anterior = historico?.periodos.find((h) => h.inicio === iso(inicio));
+    const outro = anterior ? undefined : historico?.periodos.filter((h) => h.inicio > iso(inicio) && h.inicio <= iso(fimNormal)).sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
+    const inicioDoOutro = outro ? new Date(`${outro.inicio}T00:00:00.000Z`) : null;
+    const emenda = inicioDoOutro && fimNormal.getTime() - inicioDoOutro.getTime() < 5 * DIA ? iso(new Date(inicioDoOutro.getTime() - DIA)) : null;
+    if (inicioDoOutro && !emenda) {
+      ancora = inicioDoOutro;
+      k = 0;
+      continue;
+    }
     const doPeriodo = ferias.filter((f) => f.aquisitivoInicio === iso(inicio));
-    const corte = doPeriodo.find((f) => f.aquisitivoFim && f.aquisitivoFim >= iso(inicio) && f.aquisitivoFim < iso(fimNormal))?.aquisitivoFim ?? null;
+    const corteAnterior = emenda ?? (anterior && anterior.fim < iso(fimNormal) ? anterior.fim : null);
+    const corte = corteAnterior ?? doPeriodo.find((f) => f.aquisitivoFim && f.aquisitivoFim >= iso(inicio) && f.aquisitivoFim < iso(fimNormal))?.aquisitivoFim ?? null;
     const fim = corte ? new Date(`${corte}T00:00:00.000Z`) : fimNormal;
     const novaAncora = new Date(fim.getTime() + DIA);
     const concessivoFim = new Date((corte ? somarAnos(novaAncora, 1) : somarAnos(ancora, k + 2)).getTime() - DIA);
-    const faltas = doPeriodo.length ? Math.max(...doPeriodo.map((f) => f.faltas)) : 0;
+    // As férias gravadas no DP já levam as faltas de antes somadas (faltasNoPeriodo).
+    const faltas = Math.max(0, anterior?.faltas ?? 0, ...doPeriodo.map((f) => f.faltas));
     const direito = corte ? diasProporcionais(avosFeriasProporcionais(inicio, fim), faltas) : diasDeFeriasPorFaltas(faltas);
-    const usados = doPeriodo.reduce((s, f) => s + f.diasGozo + f.diasAbono, 0);
+    const lancados = (anterior?.dias ?? 0) + doPeriodo.reduce((s, f) => s + f.diasGozo + f.diasAbono, 0);
+    const usados = historico?.quitadasAte && iso(fim) <= historico.quitadasAte ? Math.max(direito, lancados) : lancados;
     const saldo = Math.max(0, direito - usados);
     const tercoPago = r2(doPeriodo.reduce((s, f) => s + f.terco + f.tercoAbono, 0));
     const situacao: SituacaoDoPeriodo = hoje <= fim ? "EM_AQUISICAO" : saldo <= 0 ? "QUITADO" : hoje > concessivoFim ? "EM_DOBRO" : "A_GOZAR";

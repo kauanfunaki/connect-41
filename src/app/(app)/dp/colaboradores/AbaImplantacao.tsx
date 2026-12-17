@@ -1,7 +1,8 @@
 // A aba Implantação de DP › Colaboradores (09/12/2026, MEL-1280, escolhas I1 e
 // X8 da página de opções do DP): as ferramentas de trazer o quadro de um
 // cliente novo, fora do dia a dia — importar por planilha, importar do eSocial,
-// o saldo inicial das médias e unificar cadastros duplicados (só para quem
+// as férias, o 13º e o FGTS de antes do DP (FUN-1274), o saldo inicial das
+// médias e unificar cadastros duplicados (só para quem
 // gere). O "Simular custo" foi para o "Mais ações" do cabeçalho.
 
 import { Secao } from "@/components/dp2/Secao";
@@ -22,6 +23,7 @@ import { brl } from "@/lib/dp2/tela";
 import { documentoDoEmpregador } from "@/lib/dp2/esocial/documentos";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
 import { apagarSaldoInicialAction, conferirSaldoInicialAction, importarSaldoInicialAction, unificarPessoasAction } from "@/app/(app)/dp/actions";
+import { SecaoDoHistorico } from "./SecaoDoHistorico";
 import type { PessoaDoDp, TelaDaEmpresa } from "./comum";
 
 const chaveDeNome = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -65,6 +67,8 @@ export async function AbaImplantacao({ tela, pessoas, escondeSalario }: { tela: 
           <p className="text-helper text-fg-muted">A pessoa e o contrato de cada trabalhador do eSocial, com a prévia antes de gravar.</p>
         </Secao>
       )}
+
+      {!escondeSalario && <SecaoDoHistorico tela={tela} pessoas={pessoas} />}
 
       {!escondeSalario && (
         <Secao

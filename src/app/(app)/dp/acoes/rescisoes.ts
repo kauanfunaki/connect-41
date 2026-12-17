@@ -86,8 +86,9 @@ const avisoDe = (v: string): AvisoDaRescisao => (v === "TRABALHADO" || v === "DI
 
 /**
  * A rescisão de vários colaboradores com a mesma data, o mesmo motivo e o mesmo
- * aviso. Cada um leva as férias vencidas, as faltas e o 13º adiantado dele. O
- * saldo do FGTS fica em branco: informa-se depois, na conferência da multa.
+ * aviso. Cada um leva as férias vencidas, as faltas e o 13º adiantado dele, e o
+ * saldo do FGTS informado na Implantação. Sem ele, o saldo fica em branco:
+ * informa-se depois, na conferência da multa.
  */
 export async function gravarRescisoesEmGrupoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_rescisoes", "agir");
@@ -111,7 +112,7 @@ export async function gravarRescisoesEmGrupoAction(_: EstadoDoDp2, fd: FormData)
   const folhas = new Set<string>();
   for (const p of pessoas) {
     const d = await deduzidosDaRescisao(a.tenantId, companyId, p, desligamento);
-    const r = await gravarRescisaoDaPessoa(a, companyId, p, { desligamento, motivo, aviso: avisoDe(texto(fd, "aviso")), vencidos: d.vencidos, faltas: d.faltas, saldoFgts: null, adiantado: d.adiantado?.valor ?? 0, dataAviso });
+    const r = await gravarRescisaoDaPessoa(a, companyId, p, { desligamento, motivo, aviso: avisoDe(texto(fd, "aviso")), vencidos: d.vencidos, faltas: d.faltas, saldoFgts: d.saldoFgts?.valor ?? null, adiantado: d.adiantado?.valor ?? 0, dataAviso });
     if (!r.ok) {
       fora.push(`${p.name} (${r.erro})`);
       continue;

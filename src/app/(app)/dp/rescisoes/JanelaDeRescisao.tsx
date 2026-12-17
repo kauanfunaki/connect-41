@@ -83,7 +83,7 @@ export function JanelaDeRescisao({
   campos: CamposDaRescisao;
   passo: 1 | 2;
   /** Nulo no passo 1 ou enquanto falta a pessoa ou o último dia. */
-  deduzidos: { vencidos: Deduzido; faltas: Deduzido; adiantado: Deduzido } | null;
+  deduzidos: { vencidos: Deduzido; faltas: Deduzido; adiantado: Deduzido; saldoFgts: Deduzido | null } | null;
   /** A data do aviso deduzida (campo 25 do TRCT e a carta, FUN-1277); nula quando o motivo não tem aviso. */
   dataAviso: string | null;
   saldoFgts: string;
@@ -127,7 +127,7 @@ export function JanelaDeRescisao({
         if (v && v !== d.automatico) q.set(campo, v);
       }
       const saldo = String(fd.get("saldoFgts") ?? "").trim();
-      if (saldo) q.set("saldoFgts", saldo);
+      if (saldo && saldo !== deduzidos.saldoFgts?.automatico) q.set("saldoFgts", saldo);
     }
     return `${endereco.split("?")[0]}?${q.toString()}`;
   }
@@ -276,9 +276,26 @@ export function JanelaDeRescisao({
                     <CampoComMascara id="resc-adiantado" name="adiantado" mascara="dinheiro" defaultValue={deduzidos.adiantado.valor} />
                   </CampoForm>
                 </ValorComTrocar>
-                <CampoForm label="Saldo do FGTS" htmlFor="resc-saldo" dica="Do extrato da Caixa, para a multa.">
-                  <CampoComMascara id="resc-saldo" name="saldoFgts" mascara="dinheiro" defaultValue={saldoFgts} />
-                </CampoForm>
+                {deduzidos.saldoFgts ? (
+                  <ValorComTrocar
+                    key={`saldo|${chave}`}
+                    rotulo="Saldo do FGTS"
+                    name="saldoFgts"
+                    valor={deduzidos.saldoFgts.automatico}
+                    texto={deduzidos.saldoFgts.texto}
+                    origem={deduzidos.saldoFgts.origem}
+                    dica="Para a multa. Confira com o extrato da Caixa antes de pagar."
+                    trocadoDeInicio={deduzidos.saldoFgts.valor !== deduzidos.saldoFgts.automatico}
+                  >
+                    <CampoForm label="Saldo do FGTS" htmlFor="resc-saldo" dica="Do extrato da Caixa, para a multa.">
+                      <CampoComMascara id="resc-saldo" name="saldoFgts" mascara="dinheiro" defaultValue={deduzidos.saldoFgts.valor} />
+                    </CampoForm>
+                  </ValorComTrocar>
+                ) : (
+                  <CampoForm label="Saldo do FGTS" htmlFor="resc-saldo" dica="Do extrato da Caixa, para a multa.">
+                    <CampoComMascara id="resc-saldo" name="saldoFgts" mascara="dinheiro" defaultValue={saldoFgts} />
+                  </CampoForm>
+                )}
                 {dataAviso !== null && (
                   <ValorComTrocar
                     key={`aviso|${chave}|${campos.motivo}|${campos.aviso}`}

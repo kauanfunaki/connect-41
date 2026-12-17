@@ -51,8 +51,8 @@ export function decidirSaida(evento: { xml: string; companyId: string }, p: Pess
 export type SaidaPeloEsocial = {
   personId: string;
   nome: string;
-  efeito: "GRAVADA" | "DESFEITA" | "NAO_GRAVADA";
-  /** A data gravada ou desfeita. */
+  efeito: "GRAVADA" | "DESFEITA" | "NAO_GRAVADA" | "REINTEGRADA" | "REINTEGRACAO_DESFEITA" | "REINTEGRACAO_NAO_GRAVADA";
+  /** A data gravada ou desfeita; na reintegração, o início dos efeitos (ou o desligamento que voltou). */
   data: string | null;
   motivo: string | null;
   /** As folhas fechadas a partir do mês do término ("11/2026"), que não mudam sozinhas. */
@@ -62,7 +62,10 @@ export type SaidaPeloEsocial = {
 /** A frase do aviso na tela sobre o que aconteceu com a ficha. */
 export function textoDaSaida(s: SaidaPeloEsocial): string {
   if (s.efeito === "NAO_GRAVADA") return `A saída de ${s.nome} não foi gravada na ficha: ${s.motivo}.`;
+  if (s.efeito === "REINTEGRACAO_NAO_GRAVADA") return `A ficha de ${s.nome} não mudou com a reintegração: ${s.motivo}.`;
   const fechadas = s.fechadas.length ? ` A folha fechada de ${s.fechadas.join(", ")} não mudou: reabra se precisar refazer.` : "";
+  if (s.efeito === "REINTEGRADA") return `${s.nome} voltou à folha a partir de ${br(s.data!)}, e o desligamento saiu da ficha. Acerte por fora o que a rescisão já pagou (férias, 13º, aviso e multa).${fechadas}`;
+  if (s.efeito === "REINTEGRACAO_DESFEITA") return `A reintegração de ${s.nome} foi desfeita: o desligamento em ${br(s.data!)} voltou à ficha.${fechadas}`;
   return s.efeito === "GRAVADA"
     ? `Saída de ${s.nome} em ${br(s.data!)} gravada na ficha: deixa a folha depois dessa data.${fechadas}`
     : `A saída de ${s.nome} em ${br(s.data!)} foi desfeita na ficha: volta à folha.${fechadas}`;

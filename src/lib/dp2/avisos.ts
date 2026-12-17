@@ -18,7 +18,7 @@
 //
 // Puro, sem banco.
 
-import { periodosAquisitivos, type FeriasDoPeriodo } from "./periodosDeFerias";
+import { periodosAquisitivos, type FeriasDoPeriodo, type HistoricoDeFerias } from "./periodosDeFerias";
 
 export type TipoDeAviso = "FERIAS_EM_DOBRO" | "FERIAS_CONCESSIVO" | "CONTRATO_PRAZO" | "ESTAGIO" | "SALARIO_FAMILIA" | "DEPENDENTE_IRRF" | "ASO_PERIODICO" | "DOCUMENTO";
 
@@ -59,6 +59,8 @@ export type PessoaDoAviso = {
   dataTermino: string | null;
   estagioPrevisaoTermino: string | null;
   ferias: readonly FeriasDoPeriodo[];
+  /** As férias de antes do DP (FUN-1274). */
+  historico?: HistoricoDeFerias | null;
   dependentes: readonly DependenteDoAviso[];
   /** O último ASO (S-2220) da pessoa: data "AAAA-MM-DD" e tipo do exame (Tabela do eSocial: 9 = demissional). */
   ultimoAso?: { data: string; tipoExame: string } | null;
@@ -95,7 +97,7 @@ export function avisosDeVencimento(pessoas: readonly PessoaDoAviso[], hojeIso: s
     const base = { personId: p.personId, nome: p.nome, companyId: p.companyId };
 
     if (p.admissao) {
-      for (const per of periodosAquisitivos(data(p.admissao), hoje, p.ferias)) {
+      for (const per of periodosAquisitivos(data(p.admissao), hoje, p.ferias, null, p.historico)) {
         if (per.situacao === "EM_DOBRO") {
           avisos.push({ ...base, tipo: "FERIAS_EM_DOBRO", data: per.concessivoFim, vencido: true, texto: `Período ${br(per.inicio)} a ${br(per.fim)} passou do concessivo em ${br(per.concessivoFim)} com ${per.saldo} dia(s) de saldo: as férias saem em dobro.` });
         } else if (per.situacao === "A_GOZAR") {

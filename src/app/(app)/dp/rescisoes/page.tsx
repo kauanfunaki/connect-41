@@ -206,7 +206,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
     const aviso = params.aviso === "TRABALHADO" || params.aviso === "DISPENSADO" ? params.aviso : "INDENIZADO";
     const completo = !!pessoa && desligamento !== "";
     const passo: 1 | 2 = params.passo === "2" && completo ? 2 : 1;
-    let deduzidos: { vencidos: Deduzido; faltas: Deduzido; adiantado: Deduzido } | null = null;
+    let deduzidos: { vencidos: Deduzido; faltas: Deduzido; adiantado: Deduzido; saldoFgts: Deduzido | null } | null = null;
     // A data do aviso: no indenizado, o último dia; no trabalhado, os dias devidos antes dele.
     const avisoAuto =
       passo === 2 && pessoa?.admissionDate && motivoTemAviso(motivo)
@@ -216,14 +216,14 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         : "";
     let recibo: React.ReactNode = null;
     let podeGravar = false;
-    const jaGravada = pessoa ? gravadas.find((g) => g.personId === pessoa.id) : undefined;
+    const jaGravada = pessoa ? gravadas.find((g) => g.personId === pessoa.id && !g.reintegradoEm) : undefined;
     if (passo === 2 && pessoa) {
       const auto = await deduzidosDaRescisao(tela.tenantId, empresaId, pessoa, desligamento);
       const vencidos = Math.max(0, Math.min(2, lerInteiro(params.vencidos ?? "") ?? auto.vencidos));
       const faltas = Math.max(0, lerInteiro(params.faltas ?? "") ?? auto.faltas);
       const adiantadoAuto = auto.adiantado ? decimal(auto.adiantado.valor) : "";
       const adiantado = params.adiantado !== undefined ? lerNumero(params.adiantado) ?? 0 : (auto.adiantado?.valor ?? 0);
-      const saldoFgts = lerNumero(params.saldoFgts ?? "");
+      const saldoFgts = params.saldoFgts !== undefined ? lerNumero(params.saldoFgts) : (auto.saldoFgts?.valor ?? null);
       deduzidos = {
         vencidos: { automatico: String(auto.vencidos), valor: String(vencidos), texto: auto.vencidos === 0 ? "Nenhuma" : `${auto.vencidos} ${auto.vencidos === 1 ? "período" : "períodos"}`, origem: "dos períodos aquisitivos" },
         faltas: { automatico: String(auto.faltas), valor: String(faltas), texto: auto.faltas === 0 ? "Nenhuma" : `${auto.faltas} ${auto.faltas === 1 ? "falta" : "faltas"}`, origem: "de Atestados e faltas" },
@@ -234,6 +234,8 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
           origem: auto.adiantado ? `da 1ª parcela de ${auto.adiantado.ano}` : "",
           vazio: "Nada pago na 1ª parcela fechada",
         },
+        // O saldo de antes do DP, da Implantação (FUN-1274); sem ele, o campo fica aberto.
+        saldoFgts: auto.saldoFgts ? { automatico: decimal(auto.saldoFgts.valor), valor: params.saldoFgts ?? decimal(auto.saldoFgts.valor), texto: brl(auto.saldoFgts.valor), origem: auto.saldoFgts.memoria } : null,
       };
       if (!restrito && pessoa?.dp2Vinculo && desligamento) {
         const r = await calcularRescisaoDaPessoa(tela.tenantId, pessoa, {
@@ -314,7 +316,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
     const aviso = params.aviso === "TRABALHADO" || params.aviso === "DISPENSADO" ? params.aviso : "INDENIZADO";
     const desligamento = ISO.test(params.desligamento ?? "") ? params.desligamento! : "";
     const departamento = params.departamento ?? "";
-    const jaTem = new Set(gravadas.map((g) => g.personId));
+    const jaTem = new Set(gravadas.filter((g) => !g.reintegradoEm).map((g) => g.personId));
     const candidatas = pessoas.filter((p) => !jaTem.has(p.id) && !p.dismissalDate);
     const departamentos = [...new Set(candidatas.map((p) => p.dp2Vinculo?.departamento).filter((d): d is string => !!d))].sort((a, b) => a.localeCompare(b, "pt-BR"));
     const previa: { id: string; nome: string; vencidos: number; faltas: number; adiantado: number; liquido: number | null; avisos: string[]; motivo: string | null }[] = [];
@@ -324,7 +326,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         const adiantado = d.adiantado?.valor ?? 0;
         const base = { id: p.id, nome: p.name, vencidos: d.vencidos, faltas: d.faltas, adiantado };
         const admissaoDepois = p.admissionDate !== null && p.admissionDate.toISOString().slice(0, 10) > desligamento;
-        const r = admissaoDepois ? ({ ok: false, erro: "Admissão depois do desligamento." } as const) : await calcularRescisaoDaPessoa(tela.tenantId, p, { desligamento, motivo, aviso, vencidos: d.vencidos, faltas: d.faltas, saldoFgts: null, adiantado });
+        const r = admissaoDepois ? ({ ok: false, erro: "Admissão depois do desligamento." } as const) : await calcularRescisaoDaPessoa(tela.tenantId, p, { desligamento, motivo, aviso, vencidos: d.vencidos, faltas: d.faltas, saldoFgts: d.saldoFgts?.valor ?? null, adiantado });
         previa.push(r.ok ? { ...base, liquido: r.calculo.liquido, avisos: r.calculo.alertas, motivo: null } : { ...base, liquido: null, avisos: [], motivo: r.erro });
       }
     }
@@ -349,7 +351,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
           ) : (
             <>
               <Aviso tom="atencao" className="mb-4">
-                Gravar desliga da empresa cada colaborador marcado e tira todos da folha do mês. Para rever um caso antes (férias vencidas, faltas, 13º), use “Nova rescisão”. O saldo do FGTS de cada um se informa depois, em “Conferir a multa do FGTS”.
+                Gravar desliga da empresa cada colaborador marcado e tira todos da folha do mês. Para rever um caso antes (férias vencidas, faltas, 13º), use “Nova rescisão”. O saldo do FGTS vem da Implantação; de quem não tem, informe depois, em “Conferir a multa do FGTS”.
               </Aviso>
               <TabelaPadrao key={PARAMETROS_DO_GRUPO.map((p) => params[p] ?? "").join("|")}>
                 <table className="w-full">
@@ -468,6 +470,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         {MOTIVO_LABEL[aberta.motivo as MotivoCanonico] ?? aberta.motivo} · aviso {NOME_DO_AVISO[aberta.aviso] ?? aberta.aviso} · desligado em {formatCalendarDate(aberta.desligamento)} · pagamento{" "}
         {aberta.dataPagamento ? `em ${formatCalendarDate(aberta.dataPagamento)}` : `até ${dataBr(prazoDaRescisao(aberta.desligamento.toISOString().slice(0, 10)))}`} · férias vencidas {aberta.periodosVencidos} · faltas {aberta.faltas}
         {aberta.dataAviso ? ` · aviso dado em ${formatCalendarDate(aberta.dataAviso)}` : ""}
+        {aberta.reintegradoEm ? ` · reintegrado(a) em ${formatCalendarDate(aberta.reintegradoEm)}, na folha desde ${formatCalendarDate(aberta.reintegradoDesde!)}` : ""}
       </p>
       <div className="mb-4">
         <DocumentosDoRegistro
@@ -536,7 +539,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
     ...(restrito ? [] : [{ rotulo: "Guardar nos Arquivos", acao: guardarDocumentosDaRescisaoAction, campos: { rescisaoId: g.id }, icone: "guardar" as const }]),
     ...(!restrito && temMulta(g) ? [{ rotulo: "Conferir a multa do FGTS", href: `${fecharHref}&conferir=${g.id}`, icone: "conferir" as const }] : []),
     { rotulo: "Acertar a data do pagamento", href: `${fecharHref}&acertar=${g.id}`, icone: "data" },
-    ...(podeSimular
+    ...(podeSimular && !g.reintegradoEm
       ? [
           {
             rotulo: "Refazer",
@@ -545,18 +548,19 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
           },
         ]
       : []),
-    {
+    // A do reintegrado fica guardada (BUG-1402).
+    ...(g.reintegradoEm ? [] : [{
       rotulo: "Excluir",
       acao: excluirRescisaoAction,
       campos: { rescisaoId: g.id },
-      icone: "excluir",
+      icone: "excluir" as const,
       perigo: true,
       confirmar: {
         titulo: "Excluir esta rescisão?",
         texto: "A pessoa volta para a folha mensal do mês do desligamento, e o S-2299 que ainda não foi enviado é apagado junto.",
         rotulo: "Excluir",
       },
-    },
+    }]),
   ];
 
   const lista =
@@ -619,6 +623,11 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                     <Selo tom={selo.tom} dica="S-2299: o evento do desligamento no eSocial">
                       {selo.texto}
                     </Selo>
+                    {g.reintegradoEm && (
+                      <Selo tom="marca" dica={`Pelo S-2298 aceito, voltou à folha em ${formatCalendarDate(g.reintegradoDesde!)}`} className="ml-1.5">
+                        Reintegrado
+                      </Selo>
+                    )}
                   </td>
                   {tela.podeAgir && (
                     <td className={`${TD} ${COLUNA_PELO_CONTEUDO}`}>
