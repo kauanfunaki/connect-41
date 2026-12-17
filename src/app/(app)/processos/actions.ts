@@ -35,6 +35,9 @@ import {
 import { salvarGuia, lerGuia } from "@/lib/societario/guias";
 import { sendTaxaAoClienteEmail } from "@/lib/email/sendMail";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
+import { MODULO_ARQUIVOS } from "@/lib/drive/regras";
+import { guardarArquivo } from "@/lib/drive/servidor";
+import { pastaDoModeloDaEmpresa } from "@/lib/serpro/situacaoFiscal";
 import { lerFormularioDaTaxa } from "@/lib/societario/taxa-form";
 import { abrirProcessoNoServidor } from "@/lib/societario/aberturaServidor";
 import { lerAberturaParaAplicar, MAX_PEDIDO } from "@/lib/societario/abertura";
@@ -673,6 +676,7 @@ export async function enviarTaxaAoCliente(form: FormData): Promise<EnvioDaTaxaSt
     where: { id: taxaId, tenantId: ctx.tenantId },
     select: {
       id: true,
+      companyId: true,
       processId: true,
       description: true,
       amountCents: true,
@@ -715,6 +719,14 @@ export async function enviarTaxaAoCliente(form: FormData): Promise<EnvioDaTaxaSt
     try {
       const documentUrl = await salvarGuia(ctx.tenantId, conteudo);
       await prisma.processFee.update({ where: { id: taxa.id }, data: { documentUrl } });
+      // A cópia na pasta Guias da empresa (17/12/2026, FUN-1421). Sem a pasta ou com
+      // os Arquivos desligados, o envio segue: a guia já está guardada na taxa.
+      const pasta = (await isModuleEnabled(ctx.tenantId, MODULO_ARQUIVOS)) ? await pastaDoModeloDaEmpresa(ctx.tenantId, taxa.companyId, "guias").catch(() => null) : null;
+      if (pasta) {
+        await guardarArquivo({ tenantId: ctx.tenantId, folderId: pasta, arquivo: { name: `${arquivamento.nome}.pdf`, bytes: new Uint8Array(conteudo) }, uploadedByUserId: ctx.userId }).catch((err) =>
+          console.error("[enviarTaxaAoCliente] cópia nos Arquivos", err)
+        );
+      }
     } catch (err) {
       console.error("[enviarTaxaAoCliente] guardar guia", err);
       return { error: "Erro ao guardar a guia. Nada foi enviado." };

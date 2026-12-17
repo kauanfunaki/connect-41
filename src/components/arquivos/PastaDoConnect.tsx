@@ -71,7 +71,7 @@ export function PastaDoConnect({ grupos, destinos }: { grupos: GrupoDoConnect[];
                         {item.peloCliente ? "enviado pelo cliente" : item.enviadoPor ?? "—"} · {formatInstantDateTime(new Date(item.enviadoEm), QUANDO)}
                       </p>
                     </div>
-                    <MenuDeMaisAcoes rotulo={`Ações de ${item.nome}`}>
+                    <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações de ${item.nome}`}>
                       <ItemDoMenu icone={<Download size={14} />} href={item.baixar}>
                         Baixar
                       </ItemDoMenu>

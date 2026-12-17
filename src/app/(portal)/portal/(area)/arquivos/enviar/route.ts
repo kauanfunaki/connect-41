@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { lerLote } from "@/lib/drive/regrasDaPasta/regras";
 import { clienteAtivoDoPortal } from "@/app/(portal)/usuario";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
-import { MODULO_ARQUIVOS } from "@/lib/drive/regras";
+import { MODULO_ARQUIVOS, lerDataDeModificacao } from "@/lib/drive/regras";
 import { guardarArquivo, pastaDeEnviados } from "@/lib/drive/servidor";
 import { FOLGA_DO_ENVELOPE, tamanhoMaximoNoDrive } from "@/lib/drive/limiteServidor";
 import { rotuloDoLimite } from "@/lib/drive/tipoDoArquivo";
@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
       uploadedByPortalUserId: cliente.usuario.id,
       origem: "portal",
       loteId: lerLote(form.get("lote")),
+      modificadoEm: lerDataDeModificacao(form.get("modificadoEm")),
     });
     if (!r.ok) return NextResponse.json({ error: r.erro }, { status: 400 });
     return NextResponse.json({ ok: true, id: r.arquivoId, nome: r.nome });

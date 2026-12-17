@@ -122,6 +122,8 @@ export function fraseDoItem(item: Pick<ItemDaAtividade, "tipo" | "setorDaParte" 
       return "editou a transferência";
     case "REOPENED":
       return `reabriu ${daParte}`;
+    case "ATTACHED":
+      return "anexou";
   }
 }
 

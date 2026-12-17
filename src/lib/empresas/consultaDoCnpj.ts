@@ -48,6 +48,27 @@ export function camposDaConsultaDoCnpj(d: any): {
   };
 }
 
+/** Os campos de endereço da consulta, que entram juntos: rua de um lugar com cidade de outro não serve. */
+export const CAMPOS_DO_ENDERECO = ["zipCode", "addressStreet", "addressNumber", "addressComplement", "neighborhood", "city", "stateCode"] as const;
+
+const comparavel = (v: string | null | undefined) => (v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+const cidadeUf = (c: CamposDaConsulta) => [c.city, c.stateCode].filter(Boolean).join(" – ");
+
+/**
+ * A Receita tem outro endereço para o CNPJ (17/12/2026, BUG-1424)? Compara a
+ * cidade, a UF e o CEP com os gravados. `null` quando batem ou quando a
+ * consulta não trouxe endereço. Empresa sem cidade gravada também conta: é
+ * endereço a trazer.
+ */
+export function enderecoDiferenteNaReceita(gravado: CamposDaConsulta, daReceita: CamposDaConsulta): { naReceita: string; aqui: string } | null {
+  if (!daReceita.city || !daReceita.stateCode) return null;
+  const mudou = (["city", "stateCode", "zipCode"] as const).some((c) => comparavel(daReceita[c]) !== "" && comparavel(daReceita[c]) !== comparavel(gravado[c]));
+  if (!mudou) return null;
+  const mesmaCidade = comparavel(cidadeUf(gravado)) === comparavel(cidadeUf(daReceita));
+  const descrever = (c: CamposDaConsulta) => [cidadeUf(c), mesmaCidade && c.zipCode && `CEP ${c.zipCode}`].filter(Boolean).join(", ") || "sem cidade";
+  return { naReceita: descrever(daReceita), aqui: descrever(gravado) };
+}
+
 /** A consulta no servidor. `null`: não respondeu, não achou ou veio vazia — nunca impede o cadastro. */
 export async function consultarCnpjNaReceita(cnpj: string): Promise<{ campos: CamposDaConsulta; situacao: string | null } | null> {
   if (!/^\d{14}$/.test(cnpj)) return null;

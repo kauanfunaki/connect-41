@@ -3,8 +3,12 @@ import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { getSectorUsers } from "@/lib/sectorUsers";
-import { getAuthContext, isFullAccess } from "@/lib/auth/context";
+import { getAuthContext, isFullAccess, isFullWrite } from "@/lib/auth/context";
 import { scopedHandoffWhere } from "@/lib/auth/scope";
+import { isModuleEnabled } from "@/lib/modules";
+import { MODULO_ARQUIVOS } from "@/lib/drive/regras";
+import { tamanhoMaximoNoDrive } from "@/lib/drive/limiteServidor";
+import { anexosDaTransferencia } from "@/lib/transferencias/anexos";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { TextoComLinks } from "@/components/shared/TextoComLinks";
@@ -18,6 +22,7 @@ import { AndamentoDosSetores, type ColunaDoAndamento } from "@/components/transf
 import { AtividadeDaTransferencia, type ItemNaTela } from "@/components/transferencias/AtividadeDaTransferencia";
 import { ComentarNaTransferencia } from "@/components/transferencias/ComentarNaTransferencia";
 import { DevolvidaAoPedido } from "@/components/transferencias/DevolvidaAoPedido";
+import { DocumentosDaTransferencia } from "@/components/transferencias/DocumentosDaTransferencia";
 import { EditarTransferencia } from "@/components/transferencias/EditarTransferencia";
 import { ParteDoSetor } from "@/components/transferencias/ParteDoSetor";
 import { formatCpf, formatDocumento, formatInstantDate, formatInstantDateTime } from "@/lib/format";
@@ -105,7 +110,8 @@ export default async function HandoffDetailPage({
 
   if (ctx.userId) await registrarVisualizacao(handoff.id);
 
-  const [entidade, { labels: sectorLabels }, pessoasDoEscritorio, views] = await Promise.all([
+  const tiraQualquer = isFullWrite(ctx.role) || podeEditarATransferencia(ctx, { requestedBy: handoff.requestedBy, fromSector: handoff.fromSector });
+  const [entidade, { labels: sectorLabels }, pessoasDoEscritorio, views, anexos, arquivosLigados] = await Promise.all([
     handoff.entityType === "COMPANY"
       ? prisma.company
           .findFirst({ where: { id: handoff.entityId, tenantId: ctx.tenantId }, select: { number: true, name: true, displayName: true, kind: true, cnpj: true, cpf: true } })
@@ -126,6 +132,8 @@ export default async function HandoffDetailPage({
       include: { user: { select: { name: true, photoUrl: true } } },
       orderBy: { viewedAt: "desc" },
     }),
+    anexosDaTransferencia(ctx, handoff, tiraQualquer),
+    isModuleEnabled(ctx.tenantId, MODULO_ARQUIVOS),
   ]);
 
   const agora = new Date();
@@ -457,6 +465,14 @@ export default async function HandoffDetailPage({
               </>
             )}
           </Card>
+
+          <DocumentosDaTransferencia
+            handoffId={handoff.id}
+            anexos={anexos}
+            podeAnexar={comenta}
+            empresaId={handoff.entityType === "COMPANY" && entidade && arquivosLigados ? handoff.entityId : null}
+            tamanhoMaximo={tamanhoMaximoNoDrive()}
+          />
 
           <Card as="section" aria-labelledby="titulo-atividade" className="p-5 space-y-4">
             <h2 id="titulo-atividade" className="text-section font-semibold text-fg">

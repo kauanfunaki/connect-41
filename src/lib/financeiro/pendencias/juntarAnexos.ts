@@ -10,7 +10,8 @@ import { aceitaArquivo, formatarBytes } from "@/lib/fileSize";
 
 export type ArquivoEscolhido = { name: string; size: number; lastModified: number };
 
-export type RegrasDosAnexos = { accept: string; maxBytes: number; maximo: number };
+/** `maxTotal` é o que cabe somando todos, quando o envio vai numa requisição só. */
+export type RegrasDosAnexos = { accept: string; maxBytes: number; maximo: number; maxTotal?: number };
 
 function mesmoArquivo(a: ArquivoEscolhido, b: ArquivoEscolhido): boolean {
   return a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
@@ -37,6 +38,8 @@ export function juntarAnexos<T extends ArquivoEscolhido>(
       recusados.push(`${f.name}: ${formatarBytes(f.size)}, acima do limite de ${limiteEmMb} MB.`);
     } else if (arquivos.length >= regras.maximo) {
       recusados.push(`${f.name}: ficou de fora, o limite é de ${regras.maximo} arquivos por envio.`);
+    } else if (regras.maxTotal !== undefined && arquivos.reduce((n, a) => n + a.size, f.size) > regras.maxTotal) {
+      recusados.push(`${f.name}: ficou de fora, os arquivos somados passam de ${Math.round(regras.maxTotal / (1024 * 1024))} MB.`);
     } else {
       arquivos.push(f);
     }

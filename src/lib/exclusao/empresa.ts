@@ -434,7 +434,7 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
 export async function arquivosDaEmpresa(tx: Tx, a: AlvoEmpresa, logoUrl: string | null): Promise<ArquivosDoCadastro> {
   const arquivos = semArquivos();
   const vagas = await vagasDaEmpresa(tx, a);
-  const [documentos, enviados, pendencias, mensagens, solicitacoes, processos, guias, drive, candidaturas, anexosDasContas, revisao, financeiroCore, comprovantesCore, faturasCore, concilproCore] = await juntos(tx, [
+  const [documentos, enviados, pendencias, mensagens, solicitacoes, processos, guias, drive, candidaturas, anexosDasContas, revisao, financeiroCore, comprovantesCore, faturasCore, concilproCore, transferencias] = await juntos(tx, [
     () => tx.document.findMany({ where: documentosDaEmpresa(a, vagas), select: { fileUrl: true } }),
     () => tx.clientDocument.findMany({ where: daEmpresa(a), select: { fileUrl: true } }),
     () => tx.clientRequestAttachment.findMany({ where: { request: daEmpresa(a) }, select: { fileUrl: true } }),
@@ -459,6 +459,8 @@ export async function arquivosDaEmpresa(tx: Tx, a: AlvoEmpresa, logoUrl: string 
     () => tx.coreFaturaDocumento.findMany({ where: { tenantId: a.tenantId, empresa: { companyId: a.id }, storageKey: { not: null } }, select: { storageKey: true } }),
     // Os Razões de fornecedores do ConcilPro (D3b): a linha sai pelos passos do Core; o arquivo, por aqui.
     () => tx.coreConcilproArquivo.findMany({ where: { tenantId: a.tenantId, empresa: { companyId: a.id }, storageKey: { not: null } }, select: { storageKey: true } }),
+    // Os documentos das transferências (FUN-1421): a linha sai em cascata com a transferência; o arquivo, por aqui.
+    () => tx.handoffAttachment.findMany({ where: { tenantId: a.tenantId, handoff: daEntidade(a) }, select: { fileUrl: true } }),
   ]);
   anotar(arquivos, "documents", documentos.map((d) => d.fileUrl));
   anotar(arquivos, "client-documents", enviados.map((d) => d.fileUrl));
@@ -466,7 +468,7 @@ export async function arquivosDaEmpresa(tx: Tx, a: AlvoEmpresa, logoUrl: string 
   anotar(arquivos, "company-messages", mensagens.map((d) => d.fileUrl));
   anotar(arquivos, "service-requests", solicitacoes.map((d) => d.fileUrl));
   anotar(arquivos, "societario-processos", processos.map((d) => d.fileUrl));
-  anotar(arquivos, "drive", drive.map((d) => d.storageKey));
+  anotar(arquivos, "drive", [...drive.map((d) => d.storageKey), ...transferencias.map((d) => d.fileUrl)]);
   anotar(arquivos, "finance-entries", anexosDasContas.map((d) => d.fileUrl));
   anotar(arquivos, "revisao-contabil", revisao.map((d) => d.arquivo));
   anotar(arquivos, "contabil-core/financeiro", financeiroCore.map((d) => d.storageKey));

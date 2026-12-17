@@ -149,6 +149,15 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: a regra das notas de serviço não achou o valor num PDF enviado",
     origemTipo: "DriveRuleLote",
   },
+  // O 11º grupo (17/12/2026, FUN-1425): a transferência entre setores. A origem é
+  // a parte do setor: a mesma transferência abre uma tarefa em cada setor que liga.
+  {
+    codigo: "transferencia.no_setor",
+    modulo: "Transferências",
+    rotulo: "Transferência chegou ao setor",
+    exemplo: "Ex.: o Societário transferiu “Baixa de CNPJ” de uma empresa para o setor",
+    origemTipo: "HandoffSector",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];
@@ -210,6 +219,15 @@ export function tituloDaTarefaDaSolicitacao(numero: number, assunto: string, emp
   const t = `Solicitação nº ${numero} — ${assunto.trim()} · ${empresa.trim()}`;
   return t.length > 200 ? `${t.slice(0, 199)}…` : t;
 }
+
+/** "Transferência nº 8 — Baixa de CNPJ · Padaria", até 200 caracteres. */
+export function tituloDaTarefaDaTransferencia(numero: number, assunto: string, de: string | null): string {
+  const t = `Transferência nº ${numero} — ${assunto.trim()}${de?.trim() ? ` · ${de.trim()}` : ""}`;
+  return t.length > 200 ? `${t.slice(0, 199)}…` : t;
+}
+
+/** A prioridade da transferência na escala das tarefas (`nivelDaTarefa`: 1 é Alta, 2 é Urgente, e 0 não marca nada). */
+export const PRIORIDADE_DA_TRANSFERENCIA: Record<"LOW" | "MEDIUM" | "HIGH" | "URGENT", number> = { LOW: 0, MEDIUM: 0, HIGH: 1, URGENT: 2 };
 
 /** O começo do texto que vai na descrição da tarefa (o pedido inteiro fica na tela de origem). */
 export function trechoDoPedido(texto: string, limite = 400): string {

@@ -2,14 +2,16 @@ import { notFound } from "next/navigation";
 import { Building2 } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { NavegadorDeArquivos } from "@/components/arquivos/NavegadorDeArquivos";
-import { BuscaDaPasta } from "@/components/arquivos/BuscaDaPasta";
+import { BarraDeEndereco } from "@/components/arquivos/BarraDeEndereco";
 import { CabecalhoDaEmpresaNosArquivos, type EmpresaDoCabecalho } from "@/components/arquivos/CabecalhoDaEmpresaNosArquivos";
 import { buscarNoDrive, destinosDaEmpresa, navegadorDaEquipe, pastaDeEnviados } from "@/lib/drive/servidor";
 import { anexosDoConnect } from "@/lib/drive/doConnect";
-import { enderecoDaPasta, paginaPedida, trilhaDaPasta } from "@/lib/drive/tela";
+import { NOME_DOS_ARQUIVOS } from "@/lib/drive/nome";
+import { COLUNAS_DA_PASTA, lerOrdem } from "@/lib/drive/ordem";
+import { enderecoDaPasta, paginaPedida } from "@/lib/drive/tela";
 import { nomeExibicao } from "@/lib/companyName";
 import { PastaDoConnect } from "@/components/arquivos/PastaDoConnect";
 import { abrirArquivos } from "../../acesso";
@@ -31,38 +33,26 @@ async function empresaDoCabecalho(tenantId: string, id: string): Promise<Empresa
  * em todas as pastas da empresa; `?pagina=` é a página dos arquivos da pasta
  * aberta (100 por vez, desde 10/11/2026).
  *
- * O cabeçalho é o da ficha da empresa (06/12/2026, MEL-1139, alternativa A), e
- * a busca e o "Ficha da empresa" ficam ao lado dele, numa linha só
- * (observação do Kauan, para economizar espaço).
+ * O cabeçalho é o da ficha da empresa (06/12/2026, MEL-1139, alternativa A). O
+ * caminho e a busca ficam na barra de endereço, colada na lista (17/12/2026,
+ * MEL-1418).
  */
 export default async function ArquivosDaEmpresaPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ pasta?: string; busca?: string; pagina?: string }>;
+  searchParams: Promise<{ pasta?: string; busca?: string; pagina?: string; ordem?: string | string[]; sentido?: string | string[] }>;
 }) {
   const ctx = await abrirArquivos();
   const { id } = await params;
-  const { pasta, busca, pagina } = await searchParams;
+  const { pasta, busca, pagina, ordem, sentido } = await searchParams;
   const base = `/arquivos/empresa/${id}`;
 
-  /** A busca e o "Ficha da empresa", à direita do cabeçalho. */
-  const acoes = (pastaId: string | null) => (
-    <div className="flex flex-wrap items-center gap-2">
-      {/* `key`: a caixa recomeça com o termo da tela quando a busca muda por um link ("Limpar busca"). */}
-      <BuscaDaPasta
-        key={busca ?? ""}
-        base={base}
-        pastaId={pastaId}
-        termo={busca ?? null}
-        placeholder="Buscar arquivo na empresa"
-        className="min-w-0 grow basis-48 sm:w-64 sm:flex-none"
-      />
-      <Button href={`/empresas/${id}`} variant="secondary" size="sm">
-        <Building2 size={14} /> Ficha da empresa
-      </Button>
-    </div>
+  const ficha = (
+    <Button href={`/empresas/${id}`} variant="secondary" size="sm">
+      <Building2 size={14} /> Ficha da empresa
+    </Button>
   );
 
   // "Do Connect": os anexos dos módulos, só leitura, por origem.
@@ -73,14 +63,13 @@ export default async function ArquivosDaEmpresaPage({
     const [grupos, destinos] = await Promise.all([anexosDoConnect(ctx, id), destinosDaEmpresa(ctx, id)]);
     return (
       <PageContainer>
-        <Breadcrumb
-          items={[
-            { label: "Arquivos", href: "/arquivos" },
-            { label: cabecalho.nome, href: enderecoDaPasta(base, null), truncate: true },
-            { label: "Do Connect" },
-          ]}
-        />
-        <CabecalhoDaEmpresaNosArquivos empresa={cabecalho} uso={null} acao={acoes(null)} />
+        <CabecalhoDaEmpresaNosArquivos empresa={cabecalho} uso={null} acao={ficha} />
+        <Card className="mb-4 px-4 py-2.5">
+          <BarraDeEndereco
+            voltar={{ href: base, para: cabecalho.nome }}
+            itens={[{ label: NOME_DOS_ARQUIVOS, href: "/arquivos" }, { label: cabecalho.nome, href: enderecoDaPasta(base, null) }, { label: "Do Connect" }]}
+          />
+        </Card>
         <PastaDoConnect grupos={grupos} destinos={destinos ?? []} />
       </PageContainer>
     );
@@ -88,7 +77,7 @@ export default async function ArquivosDaEmpresaPage({
 
   const pastaId = pasta === "enviados" ? await pastaDeEnviados(ctx.tenantId, id).catch(() => null) : pasta || null;
   const [dados, resultados, cabecalho] = await Promise.all([
-    navegadorDaEquipe(ctx, id, busca ? null : pastaId, paginaPedida(pagina)),
+    navegadorDaEquipe(ctx, id, busca ? null : pastaId, paginaPedida(pagina), lerOrdem(COLUNAS_DA_PASTA, { ordem, sentido })),
     busca ? buscarNoDrive(ctx, id, busca) : Promise.resolve(null),
     empresaDoCabecalho(ctx.tenantId, id),
   ]);
@@ -96,15 +85,12 @@ export default async function ArquivosDaEmpresaPage({
 
   return (
     <PageContainer>
-      {/* A trilha acima do título, começando em Arquivos (P04, 15/10/2026): ficava
-          embaixo dele, ao lado da busca, e começava na pasta raiz. */}
-      <Breadcrumb items={[{ label: "Arquivos", href: "/arquivos" }, ...trilhaDaPasta(dados, base, dados.empresa.nome)]} />
-      <CabecalhoDaEmpresaNosArquivos empresa={cabecalho} uso={dados.uso} acao={acoes(dados.pasta?.id ?? null)} />
+      <CabecalhoDaEmpresaNosArquivos empresa={cabecalho} uso={null} acao={ficha} />
       <NavegadorDeArquivos
         dados={dados}
         base={base}
-        rotuloDaRaiz="Pastas da empresa"
-        noCabecalhoDaTela
+        rotuloDaRaiz={dados.empresa.nome}
+        antes={{ rotulo: NOME_DOS_ARQUIVOS, href: "/arquivos" }}
         busca={busca ? { termo: busca, resultados: resultados ?? [] } : null}
       />
     </PageContainer>

@@ -16,7 +16,7 @@ import { formatCnpj, formatCpf, formatPhone, formatCep } from "@/lib/format";
 import { OPCOES_DE_REGIME } from "@/lib/taxRegime";
 import { ATIVIDADES, DICAS_SPED, PERFIS } from "@/lib/empresas/camposSped";
 import { NATUREZA_JURIDICA_MAX } from "@/lib/empresas/naturezaJuridica";
-import { camposDaConsultaDoCnpj } from "@/lib/empresas/consultaDoCnpj";
+import { CAMPOS_DO_ENDERECO, camposDaConsultaDoCnpj, enderecoDiferenteNaReceita, type CamposDaConsulta } from "@/lib/empresas/consultaDoCnpj";
 import type { Opcao } from "@/components/shared/SearchableSelect";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { Aviso } from "@/components/ui/Aviso";
@@ -238,6 +238,24 @@ export function EmpresaForm({
   const matrizLabel = matriz && (matriz.descricao ? `${matriz.label} — ${matriz.descricao}` : matriz.label);
 
   const lastFetchedCnpjRef = useRef<string | null>(null);
+  // O endereço que a Receita tem, quando não é o gravado (17/12/2026,
+  // BUG-1424). Até aqui a edição trocava endereço, e-mail e telefone na tela
+  // ao abrir, sem dizer, e a ficha seguia com os de antes.
+  const [outroEndereco, setOutroEndereco] = useState<{ campos: CamposDaConsulta; naReceita: string; aqui: string } | null>(null);
+
+  function usarEnderecoDaReceita() {
+    if (!outroEndereco) return;
+    const { campos } = outroEndereco;
+    const novos = Object.fromEntries([...CAMPOS_DO_ENDERECO, "codMunicipioIbge"].map((c) => [c, campos[c] ?? ""]));
+    // O CEP novo não dispara a busca do CEP: a rua e o número são os da Receita.
+    lastFetchedCepRef.current = novos.zipCode.replace(/\D/g, "");
+    for (const [nome, valor] of Object.entries(novos)) {
+      const el = formRef.current?.elements.namedItem(nome) as HTMLInputElement | null | undefined;
+      if (el) el.value = valor;
+    }
+    setValues((prev) => ({ ...prev, ...novos }));
+    setOutroEndereco(null);
+  }
 
   async function fetchCnpjData(clean: string) {
     setFetching(true);
@@ -259,8 +277,20 @@ export function EmpresaForm({
       // Os campos são os de `camposDaConsultaDoCnpj`, a mesma leitura de
       // "Trazer do Acessórias" (16/12/2026): nome e endereço trocam o que está
       // na tela; o resto só preenche campo vazio, para não apagar o digitado.
+      // Na edição, com o CNPJ que já está gravado, nada é trocado: a tela abre
+      // com o cadastro e só avisa quando o endereço da Receita é outro.
       const { troca, completa } = camposDaConsultaDoCnpj(d);
-      for (const [name, value] of Object.entries(troca)) set(name, value ?? undefined);
+      const gravado = isEdit && clean === defaultValues?.cnpj?.replace(/\D/g, "");
+      if (gravado) {
+        const atual = Object.fromEntries(CAMPOS_DO_ENDERECO.map((c) => [c, defaultValues?.[c] ?? null]));
+        const outro = enderecoDiferenteNaReceita(atual, troca);
+        setOutroEndereco(outro && { ...outro, campos: { ...troca, codMunicipioIbge: completa.codMunicipioIbge } });
+        // O código do município é o da cidade gravada: com outra cidade na Receita, não serve.
+        if (outro) delete completa.codMunicipioIbge;
+      } else {
+        setOutroEndereco(null);
+        for (const [name, value] of Object.entries(troca)) set(name, value ?? undefined);
+      }
       for (const [name, value] of Object.entries(completa)) {
         const el = form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
         if (el && el.value.trim()) continue;
@@ -282,12 +312,15 @@ export function EmpresaForm({
     if (clean.length !== 14 || clean === lastFetchedCnpjRef.current) return;
     lastFetchedCnpjRef.current = clean;
     fetchCnpjData(clean);
+    // Só o CNPJ dispara a consulta; a função lê o cadastro gravado, que não muda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values.cnpj]);
 
   // CEP é a fonte mais confiável pra endereço — mesmo depois do autopreenchimento
   // por CNPJ (que às vezes vem com logradouro vazio ou inconsistente com o CEP),
   // a busca por CEP roda em seguida e sobrescreve Logradouro/Bairro/Cidade/UF.
-  const lastFetchedCepRef = useRef<string | null>(null);
+  // Na edição, o CEP gravado não é buscado ao abrir: só quando a pessoa o troca.
+  const lastFetchedCepRef = useRef<string | null>(defaultValues?.zipCode?.replace(/\D/g, "") || null);
 
   async function fetchCepData(clean: string) {
     try {
@@ -324,6 +357,19 @@ export function EmpresaForm({
     fetchCepData(clean);
   }, [values.zipCode]);
 
+  const avisoDoEndereco = outroEndereco && (
+    <Aviso tom="atencao">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="min-w-0 flex-1 basis-64">
+          O endereço na Receita é outro: <strong>{outroEndereco.naReceita}</strong>. Aqui está {outroEndereco.aqui}. Nada muda até você salvar.
+        </p>
+        <Button type="button" variant="secondary" size="sm" onClick={usarEnderecoDaReceita}>
+          Usar o da Receita
+        </Button>
+      </div>
+    </Aviso>
+  );
+
   return (
     <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden">
       <Stepper steps={steps} onStepClick={(i) => i <= maxStepReached && goTo(i)} />
@@ -345,6 +391,7 @@ export function EmpresaForm({
             ocupa uma, nome ocupa duas, e as colunas batem de uma linha para
             a outra. */}
         <div data-step={0} className={step === 0 ? "" : "hidden"}>
+          {avisoDoEndereco && <div className="mb-4">{avisoDoEndereco}</div>}
           <FormSection title="Identificação">
             {/* O tipo governa tudo abaixo — qual documento se pede, como se
                 chama o nome —, então vem primeiro. Cliente pessoa física é
@@ -477,6 +524,7 @@ export function EmpresaForm({
             batem. */}
         <div data-step={1} className={step === 1 ? "" : "hidden"}>
           <FormSection title="Endereço">
+            {avisoDoEndereco}
             <FieldGrid columns="sm:grid-cols-[180px_1fr_120px]">
               <CampoForm label="CEP" htmlFor="zipCode" dica="Preenche logradouro, bairro, cidade e UF automaticamente.">
                 <Input id="zipCode" name="zipCode" type="text" value={values.zipCode} placeholder="00000-000" maxLength={9} />

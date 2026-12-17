@@ -55,6 +55,27 @@ congela o que ainda não está.
 esticava o `<main>` e a tela inteira rolava de lado no tablet. Ver
 [responsivo](./DESIGN-SYSTEM-RESPONSIVO.md).
 
+### A lista de arquivos: como no Explorador do Windows (17/12/2026, MEL-1418)
+
+Pedido do Kauan: a tela Arquivos se lê como o Explorador, que é onde a equipe
+aprendeu a procurar arquivo. Vale para pastas, arquivos e para a lista de
+empresas dos Arquivos, e só ali.
+
+- **Tudo à esquerda**, cabeçalho e células (`c41-a-esquerda`): o nome com o
+  ícone e as colunas curtas ao lado dele. É a exceção à tabela centralizada.
+- **Colunas fixas:** Nome, Data de modificação, Tipo, Tamanho e Enviado por (a
+  partir de `xl`). A pasta mostra a data do arquivo mais novo de dentro e
+  quantos arquivos tem. A quantidade é texto da coluna (`text-fg-secondary`), não
+  etiqueta neutra: no tema escuro a etiqueta some.
+- **A linha inteira abre** (`after:absolute after:inset-0` no link do nome); a
+  caixa de escolher, os selos e o "⋯" ficam por cima (`relative z-10`).
+- **O cabeçalho ordena:** `CabecalhoQueOrdena` (`shared`). É link, a ordem mora
+  na URL (`?ordem=`, `?sentido=`), um clique ordena e outro inverte. Serve a
+  qualquer lista que ordene no servidor.
+- **A barra de endereço** (`arquivos/BarraDeEndereco`) fica na barra do casco,
+  colada na lista: o botão "Voltar", que sobe uma pasta, e o caminho clicável. A
+  trilha solta no alto passava despercebida.
+
 ### Exceções (ficam fora do casco, de propósito)
 
 - **Planilha:** a DRE e seus relatórios (`TabelaDaDre`, `RelatorioAnual`,

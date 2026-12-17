@@ -28,6 +28,7 @@ import { logAudit } from "@/lib/audit";
 import { nomeExibicao } from "@/lib/companyName";
 import { chaveDoModelo, mesmosSetores, normalizarSetores, validarNomeDaPasta } from "@/lib/drive/regras";
 import { FALTA_ATUALIZAR_O_BANCO_DA_REDE } from "@/lib/drive/pastaDeRede";
+import { empresasForaDaRede } from "@/lib/drive/pastaDeRedeServidor";
 
 export type ResultadoDoModelo = { error: string } | { ok: true };
 
@@ -184,6 +185,12 @@ export async function moverPastaDoModelo(id: string, direcao: "subir" | "descer"
 
 export type ResultadoDaRede = { ok: true } | { erro: string };
 
+/** A lista da janela "Ligar várias", lida só quando ela abre. */
+export async function empresasParaLigarNaRede(): Promise<{ id: string; nome: string; cnpj: string | null }[]> {
+  const ctx = await administrador();
+  return ctx ? empresasForaDaRede(ctx.tenantId) : [];
+}
+
 /** Teto de um lote: bem acima da carteira, só para barrar uma lista absurda. */
 const EMPRESAS_POR_LOTE = 5000;
 
@@ -218,7 +225,7 @@ export async function ligarPastaDeRedeEmLote(companyIds: string[]): Promise<{ li
       metadata: { quantas: empresas.length, empresas: empresas.map((e) => nomeExibicao(e)) },
     });
   }
-  revalidatePath("/arquivos/modelo");
+  revalidatePath("/arquivos/pasta-de-rede");
   return { ligadas: empresas.map((e) => e.id) };
 }
 
@@ -253,6 +260,6 @@ export async function definirPastaDeRedeDaEmpresa(companyId: string, ligada: boo
     entityId: companyId,
     metadata: { empresa: empresa ? nomeExibicao(empresa) : null },
   });
-  revalidatePath("/arquivos/modelo");
+  revalidatePath("/arquivos/pasta-de-rede");
   return { ok: true };
 }

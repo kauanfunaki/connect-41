@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { startTransition, useActionState, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Building2, Check, ExternalLink, Info, Plus, Search, Send, TriangleAlert, User, X } from "lucide-react";
 import type { CampoDaTransferencia, HandoffState } from "@/app/(app)/transferencias/actions";
 import type { EntityType, HandoffPriority } from "@/generated/prisma/enums";
@@ -20,6 +20,7 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { useConfirm } from "@/components/ui/useConfirm";
 import type { Opcao } from "@/components/shared/SearchableSelect";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
+import { DocumentosDoPedido } from "@/components/transferencias/DocumentosDoPedido";
 import { MentionTextarea, type MentionUser } from "@/components/transferencias/MentionTextarea";
 import { SectorAssigneePicker } from "@/components/transferencias/SectorAssigneePicker";
 import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_OPTIONS } from "@/lib/handoffs";
@@ -41,6 +42,7 @@ import { PASSOS_DA_TRANSFERENCIA, PASSO_DO_CAMPO, PASSO_DOS_DETALHES, PASSO_DOS_
 import { dataBR, hojeIso } from "@/lib/datas/calendario";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import { formatCnpj } from "@/lib/format";
+import type { ArquivoEscolhido } from "@/lib/transferencias/anexosNaTela";
 
 type FixedEntity = { entityType: EntityType; entityId: string; entityName: string; entityCnpj?: string | null };
 
@@ -143,6 +145,10 @@ export function HandoffForm({
   const [prazo, setPrazo] = useState("");
   const [assignees, setAssignees] = useState<Record<string, string[]>>({});
   const [description, setDescription] = useState(inicial?.description ?? "");
+  // Os documentos (17/12/2026, FUN-1421): os do computador moram no campo de
+  // arquivo; aqui, só os nomes, para a revisão.
+  const [doComputador, setDoComputador] = useState<string[]>([]);
+  const [dosArquivos, setDosArquivos] = useState<ArquivoEscolhido[]>([]);
   const { dialog: templateConfirmDialog, requestConfirm: requestTemplateConfirm } = useConfirm();
 
   // O erro do servidor leva ao passo do campo que o causou (ajustado durante a
@@ -251,6 +257,8 @@ export function HandoffForm({
 
   function trocarEntidade(id: string, opcao?: Opcao) {
     limparErro("entidade");
+    // Os documentos escolhidos eram da empresa de antes.
+    if (id !== entityId) setDosArquivos([]);
     setEntityId(id);
     // O CNPJ da empresa é a descrição da opção, já formatado.
     setEscolhida(id && opcao ? { id, name: opcao.label, cnpj: entityType === "COMPANY" ? (opcao.descricao ?? null) : null } : null);
@@ -329,15 +337,15 @@ export function HandoffForm({
 
   return (
     <form
-      action={formAction}
       // Enter num campo de texto antes do último passo não envia: segue para o
-      // próximo, como o "Continuar". `preventDefault` aqui impede o React de
-      // chamar a action.
+      // próximo, como o "Continuar". O envio é por aqui, e não pelo `action` do
+      // form: o React limparia os documentos escolhidos quando o servidor
+      // recusa algum campo.
       onSubmit={(e) => {
-        if (passo < PASSOS.length - 1) {
-          e.preventDefault();
-          continuar();
-        }
+        e.preventDefault();
+        if (passo < PASSOS.length - 1) return continuar();
+        const dados = new FormData(e.currentTarget);
+        startTransition(() => formAction(dados));
       }}
       className="mx-auto w-full max-w-[900px]"
     >
@@ -709,6 +717,15 @@ export function HandoffForm({
             </>
           )}
 
+          <DocumentosDoPedido
+            visivel={passo === PASSO_DOS_DETALHES}
+            empresaId={ehEmpresa && idDaEntidade ? idDaEntidade : null}
+            escolhidos={dosArquivos}
+            onEscolhidos={setDosArquivos}
+            onDoComputador={setDoComputador}
+            erro={erroDe("documentos")}
+          />
+
           {passo === 3 && (
             <>
               <section aria-labelledby="revisao-resumo" className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-4">
@@ -752,6 +769,14 @@ export function HandoffForm({
                       <p className="whitespace-pre-line break-words text-fg-secondary line-clamp-6">{description.trim()}</p>
                     ) : (
                       <span className="text-fg-muted">Sem descrição</span>
+                    )}
+                  </dd>
+                  <dt className="text-fg-muted">Documentos</dt>
+                  <dd className="min-w-0 wrap-anywhere text-fg-secondary">
+                    {doComputador.length + dosArquivos.length > 0 ? (
+                      [...doComputador, ...dosArquivos.map((a) => a.nome)].join(", ")
+                    ) : (
+                      <span className="text-fg-muted">Nenhum</span>
                     )}
                   </dd>
                 </dl>

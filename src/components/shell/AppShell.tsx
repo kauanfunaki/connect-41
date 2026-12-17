@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { NOME_DOS_ARQUIVOS } from "@/lib/drive/nome";
 import { useSearchParams, usePathname } from "next/navigation";
 import { ProvedorDaAtualizacao } from "@/components/shared/NavegacaoSemRecarregar";
 import {
@@ -390,8 +391,8 @@ export function AppShell({
     return telas;
   };
   // O grupo Atendimento do Geral (26/11/2026, melhoria-871, pedido do Kauan):
-  // Solicitações, Atendimento e Arquivos, as três da área de cor "Clientes e
-  // atendimento", que eram itens soltos. Cada uma continua dependendo do
+  // Solicitações e Atendimento, da área de cor "Clientes e atendimento", que
+  // eram itens soltos. Os Arquivos estiveram aqui até 17/12/2026 (MEL-1418). Cada uma continua dependendo do
   // módulo ligado e da visibilidade do setor (Configurações › Setores); a
   // regra dos grupos vale igual — nenhuma, o grupo some; uma, ela fica solta.
   // O nome não é "Clientes" para não se confundir com o grupo "Cliente" do
@@ -402,7 +403,6 @@ export function AppShell({
   const clientesBruto = (): ItemDoGrupo[] => {
     const solicitacoes = areaDoModulo("portal_solicitacoes") ?? "marca";
     const atendimento = areaDoModulo("atendimento") ?? "marca";
-    const arquivos = areaDoModulo("arquivos") ?? "marca";
     return [
       ...(solicitacoesLigadas && noGeral("solicitacoes")
         ? [{ chave: "solicitacoes", label: "Solicitações", href: "/solicitacoes", icon: <Inbox size={16} />, area: solicitacoes, ativo: ["/solicitacoes", ...TELAS_DO_BPO_NAS_SOLICITACOES.map((t) => t.href)].some((h) => caminhoDoMenuAtivo(pathname, h)), contador: novasSolicitacoes }]
@@ -415,7 +415,6 @@ export function AppShell({
         : atendimentoLigado && noGeral("atendimento")
           ? [{ chave: "atendimento", label: "Atendimento", href: "/atendimento", icon: <ModuleIcon code="atendimento" />, area: atendimento, contador: novosAtendimentos }]
           : []),
-      ...(arquivosLigados && noGeral("arquivos") ? [{ chave: "arquivos", label: "Arquivos", href: "/arquivos", icon: <FolderOpen size={16} />, area: arquivos }] : []),
     ];
   };
   /** As telas de um grupo do Geral (Apoio, Cadastros, Atendimento) na ordem escolhida no organizador (09/11/2026), ou na de sempre. */
@@ -463,7 +462,7 @@ export function AppShell({
   // Quadro de tarefas, quando a ordem gravada não o conhece, entra logo depois
   // de Cadastros (`comQuadroForaDoApoio`, em menuDoSetor.ts).
   //
-  // 26/11/2026 (melhoria-871): Solicitações, Atendimento e Arquivos viraram o
+  // 26/11/2026 (melhoria-871): Solicitações e Atendimento viraram o
   // grupo Atendimento, no mesmo lugar — depois dos azuis, antes do
   // Apoio. A ordem gravada com as três soltas é convertida na leitura
   // (`comAtendimentoAoClienteEmGrupo`): o grupo fica onde estava a primeira.
@@ -482,6 +481,9 @@ export function AppShell({
         existe: noGeral("cadastros"),
         no: noGeral("cadastros") && blocoDoGrupo(telasDeCadastros(), { label: "Cadastros", icon: <ContactRound size={16} />, area: "marca" }),
       },
+      // Solto, logo depois dos Cadastros (17/12/2026, MEL-1418): dentro do grupo
+      // Atendimento a equipe não achava.
+      { chave: "arquivos", area: areaDoModulo("arquivos") ?? "marca", label: NOME_DOS_ARQUIVOS, icon: <FolderOpen size={16} />, no: arquivosLigados && noGeral("arquivos") && <NavItem href="/arquivos" icon={<FolderOpen size={16} />} label={NOME_DOS_ARQUIVOS} area={areaDoModulo("arquivos") ?? "marca"} /> },
       ...(quadros
         ? [{ chave: "quadros", area: quadros.area, label: quadros.label, icon: quadros.icon, no: <NavItem href={quadros.href} ativo={quadros.ativo} icon={quadros.icon} label={quadros.label} area={quadros.area} /> }]
         : []),
@@ -515,8 +517,11 @@ export function AppShell({
     const presentes = itens.filter((i) => (i.existe ?? !!i.no) && !ocultas.includes(i.chave) && (comOcultas || !!i.no));
     const escolhida = escolha?.geral ?? [];
     if (escolhida.length > 0) return pelaOrdem(presentes, (i) => i.chave, escolhida);
-    const noFim = (i: (typeof presentes)[number]) => i.chave === "apoio";
-    return [...agruparPorCor(presentes.filter((i) => !noFim(i)), (i) => i.area), ...presentes.filter(noFim)];
+    // O Apoio no fim, e os Arquivos logo depois dos Cadastros: os dois fora do "cores juntas".
+    const fixo = (i: (typeof presentes)[number]) => i.chave === "apoio" || i.chave === "arquivos";
+    const juntos = agruparPorCor(presentes.filter((i) => !fixo(i)), (i) => i.area);
+    juntos.splice(juntos.findIndex((i) => i.chave === "cadastros") + 1, 0, ...presentes.filter((i) => i.chave === "arquivos"));
+    return [...juntos, ...presentes.filter((i) => i.chave === "apoio")];
   };
   const itensDoGeral = (quadros: ItemDoGrupo | null = null) => listaDoGeral(quadros).map((i) => <Fragment key={i.chave}>{i.no}</Fragment>);
   // Na Tech, o Quadro de tarefas é o Controle interno (decisão do Kauan, 05/11/2026).

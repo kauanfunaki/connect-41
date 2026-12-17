@@ -1,4 +1,6 @@
+import { extensaoDe } from "@/lib/fileSize";
 import { formatarNumero } from "@/lib/format";
+import type { ColunaDaPasta, Ordem } from "./ordem";
 // Arquivos (Drive) — o formato que as telas recebem do servidor. Só tipos e
 // funções puras: os componentes de cliente importam daqui, nunca de
 // `servidor.ts`, que fala com o banco.
@@ -16,6 +18,8 @@ export type PastaNaTela = {
   compartilhada: boolean;
   /** Os arquivos da pasta e das de dentro dela, fora da lixeira, e quantas pastas há dentro. */
   conteudo: ConteudoDaPasta;
+  /** A data do arquivo mais novo de dentro dela; `null` sem arquivos. */
+  modificadoEm: string | null;
   /** A pasta tem regra automática ligada (15/12/2026, FUN-1335). Só vem para quem vê as regras. */
   comRegra?: boolean;
 };
@@ -28,6 +32,8 @@ export type ArquivoNaTela = {
   mime: string;
   /** PDF ou imagem: abre no navegador em vez de baixar. */
   previa: boolean;
+  /** A "Data de modificação": a do arquivo no computador ou na rede de quem mandou. */
+  modificadoEm: string;
   enviadoEm: string;
   enviadoPor: string | null;
   /** Mandado pelo cliente pelo portal. */
@@ -159,6 +165,8 @@ export type NavegadorNaTela = {
   /** Da raiz até a pasta aberta, inclusive. */
   caminho: { id: string; nome: string }[];
   subpastas: PastaNaTela[];
+  /** A coluna clicada; `null` é a ordem de sempre (as pastas do modelo primeiro, e o nome). */
+  ordem: Ordem<ColunaDaPasta> | null;
   /** Só os da página aberta; o total da pasta está em `paginacao`. */
   arquivos: ArquivoNaTela[];
   paginacao: Paginacao;
@@ -200,7 +208,7 @@ export type ArquivoAchado = {
   tamanho: number;
   /** PDF ou imagem: abre no navegador em vez de baixar. */
   previa: boolean;
-  enviadoEm: string;
+  modificadoEm: string;
   /** A dona da pasta; `null` nas pastas internas do escritório. */
   empresa: { id: string; nome: string; cnpj: string | null } | null;
   pastaId: string;
@@ -221,6 +229,8 @@ export type EmpresaNaTela = {
   documentos: number;
   /** Envios do cliente que ninguém da equipe abriu ainda. */
   novos: number;
+  /** Quando chegou o último arquivo; `null` sem nenhum. */
+  ultimoEm: string | null;
 };
 
 /** O nome da raiz das pastas que não são de nenhuma empresa. */
@@ -242,6 +252,12 @@ export function enderecoDaPasta(base: string, pastaId: string | null, extra?: Re
   return q ? `${base}${base.includes("?") ? "&" : "?"}${q}` : base;
 }
 
+/** Para onde leva o "Voltar" de uma pasta: a de cima, ou a raiz da empresa. */
+export function pastaDeCima(dados: Pick<NavegadorNaTela, "caminho">, rotuloDaRaiz: string): { id: string | null; nome: string } {
+  const cima = dados.caminho.at(-2);
+  return cima ? { id: cima.id, nome: cima.nome } : { id: null, nome: rotuloDaRaiz };
+}
+
 /**
  * A trilha das pastas: a raiz ("Pastas do escritório", o nome da empresa) e o
  * caminho até a pasta aberta, que é o item sem link.
@@ -249,13 +265,14 @@ export function enderecoDaPasta(base: string, pastaId: string | null, extra?: Re
 export function trilhaDaPasta(
   dados: Pick<NavegadorNaTela, "pasta" | "caminho">,
   base: string,
-  rotuloDaRaiz: string
+  rotuloDaRaiz: string,
+  extra?: Record<string, string>
 ): { label: string; href?: string; truncate?: boolean }[] {
   return [
-    { label: rotuloDaRaiz, href: dados.pasta ? enderecoDaPasta(base, null) : undefined, truncate: true },
+    { label: rotuloDaRaiz, href: dados.pasta ? enderecoDaPasta(base, null, extra) : undefined, truncate: true },
     ...dados.caminho.map((p, i) => ({
       label: p.nome,
-      href: i < dados.caminho.length - 1 ? enderecoDaPasta(base, p.id) : undefined,
+      href: i < dados.caminho.length - 1 ? enderecoDaPasta(base, p.id, extra) : undefined,
       truncate: true,
     })),
   ];
@@ -293,6 +310,37 @@ export const rotuloDeArquivos = (n: number) => contar(n, "arquivo", "arquivos");
 /** O que há numa pasta: os arquivos dela e das de dentro, e quantas pastas há dentro. */
 export type ConteudoDaPasta = { arquivos: number; pastas: number };
 
+const TIPOS: [RegExp, string][] = [
+  [/^pdf$/, "Documento PDF"],
+  [/^(xls|xlsx|xlsm|ods)$/, "Planilha"],
+  [/^csv$/, "Planilha CSV"],
+  [/^(doc|docx|odt|rtf)$/, "Documento de texto"],
+  [/^(ppt|pptx)$/, "Apresentação"],
+  [/^(png|jpe?g|gif|webp|bmp|tiff?|heic)$/, "Imagem"],
+  [/^xml$/, "Arquivo XML"],
+  [/^txt$/, "Arquivo de texto"],
+  [/^(zip|rar|7z)$/, "Pasta compactada"],
+  [/^(eml|msg)$/, "E-mail"],
+];
+
+/** A coluna "Tipo", como o Explorador escreve: "Documento PDF", "Planilha", "Arquivo REC". */
+export function tipoDoArquivo(nome: string): string {
+  const ext = extensaoDe(nome);
+  return TIPOS.find(([r]) => r.test(ext.toLowerCase()))?.[1] ?? (ext ? `Arquivo ${ext}` : "Arquivo");
+}
+
+/** As pastas pela coluna clicada. Sem coluna (ou por tipo, que é um só), ficam como vieram. */
+export function ordenarSubpastas(pastas: readonly PastaNaTela[], ordem: Ordem<ColunaDaPasta> | null): PastaNaTela[] {
+  if (!ordem || ordem.por === "tipo") return [...pastas];
+  const sinal = ordem.sentido === "asc" ? 1 : -1;
+  const porNome = (a: PastaNaTela, b: PastaNaTela) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base", numeric: true });
+  return [...pastas].sort((a, b) => {
+    if (ordem.por === "nome") return sinal * porNome(a, b);
+    const dif = ordem.por === "tamanho" ? a.conteudo.arquivos - b.conteudo.arquivos : (a.modificadoEm ?? "").localeCompare(b.modificadoEm ?? "");
+    return sinal * dif || porNome(a, b);
+  });
+}
+
 /**
  * "128 arquivos em 4 pastas", "12 arquivos", "4 pastas, sem arquivos", "Vazia".
  * Era um número só, que somava pastas e arquivos do primeiro nível, e não dava
@@ -308,6 +356,25 @@ export function rotuloDoConteudo({ arquivos, pastas }: ConteudoDaPasta): string 
 /** "4 pastas e 12 arquivos": o que a lista aberta mostra, só deste nível. */
 export function rotuloDaLista(pastas: number, arquivos: number): string {
   return [...(pastas > 0 ? [contar(pastas, "pasta", "pastas")] : []), ...(arquivos > 0 ? [rotuloDeArquivos(arquivos)] : [])].join(" e ") || "Vazia";
+}
+
+/** A data do arquivo mais novo de cada pasta de `raizes`, contando as de dentro. */
+export function maisNovoDasPastas(raizes: readonly string[], pastas: readonly { id: string; parentId: string | null }[], datas: ReadonlyMap<string, Date | null>): Map<string, Date> {
+  const pai = new Map(pastas.map((p) => [p.id, p.parentId]));
+  const alvo = new Set(raizes);
+  const saida = new Map<string, Date>();
+  for (const [folderId, data] of datas) {
+    if (!data || !pai.has(folderId)) continue;
+    const vistas = new Set<string>();
+    for (let id: string | null | undefined = folderId; id && !vistas.has(id); id = pai.get(id)) {
+      vistas.add(id);
+      if (!alvo.has(id)) continue;
+      const atual = saida.get(id);
+      if (!atual || data > atual) saida.set(id, data);
+      break;
+    }
+  }
+  return saida;
 }
 
 /**

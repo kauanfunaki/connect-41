@@ -7,9 +7,8 @@
 // age tem de poder mexer nela e, ao mover, também na de destino. Cada lote vira
 // uma linha na Auditoria, com a lista dos arquivos.
 //
-// Mover e mandar para a lixeira valem para todos os que mexem na pasta.
-// Renomear pelo padrão usa a leitura das regras automáticas e segue a trava
-// delas (`regrasLiberadasPara`), enquanto estão em teste.
+// Valem para todos os que mexem na pasta. Renomear pelo padrão usa a leitura das
+// regras automáticas, só nos padrões que leem na hora (`PADROES_NO_LOTE`).
 
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
@@ -42,8 +41,8 @@ import {
   type PastaDoDrive,
 } from "@/lib/drive/regras";
 import { armazenamentoDoDrive, pastaParaAEquipe } from "@/lib/drive/servidor";
-import { TEXTOS_DO_TIPO, arquivoEntraNaRegra, padraoDeNome } from "@/lib/drive/regrasDaPasta/regras";
-import { analisarArquivo, regrasLiberadasPara } from "@/lib/drive/regrasDaPasta/servidor";
+import { analisarArquivo } from "@/lib/drive/regrasDaPasta/leitura";
+import { DEFINICAO_DO_TIPO, OPCOES_PADRAO, PADROES_NO_LOTE, arquivoEntraNaRegra, type PadraoDeNome } from "@/lib/drive/regrasDaPasta/tipos";
 
 type Erro = { error: string };
 
@@ -111,13 +110,13 @@ async function linhasDeMover(tenantId: string, destinoId: string, arquivos: Arqu
 }
 
 /** Lê um arquivo e monta o nome pelo padrão, com a mesma análise da regra da pasta. */
-async function lerNomeNovo(tenantId: string, pastaId: string, padrao: string, a: ArquivoDoLote): Promise<LinhaDoLote> {
+async function lerNomeNovo(tenantId: string, pastaId: string, padrao: PadraoDeNome, a: ArquivoDoLote): Promise<LinhaDoLote> {
   const linha = { arquivoId: a.id, nomeAntes: a.name, nomeDepois: null };
-  const tipo = padraoDeNome(padrao)!.tipo;
-  if (!arquivoEntraNaRegra(tipo, a.name, a.mimeType)) return { ...linha, motivo: `Este padrão lê só ${TEXTOS_DO_TIPO[tipo].arquivos}.` };
+  const { tipo, codigo } = padrao;
+  if (!arquivoEntraNaRegra(tipo, a.name, a.mimeType)) return { ...linha, motivo: `Este padrão lê só ${DEFINICAO_DO_TIPO[tipo].arquivos}.` };
   const bytes = await armazenamentoDoDrive.lerAnexo(a.storageKey).catch(() => null);
   if (!bytes) return { ...linha, motivo: "Não deu para ler o arquivo." };
-  const analise = await analisarArquivo({ id: "lote", tenantId, folderId: pastaId, tipo, padrao, moverParaPrestador: false }, a, bytes);
+  const analise = await analisarArquivo({ id: "lote", tenantId, folderId: pastaId, tipo, padrao: codigo, moverParaPrestador: false, opcoes: OPCOES_PADRAO }, a, bytes);
   if (analise.situacao !== "FEITO" || !analise.nomeDepois) return { ...linha, motivo: analise.motivo ?? "Não deu para montar o nome." };
   // A extensão continua a do arquivo, como no "Renomear" de um só: a prévia mostra o nome que vai ser gravado.
   const v = validarNomeDoArquivo(analise.nomeDepois, a.name);
@@ -129,7 +128,7 @@ async function lerNomeNovo(tenantId: string, pastaId: string, padrao: string, a:
 /** Quantos arquivos são lidos ao mesmo tempo na prévia do "Renomear". */
 const LEITURAS_JUNTAS = 3;
 
-async function linhasDeRenomear(tenantId: string, pastaId: string, padrao: string, arquivos: ArquivoDoLote[]): Promise<LinhaDoLote[]> {
+async function linhasDeRenomear(tenantId: string, pastaId: string, padrao: PadraoDeNome, arquivos: ArquivoDoLote[]): Promise<LinhaDoLote[]> {
   const linhas: LinhaDoLote[] = [];
   for (let i = 0; i < arquivos.length; i += LEITURAS_JUNTAS) {
     linhas.push(...(await Promise.all(arquivos.slice(i, i + LEITURAS_JUNTAS).map((a) => lerNomeNovo(tenantId, pastaId, padrao, a)))));
@@ -161,10 +160,10 @@ export async function verPreviaDoLote(pastaId: string, arquivoIds: string[], aca
     if (vera && !via) avisos.push("O cliente vê a pasta de destino: os arquivos passam a aparecer no portal.");
     if (via && !vera) avisos.push("O cliente não vê a pasta de destino: os arquivos saem do portal.");
   } else if (acao?.tipo === "renomear") {
-    if (!regrasLiberadasPara(ctx)) return { error: "Renomear pelo padrão ainda não está liberado." };
-    if (!padraoDeNome(acao.padrao)) return { error: "Escolha o padrão do nome." };
+    const padrao = PADROES_NO_LOTE.find((p) => p.codigo === acao.padrao);
+    if (!padrao) return { error: "Escolha o padrão do nome." };
     if (ids.length > MAXIMO_DE_LEITURAS) return { error: `Para renomear pelo padrão, escolha até ${MAXIMO_DE_LEITURAS} arquivos por vez.` };
-    linhas = await linhasDeRenomear(ctx.tenantId, alvo.pasta.id, acao.padrao, arquivos);
+    linhas = await linhasDeRenomear(ctx.tenantId, alvo.pasta.id, padrao, arquivos);
   } else if (acao?.tipo === "lixeira") {
     linhas = arquivos.map((a) => ({ arquivoId: a.id, nomeAntes: a.name, nomeDepois: null, motivo: null }));
   } else return { error: "Ação desconhecida." };
@@ -225,7 +224,6 @@ export async function moverEmLote(pastaId: string, arquivoIds: string[], destino
 export async function renomearEmLote(pastaId: string, nomesNovos: NomeNovo[]): Promise<ResultadoDoLote> {
   const ctx = await contexto();
   if ("error" in ctx) return ctx;
-  if (!regrasLiberadasPara(ctx)) return { error: "Renomear pelo padrão ainda não está liberado." };
   const pedidos = lerNomes(nomesNovos);
   if (!pedidos) return { error: ERRO_DA_SELECAO };
   const alvo = await pastaParaMexer(ctx, pastaId);

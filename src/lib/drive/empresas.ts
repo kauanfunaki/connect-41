@@ -3,18 +3,20 @@
 // ./listaDeEmpresas.
 //
 // Desde 16/11/2026 (melhoria-716) são duas listas com a mesma conta: a do
-// início (as ativas, 12 por página) e o grupo "Empresas" do resultado da busca
+// início (as ativas, por página) e o grupo "Empresas" do resultado da busca
 // (as que batem com o termo, com teto). A busca própria da lista saiu.
 
 import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth/context";
 import { nomeExibicao } from "@/lib/companyName";
-import { caminhoDaPasta, caminhoNaLixeira, CHAVE_ENVIADOS, mapaDePastas, podeVerCaminho } from "./regras";
+import { caminhoDaPasta, caminhoNaLixeira, CHAVE_ENVIADOS, equipeAlcancaCaminho, mapaDePastas, podeVerCaminho } from "./regras";
 import { lerPastas } from "./servidor";
 import { totaisDoConnect } from "./doConnect";
 import { MAXIMO_DE_EMPRESAS, empresasDoTermo } from "./busca";
-import { novosPorPasta, ordenarEmpresas, paginar, type EmpresaNaLista } from "./listaDeEmpresas";
+import { pastasComAsDeCima } from "./buscaServidor";
+import type { Ordem } from "./ordem";
+import { novosPorPasta, ordenarEmpresas, ordenarPelaColuna, paginar, type ColunaDasEmpresas, type EmpresaNaLista } from "./listaDeEmpresas";
 
 export type EmpresaDosArquivos = EmpresaNaLista & {
   /** Arquivos + "Do Connect": o número da etiqueta. */
@@ -26,10 +28,15 @@ export type EmpresaDosArquivos = EmpresaNaLista & {
 const SELECT_EMPRESA = { id: true, name: true, displayName: true, cnpj: true } as const;
 type EmpresaDoBanco = { id: string; name: string; displayName: string | null; cnpj: string | null };
 
-/** A lista do início: as empresas ativas, quem tem envio novo do cliente primeiro, 12 por página. */
+/**
+ * A lista do início: as empresas ativas, por página. Sem coluna escolhida, só
+ * as da página têm os arquivos contados (17/12/2026, BUG-1419): contar as 400
+ * para mostrar uma página lia a árvore do escritório a cada abertura. Ordenar
+ * por data ou por quantidade precisa da conta de todas.
+ */
 export async function empresasDosArquivos(
   ctx: AuthContext,
-  { pagina, agora = new Date() }: { pagina: number; agora?: Date }
+  { pagina, ordem = null, agora = new Date() }: { pagina: number; ordem?: Ordem<ColunaDasEmpresas> | null; agora?: Date }
 ): Promise<{ itens: EmpresaDosArquivos[]; pagina: number; paginas: number; total: number; comNovidade: number }> {
   const empresas = await getPrisma().company.findMany({
     where: { tenantId: ctx.tenantId, status: "ACTIVE" },
@@ -37,15 +44,46 @@ export async function empresasDosArquivos(
   });
   if (empresas.length === 0) return { itens: [], pagina: 1, paginas: 1, total: 0, comNovidade: 0 };
 
-  const { lista, enviadosDa } = await contarNasPastas(ctx, empresas, agora);
-  const pag = paginar(ordenarEmpresas(lista, false), pagina);
-  return {
-    ...pag,
-    // O "Do Connect" só da página: contar os módulos das 400 empresas a cada
-    // abertura da tela custaria seis varreduras grandes para mostrar doze linhas.
-    itens: await comODoConnect(ctx, pag.itens, enviadosDa),
-    comNovidade: lista.filter((e) => e.novos > 0).length,
-  };
+  // O "Do Connect" é sempre só da página: contar os módulos das 400 empresas
+  // custaria seis varreduras grandes.
+  if (ordem && ordem.por !== "nome") {
+    const { lista, enviadosDa } = await contarNasPastas(ctx, empresas, agora);
+    const pag = paginar(ordenarPelaColuna(lista, ordem.por, ordem.sentido), pagina);
+    return { ...pag, itens: await comODoConnect(ctx, pag.itens, enviadosDa), comNovidade: lista.filter((e) => e.novos > 0).length };
+  }
+  const novidades = await novidadesDosClientes(ctx, agora);
+  const semConta = empresas.map((e) => ({
+    ...e,
+    nome: nomeExibicao(e),
+    arquivos: 0,
+    ultimoMovimento: null,
+    novos: novidades.get(e.id)?.novos ?? 0,
+    ultimoNovo: novidades.get(e.id)?.ultimo ?? null,
+  }));
+  const pag = paginar(ordem ? ordenarPelaColuna(semConta, "nome", ordem.sentido) : ordenarEmpresas(semConta), pagina);
+  const { lista, enviadosDa } = await contarNasPastas(ctx, pag.itens, agora);
+  return { ...pag, itens: await comODoConnect(ctx, lista, enviadosDa), comNovidade: semConta.filter((e) => e.novos > 0).length };
+}
+
+/** O que os clientes mandaram e ninguém abriu, por empresa, nas pastas que quem pede vê. */
+async function novidadesDosClientes(ctx: AuthContext, agora: Date): Promise<Map<string, { novos: number; ultimo: Date }>> {
+  const prisma = getPrisma();
+  const tenantId = ctx.tenantId;
+  const [envios, vistas] = await Promise.all([
+    prisma.driveFile.findMany({ where: { tenantId, deletedAt: null, uploadedByPortalUserId: { not: null } }, select: { folderId: true, createdAt: true } }),
+    prisma.driveFolderSeen.findMany({ where: { tenantId }, select: { folderId: true, seenAt: true } }),
+  ]);
+  const novos = novosPorPasta(envios.map((e) => ({ folderId: e.folderId, criadoEm: e.createdAt })), new Map(vistas.map((v) => [v.folderId, v.seenAt])), agora);
+  const pastas = await pastasComAsDeCima(tenantId, [...novos.keys()]);
+  const porEmpresa = new Map<string, { novos: number; ultimo: Date }>();
+  for (const [folderId, n] of novos) {
+    const caminho = caminhoDaPasta(folderId, pastas);
+    const companyId = caminho?.at(-1)?.companyId;
+    if (!companyId || !equipeAlcancaCaminho(ctx, caminho)) continue;
+    const e = porEmpresa.get(companyId);
+    porEmpresa.set(companyId, { novos: (e?.novos ?? 0) + n.novos, ultimo: e && e.ultimo > n.ultimo ? e.ultimo : n.ultimo });
+  }
+  return porEmpresa;
 }
 
 /**
@@ -77,7 +115,7 @@ export async function empresasDaBusca(
   if (empresas.length === 0) return { itens: [], total: 0 };
 
   const { lista, enviadosDa } = await contarNasPastas(ctx, empresas, agora);
-  return { itens: await comODoConnect(ctx, ordenarEmpresas(lista, true), enviadosDa), total: Math.max(total, empresas.length) };
+  return { itens: await comODoConnect(ctx, ordenarEmpresas(lista), enviadosDa), total: Math.max(total, empresas.length) };
 }
 
 /** O índice de cobertura de `drive_files` (migration 20261206090000_indices_de_consulta). */

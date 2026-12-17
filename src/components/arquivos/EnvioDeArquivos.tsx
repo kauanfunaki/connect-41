@@ -57,6 +57,8 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoC
       const form = new FormData();
       for (const [k, v] of Object.entries(campos)) form.set(k, v);
       form.set("lote", lote);
+      // A "Data de modificação" da lista (MEL-1418): a do arquivo no computador.
+      form.set("modificadoEm", String(item.file.lastModified));
       form.set("arquivo", item.file);
       const r = await uploadComProgresso(url, form, (pct) => atualizar(item.id, { progresso: pct }));
       if (r.ok) {

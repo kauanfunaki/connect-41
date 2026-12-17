@@ -2,7 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { rodarGatilhosDosQuadros } from "@/lib/kanban/gatilhosServidor";
 import { getPrisma } from "@/lib/prisma";
+import { arquivosDoFormulario } from "@/lib/financeiro/pendencias/armazenamento";
+import { desfazerAnexos, guardarAnexosDaTransferencia } from "@/lib/transferencias/anexos";
 import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
 import { endereco } from "@/lib/enderecoCurto";
 import type { EntityType, HandoffPriority } from "@/generated/prisma/enums";
@@ -43,7 +47,7 @@ import {
  * formulário. `geral` é o erro que não é de campo nenhum (falha ao gravar).
  * `prazo` (02/12/2026, melhoria-959) mora no passo "Detalhes do pedido".
  */
-export type CampoDaTransferencia = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo" | "geral";
+export type CampoDaTransferencia = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo" | "documentos" | "geral";
 
 export type HandoffState = { error: string; campo?: CampoDaTransferencia } | null;
 
@@ -155,6 +159,19 @@ export async function criarHandoff(
   const prazoLido = prazoParaGravar(form.get("prazo") as string | null, hojeIso(), Boolean(modelo?.prazo));
   if (!prazoLido.ok) return { error: prazoLido.erro, campo: "prazo" };
 
+  // Os documentos (17/12/2026, FUN-1421): os bytes antes, a linha junto com a
+  // transferência. Se ela não sair, os bytes saem.
+  const guardados = await guardarAnexosDaTransferencia(ctx, {
+    companyId: entityType === "COMPANY" ? entityId : null,
+    enviados: arquivosDoFormulario(form, "anexos"),
+    dosArquivos: form.getAll("arquivoIds").map(String).filter(Boolean),
+  }).catch((err) => {
+    console.error("[criarHandoff] documentos", err);
+    return { ok: false as const, erro: "Não foi possível guardar os documentos. Tente de novo." };
+  });
+  if (!guardados.ok) return { error: guardados.erro, campo: "documentos" };
+  const anexos = guardados.anexos;
+
   let handoffId: string;
   let numero: number;
   try {
@@ -190,6 +207,7 @@ export async function criarHandoff(
         },
         // O primeiro item da Atividade (10/11/2026, pedido do Kauan): "pediu a transferência".
         events: { create: { tenantId: ctx.tenantId, type: "CREATED", userId: ctx.userId } },
+        attachments: { create: anexos.map((a) => ({ tenantId, uploadedByUserId: ctx.userId, ...a })) },
       },
       select: { id: true, number: true },
     }));
@@ -197,6 +215,7 @@ export async function criarHandoff(
     numero = created.number;
   } catch (err) {
     console.error("[criarHandoff]", err);
+    await desfazerAnexos(anexos);
     return { error: "Não foi possível enviar a transferência. Tente de novo.", campo: "geral" };
   }
 
@@ -206,7 +225,7 @@ export async function criarHandoff(
     action: "handoff.create",
     entityType: "Handoff",
     entityId: handoffId,
-    metadata: { fromSector, toSectors, priority, templateKey: assunto.templateKey },
+    metadata: { fromSector, toSectors, priority, templateKey: assunto.templateKey, ...(anexos.length > 0 ? { arquivos: anexos.map((a) => a.fileName) } : {}) },
   });
 
   const { labels: sectorLabels } = await getSectorMaps(ctx.tenantId);
@@ -271,6 +290,10 @@ export async function criarHandoff(
         })
       )
   );
+
+  // O cartão no quadro do setor que ligou o gatilho (17/12/2026, FUN-1425): na hora,
+  // e não na passada de 15 em 15 minutos. Depois da resposta, para não atrasar.
+  after(() => rodarGatilhosDosQuadros({ tenantId: ctx.tenantId, evento: "transferencia.no_setor" }).catch((err) => console.error("[criarHandoff] gatilhos dos quadros", err)));
 
   revalidatePath("/transferencias");
   // Depois de enviar, abre a transferência criada (10/11/2026, pedido do

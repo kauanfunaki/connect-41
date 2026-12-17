@@ -205,6 +205,9 @@ async function enviar(config, { cnpj, empresaId, escritorio, caminho, absoluto, 
   }
   corpo.set("caminho", caminho);
   corpo.set("sha256", sha256);
+  // A "Data de modificação" da lista dos Arquivos (17/12/2026, MEL-1418).
+  const data = await stat(absoluto).catch(() => null);
+  if (data) corpo.set("modificadoEm", String(Math.floor(data.mtimeMs)));
   corpo.set("arquivo", new Blob([conteudo]), basename(absoluto));
   try {
     const r = await fetch(`${config.baseUrl}/api/ops/watchers/${encodeURIComponent(config.slug)}/arquivos`, {

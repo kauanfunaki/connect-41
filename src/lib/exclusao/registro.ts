@@ -448,6 +448,7 @@ const USUARIO: Ligacao[] = [
   { modelo: "FinanceEntry", campo: "reviewedBy", fk: "reviewedById", tratamento: "desligar" },
   { modelo: "FinanceEntryAttachment", campo: "uploadedByUser", fk: "uploadedByUserId", tratamento: "desligar" },
   { modelo: "FiscalDocument", campo: "uploadedBy", fk: "uploadedById", tratamento: "desligar" },
+  { modelo: "HandoffAttachment", campo: "uploadedByUser", fk: "uploadedByUserId", tratamento: "desligar" },
   { modelo: "ProcessDocument", campo: "uploadedByUser", fk: "uploadedByUserId", tratamento: "desligar" },
   { modelo: "ProcessMessage", campo: "authorUser", fk: "authorUserId", tratamento: "desligar" },
   { modelo: "ProcessStep", campo: "executedBy", fk: "executedByUserId", tratamento: "desligar" },

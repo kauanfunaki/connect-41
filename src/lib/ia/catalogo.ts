@@ -433,6 +433,36 @@ export const AGENT_CATALOG: AgenteDef[] = [
     tetoMensalChamadas: 3_000,
     padraoLigado: false,
   },
+  // As regras das pastas dos Arquivos (17/12/2026, FUN-1420): as duas leituras que os robôs da pasta
+  // de rede faziam pelo n8n. Só rodam onde alguém ligou uma regra desse tipo, e cada regra tem um teto
+  // próprio por mês, além deste (`src/lib/drive/regrasDaPasta/lerComIa.ts`). O que sai é conferido com o
+  // texto do PDF: na dúvida, o arquivo fica para revisão.
+  {
+    code: "leitor_de_nota_recebida",
+    label: "Arquivos: notas recebidas de fornecedores",
+    sectorCode: "bpo",
+    description:
+      "Nas pastas com a regra “Notas recebidas de fornecedores”, lê a nota ou o recibo em PDF e devolve número, fornecedor, CNPJ, endereço, datas e valores; o Connect confere o número e o valor com o PDF antes de renomear",
+    faixa: "rapido",
+    escreve: false,
+    ferramentas: [],
+    tetoMensalCentavos: 10_000,
+    tetoMensalChamadas: 5_000,
+    padraoLigado: false,
+  },
+  {
+    code: "leitor_de_contrato",
+    label: "Arquivos: contratos",
+    sectorCode: "bpo",
+    description:
+      "Nas pastas com a regra “Contratos”, lê o contrato em PDF e devolve as partes, o valor por mês, a forma de pagamento e a vigência; o Connect confere os nomes e o valor com o PDF antes de renomear",
+    faixa: "rapido",
+    escreve: false,
+    ferramentas: [],
+    tetoMensalCentavos: 5_000,
+    tetoMensalChamadas: 1_000,
+    padraoLigado: false,
+  },
   // Contábil Core, Bloco C (19/11/2026): a leitura da nota fiscal em PDF ou imagem que o original
   // fazia na OpenAI (`visual_parser.py`). Duas faixas, como lá: o texto do PDF vai à rápida (lá,
   // gpt-4o-mini) e a página ou a imagem vai à padrão (lá, gpt-4o, que lê imagem). Uma volta, sem

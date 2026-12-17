@@ -5,8 +5,8 @@
 // empresa tem; quando o cliente mandou algo que a equipe ainda não abriu, a
 // etiqueta vira "!" com o número de novos.
 
-/** Linhas por página: cabe na tela de um notebook sem rolar. */
-export const EMPRESAS_POR_PAGINA = 12;
+/** Linhas por página, com a lista na largura da tela (17/12/2026, MEL-1418; eram 12 em meia tela). */
+export const EMPRESAS_POR_PAGINA = 25;
 
 /**
  * Pasta de envios que ninguém abriu desde que o "visto" existe: só conta como
@@ -49,20 +49,27 @@ export type EmpresaNaLista = {
   ultimoMovimento: Date | null;
 };
 
+const tempo = (d: Date | null) => (d ? d.getTime() : 0);
+const peloNome = (a: { nome: string }, b: { nome: string }) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base", numeric: true });
+
 /**
- * Quem tem novidade do cliente primeiro (a mais recente em cima). Depois, sem
- * busca, quem teve movimento mais recente — a lista curta mostra as empresas
- * em uso, não as que começam com A; com busca, pelo nome.
+ * Sem coluna escolhida: quem tem novidade do cliente primeiro (a mais recente
+ * em cima), depois o nome, como no Explorador (17/12/2026, MEL-1418; antes era
+ * o movimento mais recente, que a carga da pasta de rede igualou em todas).
  */
-export function ordenarEmpresas<T extends EmpresaNaLista>(lista: T[], comBusca: boolean): T[] {
-  const tempo = (d: Date | null) => (d ? d.getTime() : 0);
-  return [...lista].sort(
-    (a, b) =>
-      Number(b.novos > 0) - Number(a.novos > 0) ||
-      tempo(b.ultimoNovo) - tempo(a.ultimoNovo) ||
-      (comBusca ? 0 : tempo(b.ultimoMovimento) - tempo(a.ultimoMovimento)) ||
-      a.nome.localeCompare(b.nome, "pt-BR")
-  );
+export function ordenarEmpresas<T extends Pick<EmpresaNaLista, "nome" | "novos" | "ultimoNovo">>(lista: readonly T[]): T[] {
+  return [...lista].sort((a, b) => Number(b.novos > 0) - Number(a.novos > 0) || tempo(b.ultimoNovo) - tempo(a.ultimoNovo) || peloNome(a, b));
+}
+
+/** As colunas que ordenam a lista de empresas. */
+export const COLUNAS_DAS_EMPRESAS = ["nome", "data", "arquivos"] as const;
+export type ColunaDasEmpresas = (typeof COLUNAS_DAS_EMPRESAS)[number];
+
+/** Pela coluna que a pessoa clicou; o nome desempata. */
+export function ordenarPelaColuna<T extends EmpresaNaLista>(lista: readonly T[], coluna: ColunaDasEmpresas, sentido: "asc" | "desc"): T[] {
+  const sinal = sentido === "asc" ? 1 : -1;
+  const valor = (e: T) => (coluna === "arquivos" ? e.arquivos : tempo(e.ultimoMovimento));
+  return [...lista].sort((a, b) => (coluna === "nome" ? sinal * peloNome(a, b) : sinal * (valor(a) - valor(b)) || peloNome(a, b)));
 }
 
 export function paginar<T>(lista: T[], pagina: number, porPagina = EMPRESAS_POR_PAGINA): { itens: T[]; pagina: number; paginas: number; total: number } {

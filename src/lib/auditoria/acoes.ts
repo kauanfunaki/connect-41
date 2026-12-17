@@ -820,6 +820,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // As regras automáticas das pastas (15/12/2026, FUN-1335).
   "drive.rule_save": e("configurou a regra automática da pasta"),
   "drive.rule_retry": o("pôs de novo na regra da pasta o arquivo"),
+  "drive.rule_export": o("baixou a planilha do que a regra leu na pasta"),
   // As ações em lote (16/12/2026, FUN-1400): uma linha por lote, com a pasta de
   // onde os arquivos saíram e a lista deles nos detalhes.
   "drive.batch_move": e("moveu vários arquivos da pasta"),
@@ -898,6 +899,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "handoff.task.undone": e("desmarcou uma tarefa da transferência"),
   "handoff.comment": e("comentou na transferência"),
   "handoff.edit": e("editou a transferência"),
+  "handoff.attachment_added": e("anexou documento à transferência"),
+  "handoff.attachment_removed": e("tirou um documento da transferência"),
+  "handoff.attachment_download": e("baixou um documento da transferência"),
   "meeting.create": c("agendou a reunião"),
   "meeting.update": e("editou a reunião"),
   "meeting.delete": x("cancelou a reunião"),

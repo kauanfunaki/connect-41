@@ -19,101 +19,24 @@
 //   número + tipo), na mesma empresa: o arquivo fica, marcado "Duplicado", e a
 //   regra não renomeia nem move.
 //
-// O lote 1 trouxe a regra das notas de serviço (NFS-e) e o lote 2 (16/12/2026,
-// FUN-1400), a das NF-e de saída; notas recebidas, contratos, folha e RPA vêm
-// no lote 3.
+// Desde 17/12/2026 (FUN-1420) as regras são de todos os setores, e os tipos
+// cobrem os outros robôs da pasta de rede. O catálogo dos tipos, com os padrões
+// de nome e os ajustes de cada um, está em ./tipos.ts.
 
 import { canManageSector, canWrite } from "@/lib/auth/papeis";
 import type { AuthContext } from "@/lib/auth/context";
-import { MAX_NOME_DO_ARQUIVO, MAX_NOME_DA_PASTA, type PastaDoDrive } from "@/lib/drive/regras";
+import { MAX_NOME_DO_ARQUIVO, MAX_NOME_DA_PASTA, validarNomeDaPasta, type PastaDoDrive } from "@/lib/drive/regras";
 import type { NfeLida } from "./nfe";
 import type { NfseLida } from "./nfse";
+import { DEFINICAO_DO_TIPO, ehTipoDeRegra, lerOpcoes, padraoDeNome, type CodigoDoPadrao, type OpcoesDaRegra, type TipoDeRegra } from "./tipos";
 
 /** Tira os caracteres que o Windows não aceita em nome de arquivo ou de pasta. */
 export function semCaracteresProibidos(texto: string): string {
   return texto.replace(/[\\/:*?"<>|]/g, "");
 }
 
-/** O setor que configura as regras das pastas do escritório (as sem empresa). */
+/** O setor que configura as regras das pastas do escritório (as sem empresa) que não são de setor nenhum. */
 export const SETOR_DAS_PASTAS_DO_ESCRITORIO = "controladoria";
-
-// ─── Tipos de regra e padrões de nome ────────────────────────────────────────
-
-export const TIPOS_DE_REGRA = ["nfs", "nfe"] as const;
-export type TipoDeRegra = (typeof TIPOS_DE_REGRA)[number];
-
-export type PadraoDeNome = {
-  codigo: string;
-  tipo: TipoDeRegra;
-  rotulo: string;
-  /** Como o nome fica, para a tela mostrar. */
-  modelo: string;
-  exemplo: string;
-};
-
-export const PADROES_DE_NOME = [
-  {
-    codigo: "nfs-cidade-valor",
-    tipo: "nfs",
-    rotulo: "Número, cidade e valor",
-    modelo: "NFS - {número} {CIDADE} - {valor}",
-    exemplo: "NFS - 988 PINHAIS - 2.275,00.pdf",
-  },
-  {
-    codigo: "nfse-tomador",
-    tipo: "nfs",
-    rotulo: "Número e tomador",
-    modelo: "NFSE - {número} - {TOMADOR}",
-    exemplo: "NFSE - 164 - EMPRESA EXEMPLO.pdf",
-  },
-  {
-    codigo: "nfe-destinatario",
-    tipo: "nfe",
-    rotulo: "Número e destinatário",
-    modelo: "NF {número} - {DESTINATÁRIO}",
-    exemplo: "NF 1234 - EMPRESA EXEMPLO.pdf",
-  },
-  {
-    codigo: "nfe-destinatario-valor",
-    tipo: "nfe",
-    rotulo: "Número, destinatário e valor",
-    modelo: "NF {número} - {DESTINATÁRIO} - {valor}",
-    exemplo: "NF 1234 - EMPRESA EXEMPLO - 2.275,00.pdf",
-  },
-] as const satisfies readonly PadraoDeNome[];
-
-export type CodigoDoPadrao = (typeof PADROES_DE_NOME)[number]["codigo"];
-
-export const ROTULO_DO_TIPO: Record<TipoDeRegra, string> = { nfs: "Notas de serviço (NFS-e)", nfe: "Notas de saída (NF-e)" };
-
-/** Como a tela fala de cada tipo: o que chega, quem emite e para quem vai. */
-export const TEXTOS_DO_TIPO: Record<TipoDeRegra, { arquivos: string; formato: string; emitente: string }> = {
-  nfs: { arquivos: "PDFs", formato: "PDF", emitente: "prestador" },
-  nfe: { arquivos: "XMLs e PDFs", formato: "XML ou PDF", emitente: "emitente" },
-};
-
-/** O padrão com que cada tipo começa no formulário: o primeiro dele. */
-export function padraoInicial(tipo: string): string {
-  return PADROES_DE_NOME.find((p) => p.tipo === tipo)?.codigo ?? "";
-}
-
-export function padraoDeNome(codigo: string): PadraoDeNome | null {
-  return PADROES_DE_NOME.find((p) => p.codigo === codigo) ?? null;
-}
-
-const ehPdf = (nome: string, mime: string) => mime === "application/pdf" || /\.pdf$/i.test(nome);
-
-/** O XML pelo tipo gravado ou pela extensão. */
-export function ehXml(nome: string, mime: string): boolean {
-  return mime === "application/xml" || mime === "text/xml" || /\.xml$/i.test(nome);
-}
-
-/** Na regra das notas de serviço entra só PDF; na das NF-e, o XML e o PDF. */
-export function arquivoEntraNaRegra(tipo: TipoDeRegra, nome: string, mime: string): boolean {
-  if (tipo === "nfs") return ehPdf(nome, mime);
-  if (tipo === "nfe") return ehPdf(nome, mime) || ehXml(nome, mime);
-  return false;
-}
 
 // ─── Origens do disparo (R2) ─────────────────────────────────────────────────
 
@@ -170,22 +93,28 @@ export function setoresDoCaminho(caminho: readonly Pick<PastaDoDrive, "setores">
 type Quem = Pick<AuthContext, "role" | "sectors" | "subscriptionReadOnly">;
 
 /**
- * Configura a regra quem coordena um dos setores da pasta (o gestor do setor,
- * ou o administrador). Pasta sem setor na empresa: quem coordena algum setor.
- * Pasta do escritório: a Controladoria.
+ * Os setores que mandam na regra da pasta: os do caminho. A pasta do escritório
+ * que não é de setor nenhum é da Controladoria; a de empresa, sem setor, é de
+ * quem coordena algum (lista vazia). Desde 17/12/2026 (FUN-1420) a pasta do
+ * escritório que é de um setor ("BPO", "DP") é configurada por ele.
  */
+export function setoresDaRegra(caminho: readonly Pick<PastaDoDrive, "setores" | "companyId">[]): string[] {
+  const setores = setoresDoCaminho(caminho);
+  if (setores.length === 0 && caminho.length > 0 && caminho[0].companyId === null) return [SETOR_DAS_PASTAS_DO_ESCRITORIO];
+  return setores;
+}
+
+/** Configura a regra quem coordena um dos setores dela (o gestor do setor, ou o administrador). */
 export function podeConfigurarRegra(quem: Quem, caminho: readonly Pick<PastaDoDrive, "setores" | "companyId">[]): boolean {
   if (caminho.length === 0) return false;
-  if (caminho[0].companyId === null) return canManageSector(quem, SETOR_DAS_PASTAS_DO_ESCRITORIO);
-  const setores = setoresDoCaminho(caminho);
+  const setores = setoresDaRegra(caminho);
   if (setores.length === 0) return !quem.subscriptionReadOnly && canWrite(quem.role);
   return canManageSector(quem, setores);
 }
 
-/** O setor do cartão quando a regra falha: o primeiro setor da pasta, ou o primeiro de quem configura. */
+/** O setor do cartão quando a regra falha: o primeiro setor da regra, ou o primeiro de quem configura. */
 export function setorPadraoDoCartao(caminho: readonly Pick<PastaDoDrive, "setores" | "companyId">[], setoresDeQuem: readonly string[]): string | null {
-  if (caminho.length > 0 && caminho[0].companyId === null) return SETOR_DAS_PASTAS_DO_ESCRITORIO;
-  return setoresDoCaminho(caminho)[0] ?? setoresDeQuem[0] ?? null;
+  return setoresDaRegra(caminho)[0] ?? setoresDeQuem[0] ?? null;
 }
 
 // ─── Nome do arquivo ─────────────────────────────────────────────────────────
@@ -195,7 +124,7 @@ export function limparParaNome(texto: string): string {
   return semCaracteresProibidos(texto.toUpperCase()).replace(/\s+/g, " ").trim().replace(/[ .]+$/, "");
 }
 
-export type FaltaNaLeitura = "número" | "cidade" | "valor" | "tomador" | "CNPJ do prestador" | "chave de acesso" | "destinatário";
+export type FaltaNaLeitura = "número" | "cidade" | "valor" | "tomador" | "CNPJ do tomador" | "CNPJ do prestador" | "chave de acesso" | "destinatário";
 
 /** O que o padrão precisa e a leitura não trouxe. O CNPJ do prestador só falta quando a regra move. */
 export function faltasDaNota(padrao: string, nota: NfseLida, precisaDoPrestador: boolean): FaltaNaLeitura[] {
@@ -206,6 +135,10 @@ export function faltasDaNota(padrao: string, nota: NfseLida, precisaDoPrestador:
     if (!nota.valor) faltas.push("valor");
   }
   if (padrao === "nfse-tomador" && !nota.tomador.nome) faltas.push("tomador");
+  if (padrao === "nfse-cnpj-valor") {
+    if (nota.tomador.documento?.length !== 14) faltas.push("CNPJ do tomador");
+    if (!nota.valorBruto) faltas.push("valor");
+  }
   if (precisaDoPrestador && !nota.prestador.documento) faltas.push("CNPJ do prestador");
   return faltas;
 }
@@ -230,10 +163,10 @@ export function motivoDasFaltas(faltas: readonly string[], onde: "PDF" | "XML" =
 }
 
 /**
- * O nome novo pelo padrão, com ".pdf". `null` quando falta campo. Cabe nos 160
+ * O nome novo pelo padrão, com a extensão do arquivo. `null` quando falta campo. Cabe nos 160
  * caracteres do nome: o que sobra do tomador é cortado, nunca o número.
  */
-export function montarNome(padrao: string, nota: NfseLida): string | null {
+export function montarNome(padrao: string, nota: NfseLida, extensao: ".pdf" | ".xml" = ".pdf"): string | null {
   if (!nota.numero) return null;
   const sufixo = nota.cancelada ? " CANCELADA" : "";
   let base: string | null = null;
@@ -243,11 +176,15 @@ export function montarNome(padrao: string, nota: NfseLida): string | null {
   } else if (padrao === "nfse-tomador") {
     if (!nota.tomador.nome) return null;
     const inicio = `NFSE - ${nota.numero} - `;
-    const espaco = MAX_NOME_DO_ARQUIVO - inicio.length - sufixo.length - ".pdf".length;
+    const espaco = MAX_NOME_DO_ARQUIVO - inicio.length - sufixo.length - extensao.length;
     base = `${inicio}${limparParaNome(nota.tomador.nome).slice(0, Math.max(espaco, 1)).trim()}${sufixo}`;
   }
+  // O do robô da Shopee: o valor é o bruto do serviço, e o CNPJ vai sem pontuação ("/" não pode em nome de arquivo).
+  if (padrao === "nfse-cnpj-valor" && nota.tomador.documento?.length === 14 && nota.valorBruto) {
+    base = `${nota.numero} - ${nota.tomador.documento} - R$ ${nota.valorBruto}${sufixo}`;
+  }
   if (!base) return null;
-  return `${base.slice(0, MAX_NOME_DO_ARQUIVO - 4).trim()}.pdf`;
+  return `${base.slice(0, MAX_NOME_DO_ARQUIVO - extensao.length).trim()}${extensao}`;
 }
 
 /**
@@ -268,6 +205,16 @@ export function montarNomeDaNfe(padrao: string, nota: NfeLida, extensao: ".pdf" 
   return `${inicio}${destinatario.slice(0, espaco).trim()}${fim}${extensao}`;
 }
 
+/**
+ * O nome nos tipos que leem os dados (nota recebida, contrato, folha, RPA), como
+ * os robôs deles: o texto lido sem mudar maiúsculas, com espaço no lugar do que
+ * o Windows não aceita, e o começo escolhido na regra ("MATRIZ - …").
+ */
+export function nomeComPrefixo(prefixo: string, partes: readonly string[], extensao = ".pdf"): string {
+  const limpas = [prefixo, ...partes].map((p) => p.replace(/[\\/:*?"<>|=]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  return `${limpas.join(" - ").slice(0, MAX_NOME_DO_ARQUIVO - extensao.length).replace(/[ .]+$/, "")}${extensao}`;
+}
+
 /** O nome da subpasta do prestador: o nome da empresa no Connect, sem caracteres proibidos. */
 export function nomeDaPastaDoPrestador(nomeDaEmpresa: string): string {
   const nome = semCaracteresProibidos(nomeDaEmpresa).replace(/\s+/g, " ").trim().replace(/[ .]+$/, "");
@@ -277,7 +224,7 @@ export function nomeDaPastaDoPrestador(nomeDaEmpresa: string): string {
 // ─── Duplicado (R6) ──────────────────────────────────────────────────────────
 
 /** A chave da nota no escopo: tipo + CNPJ do emitente + número. `null` sem os dois. */
-export function chaveDaNota(tipo: TipoDeRegra, documentoDoEmitente: string | null, numero: string | null): string | null {
+export function chaveDaNota(tipo: string, documentoDoEmitente: string | null, numero: string | null): string | null {
   if (!documentoDoEmitente || !numero) return null;
   return `${tipo}:${documentoDoEmitente}:${numero}`;
 }
@@ -327,6 +274,8 @@ export function podeTentarDeNovo(situacao: string): boolean {
 export const MAXIMO_DE_TENTATIVAS = 3;
 /** Quantas execuções uma passada da fila pega. */
 export const EXECUCOES_POR_PASSADA = 25;
+/** Quanto uma passada dura com a fila cheia; a seguinte começa um minuto depois. */
+export const TEMPO_DA_PASSADA_MS = 45_000;
 /** Uma execução em "Lendo" há mais que isto foi largada (o servidor caiu no meio): volta para a fila. */
 export const RESERVA_EM_MINUTOS = 10;
 
@@ -378,21 +327,14 @@ export type RegraDigitada = {
   abrirCartao: boolean;
   setorDoCartao: string | null;
   ativa: boolean;
+  opcoes: OpcoesDaRegra;
 };
 
-export type RegraValidada = {
-  tipo: TipoDeRegra;
-  padrao: CodigoDoPadrao;
-  incluirSubpastas: boolean;
-  moverParaPrestador: boolean;
-  abrirCartao: boolean;
-  setorDoCartao: string | null;
-  ativa: boolean;
-};
+export type RegraValidada = Omit<RegraDigitada, "tipo" | "padrao"> & { tipo: TipoDeRegra; padrao: CodigoDoPadrao };
 
 /** Confere o que veio da tela. Os setores válidos para o cartão vêm de quem chama. */
 export function validarRegra(bruto: RegraDigitada, setoresValidos: readonly string[]): { ok: true; regra: RegraValidada } | { ok: false; erro: string } {
-  if (!(TIPOS_DE_REGRA as readonly string[]).includes(bruto.tipo)) return { ok: false, erro: "Escolha o tipo da regra." };
+  if (!ehTipoDeRegra(bruto.tipo)) return { ok: false, erro: "Escolha o que a regra faz." };
   const padrao = padraoDeNome(bruto.padrao);
   if (!padrao || padrao.tipo !== bruto.tipo) return { ok: false, erro: "Escolha o padrão do nome." };
   const setor = bruto.setorDoCartao?.trim() || null;
@@ -400,16 +342,36 @@ export function validarRegra(bruto: RegraDigitada, setoresValidos: readonly stri
     if (!setor) return { ok: false, erro: "Escolha o setor do quadro que recebe o cartão." };
     if (!setoresValidos.includes(setor)) return { ok: false, erro: "Esse setor não pode receber o cartão desta pasta." };
   }
+  const { ajustes } = DEFINICAO_DO_TIPO[bruto.tipo];
+  const moverParaPrestador = !!ajustes.moverParaEmpresa && !!bruto.moverParaPrestador;
+  // Só fica guardado o que vale para o tipo: trocar de tipo não deixa resto do anterior.
+  const lidas = lerOpcoes(bruto.opcoes);
+  const opcoes: OpcoesDaRegra = {
+    ...lerOpcoes({}),
+    ...(ajustes.prefixo ? { prefixo: lidas.prefixo } : {}),
+    ...(ajustes.subpasta && !moverParaPrestador ? { subpasta: lidas.subpasta } : {}),
+    ...(ajustes.lerTudo ? { lerTudo: lidas.lerTudo } : {}),
+    ...(DEFINICAO_DO_TIPO[bruto.tipo].usaIa ? { tetoIaCentavos: lidas.tetoIaCentavos } : {}),
+    ...(ajustes.omie ? { modeloId: lidas.modeloId, omieCategoria: lidas.omieCategoria, omieConta: lidas.omieConta, omieProjeto: lidas.omieProjeto } : {}),
+  };
+  if (opcoes.subpasta) {
+    const v = validarNomeDaPasta(opcoes.subpasta);
+    if (!v.ok) return { ok: false, erro: v.erro };
+    opcoes.subpasta = v.nome;
+  }
+  if (ajustes.omie && !opcoes.omieCategoria) return { ok: false, erro: "Escreva a categoria do Omie, como está no cadastro de lá." };
+  if (ajustes.omie && !opcoes.omieConta) return { ok: false, erro: "Escreva a conta corrente do Omie, como está no cadastro de lá." };
   return {
     ok: true,
     regra: {
-      tipo: bruto.tipo as TipoDeRegra,
+      tipo: bruto.tipo,
       padrao: padrao.codigo as CodigoDoPadrao,
       incluirSubpastas: !!bruto.incluirSubpastas,
-      moverParaPrestador: !!bruto.moverParaPrestador,
+      moverParaPrestador,
       abrirCartao: !!bruto.abrirCartao,
       setorDoCartao: bruto.abrirCartao ? setor : null,
       ativa: !!bruto.ativa,
+      opcoes,
     },
   };
 }

@@ -21,7 +21,8 @@ import { nomeExibicao } from "@/lib/companyName";
 import { ErroOps, receberEvento, type CredencialAutenticadaOps } from "@/lib/ops/servidor";
 import { rotuloDoLimite, VERSAO_DOS_FORMATOS } from "./tipoDoArquivo";
 import { tamanhoMaximoNoDrive } from "./limiteServidor";
-import { MODULO_ARQUIVOS, PREFIXO_DO_MODELO, type PastaDoDrive } from "./regras";
+import { empresasDoTermo } from "./busca";
+import { MODULO_ARQUIVOS, PREFIXO_DO_MODELO, lerDataDeModificacao, type PastaDoDrive } from "./regras";
 import { garantirPastasDaEmpresa, guardarArquivo, pastasDoEscopo } from "./servidor";
 import {
   arquivoIgnoradoNaRede,
@@ -132,6 +133,8 @@ type Envio = {
   setores?: string;
   caminho: string;
   sha256: string;
+  /** A data de modificação do arquivo na rede, em milissegundos (17/12/2026, MEL-1418). */
+  modificadoEm?: string;
   arquivo: File;
 };
 
@@ -161,6 +164,7 @@ export async function lerEnvioDaRede(request: Request): Promise<Envio> {
     setores: texto("setores"),
     caminho: texto("caminho"),
     sha256: texto("sha256").toLowerCase(),
+    modificadoEm: texto("modificadoEm"),
     arquivo,
   };
 }
@@ -357,7 +361,7 @@ async function guardarDaRede(w: CredencialAutenticadaOps, slug: string, envio: E
     const pastaId = await subpastas(w.tenantId, destino.companyId, raiz.id, lido.pastas, pastas);
     // Os bytes já lidos (e conferidos pelo SHA-256) vão direto: um `File` novo
     // seria mais uma cópia de até 100 MB, e lê-lo, outra.
-    const r = await guardarArquivo({ tenantId: w.tenantId, folderId: pastaId, arquivo: { name: lido.arquivo, bytes }, notaSigilosa, origem: "rede" });
+    const r = await guardarArquivo({ tenantId: w.tenantId, folderId: pastaId, arquivo: { name: lido.arquivo, bytes }, notaSigilosa, origem: "rede", modificadoEm: lerDataDeModificacao(envio.modificadoEm) });
     if (!r.ok) {
       await prisma.driveNetworkFile.delete({ where: { id: reservado.id } }).catch(() => {});
       return recusar(lido.caminho, r.erro);
@@ -551,40 +555,73 @@ export type EmpresaDaRede = {
   ultimoEm: string | null;
 };
 
+export const EMPRESAS_DA_REDE_POR_PAGINA = 25;
+
+export type FiltroDaRede = { termo?: string; situacao?: "ligadas" | "desligadas"; pagina?: number };
+
+export type PaginaDaRede = { itens: EmpresaDaRede[]; pagina: number; paginas: number; total: number; ligadas: number; desligadas: number };
+
 /**
- * As empresas para a tela do piloto: as ligadas primeiro, com o que já veio;
- * depois as ativas com CNPJ, para ligar. `null` quando falta atualizar o banco.
+ * As empresas da tela "Pasta de rede", por página, as ligadas primeiro. Só as da
+ * página têm o recebido contado (17/12/2026, BUG-1419): contar as centenas de
+ * milhares de arquivos de todas levava segundos. `null` quando falta atualizar o banco.
  */
-export async function empresasDaPastaDeRede(tenantId: string): Promise<EmpresaDaRede[] | null> {
+export async function empresasDaPastaDeRede(tenantId: string, filtro: FiltroDaRede = {}): Promise<PaginaDaRede | null> {
   const prisma = getPrisma();
   try {
-    const [empresas, recebidos] = await Promise.all([
-      prisma.company.findMany({
-        where: { tenantId, cnpj: { not: null }, OR: [{ pastaDeRedeNoDrive: true }, { status: "ACTIVE" }] },
-        select: { id: true, name: true, displayName: true, cnpj: true, pastaDeRedeNoDrive: true },
-      }),
-      prisma.driveNetworkFile.groupBy({
-        by: ["companyId"],
-        // As pastas do escritório (companyId nulo) não são de nenhuma empresa da lista.
-        where: { tenantId, companyId: { not: null }, driveFileId: { not: null } },
-        _count: { _all: true },
-        _max: { createdAt: true },
-      }),
+    const todas = { tenantId, cnpj: { not: null }, OR: [{ pastaDeRedeNoDrive: true }, { status: "ACTIVE" as const }] };
+    const doTermo = empresasDoTermo(tenantId, filtro.termo ?? "");
+    const where = {
+      AND: [todas, ...(doTermo ? [doTermo] : []), ...(filtro.situacao ? [{ pastaDeRedeNoDrive: filtro.situacao === "ligadas" }] : [])],
+    };
+    const [total, ligadas, deTodas] = await Promise.all([
+      prisma.company.count({ where }),
+      prisma.company.count({ where: { ...todas, pastaDeRedeNoDrive: true } }),
+      prisma.company.count({ where: todas }),
     ]);
+    const paginas = Math.max(1, Math.ceil(total / EMPRESAS_DA_REDE_POR_PAGINA));
+    const pagina = Math.min(Math.max(1, Math.floor(filtro.pagina ?? 1) || 1), paginas);
+    const empresas = await prisma.company.findMany({
+      where,
+      orderBy: [{ pastaDeRedeNoDrive: "desc" }, { name: "asc" }, { id: "asc" }],
+      skip: (pagina - 1) * EMPRESAS_DA_REDE_POR_PAGINA,
+      take: EMPRESAS_DA_REDE_POR_PAGINA,
+      select: { id: true, name: true, displayName: true, cnpj: true, pastaDeRedeNoDrive: true },
+    });
+    const recebidos = await prisma.driveNetworkFile.groupBy({
+      by: ["companyId"],
+      where: { tenantId, companyId: { in: empresas.map((e) => e.id) }, driveFileId: { not: null } },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    });
     const porEmpresa = new Map(recebidos.map((r) => [r.companyId, r]));
-    return empresas
-      .map((e) => ({
+    return {
+      pagina,
+      paginas,
+      total,
+      ligadas,
+      desligadas: deTodas - ligadas,
+      itens: empresas.map((e) => ({
         id: e.id,
         nome: nomeExibicao(e),
         cnpj: e.cnpj,
         ligada: e.pastaDeRedeNoDrive,
         recebidos: porEmpresa.get(e.id)?._count._all ?? 0,
         ultimoEm: porEmpresa.get(e.id)?._max.createdAt?.toISOString() ?? null,
-      }))
-      .sort((a, b) => Number(b.ligada) - Number(a.ligada) || a.nome.localeCompare(b.nome, "pt-BR"));
+      })),
+    };
   } catch (err) {
     const codigo = (err as { code?: unknown })?.code;
     if (codigo === "P2021" || codigo === "P2022") return null;
     throw err;
   }
+}
+
+/** As ativas com CNPJ ainda desligadas, para a janela "Ligar várias". */
+export async function empresasForaDaRede(tenantId: string): Promise<Pick<EmpresaDaRede, "id" | "nome" | "cnpj">[]> {
+  const empresas = await getPrisma().company.findMany({
+    where: { tenantId, cnpj: { not: null }, status: "ACTIVE", pastaDeRedeNoDrive: false },
+    select: { id: true, name: true, displayName: true, cnpj: true },
+  });
+  return empresas.map((e) => ({ id: e.id, nome: nomeExibicao(e), cnpj: e.cnpj })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }

@@ -377,6 +377,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Nos modelos com data-limite (distrato, encerramento, regularização municipal e estadual e a solicitação multissetorial), escolha o prazo no calendário. A transferência mostra a data, avisa quando faltam poucos dias e marca em vermelho quando o prazo vence.",
           "Escreva a “Descrição”, se quiser. Digite @ para mencionar um colega, que recebe uma notificação.",
           "Clique em “Continuar”. No passo 4, confira o que cada setor vai receber: o aviso âmbar marca o setor sem tarefas. Use “Editar” para voltar ao passo certo.",
+          "Em “Documentos”, anexe arquivos do computador ou clique em “Escolher dos Arquivos da empresa” para levar uma cópia do que já está lá. Os do computador somam até 9 MB no pedido; para mais, anexe depois de enviar.",
           "Clique em “Enviar transferência”. A transferência criada abre em seguida.",
         ],
       },
@@ -408,6 +409,14 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Abra a transferência pelo aviso no sino ou pelo “Enviadas”, em “Em aberto”, onde ela aparece com o selo “Devolvida”.",
           "No cartão “Devolvida pelo” setor, leia o motivo.",
           "Escreva a sua resposta e clique em “Responder e reenviar”. A parte volta a ser nova para o setor, e quem responde por ela é avisado.",
+        ],
+      },
+      {
+        titulo: "Como anexar documentos a uma transferência aberta",
+        passos: [
+          "Abra a transferência e vá até “Documentos”. Use “Anexar” para mandar do computador ou “Dos Arquivos” para copiar o que já está nas pastas da empresa.",
+          "Quem pediu e os responsáveis são avisados. Todos que veem a transferência baixam os documentos.",
+          "Para tirar um documento, use o “⋯” dele. Tira quem anexou, quem pediu a transferência ou o administrador.",
         ],
       },
       {
@@ -602,6 +611,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Cada evento vira uma tarefa só, e só o que acontecer depois de ligado o gatilho. O interruptor liga e desliga; desligar não apaga as tarefas já abertas. Excluir fica no “⋯”.",
           "No Societário, “Licença a 30 dias de vencer” e “Certidão a 15 dias de vencer” abrem a tarefa de renovação com o vencimento como prazo. Renovada (com a data nova), a licença ou certidão abre outra tarefa no vencimento seguinte.",
           "“Solicitação do portal chegou ao setor” abre uma tarefa para cada solicitação que o cliente abrir num assunto do setor, com o prazo de resposta como prazo da tarefa.",
+          "“Transferência chegou ao setor” abre uma tarefa assim que outro setor manda uma transferência, com a empresa ou a pessoa, a prioridade, o prazo e, na descrição, a instrução e as tarefas do setor. Se a transferência já vem com responsável, a tarefa fica com ele; senão, com o responsável do gatilho. Finalizar ou devolver continua sendo na transferência.",
           "No DP, “Rescisão registrada”, “Férias registradas” e “Afastamento lançado” abrem uma tarefa por lançamento, com a pessoa e a empresa no nome. O motivo do afastamento não vai para a tarefa.",
           "No Recrutamento, “Vaga aberta” e “Candidatura nova numa vaga” abrem uma tarefa por vaga ou por candidato. A de candidatura pode abrir muitas tarefas numa vaga concorrida: ligue num quadro próprio da triagem.",
           "No Fiscal, “SPED parou e precisa de alguém” abre uma tarefa quando a geração do SPED pelo agente para com um aviso, com o aviso na descrição.",
@@ -636,13 +646,13 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como achar as pastas de uma empresa",
         passos: [
-          "Na barra lateral, abra o grupo “Atendimento” e escolha “Arquivos”. Digite na busca o nome ou o CNPJ da empresa. O resultado vem em dois grupos: “Empresas”, com as que batem com o texto, e “Arquivos”. Clique na empresa para abrir as pastas dela. Pela ficha da empresa, a aba “Arquivos” mostra as mesmas pastas.",
-          "Na lista de empresas, o número à direita é quantos documentos a empresa tem (pastas e “Do Connect”). Âmbar com “!” é envio do cliente que ninguém da equipe abriu ainda: a empresa vem no topo, e o clique abre direto em “Enviados pelo cliente”.",
-          "A lista mostra 12 empresas por página — primeiro as com envio novo, depois as com movimento mais recente. Use “Próxima” ou a busca para achar as outras.",
-          "Clique numa pasta para abrir. A trilha no topo leva de volta a qualquer nível.",
+          "Na barra lateral, clique em “Arquivos”. Digite na busca o nome ou o CNPJ da empresa: as empresas aparecem primeiro, e os arquivos com esse texto no nome chegam logo depois. Clique na empresa para abrir as pastas dela. Pela ficha da empresa, a aba “Arquivos” mostra as mesmas pastas.",
+          "A lista mostra, de cada empresa, o CNPJ, quando chegou o último arquivo e quantos arquivos ela tem. A marca “envios novos” é o que o cliente mandou e ninguém da equipe abriu ainda: a empresa vem no topo, e o clique abre direto em “Enviados pelo cliente”.",
+          "Clique no nome de uma coluna (Nome, Data de modificação, Tipo, Tamanho) para pôr a lista nessa ordem, como no Explorador do Windows. Clique de novo para inverter.",
+          "Clique na linha de uma pasta para abrir. Para sair dela, use “Voltar”, na barra em cima da lista, que sobe uma pasta, ou clique em qualquer nome do caminho ao lado.",
+          "“Data de modificação” é a data do arquivo no computador ou na pasta de rede de onde ele veio. Quem mandou e quando aparece ao passar o mouse em “Enviado por”.",
           "Para achar um arquivo sem saber a empresa, use a mesma busca: digite o nome do arquivo e veja o grupo “Arquivos”. Em “Filtros”, o “Tipo” vale só para os arquivos.",
           "Dentro de uma empresa, a busca no topo olha o nome dos arquivos em todas as pastas dela.",
-          "Em “Chegou do cliente”, no início dos Arquivos, estão os 6 envios mais recentes dos clientes pelo portal, dos últimos 30 dias. Os outros estão em “Enviados pelo cliente” de cada empresa.",
         ],
       },
       {
@@ -653,18 +663,18 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Para criar uma pasta, clique em “Nova pasta”. Em “Quem vê”, escolha um ou mais setores quando a pasta for só deles: quem é de um dos setores escolhidos vê a pasta e tudo que estiver dentro. Em branco, todos que veem a empresa.",
           "Para trocar quem vê uma pasta, use “Compartilhar” no “⋯” dela.",
           "No “⋯” de cada pasta ou arquivo, use “Renomear”, “Mover” ou “Mandar para a lixeira”. As pastas do modelo e “Enviados pelo cliente” não têm essas opções.",
-          "O que vai para a lixeira fica 30 dias em “Lixeira”, no início dos Arquivos, e dá para restaurar: volta ao lugar de onde saiu. Depois disso some de vez.",
+          "O que vai para a lixeira fica 30 dias em “Lixeira”, no “⋯” do início dos Arquivos, e dá para restaurar: volta ao lugar de onde saiu. Depois disso some de vez.",
         ],
       },
       {
         titulo: "Como mover ou mandar para a lixeira vários arquivos de uma vez",
         passos: [
-          "Abra a pasta e marque a caixa de cada arquivo, ou “Selecionar os arquivos”, no alto da lista, para marcar todos os da página. As pastas não entram na seleção.",
+          "Abra a pasta e marque a caixa de cada arquivo, ou a do cabeçalho da lista, para marcar todos os da página. As pastas não entram na seleção.",
           "Na barra que aparece embaixo, clique em “Mover” e escolha a pasta, ou em “Mandar para a lixeira”. Só aparecem as pastas em que você pode mexer, da mesma empresa.",
           "Confira a prévia. O arquivo que não pode ir aparece primeiro, com o motivo, e fica como está: por exemplo, quando já existe outro com o mesmo nome na pasta de destino. Se o cliente passar a ver os arquivos, ou deixar de ver, a prévia avisa.",
           "Confirme no botão, que diz quantos arquivos mudam.",
           "Para voltar atrás, clique em “Desfazer”, na faixa verde acima da lista. Ela fica ali até você fechar, fazer outra ação em lote ou sair da tela. Depois disso, o que foi para a lixeira ainda pode ser restaurado por 30 dias.",
-          "“Renomear pelo padrão” está em teste e, por enquanto, só a Tech e o Super Admin veem: o Connect lê até 25 notas por vez e monta o nome pelo mesmo padrão das regras automáticas.",
+          "Em “Renomear pelo padrão”, o Connect lê até 25 notas por vez e monta o nome pelo mesmo padrão das regras automáticas.",
         ],
       },
       {
@@ -697,7 +707,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como ver os anexos que já estão no Connect",
         passos: [
-          "Nas pastas de uma empresa, abra “Do Connect”. Ali estão os anexos das solicitações, pendências, processos do Societário, envios ao cliente e os documentos da ficha, por origem.",
+          "Nas pastas de uma empresa, abra “Do Connect”. Ali estão os anexos das solicitações, pendências, processos do Societário, envios ao cliente, transferências, tarefas do quadro, contas a pagar e a receber e os documentos da ficha, por origem.",
           "Cada grupo começa fechado; clique para abrir. O nome baixa o arquivo, e a linha de baixo leva à solicitação, à pendência ou ao processo de onde ele veio.",
           "Para organizar, use “Guardar numa pasta” no “⋯”: uma cópia vai para a pasta escolhida, e o anexo continua onde estava.",
         ],
@@ -712,15 +722,39 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como ligar a regra automática de uma pasta",
         passos: [
-          "Em teste: por enquanto só a Tech e o Super Admin veem as regras. Quando for liberada, aparece para todos.",
-          "Abra a pasta, clique no “⋯” ao lado de “Enviar arquivos” e escolha “Regras desta pasta”. Configura quem coordena um dos setores da pasta; em pasta sem setor, quem coordena qualquer setor; nas pastas do escritório, quem coordena a Controladoria.",
-          "Escolha o tipo de documento e o padrão do nome. “Notas de serviço (NFS-e)” lê PDF e dá nomes como “NFS - 988 PINHAIS - 2.275,00”. “Notas de saída (NF-e)” lê o XML e o PDF e dá nomes como “NF 1234 - EMPRESA EXEMPLO”, pelo destinatário. Use “Ver prévia” para ver como ficariam os arquivos mais novos da pasta, sem mudar nada.",
-          "Com “Mover para a pasta do prestador” ligado (na NF-e, “do emitente”), a nota vai para a subpasta com o nome da empresa desse CNPJ no Connect. A subpasta é criada na primeira vez.",
-          "Confira os interruptores — “Regra ligada”, “Vale para as subpastas” e os outros já vêm ligados — e clique em “Salvar regra”. Para parar, desligue “Regra ligada” e salve de novo: a regra fica guardada.",
-          "A regra lê o que chega pela tela, pelo portal, pela API e pela pasta de rede, em até um minuto. O que os módulos do Connect guardam sozinhos não passa pela regra.",
-          "O que der errado fica onde chegou, com o selo “Precisa de revisão” e o motivo. O mesmo arquivo, ou a mesma nota, enviado de novo fica com o selo “Duplicado”; o XML e o PDF da mesma NF-e não contam como repetidos. A NF-e recebida, em que a empresa da pasta é a destinatária, também fica para revisão. Nada é apagado. Depois de acertar, use “Tentar de novo na regra” no “⋯” do arquivo.",
+          "Abra a pasta, clique no “⋯” ao lado de “Enviar arquivos” e escolha “Regras desta pasta”. Configura quem coordena um dos setores da pasta; em pasta sem setor, quem coordena qualquer setor. Na pasta do escritório sem setor, quem coordena a Controladoria.",
+          "Escolha o que a regra faz e clique em “Continuar”. “Renomear e organizar” troca o nome das notas ou separa os XMLs por empresa e mês. “Converter” cria um arquivo novo ao lado: o PDF de um XML, o TXT do Domínio ou a planilha do Omie. “Ler e tirar os dados” renomeia notas recebidas, contratos, folhas e recibos e guarda o que leu.",
+          "Ajuste o que aparecer: o padrão do nome, a subpasta de destino, se vale para as subpastas. Use “Ver prévia” para ver como ficariam os arquivos mais novos da pasta, sem mudar nada.",
+          "Clique em “Salvar regra”. Para parar, desligue “Regra ligada” e salve de novo: a regra fica guardada.",
+          "A regra lê o que chega pela tela, pelo portal, pela API e pela pasta de rede, em até um minuto. O que os módulos do Connect guardam sozinhos, e o que a própria regra cria, não passa pela regra.",
+          "O que der errado fica onde chegou, com o selo “Precisa de revisão” e o motivo. O mesmo arquivo, ou a mesma nota, enviado de novo fica com o selo “Duplicado”; o XML e o PDF da mesma nota não contam como repetidos. Nada é apagado. Depois de acertar, use “Tentar de novo na regra” no “⋯” do arquivo.",
           "Para receber um cartão quando um envio precisar de revisão, deixe ligado “Abrir cartão quando precisar de revisão” e escolha o “Setor do quadro”. No quadro desse setor, ligue o gatilho “Arquivo precisa de revisão (regra da pasta)”, na Abertura automática.",
-          "O histórico de cada envio fica em “Regras desta pasta”, em “Histórico”.",
+          "O histórico de cada envio fica na mesma janela, em “Histórico”.",
+        ],
+      },
+      {
+        titulo: "Como ver todas as regras das pastas",
+        passos: [
+          "Abra “Regras das pastas”, em Arquivos. A tabela mostra as regras das pastas que você vê: a empresa, a pasta, o que a regra faz, o último arquivo lido e quantos estão para revisar. As que têm arquivo parado vêm primeiro.",
+          "Procure pela empresa, pela pasta ou pelo que a regra faz. Em “Filtros”, escolha só as que têm arquivo para revisar, ou as desligadas.",
+          "Clique em “Abrir regra” para mudar a regra ou ver o histórico.",
+          "Para criar, clique em “Nova regra”, escolha a empresa (ou as pastas do escritório), abra a pasta onde os arquivos chegam e clique em “Usar”.",
+        ],
+      },
+      {
+        titulo: "Como baixar a planilha do que a regra leu",
+        passos: [
+          "Vale para as regras de notas, contratos, folha de pagamento e recibos de autônomo. Abra a regra e clique em “Baixar planilha do que a regra leu”.",
+          "Vem uma linha por nota ou contrato; na folha, uma por funcionário; nos recibos, uma por recibo. Só entra o arquivo que ficou pronto e ainda está nos Arquivos.",
+          "Nas notas recebidas, as retenções (PIS, COFINS, CSLL, IRRF e INSS) vêm zeradas: confira na nota antes de lançar.",
+        ],
+      },
+      {
+        titulo: "Quando a regra usa IA",
+        passos: [
+          "“Notas recebidas de fornecedores” e “Contratos” têm o selo “Usa IA”: o documento é enviado à IA que o escritório configurou. Um administrador precisa ligar as duas leituras em Configurações › Inteligência artificial.",
+          "Cada regra tem um teto por mês. No teto, ela para de ler, e o que chegar fica para revisão até o mês virar ou alguém aumentar o teto.",
+          "O Connect confere com o PDF o que a IA leu. Se o número, o valor ou o nome não aparecem no documento, o arquivo fica para revisão. No PDF escaneado não há com o que conferir: confira você.",
         ],
       },
       {
@@ -736,9 +770,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "Com os Arquivos ligados, a aba “Documentos” da ficha da empresa dá lugar à aba “Arquivos”. Os documentos que estavam lá aparecem em “Do Connect”, e os vencimentos deles continuam avisando.",
       "As “Pastas do escritório” são os arquivos da casa, fora das empresas: não aparecem no portal do cliente.",
       // Vieram do artigo de Configurações com a tela, em 02/12/2026 (MEL-945).
-      "Modelo de pastas (botão no topo dos Arquivos, para Administrador e Super Admin): são as pastas que toda empresa ganha nos Arquivos. Mudar o nome vale na hora para todas, e mudar os setores, para as que ainda seguem o modelo; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
+      "Modelo de pastas (no “⋯” do início dos Arquivos, para Administrador e Super Admin): são as pastas que toda empresa ganha nos Arquivos. Mudar o nome vale na hora para todas, e mudar os setores, para as que ainda seguem o modelo; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
       "“Nasce compartilhada com o cliente”, no modelo de pastas, vale para as empresas que ganharem a pasta daqui em diante; em cada empresa a equipe pode mudar.",
-      "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali: uma por uma em “Ligar no piloto”, ou em “Ligar várias”, que aceita a busca, a escolha de várias e “Todas as ativas”, e pede confirmação. Desligar é no interruptor de cada empresa.",
+      "Pasta de rede (no “⋯” do início dos Arquivos, para Administrador e Super Admin): o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali: no interruptor de cada uma, ou em “Ligar empresas”, que aceita a busca, a escolha de várias e “Todas as ativas”, e pede confirmação.",
     ],
   },
 

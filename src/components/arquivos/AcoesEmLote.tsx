@@ -13,7 +13,7 @@ import { Selo } from "@/components/ui/Selo";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { useToast } from "@/components/ui/Toast";
 import { MAXIMO_DE_LEITURAS, contarArquivos, fraseDoLote, type AcaoDoLote, type LoteFeito, type PreviaDoLote, type TipoDaAcao } from "@/lib/drive/lote";
-import { PADROES_DE_NOME, ROTULO_DO_TIPO } from "@/lib/drive/regrasDaPasta/regras";
+import { DEFINICAO_DO_TIPO, PADROES_NO_LOTE } from "@/lib/drive/regrasDaPasta/tipos";
 import type { DestinoNaTela } from "@/lib/drive/tela";
 import { desfazerLote, excluirEmLote, moverEmLote, renomearEmLote, verPreviaDoLote } from "@/app/(app)/arquivos/loteActions";
 
@@ -143,9 +143,9 @@ export function DialogoDoLote({
             <CampoForm label="Padrão do nome" htmlFor="lote-padrao" helper="O Connect lê cada nota e monta o nome. Nada muda antes de você confirmar.">
               <Select id="lote-padrao" value={escolha} disabled={aplicando} onChange={(e) => escolher(e.target.value)}>
                 <option value="">Escolha o padrão</option>
-                {PADROES_DE_NOME.map((p) => (
+                {PADROES_NO_LOTE.map((p) => (
                   <option key={p.codigo} value={p.codigo}>
-                    {ROTULO_DO_TIPO[p.tipo]}: {p.modelo}
+                    {DEFINICAO_DO_TIPO[p.tipo].rotulo}: {p.modelo}
                   </option>
                 ))}
               </Select>

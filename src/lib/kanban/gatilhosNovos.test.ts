@@ -18,13 +18,16 @@ const prisma = {
   clientRequest: { findMany: vi.fn() },
   financeApprovalEvent: { findMany: vi.fn() },
   lead: { findMany: vi.fn() },
+  handoffSector: { findMany: vi.fn() },
+  person: { findMany: vi.fn() },
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => prisma }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const modulos = vi.hoisted(() => ({ isModuleEnabled: vi.fn() }));
 vi.mock("@/lib/modules", () => modulos);
+vi.mock("@/lib/sectors", async (original) => ({ ...(await original<typeof import("@/lib/sectors")>()), getSectorMaps: vi.fn().mockResolvedValue({ labels: { societario: "Societário" } }) }));
 vi.mock("@/lib/sectorUsers", () => ({ getSectorUsers: vi.fn().mockResolvedValue([]) }));
-const criadas: { title: string; description: string; dueDate: Date | null; origemId: string; origemTipo: string }[] = [];
+const criadas: ({ title: string; description: string; dueDate: Date | null; origemId: string; origemTipo: string } & Record<string, unknown>)[] = [];
 vi.mock("@/lib/enderecoCurtoNumeracao", () => ({
   criarComNumero: vi.fn(async (_tipo: string, _tenant: string, fn: (tx: unknown, n: number) => Promise<unknown>) => {
     let item: { title: string; description: string; dueDate: Date | null } | null = null;
@@ -79,6 +82,40 @@ describe("solicitação do portal chegou ao setor", () => {
     modulos.isModuleEnabled.mockResolvedValue(false);
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(0);
     expect(prisma.serviceRequest.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("transferência chegou ao setor (FUN-1425)", () => {
+  const parte = (extra: object = {}) => ({
+    id: "p1", instruction: "Conferir o <saldo>", assignees: [{ userId: "ana" }], tasks: [{ title: "Baixar a inscrição" }],
+    handoff: { number: 8, subject: "Baixa de CNPJ", description: "Geral", fromSector: "societario", priority: "HIGH", prazo: new Date("2026-12-20T00:00:00Z"), entityType: "COMPANY", entityId: "c1" },
+    ...extra,
+  });
+
+  it("abre a tarefa da parte do setor, com a empresa, o prazo, a prioridade e quem responde pela parte", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("transferencia.no_setor", "fiscal")]);
+    prisma.handoffSector.findMany.mockResolvedValue([parte()]);
+    prisma.company.findMany.mockResolvedValue([{ id: "c1", name: "PADARIA EXEMPLO LTDA", displayName: "Padaria Exemplo" }]);
+    prisma.person.findMany.mockResolvedValue([]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
+    expect(prisma.handoffSector.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "t1", sectorCode: "fiscal", status: { in: ["NEW", "IN_PROGRESS"] } });
+    expect(criadas[0]).toMatchObject({
+      title: "Transferência nº 8 — Baixa de CNPJ · Padaria Exemplo", origemTipo: "HandoffSector", origemId: "p1", priority: 1,
+      entityType: "COMPANY", entityId: "c1", dueDate: new Date("2026-12-20T00:00:00Z"), assignees: { create: [{ userId: "ana" }] },
+    });
+    expect(criadas[0].description).toContain("Conferir o &lt;saldo&gt;");
+    expect(criadas[0].description).toContain("<li>Baixar a inscrição</li>");
+    expect(criadas[0].description).toContain("pelo setor Societário");
+  });
+
+  it("empresa que não existe mais: abre sem vínculo e sem responsável", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("transferencia.no_setor", "fiscal")]);
+    prisma.handoffSector.findMany.mockResolvedValue([parte({ assignees: [], tasks: [] })]);
+    prisma.company.findMany.mockResolvedValue([]);
+    prisma.person.findMany.mockResolvedValue([]);
+    await rodarGatilhosDosQuadros();
+    expect(criadas[0].title).toBe("Transferência nº 8 — Baixa de CNPJ");
+    expect(criadas[0]).not.toHaveProperty("entityId");
   });
 });
 

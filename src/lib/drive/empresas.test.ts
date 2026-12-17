@@ -191,8 +191,8 @@ describe("a conta por pasta (MEL-1155)", () => {
     const sql = chamadas.find((c) => c.tabela === "$queryRaw")?.args.where?.sql as string;
     expect(sql).toContain("FORCE INDEX");
     expect(chamadas.some((c) => c.tabela === "driveFile.groupBy")).toBe(false);
-    // Último movimento primeiro: a Beta, com arquivo de agora.
-    expect(r.itens.map((e) => [e.nome, e.documentos])).toEqual([["Beta Ltda", 7], ["Alfa Ltda", 3]]);
+    // Sem coluna escolhida, pelo nome (MEL-1418).
+    expect(r.itens.map((e) => [e.nome, e.documentos])).toEqual([["Alfa Ltda", 3], ["Beta Ltda", 7]]);
   });
 
   it("sem o índice no banco, conta pelo groupBy, com o mesmo resultado", async () => {
@@ -201,16 +201,34 @@ describe("a conta por pasta (MEL-1155)", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const r = await empresasDosArquivos(ctx("ADMIN"), { pagina: 1, agora: AGORA });
     expect(chamadas.some((c) => c.tabela === "driveFile.groupBy")).toBe(true);
-    expect(r.itens.map((e) => [e.nome, e.documentos])).toEqual([["Beta Ltda", 7], ["Alfa Ltda", 3]]);
+    expect(r.itens.map((e) => [e.nome, e.documentos])).toEqual([["Alfa Ltda", 3], ["Beta Ltda", 7]]);
+  });
+
+  it("pela coluna Arquivos ou Último arquivo, conta todas e ordena", async () => {
+    cenario();
+    const r = await empresasDosArquivos(ctx("ADMIN"), { pagina: 1, ordem: { por: "arquivos", sentido: "desc" }, agora: AGORA });
+    expect(r.itens.map((e) => e.nome)).toEqual(["Beta Ltda", "Alfa Ltda"]);
   });
 });
 
 describe("empresasDosArquivos — a lista do início", () => {
-  it("só as ativas do escritório, 12 por página", async () => {
-    estado.empresas = Array.from({ length: 30 }, (_, i) => empresa(`e${i}`, `Empresa ${String(i).padStart(2, "0")}`));
+  it("só as ativas do escritório, 25 por página, e só as da página têm os arquivos contados (BUG-1419)", async () => {
+    estado.empresas = Array.from({ length: 60 }, (_, i) => empresa(`e${i}`, `Empresa ${String(i).padStart(2, "0")}`));
     const r = await empresasDosArquivos(ctx("ADMIN"), { pagina: 2, agora: AGORA });
     expect(chamadas.find((c) => c.tabela === "company")?.args.where).toEqual({ tenantId: "t", status: "ACTIVE" });
-    expect(r).toMatchObject({ pagina: 2, paginas: 3, total: 30, comNovidade: 0 });
-    expect(r.itens.map((e) => e.nome)).toEqual(Array.from({ length: 12 }, (_, i) => `Empresa ${i + 12}`));
+    expect(r).toMatchObject({ pagina: 2, paginas: 3, total: 60, comNovidade: 0 });
+    expect(r.itens.map((e) => e.nome)).toEqual(Array.from({ length: 25 }, (_, i) => `Empresa ${i + 25}`));
+    expect(chamadas.find((c) => c.tabela === "doConnect")?.args.where).toEqual({ ids: r.itens.map((e) => e.id) });
+    const contadas = chamadas.find((c) => c.tabela === "driveFolder")?.args.where?.companyId as { in: string[] };
+    expect(contadas.in).toHaveLength(25);
+  });
+
+  it("o envio que ninguém abriu põe a empresa na frente, sem ler a árvore do escritório", async () => {
+    estado.empresas = [empresa("e1", "Alfa Ltda"), empresa("e2", "Beta Ltda")];
+    estado.pastas = [pasta("enviados-2", "e2", { systemKey: "enviados" })];
+    estado.envios = [{ folderId: "enviados-2", createdAt: ontem }];
+    const r = await empresasDosArquivos(ctx("ADMIN"), { pagina: 1, agora: AGORA });
+    expect(r.itens.map((e) => [e.nome, e.novos])).toEqual([["Beta Ltda", 1], ["Alfa Ltda", 0]]);
+    expect(r.comNovidade).toBe(1);
   });
 });

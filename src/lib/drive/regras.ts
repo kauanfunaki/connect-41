@@ -89,6 +89,17 @@ function alcancaAsListas(caminho: readonly PastaDoDrive[], alcanca: (setor: stri
   return listasDoCaminho(caminho).every((lista) => lista.some(alcanca));
 }
 
+/**
+ * A data de modificação que veio com o arquivo, em milissegundos (o
+ * `lastModified` do navegador, o `mtime` da rede). `null` para o que não é
+ * data, para o futuro e para antes de 1980 (o zero de quem não sabe a data).
+ */
+export function lerDataDeModificacao(bruto: unknown, agora = new Date()): Date | null {
+  const ms = typeof bruto === "string" && /^\d{1,15}(\.\d+)?$/.test(bruto) ? Math.floor(Number(bruto)) : NaN;
+  if (!Number.isFinite(ms) || ms < Date.UTC(1980, 0, 2) || ms > agora.getTime() + 86_400_000) return null;
+  return new Date(ms);
+}
+
 /** Excluída, ou dentro de uma pasta excluída. */
 export function caminhoNaLixeira(caminho: readonly PastaDoDrive[]): boolean {
   return caminho.some((p) => p.deletedAt !== null);
