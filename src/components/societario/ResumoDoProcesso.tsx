@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { formatInstantDate, formatarReaisDeCentavos } from "@/lib/format";
 import { duracaoDoLancamento } from "@/lib/horas/edicao";
@@ -20,6 +22,7 @@ export function ResumoDoProcesso({
   aPagarCentavos,
   minutos,
   proximoPrazo,
+  atalhos = [],
 }: {
   prazo: Prazo;
   encerrado: boolean;
@@ -27,6 +30,8 @@ export function ResumoDoProcesso({
   aPagarCentavos: number;
   minutos: number;
   proximoPrazo: { quando: Date; onde: string } | null;
+  /** Para onde se vai daqui: a empresa, a visão societária e o cartão (17/12/2026, MEL-1416 — eram botões do alto). */
+  atalhos?: { rotulo: string; href: string }[];
 }) {
   const previsto =
     prazo.previstoMin !== null && prazo.previstoMax !== null && prazo.previstoMin !== prazo.previstoMax
@@ -103,6 +108,21 @@ export function ResumoDoProcesso({
           </div>
         )}
       </dl>
+
+      {atalhos.length > 0 && (
+        <nav aria-label="Ver também" className="-mx-2 flex flex-col border-t border-border-soft pt-2">
+          {atalhos.map((a) => (
+            <Link
+              key={a.href}
+              href={a.href}
+              className="flex items-center justify-between gap-3 rounded-md px-2 py-2 text-ui text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg"
+            >
+              {a.rotulo}
+              <ChevronRight size={15} aria-hidden className="flex-shrink-0 text-fg-muted" />
+            </Link>
+          ))}
+        </nav>
+      )}
     </Card>
   );
 }

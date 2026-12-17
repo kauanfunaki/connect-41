@@ -15,6 +15,7 @@ import { RadioGroup } from "@/components/ui/RadioGroup";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { AcaoNoAlto } from "@/components/shared/AcaoNoAlto";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { useToast } from "@/components/ui/Toast";
 import { excluirQuestaoAction, salvarQuestaoAction } from "@/app/(app)/academia/actions";
@@ -117,7 +118,7 @@ export function QuestoesDaAcademia({ questoes, podeExcluir }: { questoes: Questa
           contagem={contarItens(visiveis.length, "questão", "questões")}
           total={<AtivosPorNivel itens={questoes} minimo={MINIMO_DE_QUESTOES_POR_NIVEL} />}
           filtros={<FiltrosDoBanco filtro={filtro} onChange={setFiltro} feminino />}
-          acoes={nova}
+          acoes={<AcaoNoAlto>{nova}</AcaoNoAlto>}
         >
           <BancoPorNivel
             itens={visiveis}

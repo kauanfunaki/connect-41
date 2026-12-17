@@ -297,16 +297,16 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       {
         titulo: "Pausar, retomar ou encerrar um processo",
         passos: [
-          "No topo do processo, clique em “Esperar o cliente” ou em “Suspender” para pausá-lo; escreva o “Motivo” e clique em “Confirmar”.",
-          "Para encerrar sem conclusão, abra o menu ⋯ e escolha “Indeferir” ou “Cancelar”.",
+          "No alto do processo, clique na situação (“Em andamento ▾”) e em “Esperar o cliente” ou “Suspender” para pausá-lo; escreva o “Motivo” e clique em “Confirmar”.",
+          "Para encerrar sem conclusão, clique na situação e escolha “Cancelar o processo” ou “Marcar como indeferido”.",
           "Escreva o “Motivo” e clique em “Indeferir” ou em “Cancelar o processo”.",
-          "Para voltar a tocar o processo, clique em “Retomar”.",
+          "Para voltar a tocar o processo, clique em “Retomar”, ao lado do motivo.",
         ],
       },
       {
         titulo: "Conferir os avisos da Junta",
         passos: [
-          "Abra “Avisos da Junta”, no grupo Operação do menu do Societário: o número ao lado do item é o de avisos pendentes. O botão “avisos da Junta” no alto de “Processos” leva à mesma tela.",
+          "Abra “Avisos da Junta”, no grupo Operação do menu do Societário: o número ao lado do item é o de avisos pendentes. Quando há algum, a linha “Esperando você”, no alto de “Processos”, leva à mesma tela.",
           "Cada aviso é um e-mail do Empresa Fácil que chegou no endereço do Societário. O Connect lê o e-mail e sugere o desfecho.",
           "Confira o texto do órgão e clique em “Aplicar no protocolo”, ou em “Descartar” se não houver nada novo. Quem aplica é você.",
           "Os avisos pendentes de um processo também aparecem dentro dele, em “Avisos da Junta por e-mail”, para quem atua no setor.",
@@ -325,7 +325,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       {
         titulo: "Revisar as propostas da Ceci",
         passos: [
-          "Clique em “Ceci · Societário”, no alto de “Processos”. O botão aparece para a coordenação.",
+          "No alto de “Processos”, abra o “⋯” e clique em “Ceci · Societário”. Ele aparece para a coordenação. Quando há proposta para revisar, a linha “Esperando você” leva direto a ela.",
           "Clique em “Rodar varredura” para a Ceci procurar as pendências do setor. A leitura de contrato social fica na tela de sócios de cada empresa: a IA lê participação, quotas, capital e quem administra.",
           "Em “Esperando revisão”, clique em “Revisar →” na proposta.",
           "Na varredura, desmarque o que não quer encaminhar e clique em “Encaminhar”. Encaminhar sobe a prioridade de cada processo para alta e avisa o responsável com o próximo passo.",
@@ -367,7 +367,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         passos: [
           "No botão “⋯” do alto de “Processos”, escolha “Roteiros dos processos”.",
           "Na coluna “Cor no quadro”, clique em “Cor” na linha do tipo e escolha uma das cores. “Sem cor” tira a cor do tipo.",
-          "A cor aparece na faixa do cartão em “Ver no kanban”, na etiqueta do tipo na fila e no alto do processo, sempre com o nome do tipo escrito.",
+          "A cor aparece na faixa do cartão no “Kanban”, na etiqueta do tipo na fila e no alto do processo, sempre com o nome do tipo escrito.",
           "Sugestão, para seguir as cores que o setor já usava no Trello: roxo para Constituição, vermelho para Baixa, verde-limão para Alteração e Filial, amarelo para Alvará e Licenças, e rosa para os outros (regularização e avulsas).",
         ],
       },
@@ -375,7 +375,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         titulo: "Ver o processo no Quadro de tarefas",
         passos: [
           "Todo processo vira um cartão no Quadro de tarefas do setor, sozinho, assim que é aberto. O padrão é o espaço “Processos”, na lista “Processos societários”; a coordenação do setor pode escolher outra lista em “Abertura automática”.",
-          "Para abrir o cartão, clique em “Ver no quadro”, no alto do processo, ou no ícone do quadro ao lado de “Abrir”, na linha da fila (no computador). A lista abre com o cartão por cima.",
+          "Para abrir o cartão, clique em “Cartão no quadro”, no “Resumo” do processo, ou no ícone do quadro ao lado de “Abrir”, na linha da fila (no computador). A lista abre com o cartão por cima.",
           "No cartão, o selo “Automático · Processo nº” diz de onde ele veio, e “Abrir processo” volta para cá.",
           "A coluna, o responsável, a prioridade e o prazo do cartão vêm do processo e andam sozinhos: registre no processo, e o cartão acompanha.",
           "Comentário, etiqueta, anexo, checklist e capa ficam livres no cartão, para a equipe se organizar no quadro.",
@@ -384,13 +384,13 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
     ],
     dicas: [
       "Item obrigatório do checklist em aberto trava o “Concluir”. Nas etapas que vão a um órgão não há essa trava: confira o checklist antes de protocolar.",
-      "O cliente vê no portal o motivo de pausa ou encerramento e tudo o que for escrito em “Abrir conversa e documentos”; a cada mensagem ele é avisado por e-mail. Para anotação interna, comente no cartão do processo, em “Ver no quadro”. O bloco “Observações internas” é só de leitura e aparece nos processos que vieram do Trello.",
+      "O cliente vê no portal o motivo de pausa ou encerramento e tudo o que for escrito em “Abrir conversa e documentos”; a cada mensagem ele é avisado por e-mail. Para anotação interna, comente no cartão do processo, em “Cartão no quadro”. O bloco “Observações internas” é só de leitura e aparece nos processos que vieram do Trello.",
       "Quando a última etapa é a de envio ao cliente, feita pelo robô, o Connect avisa o cliente pelo portal e por e-mail e conclui a etapa sozinho. Sem usuário ativo no portal, ela fica com a equipe.",
       "O roteiro do processo é congelado na abertura, para o processo não mudar embaixo de quem está tocando ele. A versão aparece no pé da tela do processo.",
       "Em “Taxas”, lance a guia da Junta, o DAM ou a taxa do Bombeiros quando sair. Ligada da 2ª apresentação em diante, a taxa conta como custo das voltas do processo.",
       "As horas lançadas em “Horas trabalhadas” entram nas horas de operação da Gestão.",
       "Em “Pergunte à Ceci”, no fim de “Processos”, pergunte sobre a fila — o que está parado, o que está em exigência, o que dá para destravar — ou peça para abrir um processo. A Ceci lê os mesmos processos que você vê e não altera nada: toda mudança passa pelo seu clique na sugestão.",
-      "“Ver no kanban” mostra a mesma fila em colunas por situação. A coluna é a situação que os protocolos dizem: o cartão muda de coluna quando o desfecho é registrado no processo, e não arrastando. O “Ver no quadro” de lá leva à lista dos processos no Quadro de tarefas.",
+      "“Kanban”, na barra da lista, mostra a mesma fila em colunas por situação. A coluna é a situação que os protocolos dizem: o cartão muda de coluna quando o desfecho é registrado no processo, e não arrastando. O “Ver no quadro”, no “⋯” de lá, leva à lista dos processos no Quadro de tarefas.",
       "O cartão do processo no quadro não conta na Gestão, no Meu dia nem nos alertas: o processo já conta, e o mesmo trabalho não entra duas vezes.",
     ],
   },
@@ -416,7 +416,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       {
         titulo: "Importar licenças de uma planilha",
         passos: [
-          "Clique em “Importar planilha” e em “Baixar o modelo (.xlsx)”.",
+          "No alto da tela, abra o “⋯”, clique em “Importar planilha” e em “Baixar o modelo (.xlsx)”.",
           "Preencha o modelo do Connect: uma licença por linha, com o CNPJ da empresa.",
           "Suba a planilha e clique em “Conferir”. Antes de gravar, a tela mostra o que entra, o que já está cadastrado e o que tem erro.",
           "Clique em “Importar”. Só as novas são gravadas; as linhas com erro ficam de fora para corrigir e importar de novo.",
@@ -425,7 +425,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       {
         titulo: "Receber os vencimentos por e-mail",
         passos: [
-          "Clique em “Avisos por e-mail”.",
+          "No alto da tela, abra o “⋯” e clique em “Avisos por e-mail”.",
           "Ligue “Enviar o e-mail diário” e escreva em “Quem recebe” um e-mail por linha, ou separados por vírgula.",
           "Clique em “Salvar” e, se quiser, em “Enviar teste” para mandar agora à lista salva o que está na janela hoje.",
           "O e-mail sai uma vez por dia, a partir das 7h, com uma tabela do que pede atenção. Cada documento entra uma vez por marco: o que já foi avisado não se repete no dia seguinte.",
@@ -450,7 +450,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       {
         titulo: "Conferir as inscrições estaduais do Paraná",
         passos: [
-          "Clique em “Inscrição estadual”, no alto da tela. Na primeira vez, a coordenação do setor clica em “Ligar a conferência diária”: o Connect lê o arquivo do dia na hora.",
+          "Abra a aba “Inscrição estadual”. Na primeira vez, a coordenação do setor clica em “Ligar a conferência diária”: o Connect lê o arquivo do dia na hora.",
           "A lista abre no que pede atenção. Clique nos cartões “Fora de ativa”, “Não encontradas”, “Conferir cadastro”, “Sem inscrição” ou “Ativas” para recortar.",
           "Em “Conferir cadastro”, abra a empresa e corrija a inscrição ou o CNPJ: a inscrição gravada é de outro CNPJ na Receita, ou não é um número do Paraná.",
           "Quando a Receita tem uma inscrição ativa para o CNPJ, a linha mostra “Usar” com o número. Clique e confirme para gravar no cadastro.",

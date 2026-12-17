@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Button } from "@/components/ui/Button";
-import { Contador } from "@/components/ui/Contador";
-import { Plus, Sparkles, Mail, Columns3, AlertTriangle, Landmark, Loader, UserRound, PauseCircle, ListOrdered, FileText } from "lucide-react";
+import { Plus, Sparkles, AlertTriangle, Landmark, Loader, UserRound, PauseCircle, ListOrdered, FileText } from "lucide-react";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { podeNoModulo } from "@/lib/auth/modulo";
@@ -17,6 +16,8 @@ import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { listarFilaLeve, comEtapasAgora, contarPorSituacao, feriadosDoTenant, filtrarPelaBusca } from "@/lib/societario/fila";
 import type { SituacaoDoProcesso } from "@/lib/societario/processo";
 import { PRIORIDADES, PRIORIDADE_LABEL, ehPrioridade } from "@/lib/societario/prioridade";
+import { VisaoDosProcessos } from "@/components/societario/VisaoDosProcessos";
+import { EsperandoVoce } from "@/components/shared/EsperandoVoce";
 import { ProcessosFila, SITUACAO_LABEL } from "@/components/societario/ProcessosFila";
 import { AssistenteDoSocietario } from "@/components/societario/AssistenteDoSocietario";
 import { getSectorUsers } from "@/lib/sectorUsers";
@@ -151,66 +152,53 @@ export default async function ProcessosPage({
     const s = q.toString();
     return s ? `/processos?${s}` : "/processos";
   };
-  // O kanban tem a mesma busca na barra desde 15/10/2026: o `q` vai junto.
-  const filtrosDoKanban = new URLSearchParams(filtrosNaUrl);
 
   return (
     <PageContainer>
       {/* Sem "Voltar": é a página principal do setor, e o menu é o caminho de volta. */}
       <PageHeader
         title="Processos"
+        // Uma ação e o "⋯" (17/12/2026, MEL-1416): eram até cinco botões, quatro
+        // deles levando a outra tela. O kanban virou o "Lista | Kanban" da barra,
+        // e o que espera alguém, a linha "Esperando você".
         action={
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {/* Eram três links de texto (30/09): botão não é link. O aviso da Junta
-            mantém a cor de atenção — é trabalho esperando conferência. */}
-        {avisosPendentes > 0 && (
-          <Button href="/processos/avisos" variant="secondary" className="text-warning-fg! border-warning/40! hover:bg-warning-bg!">
-            <Mail size={14} />
-            {avisosPendentes} {avisosPendentes === 1 ? "aviso da Junta" : "avisos da Junta"}
-          </Button>
-        )}
-        {coordena && (
-          <Button href="/processos/ia" variant="secondary">
-            <Sparkles size={14} />
-            Ceci · Societário
-            {/* As propostas no `Contador`, como o "Classificar" da DRE (15/10/2026):
-                o número ia escrito no texto do botão. */}
-            {propostasDaIa > 0 && (
-              <>
-                <span className="sr-only">: {propostasDaIa === 1 ? "1 proposta para revisar" : `${propostasDaIa} propostas para revisar`}</span>
-                <span aria-hidden className="inline-flex">
-                  <Contador valor={propostasDaIa} tom="marca" className="ml-0.5" />
-                </span>
-              </>
+          <div className="flex flex-wrap items-center gap-2">
+            {(coordena || editaRoteiros) && (
+              <MenuDeMaisAcoes rotulo="Mais ações dos processos" size="md" width={300} sempreMenu classeDoGatilho="h-9! w-9!">
+                {coordena && (
+                  <ItemDoMenu href="/processos/ia" icone={<Sparkles />} descricao="O que os agentes do setor fazem e as propostas para revisar.">
+                    Ceci · Societário
+                  </ItemDoMenu>
+                )}
+                {editaRoteiros && (
+                  <>
+                    <ItemDoMenu href="/processos/roteiros" icone={<ListOrdered />} descricao="Etapas, órgãos e checklist de cada tipo de processo.">
+                      Roteiros dos processos
+                    </ItemDoMenu>
+                    <ItemDoMenu href="/processos/modelos" icone={<FileText />} descricao="Contrato, alteração e distrato em .docx, com advogados e testemunhas.">
+                      Modelos de documento
+                    </ItemDoMenu>
+                  </>
+                )}
+              </MenuDeMaisAcoes>
             )}
-          </Button>
-        )}
-        <Button href={filtrosDoKanban.size > 0 ? `/processos/kanban?${filtrosDoKanban}` : "/processos/kanban"} variant="secondary">
-          <Columns3 size={14} />
-          Ver no kanban
-        </Button>
-        {/* A abertura em três passos (04/11/2026) é página própria: a janela
-            não comportava o checklist nem o pedido ao cliente. */}
-        {podeAgir && (
-          <Button href="/processos/novo">
-            <Plus size={14} />
-            Abrir processo
-          </Button>
-        )}
-        {/* Configuração de pouco uso, no "⋯" e não num quinto botão (09/11/2026):
-            o cabeçalho já tem a fila do dia. 36px, na altura dos botões ao lado. */}
-        {editaRoteiros && (
-          <MenuDeMaisAcoes rotulo="Mais ações dos processos" size="md" width={300} sempreMenu classeDoGatilho="h-9! w-9!">
-            <ItemDoMenu href="/processos/roteiros" icone={<ListOrdered />} descricao="Etapas, órgãos e checklist de cada tipo de processo.">
-              Roteiros dos processos
-            </ItemDoMenu>
-            <ItemDoMenu href="/processos/modelos" icone={<FileText />} descricao="Contrato, alteração e distrato em .docx, com advogados e testemunhas.">
-              Modelos de documento
-            </ItemDoMenu>
-          </MenuDeMaisAcoes>
-        )}
-        </div>
+            {/* A abertura em três passos (04/11/2026) é página própria: a janela
+                não comportava o checklist nem o pedido ao cliente. */}
+            {podeAgir && (
+              <Button href="/processos/novo">
+                <Plus size={14} />
+                Abrir processo
+              </Button>
+            )}
+          </div>
         }
+      />
+
+      <EsperandoVoce
+        itens={[
+          ...(avisosPendentes > 0 ? [{ rotulo: `${avisosPendentes} ${avisosPendentes === 1 ? "aviso da Junta" : "avisos da Junta"}`, href: "/processos/avisos" }] : []),
+          ...(propostasDaIa > 0 ? [{ rotulo: `${propostasDaIa} ${propostasDaIa === 1 ? "proposta da Ceci" : "propostas da Ceci"}`, href: "/processos/ia" }] : []),
+        ]}
       />
 
       {/* As cinco situações em cartão, com a contagem, e cada uma abre o seu
@@ -236,6 +224,7 @@ export default async function ProcessosPage({
           e quem manda o link manda a mesma fila. */}
       <CascoDaTabela
         contagem={contarItens(linhas.length, "processo", "processos")}
+        acoes={<VisaoDosProcessos ativa="lista" filtros={{ responsavel: responsavelFiltro, prioridade: prioridadeFiltro, q: busca }} />}
         busca={
           // A busca no desenho de Certificados e do acervo fiscal (07/10/2026):
           // GET, para o link copiado levar a mesma fila. Os filtros escolhidos

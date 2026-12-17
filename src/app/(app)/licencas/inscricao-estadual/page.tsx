@@ -24,6 +24,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { Selo } from "@/components/ui/Selo";
+import { AbasDasLicencas } from "@/components/societario/AbasDasLicencas";
 import { AcoesDaConferencia, AplicarAssimMesmo, LigarConferencia, UsarSugestao } from "@/components/societario/AcoesDaInscricaoEstadual";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import { formatarNumero, formatInstantDateTime } from "@/lib/format";
@@ -43,7 +44,7 @@ const TELA = "/licencas/inscricao-estadual";
  * As inscrições estaduais da carteira pelo arquivo diário da Receita do PR
  * (16/12/2026, MEL-1371). Receita "Painel com faixa de totais": a data do
  * arquivo, os números que recortam e a lista, que abre no que pede atenção.
- * Mora em Licenças, ao lado de Tarefas automáticas.
+ * É uma aba de Licenças desde 17/12/2026 (MEL-1416).
  */
 export default async function InscricaoEstadualPage({ searchParams }: { searchParams: Promise<{ recorte?: string; busca?: string; pagina?: string }> }) {
   const ctx = await getAuthContext();
@@ -81,11 +82,18 @@ export default async function InscricaoEstadualPage({ searchParams }: { searchPa
   return (
     <PageContainer>
       <PageHeader
-        title="Inscrição estadual"
-        voltar={{ rotulo: "Licenças", href: "/licencas" }}
-        meta={p.boa ? <span>Arquivo da Receita do PR de {formatInstantDateTime(p.boa.arquivoDe)}</span> : undefined}
-        action={acesso.coordena && p.ligada ? <AcoesDaConferencia andando={p.andando} /> : undefined}
+        title="Licenças"
+        // De quando é o dado, ao lado do botão que o atualiza (docs/DESIGN-SYSTEM-CABECALHO.md).
+        action={
+          (p.boa || (acesso.coordena && p.ligada)) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              {p.boa && <span className="text-helper text-fg-secondary">Arquivo da Receita do PR de {formatInstantDateTime(p.boa.arquivoDe)}</span>}
+              {acesso.coordena && p.ligada && <AcoesDaConferencia andando={p.andando} />}
+            </div>
+          )
+        }
       />
+      <AbasDasLicencas ativa="inscricao" />
 
       {p.andando && (
         <Aviso tom="info" className="mb-4">

@@ -142,7 +142,10 @@ export default async function DrePage({
     impostosDaTela,
     competencia,
     visaoDoCliente,
+    visao,
   }: {
+    /** A troca "Equipe | Cliente", no fim das abas. */
+    visao: React.ReactNode;
     /** Só o mês da tela; a frase fixa que explicava a DRE foi para a ajuda (17/11/2026, melhoria-707). */
     subtitulo?: string;
     exportar: string;
@@ -170,7 +173,7 @@ export default async function DrePage({
           </div>
         }
       />
-      <AbasDaDre ativa="caixa" companyId={companyId} mes={competencia} visaoDoCliente={visaoDoCliente} />
+      <AbasDaDre ativa="caixa" companyId={companyId} mes={competencia} visaoDoCliente={visaoDoCliente} visao={visao} />
     </>
   );
 
@@ -199,6 +202,14 @@ export default async function DrePage({
           impostosDaTela: null,
           competencia: periodo.mes,
           visaoDoCliente: { ano: periodo.ano },
+          visao: (
+            <ControleDaVisao
+              ativa="cliente"
+              // Volta para o mesmo período, no formato da tela da equipe ("2026-9").
+              equipe={hrefDaVisaoDaEquipe("caixa", companyId, periodo)}
+              cliente={hrefDaVisaoDoCliente("caixa", companyId, periodo)}
+            />
+          ),
         })}
         <FiltroDaEmpresa className="" foco={foco} />
         <ComoOClienteVe
@@ -206,14 +217,6 @@ export default async function DrePage({
           companyId={companyId}
           regime="caixa"
           params={{ mes, ano }}
-          naFileira={
-            <ControleDaVisao
-              ativa="cliente"
-              // Volta para o mesmo período, no formato da tela da equipe ("2026-9").
-              equipe={hrefDaVisaoDaEquipe("caixa", companyId, periodo)}
-              cliente={hrefDaVisaoDoCliente("caixa", companyId, periodo)}
-            />
-          }
         />
       </PageContainer>
     );
@@ -253,17 +256,17 @@ export default async function DrePage({
             exportar: `/dre/exportar?empresa=${companyId}&visao=ano&ano=${anoEscolhido}${sufixoDosImpostos(opcoes)}`,
             impostosDaTela: { empresa: companyId, visao: "ano", ano: String(anoEscolhido) },
             competencia: null,
+            visao: (
+              <ControleDaVisao
+                ativa="equipe"
+                equipe={`/dre?empresa=${companyId}&visao=ano&ano=${anoEscolhido}${sufixoDosImpostos(opcoes)}`}
+                cliente={hrefDaVisaoDoCliente("caixa", companyId, { ano: String(anoEscolhido) })}
+              />
+            ),
           })}
           <FiltroDaEmpresa className="" foco={foco} />
-          {/* "Visão" e, no "Filtros", o período (Por mês | Ano inteiro) e o
-              ano, numa fileira só — sem outra fileira de abas embaixo das de
-              cima. */}
+          {/* No "Filtros", o período (Por mês | Ano inteiro) e o ano. */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
-            <ControleDaVisao
-              ativa="equipe"
-              equipe={`/dre?empresa=${companyId}&visao=ano&ano=${anoEscolhido}${sufixoDosImpostos(opcoes)}`}
-              cliente={hrefDaVisaoDoCliente("caixa", companyId, { ano: String(anoEscolhido) })}
-            />
             <FiltrosDaTela
               campos={[
                 CAMPO_DO_PERIODO,
@@ -370,20 +373,21 @@ export default async function DrePage({
           exportar: `/dre/exportar?empresa=${companyId}&visao=mes&mes=${escolhido.ano}-${escolhido.mes}${sufixoDosImpostos(opcoes)}`,
           impostosDaTela: { empresa: companyId, mes },
           competencia,
+          visao: (
+            <ControleDaVisao
+              ativa="equipe"
+              equipe={`/dre?empresa=${companyId}${mes ? `&mes=${mes}` : ""}${sufixoDosImpostos(opcoes)}`}
+              cliente={hrefDaVisaoDoCliente("caixa", companyId, { mes: competencia })}
+            />
+          ),
         })}
         <FiltroDaEmpresa className="" foco={foco} />
 
-        {/* As abas, depois a visão e o mês, os números do topo e a tabela — a
-            ordem das quatro DREs (05/11/2026). O mês numa lista com busca, e
-            não 18 pílulas numa fileira — a regra da conferência de 30/09 para
-            competência. "Visão: Equipe | Cliente" vem primeiro na fileira
-            (16/11/2026, melhoria-718): era uma segunda fileira de abas. */}
+        {/* As abas (com a visão no fim delas), depois o mês, os números do topo
+            e a tabela — a ordem das quatro DREs (05/11/2026). O mês numa lista
+            com busca, e não 18 pílulas numa fileira — a regra da conferência de
+            30/09 para competência. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
-          <ControleDaVisao
-            ativa="equipe"
-            equipe={`/dre?empresa=${companyId}${mes ? `&mes=${mes}` : ""}${sufixoDosImpostos(opcoes)}`}
-            cliente={hrefDaVisaoDoCliente("caixa", companyId, { mes: competencia })}
-          />
           <FiltrosDaTela
             campos={[
               CAMPO_DO_PERIODO,

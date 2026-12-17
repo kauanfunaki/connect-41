@@ -8,7 +8,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TimeGrid } from "./TimeGrid";
 import { MesDosPrazos } from "./MesDosPrazos";
 import { ListaDosPrazos } from "./ListaDosPrazos";
-import { BotoesDeFonte } from "./BotoesDeFonte";
+import { MostrarFontes } from "./MostrarFontes";
 import { ExpedienteForm } from "./ExpedienteForm";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Modal } from "@/components/ui/Modal";
@@ -281,18 +281,6 @@ export function AgendaCalendar({
           </Modal>
         )}
         {antesDaGrade}
-        {/* As fontes (10/11/2026): com uma só, o botão não teria o que escolher. */}
-        {fontes.acessiveis.length > 1 && (
-          <div className="mb-3 -mt-1">
-            <BotoesDeFonte
-              acessiveis={fontes.acessiveis}
-              ocultas={estado.ocultas}
-              origem={estado.origem}
-              onAlternar={alternar}
-              onRestaurar={restaurar}
-            />
-          </div>
-        )}
         {setorFiltro && (
           <p className="mb-3 -mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-fs-2 text-fg-secondary">
             <span className="size-2.5 rounded-[3px]" style={{ background: setores[setorFiltro].cor }} aria-hidden />
@@ -329,6 +317,12 @@ export function AgendaCalendar({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
+              {/* As fontes (10/11/2026): com uma só, não há o que escolher. Eram
+                  até oito etiquetas numa fileira acima do calendário; desde
+                  17/12/2026 (MEL-1416) abrem no "Mostrar". */}
+              {fontes.acessiveis.length > 1 && (
+                <MostrarFontes acessiveis={fontes.acessiveis} ocultas={estado.ocultas} origem={estado.origem} onAlternar={alternar} onRestaurar={restaurar} />
+              )}
               {/* O horário da grade (17/11/2026, melhoria-707): era uma frase
                   acima da agenda, com o caminho para mudar; virou chip, e o
                   caminho foi para o artigo de ajuda. Só nas grades de horas. */}

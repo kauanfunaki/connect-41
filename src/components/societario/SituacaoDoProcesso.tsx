@@ -6,18 +6,20 @@ import { CirclePause, CircleX, Hourglass, Play, Ban } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { Modal } from "@/components/ui/Modal";
 import { ItemDoMenu } from "@/components/ui/Popover";
+import { Selo, type TomDoSelo } from "@/components/ui/Selo";
+import { SeloComMenu } from "@/components/ui/SeloComMenu";
+import { useToast } from "@/components/ui/Toast";
 import { Textarea } from "@/components/ui/Textarea";
 import { ROTULO_DA_ACAO, type AcaoDeSituacao, type StatusDoProcesso } from "@/lib/societario/processo";
 import type { ProcessoState } from "@/app/(app)/processos/actions";
 import { Aviso } from "@/components/ui/Aviso";
 import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 
-/** Pausam o processo: ficam à vista. */
+/** Pausam o processo: vêm antes no menu. */
 type Pausa = "aguardar_cliente" | "suspender";
-/** Encerram o processo sem conclusão: ficam no menu ⋯, com confirmação. */
+/** Encerram o processo sem conclusão: no fim do menu, em vermelho, com confirmação. */
 type Encerramento = "indeferir" | "cancelar";
 
 const MIN_MOTIVO = 3;
@@ -74,6 +76,9 @@ function acoesPara(status: StatusDoProcesso): AcaoDeSituacao[] {
   ];
 }
 
+/** No menu, sem o resto da tela em volta, o verbo diz de quê. */
+const ROTULO_NO_MENU: Partial<Record<AcaoDeSituacao, string>> = { indeferir: "Marcar como indeferido", cancelar: "Cancelar o processo" };
+
 const ehEncerramento = (a: AcaoDeSituacao): a is Encerramento => a === "indeferir" || a === "cancelar";
 
 /**
@@ -81,21 +86,29 @@ const ehEncerramento = (a: AcaoDeSituacao): a is Encerramento => a === "indeferi
  * "retomar" pede motivo, que o cliente também lê no portal — por isso o
  * exemplo em cada janela é escrito para ele entender.
  *
- * À vista ficam só as que pausam ou retomam; as duas que encerram ("Indeferir"
- * e "Cancelar") vão para o menu ⋯, em vermelho, e abrem a confirmação
- * destrutiva com o motivo dentro (escolha do Kauan na página de decisões,
- * 08/10/2026 — 11A). Tinham o mesmo peso de "Aguardando cliente", que só pausa.
+ * A situação é o botão (17/12/2026, escolha do Kauan na página dos topos,
+ * MEL-1416): o selo da linha de dados abre o menu com o que muda a situação —
+ * era uma segunda fileira de botões abaixo do cabeçalho. As duas que encerram
+ * ("Indeferir" e "Cancelar") vêm por último, em vermelho, e abrem a confirmação
+ * destrutiva com o motivo dentro (08/10/2026 — 11A). Processo concluído não
+ * muda: fica só o selo.
  */
 export function SituacaoDoProcesso({
   processoId,
   status,
+  rotulo,
+  tom,
   mudar,
 }: {
   processoId: string;
   status: StatusDoProcesso;
+  /** A situação como a fila a mostra ("Em exigência" vem dos protocolos, não do status). */
+  rotulo: string;
+  tom: TomDoSelo;
   mudar: (processId: string, acao: AcaoDeSituacao, motivo: string) => Promise<ProcessoState>;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [pausa, setPausa] = useState<Pausa | null>(null);
   const [encerramento, setEncerramento] = useState<Encerramento | null>(null);
   const [motivo, setMotivo] = useState("");
@@ -111,10 +124,7 @@ export function SituacaoDoProcesso({
   }, [encerramento]);
 
   const acoes = acoesPara(status);
-  if (acoes.length === 0) return null;
-
-  const aVista = acoes.filter((a): a is Pausa | "retomar" => !ehEncerramento(a));
-  const noMenu = acoes.filter(ehEncerramento);
+  if (acoes.length === 0) return <Selo tom={tom}>{rotulo}</Selo>;
 
   function fechar() {
     setPausa(null);
@@ -127,8 +137,11 @@ export function SituacaoDoProcesso({
     setErro(null);
     startTransition(async () => {
       const r = await mudar(processoId, a, texto);
-      if (r?.error) setErro(r.error);
-      else {
+      // "Retomar" não abre janela: o erro dele vai no aviso do canto.
+      if (r?.error) {
+        if (a === "retomar") toast.error(r.error);
+        else setErro(r.error);
+      } else {
         fechar();
         router.refresh();
       }
@@ -136,56 +149,31 @@ export function SituacaoDoProcesso({
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      {/* `sm` (h-8): é a barra de ações do cabeçalho do processo, no tamanho
-          das barras de ferramenta do resto do app. O ⋯ em `md` (32px), a
-          altura do botão `sm` ao lado. */}
-      <div className="flex flex-wrap items-center gap-2">
-        {aVista.map((a) => (
-          <Button
-            key={a}
-            size="sm"
-            variant={a === "retomar" ? "primary" : "secondary"}
-            disabled={pendente}
-            loading={a === "retomar" && pendente}
-            loadingLabel="Retomando…"
-            onClick={() => {
-              if (a === "retomar") executar("retomar", "");
-              else {
-                setErro(null);
-                setPausa(a);
-              }
-            }}
-          >
-            {ICONE[a]} {ROTULO_DA_ACAO[a]}
-          </Button>
-        ))}
-        {noMenu.length > 0 && (
-          <MenuDeMaisAcoes rotulo="Mais ações do processo" size="md" align="left" width={200}>
-            {({ close }) => (
-              <div className="flex flex-col">
-                {noMenu.map((a) => (
-                  <ItemDoMenu
-                    key={a}
-                    danger
-                    icone={ICONE[a]}
-                    disabled={pendente}
-                    onClick={() => {
-                      close();
-                      setErro(null);
-                      setEncerramento(a);
-                    }}
-                  >
-                    {ROTULO_DA_ACAO[a]}
-                  </ItemDoMenu>
-                ))}
+    <>
+      <SeloComMenu rotulo={rotulo} tom={tom} disabled={pendente}>
+        {({ close }) => (
+          <div className="flex flex-col">
+            {acoes.map((a, n) => (
+              <div key={a} className={ehEncerramento(a) && n > 0 && !ehEncerramento(acoes[n - 1]) ? "mt-1 border-t border-border-soft pt-1" : undefined}>
+                <ItemDoMenu
+                  danger={ehEncerramento(a)}
+                  icone={ICONE[a]}
+                  disabled={pendente}
+                  onClick={() => {
+                    close();
+                    setErro(null);
+                    if (a === "retomar") executar(a, "");
+                    else if (ehEncerramento(a)) setEncerramento(a);
+                    else setPausa(a);
+                  }}
+                >
+                  {ROTULO_NO_MENU[a] ?? ROTULO_DA_ACAO[a]}
+                </ItemDoMenu>
               </div>
-            )}
-          </MenuDeMaisAcoes>
+            ))}
+          </div>
         )}
-      </div>
-      {/* Na caixa de erro do resto da página (07/10/2026) — era texto solto de 12px. */}
-      {erro && !pausa && !encerramento && <Aviso>{erro}</Aviso>}
+      </SeloComMenu>
 
       <Modal open={pausa !== null} onClose={() => !pendente && fechar()} title={pausa ? PAUSA[pausa].titulo : undefined}>
         {pausa && (
@@ -261,6 +249,35 @@ export function SituacaoDoProcesso({
           </CampoForm>
         )}
       </ConfirmDialog>
-    </div>
+    </>
+  );
+}
+
+/** "Retomar", ao lado do motivo do processo parado: é o que se espera fazer ali. */
+export function RetomarProcesso({
+  processoId,
+  mudar,
+}: {
+  processoId: string;
+  mudar: (processId: string, acao: AcaoDeSituacao, motivo: string) => Promise<ProcessoState>;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const [pendente, startTransition] = useTransition();
+  return (
+    <Button
+      size="sm"
+      loading={pendente}
+      loadingLabel="Retomando…"
+      onClick={() =>
+        startTransition(async () => {
+          const r = await mudar(processoId, "retomar", "");
+          if (r?.error) toast.error(r.error);
+          else router.refresh();
+        })
+      }
+    >
+      {ICONE.retomar} {ROTULO_DA_ACAO.retomar}
+    </Button>
   );
 }

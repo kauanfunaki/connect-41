@@ -5,13 +5,13 @@ import { getAuthContext, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
 import { getPrisma } from "@/lib/prisma";
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Select } from "@/components/ui/Select";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { Accordion } from "@/components/ui/Accordion";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
@@ -27,7 +27,6 @@ import { fotoAtualDoMes, garantirFotoInicial, publicacoesDaEmpresa } from "@/lib
 import { RelatorioDoDre } from "@/components/dre/RelatorioDoDre";
 import { RelatorioOrcadoRealizado } from "@/components/dre/RelatorioOrcadoRealizado";
 import { NumerosDaDre } from "@/components/dre/NumerosDaDre";
-import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
@@ -158,20 +157,25 @@ export default async function DreEconomicaPage({
     return comEmpresa(
       <PageContainer>
         {cabecalho()}
-        <AbasDaDre ativa="competencia" companyId={companyId} mes={periodo.mes} visaoDoCliente={{ ano: periodo.ano }} />
-        <FiltroDaEmpresa className="" foco={foco} />
-        <ComoOClienteVe
-          tenantId={ctx.tenantId}
+        <AbasDaDre
+          ativa="competencia"
           companyId={companyId}
-          regime="competencia"
-          params={{ mes: params.mes, ano: params.ano }}
-          naFileira={
+          mes={periodo.mes}
+          visaoDoCliente={{ ano: periodo.ano }}
+          visao={
             <ControleDaVisao
               ativa="cliente"
               equipe={podeAEquipe ? hrefDaVisaoDaEquipe("competencia", companyId, periodo) : null}
               cliente={hrefDaVisaoDoCliente("competencia", companyId, periodo)}
             />
           }
+        />
+        <FiltroDaEmpresa className="" foco={foco} />
+        <ComoOClienteVe
+          tenantId={ctx.tenantId}
+          companyId={companyId}
+          regime="competencia"
+          params={{ mes: params.mes, ano: params.ano }}
         />
       </PageContainer>
     );
@@ -315,39 +319,17 @@ export default async function DreEconomicaPage({
           </MenuDeMaisAcoes>
         ) : undefined
       )}
-      <AbasDaDre ativa="competencia" companyId={companyId} mes={mes} />
-      {/* O mês e o centro de custo seguem no formulário com "Aplicar"; o
-          período do relatório, no seletor ao lado. O centro é da empresa —
-          trocar de empresa o deixa para trás. "Visão: Equipe | Cliente" vem
-          primeiro (16/11/2026, melhoria-718), só para quem vê a do cliente. */}
+      <AbasDaDre
+        ativa="competencia"
+        companyId={companyId}
+        mes={mes}
+        visao={podeOCliente && <ControleDaVisao ativa="equipe" equipe={hrefDaVisao(visao)} cliente={hrefDaVisaoDoCliente("competencia", companyId, { mes })} />}
+      />
+      {/* O mês na pílula, que aplica sozinha; o período do relatório e o centro
+          de custo, no Filtros (17/12/2026, MEL-1416). Eram cinco controles e um
+          "Aplicar" na mesma linha. */}
       <FiltroDaEmpresa foco={foco}>
-        {podeOCliente && (
-          <ControleDaVisao
-            ativa="equipe"
-            equipe={hrefDaVisao(visao)}
-            cliente={hrefDaVisaoDoCliente("competencia", companyId, { mes })}
-          />
-        )}
-        <FiltroDePeriodo
-          acao="/dre/economica"
-          mes={mes}
-          mesEmNumero
-          extras={{ empresa: companyId, visao: visao === "mes" ? undefined : visao, impostos: opcoes.impostosNoEbitda ? undefined : "fora" }}
-          naFileira
-        >
-          {centros.length > 0 && (
-            <Select compact name="centro" defaultValue={centroNaUrl} className="w-60 max-w-full" aria-label="Centro de custo">
-              <option value="">Todos os centros de custo</option>
-              <option value={SEM_CENTRO}>Sem centro de custo</option>
-              {centros.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.active ? "" : " (inativo)"}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FiltroDePeriodo>
+        <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" mesEmNumero ligada />
         <FiltrosDaTela
           campos={[
             {
@@ -357,6 +339,16 @@ export default async function DreEconomicaPage({
               sempreVisivel: true,
               opcoes: VISOES.map((v) => ({ value: v.chave, label: v.rotulo })),
             },
+            ...(centros.length > 0
+              ? [
+                  {
+                    chave: "centro",
+                    rotulo: "Centro de custo",
+                    vazioLabel: "Todos",
+                    opcoes: [{ value: SEM_CENTRO, label: "Sem centro de custo" }, ...centros.map((c) => ({ value: c.id, label: `${c.name}${c.active ? "" : " (inativo)"}` }))],
+                  },
+                ]
+              : []),
           ]}
         />
       </FiltroDaEmpresa>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { LugarDaAcao } from "@/components/shared/AcaoNoAlto";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { podeNoModulo } from "@/lib/auth/modulo";
@@ -49,13 +50,22 @@ export async function AreaLocalSped({ aba, params, cabecalho, vistaFixa = false 
     if (contribuicoes) doAno = await geracoesDoAno(tela.ctx.tenantId, tela.empresa.cnpj.slice(0, 8), tela.competencia.slice(0, 4));
   }
   const direitos = { importar: await podeNoModulo(tela.ctx, "fiscal_acervo", "agir"), configurar: await podeNoModulo(tela.ctx, "fiscal_configuracoes", "gerir"), entregas: await podeNoModulo(tela.ctx, "fiscal_entregas", "agir"), icms: await podeNoModulo(tela.ctx, "fiscal_icms_ipi", "ver"), contribuicoes: await podeNoModulo(tela.ctx, "fiscal_contribuicoes", "ver") };
-  const conteudo = <PageContainer>
-    {cabecalho ?? <PageHeader title={contribuicoes ? telaDaAbaDeContribuicoes(aba === "gerar" ? "sped" : "fechamento").rotulo : "SPED"} />}
-    <FiltroDaEmpresa foco={tela.foco}>
-      <PeriodoLocalSped competencia={tela.competencia} mensal={aba === "gerar"} />
-      {tela.empresa && tela.comAbrangencia && <AbrangenciaLocalSped raiz={tela.empresa.cnpj.slice(0, 8)} consolidado={Boolean(tela.contexto?.consolidado)} />}
-    </FiltroDaEmpresa>
+  // Tudo numa linha do título (17/12/2026, MEL-1416): o mês, a abrangência e, postos pela
+  // estação no `LugarDaAcao`, a obrigação, o Exportar e o "⋯". Eram quatro linhas antes do
+  // conteúdo. Na aba de Documentos, que traz o próprio cabeçalho, seguem na fileira dos filtros.
+  const recorte = <>
     {contribuicoes && <AbasDeContribuicoes ativa={aba === "gerar" ? "sped" : "fechamento"} recorte={{ empresa: tela.empresa?.id, raiz: tela.empresa?.cnpj.slice(0, 8), competencia: tela.competencia }} visiveis={await abasVisiveisDeContribuicoes(tela.ctx)} />}
+    <PeriodoLocalSped competencia={tela.competencia} mensal={aba === "gerar"} />
+    {tela.empresa && tela.escolheAbrangencia && <AbrangenciaLocalSped raiz={tela.empresa.cnpj.slice(0, 8)} consolidado={Boolean(tela.contexto?.consolidado)} />}
+    <LugarDaAcao />
+  </>;
+  const conteudo = <PageContainer>
+    {cabecalho ?? <PageHeader
+      title={contribuicoes ? telaDaAbaDeContribuicoes(aba === "gerar" ? "sped" : "fechamento").rotulo : "SPED"}
+      subtitle={tela.empresa && base ? `Revisão ${base.revisao}` : undefined}
+      action={<div className="flex flex-wrap items-center gap-2">{recorte}</div>}
+    />}
+    <FiltroDaEmpresa foco={tela.foco}>{cabecalho ? recorte : undefined}</FiltroDaEmpresa>
     {!tela.empresa || !base || !tela.contexto ? <EscolhaAEmpresa escolha={tela.escolha} /> : <EstacaoSped key={`${tela.empresa.id}:${tela.competencia}:${aba}:${tela.contexto.consolidado}:${base.revisao}`} aba={aba} empresa={{ id: tela.empresa.id, nome: tela.empresa.nome, cnpj: tela.empresa.cnpj }} contexto={{ ...tela.contexto, revisao: base.revisao }} base={base} pode={tela.pode} direitos={direitos} grupo={tela.grupo.map(e => ({ id: e.id, nome: e.nome, cnpj: e.cnpj }))} vistaInicial={typeof params.vista === "string" ? params.vista : undefined} vistaFixa={vistaFixa} geracao={geracao} contribuicoes={contribuicoes} doAno={doAno} />}
   </PageContainer>;
   return tela.empresa ? <EmpresaDaTela empresa={{ nome: tela.empresa.nome, cnpj: tela.empresa.cnpj }}>{conteudo}</EmpresaDaTela> : conteudo;

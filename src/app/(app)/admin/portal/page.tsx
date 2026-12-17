@@ -1,4 +1,7 @@
 import { notFound, redirect } from "next/navigation";
+import { Plus } from "lucide-react";
+import { HREF_DOS_ASSUNTOS } from "@/lib/solicitacoes/listaDosAssuntos";
+import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Aviso } from "@/components/ui/Aviso";
@@ -76,7 +79,14 @@ export default async function AdminPortalPage({
   if (aba === "assuntos") {
     return (
       <PageContainer>
-        <PageHeader title="Portal do cliente" />
+        <PageHeader
+          title="Portal do cliente"
+          action={
+            <Button href={`${HREF_DOS_ASSUNTOS}&novo=1`} scroll={false}>
+              <Plus size={14} aria-hidden /> Novo assunto
+            </Button>
+          }
+        />
         <AbasDeLink abas={ABAS} ativa="assuntos" />
         <AbaDosAssuntos tenantId={ctx.tenantId} novo={novo === "1"} editar={editar ?? null} busca={q ?? ""} situacao={situacao ?? null} />
       </PageContainer>

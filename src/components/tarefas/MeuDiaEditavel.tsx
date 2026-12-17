@@ -1,14 +1,15 @@
 "use client";
 
 import { Fragment, useState, useTransition } from "react";
-import { Check, EyeOff, Plus, Settings2, SlidersHorizontal } from "lucide-react";
+import { CalendarDays, Check, EyeOff, Plus, Settings2, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { AjudaDoCampo } from "@/components/ui/CampoForm";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterButtonSection } from "@/components/ui/FilterButton";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Popover } from "@/components/ui/Popover";
+import { ItemDoMenu, Popover } from "@/components/ui/Popover";
 import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
@@ -45,7 +46,8 @@ const COLUNAS: TaskWidgetSlot[] = ["main", "side"];
  * inteiro — os blocos de sempre, os dos setores e os novos. Grava só no
  * Concluir, e só o Meu dia de quem abre. Desde 09/12/2026 (MEL-1282) é a única
  * configuração do Meu dia: saiu o "Configurar" da equipe e do padrão do setor,
- * e o "Personalizar" ficou no lugar dele, depois da troca Meu dia/Meu time.
+ * e o "Personalizar" ficou no lugar dele. Desde 17/12/2026 (MEL-1416) ele e a
+ * Agenda ficam no "⋯", depois da troca Meu dia/Meu time.
  *
  * A coluna é do bloco, como no Início: a arrumação ordena dentro dela. Os
  * blocos chegam prontos do servidor, só os visíveis; o que volta pela galeria
@@ -56,7 +58,6 @@ export function MeuDiaEditavel({
   titulo,
   subtitulo,
   antes,
-  depois,
   topo,
   colunas,
   fontesLigadas,
@@ -69,10 +70,8 @@ export function MeuDiaEditavel({
 }: {
   titulo: string;
   subtitulo: React.ReactNode;
-  /** O que vem antes do "Personalizar" no cabeçalho (a troca Meu dia/Meu time). */
+  /** O que vem antes do "⋯" no cabeçalho (a troca Meu dia/Meu time). */
   antes?: React.ReactNode;
-  /** O que vem depois dele (a Agenda). */
-  depois?: React.ReactNode;
   /** A faixa de totais, fora da arrumação. */
   topo: React.ReactNode;
   /** Os blocos visíveis de cada coluna, na ordem gravada. */
@@ -210,17 +209,32 @@ export function MeuDiaEditavel({
         action={
           <div className="flex flex-wrap items-center gap-2">
             {antes}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={editando ? () => setEditando(false) : comecar}
-              aria-pressed={editando}
-              title="Personalizar o Meu dia"
-            >
-              <SlidersHorizontal size={14} />
-              <span className="hidden sm:inline">{editando ? "Sair da edição" : "Personalizar"}</span>
-            </Button>
-            {depois}
+            {/* Arrumando a tela, o que se quer é sair: o botão fica à vista só então. */}
+            {editando && (
+              <Button variant="secondary" size="sm" onClick={() => setEditando(false)}>
+                Sair da edição
+              </Button>
+            )}
+            {!editando && (
+              <MenuDeMaisAcoes rotulo="Mais ações do Meu dia" size="md" width={200} sempreMenu>
+                {({ close }) => (
+                  <>
+                    <ItemDoMenu
+                      icone={<SlidersHorizontal />}
+                      onClick={() => {
+                        close();
+                        comecar();
+                      }}
+                    >
+                      Personalizar
+                    </ItemDoMenu>
+                    <ItemDoMenu href="/agenda" icone={<CalendarDays />}>
+                      Agenda
+                    </ItemDoMenu>
+                  </>
+                )}
+              </MenuDeMaisAcoes>
+            )}
           </div>
         }
       />
@@ -267,7 +281,7 @@ export function MeuDiaEditavel({
           <EmptyState
             icon={<EyeOff />}
             title="Todos os blocos estão ocultos"
-            description="Use “Personalizar”, no topo, para trazer algum de volta."
+            description="Use “⋯ › Personalizar”, no alto, para trazer algum de volta."
           />
         </Card>
       )}

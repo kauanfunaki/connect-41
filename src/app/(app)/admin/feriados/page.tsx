@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { CalendarDays, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { LugarDaAcao } from "@/components/shared/AcaoNoAlto";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { getPrisma } from "@/lib/prisma";
@@ -65,7 +66,7 @@ export default async function FeriadosPage({ searchParams }: { searchParams: Pro
   if (aba === "locais") {
     return (
       <PageContainer>
-        <PageHeader title="Feriados" />
+        <PageHeader title="Feriados" action={<LugarDaAcao />} />
         {abas}
         <AbaLocais
           tenantId={ctx.tenantId}

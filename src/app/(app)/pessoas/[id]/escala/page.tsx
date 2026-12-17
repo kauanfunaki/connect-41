@@ -75,7 +75,17 @@ export default async function EscalaPage({ params, searchParams }: { params: Pro
         atual="Escala de trabalho"
         aba="trabalho"
       />
-      <PageHeader title="Escala de trabalho" />
+      <PageHeader
+        title="Escala de trabalho"
+        action={
+          canEdit &&
+          empresa && (
+            <Button href={`${base}${comPeriodo ? `${comPeriodo}&` : "?"}montar=1`} scroll={false}>
+              <Plus size={14} /> Montar escala
+            </Button>
+          )
+        }
+      />
 
       <TabelaDaEscala
         linhas={escala.map((e) => ({
@@ -93,14 +103,8 @@ export default async function EscalaPage({ params, searchParams }: { params: Pro
         vazio={{ titulo: pedido ? "Nenhum dia de escala no período" : "Nenhuma escala montada ainda", texto: canEdit ? "Monte a escala da pessoa em “+ Montar escala”." : "A escala montada pelo DP aparece aqui." }}
         filtros={<PilulaDePeriodo de={de} ate={ate} atalhos={atalhosDaEscala(hoje)} vazio="Qualquer data" />}
         acoes={
-          canEdit ? (
-            empresa ? (
-              <Button href={`${base}${comPeriodo ? `${comPeriodo}&` : "?"}montar=1`} size="sm" scroll={false}>
-                <Plus size={14} /> Montar escala
-              </Button>
-            ) : (
-              <span className="text-helper text-fg-muted">A pessoa não está em nenhuma empresa: escolha a empresa na ficha para montar a escala.</span>
-            )
+          canEdit && !empresa ? (
+            <span className="text-helper text-fg-muted">A pessoa não está em nenhuma empresa: escolha a empresa na ficha para montar a escala.</span>
           ) : undefined
         }
       />

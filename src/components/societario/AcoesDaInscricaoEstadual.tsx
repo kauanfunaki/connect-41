@@ -6,9 +6,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw } from "lucide-react";
+import { Power, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { useToast } from "@/components/ui/Toast";
 import { conferirAgora, definirRotinaDaIE, usarInscricaoSugerida } from "@/app/(app)/licencas/inscricao-estadual/actions";
 
@@ -40,16 +42,27 @@ export function LigarConferencia() {
   );
 }
 
-/** "Desligar" e "Atualizar agora", da coordenação, no cabeçalho. */
+/** "Atualizar agora" e, no "⋯", "Desligar", da coordenação, no cabeçalho. */
 export function AcoesDaConferencia({ andando }: { andando: boolean }) {
   const atualizar = useAcao();
   const desligar = useAcao();
   const [aberto, setAberto] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="secondary" size="sm" onClick={() => setAberto(true)}>
-        Desligar
-      </Button>
+      <MenuDeMaisAcoes rotulo="Mais ações da conferência" size="md" width={230} sempreMenu>
+        {({ close }) => (
+          <ItemDoMenu
+            danger
+            icone={<Power />}
+            onClick={() => {
+              close();
+              setAberto(true);
+            }}
+          >
+            Desligar a conferência
+          </ItemDoMenu>
+        )}
+      </MenuDeMaisAcoes>
       <Button
         variant="secondary"
         size="sm"

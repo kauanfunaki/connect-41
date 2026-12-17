@@ -19,7 +19,7 @@ type Props = {
   rotulo?: string;
 };
 
-const ORIGEM: Record<OrigemDasFontes, string | null> = {
+export const ORIGEM_DAS_FONTES: Record<OrigemDasFontes, string | null> = {
   pessoa: "Salvo para você",
   setor: "Padrão do setor",
   codigo: null,
@@ -33,7 +33,7 @@ const ORIGEM: Record<OrigemDasFontes, string | null> = {
  */
 export function BotoesDeFonte({ acessiveis, ocultas, origem, onAlternar, onRestaurar, desabilitado, rotulo = "Fontes dos prazos" }: Props) {
   const fora = new Set(ocultas);
-  const aviso = origem ? ORIGEM[origem] : null;
+  const aviso = origem ? ORIGEM_DAS_FONTES[origem] : null;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
       <div role="group" aria-label={rotulo} className="flex flex-wrap items-center gap-1.5">

@@ -4,6 +4,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { AbasDeLink, type AbaDeLink } from "@/components/ui/AbasDeLink";
 import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
+import { LugarDaAcao } from "@/components/shared/AcaoNoAlto";
 import { TextosDaAcademia } from "@/components/academia/admin/TextosDaAcademia";
 import { QuestoesDaAcademia } from "@/components/academia/admin/QuestoesDaAcademia";
 import { PremioDoMes } from "@/components/academia/admin/PremioDoMes";
@@ -94,7 +95,7 @@ export default async function AdminDaAcademiaPage({ searchParams }: { searchPara
 
   return (
     <PageContainer>
-      <CabecalhoDaAcademia ativa="admin" podeAdministrar />
+      <CabecalhoDaAcademia ativa="admin" podeAdministrar acao={<LugarDaAcao />} />
       <FaixaDeTotais itens={itensDaSaude(ativos, premios, atual, seguinte)} />
       <AbasDeLink aria-label="O que administrar" ativa={aba} abas={ABAS} />
       {textos && <TextosDaAcademia textos={textos} podeExcluir={podeExcluirDoBanco(ctx)} />}

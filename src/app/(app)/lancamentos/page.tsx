@@ -10,6 +10,8 @@ import { saoPauloParts } from "@/lib/agenda";
 import { formatInstantDate } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -176,13 +178,15 @@ export default async function LancamentosPage({
         cabecalho(
           podeLancar ? (
             <div className="flex flex-wrap items-center gap-2">
-              {/* A planilha das baixas do mês para o Contábil (fila do BPO, 21/10). */}
-              <Button href={`/lancamentos/dominio?empresa=${companyId}&mes=${mes}`} variant="secondary">
-                <FileSpreadsheet size={14} /> Exportar
-              </Button>
-              <Button href={href("importar")} variant="secondary">
-                <Upload size={14} /> Importar CSV
-              </Button>
+              <MenuDeMaisAcoes rotulo="Mais ações dos lançamentos" size="md" width={290} sempreMenu classeDoGatilho="h-9! w-9!">
+                {/* A planilha das baixas do mês para o Contábil (fila do BPO, 21/10). */}
+                <ItemDoMenu href={`/lancamentos/dominio?empresa=${companyId}&mes=${mes}`} icone={<FileSpreadsheet />} descricao="As baixas do mês na planilha do Contábil.">
+                  Exportar
+                </ItemDoMenu>
+                <ItemDoMenu href={href("importar")} icone={<Upload />} descricao="Vários lançamentos de uma vez, de um arquivo CSV.">
+                  Importar CSV
+                </ItemDoMenu>
+              </MenuDeMaisAcoes>
               <Button href={href("novo")}>
                 <Plus size={14} /> Novo lançamento
               </Button>

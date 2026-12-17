@@ -27,18 +27,28 @@ export async function AbasDaDre({
   companyId,
   mes,
   visaoDoCliente,
+  visao,
 }: {
   ativa: AbaDaDre;
   companyId: string;
   mes?: string | null;
   /** A tela está na visão do cliente; `ano` quando ela mostra o ano inteiro. */
   visaoDoCliente?: { ano?: string | null } | null;
+  /**
+   * A troca "Equipe | Cliente" no fim da fileira (17/12/2026, MEL-1416): era um
+   * controle na fileira dos filtros. Vai na mesma linha, e não numa segunda
+   * fileira de abas, que o BPO achou poluída (16/11/2026, melhoria-718). No
+   * celular, onde as abas tomam a largura, ela desce para baixo.
+   */
+  visao?: React.ReactNode;
 }) {
   const liberadas = await abasDaDreLiberadas(await getAuthContext(), { visaoDoCliente: Boolean(visaoDoCliente) });
   const visiveis = abasVisiveis(liberadas, ativa);
-  if (visiveis.length === 0) return null;
+  if (visiveis.length === 0) return visao ? <div className="mb-4">{visao}</div> : null;
   return (
+    <>
     <AbasDeLink
+      aoLado={visao && <div className="hidden sm:block">{visao}</div>}
       aria-label="DREs"
       ativa={ativa}
       abas={ABAS_DA_DRE.filter((a) => visiveis.includes(a.chave)).map((a) => ({
@@ -48,5 +58,7 @@ export async function AbasDaDre({
         icone: ICONES[a.chave],
       }))}
     />
+    {visao && <div className="mb-4 sm:hidden">{visao}</div>}
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { CalendarX2, FileText, Flag, HeartHandshake, IdCard, Search, Upload, Users } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { LugarDaAcao } from "@/components/shared/AcaoNoAlto";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
@@ -161,18 +162,21 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       title="Colaboradores"
       action={
         <div className="flex flex-wrap items-center gap-2">
-          {tela.podeAgir && (
+          <MenuDeMaisAcoes size="md" width={240}>
+            {!escondeSalario && <ItemDoMenu href={hrefDaTela(params, { simular: "1" })}>Simular custo</ItemDoMenu>}
+            {tela.podeAgir && !escondeSalario && <ItemDoMenu href={hrefDaTela({ empresa: params.empresa }, { categoria: "723", incluirSocio: "1" })}>Incluir sócio no pró-labore</ItemDoMenu>}
+            <ItemDoMenu href={hrefDaAba("implantacao")}>Importar colaboradores</ItemDoMenu>
+          </MenuDeMaisAcoes>
+          {/* A ação da aba aberta (17/12/2026, MEL-1416): em Ocorrências, o
+              "Registrar"; em Atestados e Dependentes, o deles. */}
+          {tela.podeAgir && !["ocorrencias", "atestados", "dependentes"].includes(aba) && (
             <NovoColaboradorDoDp
               hrefDaPessoaNova={!canWriteEntity(tela.ctx) ? null : doEscritorio.includes(tela.empresa.id) ? "/pessoas/nova?tipo=interno" : "/pessoas/nova?tipo=cliente"}
               semContrato={opcoesDeColaborador(pessoas, (p) => !p.dp2Vinculo && p.active && !p.dismissalDate)}
               hrefDoContrato={hrefDaTela({ empresa: params.empresa }, {})}
             />
           )}
-          <MenuDeMaisAcoes size="md" width={240}>
-            {!escondeSalario && <ItemDoMenu href={hrefDaTela(params, { simular: "1" })}>Simular custo</ItemDoMenu>}
-            {tela.podeAgir && !escondeSalario && <ItemDoMenu href={hrefDaTela({ empresa: params.empresa }, { categoria: "723", incluirSocio: "1" })}>Incluir sócio no pró-labore</ItemDoMenu>}
-            <ItemDoMenu href={hrefDaAba("implantacao")}>Importar colaboradores</ItemDoMenu>
-          </MenuDeMaisAcoes>
+          <LugarDaAcao />
         </div>
       }
     />
