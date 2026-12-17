@@ -173,6 +173,7 @@ const EMPRESA: Ligacao[] = [
   { modelo: "HonorarioTermoGerado", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["registro de termo aditivo gerado", "registros de termo aditivo gerado"] },
   { modelo: "HonorarioAcessoriasEnvio", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["envio de honorário ao Acessórias", "envios de honorário ao Acessórias"], historico: true },
   // O contrato do honorário (06/12/2026, MEL-1149) sai com a empresa, e as vigências com ele.
+  { modelo: "ProFrotasValidacao", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["validação da Pro Frotas", "validações da Pro Frotas"], historico: true },
   { modelo: "CompanyMovement", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["registro de entrada ou saída", "registros de entrada e saída"] },
   { modelo: "HonorarioContrato", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["contrato do honorário", "contratos do honorário"], historico: true },
   // Portal por empresa (14/10/2026): sai a ligação da empresa com o acesso, e
@@ -670,6 +671,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "SectorQuadrosBloqueados", coluna: "createdById", tratamento: "manter", motivo: "quem bloqueou o Quadro de tarefas do setor; a tela não expõe o id, e a auditoria guarda o nome" },
   { modelo: "GuiaEnvio", coluna: "feitoPorId", tratamento: "manter", motivo: "quem enviou ou cancelou a guia por e-mail; a tela mostra o nome, não o id" },
   { modelo: "Guia", coluna: "emitidaPorId", tratamento: "manter", motivo: "quem emitiu a guia; a tela não expõe o id" },
+  { modelo: "ProFrotasValidacao", coluna: "criadoPorId", tratamento: "manter", motivo: "quem salvou a validação; a tela mostra o nome de quem existe" },
   { modelo: "CompanyMovement", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou a entrada ou a saída do cliente; a tela não mostra" },
   { modelo: "ControladoriaRelatorio", coluna: "enviadoPorId", tratamento: "manter", motivo: "quem enviou o relatório à diretoria; a tela não mostra" },
   { modelo: "ControladoriaRelatorio", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem escreveu o comentário do relatório; a tela não mostra" },

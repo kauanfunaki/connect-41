@@ -1,0 +1,147 @@
+// Porte do Conciliador BPO (concilia-bpo, commit 41c51b6, 17/12/2026, FUN-1437):
+// o XML de NF-e como vem do portal DF-e da Receita do PR. Lá quem lê é o
+// DOMParser do navegador; aqui é o fast-xml-parser, que o Connect já usa, para o
+// teste rodar o mesmo código que a tela. A regra é a de lá, e os testes vieram
+// junto.
+//
+// A NF-e pode vir dentro de NFeLog/procNFe, nfeProc ou solta: as tags são achadas
+// pelo nome local, com ou sem namespace. O NFeLog do portal do PR traz os
+// cancelamentos no mesmo arquivo; outros portais mandam cada evento à parte.
+
+import { XMLParser, XMLValidator } from "fast-xml-parser";
+import { normalizeCnpj } from "./cnpj";
+import type { CancellationEvent, XmlItem, XmlNote } from "./tipos";
+
+export type XmlReadResult =
+  | { kind: "nfe"; note: XmlNote }
+  | { kind: "cancellation"; event: CancellationEvent }
+  // XML legível que não é NF-e nem cancelamento (ciência da operação, CT-e...): fica de fora sem ser erro
+  | { kind: "other" }
+  | { kind: "error"; message: string };
+
+// Evento de cancelamento e os status em que ele vale: 135 registrado e vinculado, 155 fora do prazo
+const CANCELLATION = "110111";
+const CANCELLATION_OK = ["135", "155"];
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@",
+  removeNSPrefix: true,
+  parseTagValue: false,
+  parseAttributeValue: false,
+  isArray: (nome) => nome === "det" || nome === "retEvento",
+});
+
+type No = { [tag: string]: unknown };
+const ehNo = (v: unknown): v is No => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Bytes → texto, respeitando o encoding declarado (o padrão da NF-e é UTF-8) */
+export function decodeXml(bytes: Uint8Array): string {
+  const head = new TextDecoder("windows-1252").decode(bytes.subarray(0, 200));
+  const declared = head.match(/encoding\s*=\s*["']([\w.-]+)["']/i)?.[1] ?? "";
+  const encoding = /8859-1|1252|latin/i.test(declared) ? "windows-1252" : "utf-8";
+  return new TextDecoder(encoding).decode(bytes);
+}
+
+/** Todos os nós com este nome, em qualquer profundidade, na ordem do documento. */
+function todos(raiz: unknown, nome: string, achados: unknown[] = []): unknown[] {
+  if (Array.isArray(raiz)) for (const x of raiz) todos(x, nome, achados);
+  else if (ehNo(raiz)) {
+    for (const [tag, v] of Object.entries(raiz)) {
+      if (tag === nome) achados.push(...(Array.isArray(v) ? v : [v]));
+      todos(v, nome, achados);
+    }
+  }
+  return achados;
+}
+
+const first = (raiz: unknown, nome: string): unknown => todos(raiz, nome)[0];
+
+function text(raiz: unknown, nome: string): string {
+  const v = first(raiz, nome);
+  if (typeof v === "string") return v.trim();
+  return ehNo(v) && typeof v["#text"] === "string" ? v["#text"].trim() : "";
+}
+
+function number(value: string): number | null {
+  if (!value) return null;
+  const n = Number(value.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
+function isoDay(value: string): string | null {
+  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+function accessKey(infNFe: No, doc: unknown, fileName: string): string {
+  const fromId = String(infNFe["@Id"] ?? "").replace(/\D/g, "");
+  if (fromId.length === 44) return fromId;
+  const fromProtocol = text(first(doc, "infProt"), "chNFe").replace(/\D/g, "");
+  if (fromProtocol.length === 44) return fromProtocol;
+  // O portal nomeia o arquivo com a chave
+  return fileName.match(/\d{44}/)?.[0] ?? "";
+}
+
+/** Cancelamentos homologados do arquivo, lidos da resposta da SEFAZ (retEvento) */
+function cancellations(doc: unknown): CancellationEvent[] {
+  return todos(doc, "retEvento")
+    .map((ret) => first(ret, "infEvento"))
+    .filter((inf) => text(inf, "tpEvento") === CANCELLATION && CANCELLATION_OK.includes(text(inf, "cStat")))
+    .map((inf) => ({ key: text(inf, "chNFe").replace(/\D/g, ""), date: isoDay(text(inf, "dhRegEvento")) }));
+}
+
+export function parseNfeXml(content: string, fileName: string): XmlReadResult {
+  let doc: unknown;
+  try {
+    if (XMLValidator.validate(content) !== true) return { kind: "error", message: "XML ilegível" };
+    doc = parser.parse(content);
+  } catch {
+    return { kind: "error", message: "XML ilegível" };
+  }
+
+  const events = cancellations(doc);
+  const infNFe = first(doc, "infNFe");
+  if (!ehNo(infNFe)) return events.length ? { kind: "cancellation", event: events[0] } : { kind: "other" };
+
+  const ide = first(infNFe, "ide");
+  const emit = first(infNFe, "emit");
+  const dest = first(infNFe, "dest");
+  const amount = number(text(first(first(infNFe, "total"), "ICMSTot"), "vNF"));
+  const numberText = text(ide, "nNF").replace(/\D/g, "").replace(/^0+/, "");
+  if (!numberText) return { kind: "error", message: "NF-e sem número (nNF)" };
+  if (amount === null) return { kind: "error", message: "NF-e sem valor total (vNF)" };
+
+  const items: XmlItem[] = todos(infNFe, "det").map((det) => {
+    const prod = first(det, "prod");
+    return {
+      description: text(prod, "xProd"),
+      quantity: number(text(prod, "qCom")),
+      unit: text(prod, "uCom"),
+      unitPrice: number(text(prod, "vUnCom")),
+      total: number(text(prod, "vProd")),
+    };
+  });
+
+  const key = accessKey(infNFe, doc, fileName);
+  const cancelamento = events.find((e) => e.key === key);
+  return {
+    kind: "nfe",
+    note: {
+      key,
+      number: numberText,
+      series: text(ide, "serie"),
+      type: Number(text(ide, "tpNF") || 0),
+      issueDate: isoDay(text(ide, "dhEmi") || text(ide, "dEmi")),
+      issuerCnpj: normalizeCnpj(text(emit, "CNPJ") || text(emit, "CPF")),
+      issuerName: text(emit, "xNome"),
+      recipientCnpj: normalizeCnpj(text(dest, "CNPJ") || text(dest, "CPF")),
+      recipientName: text(dest, "xNome"),
+      amount,
+      fileName,
+      items,
+      cancelled: cancelamento !== undefined,
+      cancelledAt: cancelamento?.date ?? null,
+    },
+  };
+}

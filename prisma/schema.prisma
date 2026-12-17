@@ -3151,6 +3151,8 @@ model Company {
   honorarioContrato     HonorarioContrato?
   /// Quando a empresa entrou e saiu da carteira, e por quê (17/12/2026, FUN-1429).
   movimentosDaCarteira  CompanyMovement[]
+  /// As validações da cobrança da Pro Frotas salvas (17/12/2026, FUN-1437).
+  proFrotasValidacoes   ProFrotasValidacao[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -16507,6 +16509,35 @@ model CompanyMovement {
   @@index([tenantId, tipo, data])
   @@index([companyId, data])
   @@map("company_movements")
+}
+
+/// Uma validação da cobrança da Pro Frotas salva (17/12/2026, FUN-1437): a
+/// planilha de um período contra as NF-e dos postos. É a memória entre um
+/// período e outro: as chaves que ela cobrou não voltam como pendentes. Salvar
+/// de novo o mesmo período substitui.
+model ProFrotasValidacao {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  /// O último dia do período cobrado.
+  periodEnd   DateTime @db.Date
+  /// Os nomes das planilhas enviadas.
+  planilhas   String   @db.VarChar(500)
+  /// Quantas notas e quanto em cada situação, para a lista (`ResumoDaValidacao`).
+  resumo      Json
+  /// O resultado inteiro (`resultadoSchema`, src/lib/bpo/proFrotas/conectado.ts).
+  resultado   Json
+  /// As chaves de acesso que esta cobrança usou.
+  chaves      Json
+  criadoPorId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, periodEnd])
+  @@index([tenantId, companyId, periodEnd])
+  @@map("pro_frotas_validacoes")
 }
 
 /// O relatório mensal da diretoria (17/12/2026, FUN-1432): o comentário da

@@ -32,6 +32,9 @@ export const MAX_PLANILHAS = 20;
 export const MAX_LINHAS = 10_000;
 export const MAX_COLUNAS = 100;
 export const MAX_CELULAS = 500_000;
+/** O teto de linhas e células; a planilha da Pro Frotas pede mais que os relatórios fiscais (17/12/2026, FUN-1437). */
+export type LimitesDaPlanilha = { linhas: number; celulas: number };
+const LIMITES_PADRAO: LimitesDaPlanilha = { linhas: MAX_LINHAS, celulas: MAX_CELULAS };
 const MAX_ENTRADAS_XLSX = 1_000;
 const MAX_XLSX_DESCOMPACTADO = 100 * 1024 * 1024;
 const MAX_RAZAO_COMPRESSAO = 200;
@@ -40,15 +43,15 @@ const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 const comeca = (b: Uint8Array, a: readonly number[]) => a.every((x, i) => b[i] === x);
 
 /** `ler_planilhas_excel` */
-export function lerPlanilhasExcel(bytes: Uint8Array, nomeArquivo: string): PlanilhaExcel[] {
+export function lerPlanilhasExcel(bytes: Uint8Array, nomeArquivo: string, limites: LimitesDaPlanilha = LIMITES_PADRAO): PlanilhaExcel[] {
   const nome = nomeArquivo.trim().toLowerCase();
   if (!nome.endsWith(".xlsx") && !nome.endsWith(".xls")) {
     throw new ErroDeRelatorio("extensao_nao_suportada", "Envie uma planilha com extensão XLSX ou XLS.");
   }
   if (!bytes.length) throw new ErroDeRelatorio("arquivo_vazio", "O arquivo enviado está vazio.");
   if (bytes.length > MAX_ARQUIVO) throw new ErroDeRelatorio("arquivo_excede_limite", "A relação excede o limite de 25 MB.");
-  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return lerComoXlsx(bytes);
-  if (comeca(bytes, OLE)) return lerComoXls(bytes);
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return lerComoXlsx(bytes, limites);
+  if (comeca(bytes, OLE)) return lerComoXls(bytes, limites);
   throw new ErroDeRelatorio("formato_nao_suportado", "Envie uma planilha Excel nos formatos XLSX ou XLS.");
 }
 
@@ -76,11 +79,11 @@ export function validarXlsxCompactado(bytes: Uint8Array): void {
   }
 }
 
-function lerComoXlsx(bytes: Uint8Array): PlanilhaExcel[] {
+function lerComoXlsx(bytes: Uint8Array, limites: LimitesDaPlanilha): PlanilhaExcel[] {
   validarXlsxCompactado(bytes);
   let folhas;
   try {
-    folhas = lerXlsx(bytes, { folhas: "todas", maxLinha: MAX_LINHAS + 1, maxColuna: MAX_COLUNAS + 1 });
+    folhas = lerXlsx(bytes, { folhas: "todas", maxLinha: limites.linhas + 1, maxColuna: MAX_COLUNAS + 1 });
   } catch {
     throw new ErroDeRelatorio("xlsx_invalido", "Não foi possível abrir o arquivo XLSX.");
   }
@@ -92,16 +95,16 @@ function lerComoXlsx(bytes: Uint8Array): PlanilhaExcel[] {
       const valores = [...linha];
       while (valores.length && valores[valores.length - 1] === null) valores.pop();
       if (valores.length > MAX_COLUNAS) throw new ErroDeRelatorio("colunas_excedem_limite", `A planilha possui mais de ${MAX_COLUNAS} colunas.`);
-      if (i + 1 > MAX_LINHAS) throw new ErroDeRelatorio("linhas_excedem_limite", `A planilha possui mais de ${MAX_LINHAS} linhas.`);
+      if (i + 1 > limites.linhas) throw new ErroDeRelatorio("linhas_excedem_limite", `A planilha possui mais de ${limites.linhas} linhas.`);
       celulas += valores.length;
-      if (celulas > MAX_CELULAS) throw new ErroDeRelatorio("celulas_excedem_limite", `A planilha possui mais de ${MAX_CELULAS} células.`);
+      if (celulas > limites.celulas) throw new ErroDeRelatorio("celulas_excedem_limite", `A planilha possui mais de ${limites.celulas} células.`);
       linhas.push(valores);
     });
     return { nome: f.nome, linhas };
   });
 }
 
-function lerComoXls(bytes: Uint8Array): PlanilhaExcel[] {
+function lerComoXls(bytes: Uint8Array, limites: LimitesDaPlanilha): PlanilhaExcel[] {
   let livro: LivroXls;
   try {
     livro = lerXls(bytes);
@@ -121,10 +124,10 @@ function lerComoXls(bytes: Uint8Array): PlanilhaExcel[] {
   return livro.folhas.map((folha) => {
     const nrows = folha.linhas.length;
     const ncols = nrows ? folha.linhas[0].length : 0;
-    if (nrows > MAX_LINHAS) throw new ErroDeRelatorio("linhas_excedem_limite", `A planilha possui mais de ${MAX_LINHAS} linhas.`);
+    if (nrows > limites.linhas) throw new ErroDeRelatorio("linhas_excedem_limite", `A planilha possui mais de ${limites.linhas} linhas.`);
     if (ncols > MAX_COLUNAS) throw new ErroDeRelatorio("colunas_excedem_limite", `A planilha possui mais de ${MAX_COLUNAS} colunas.`);
     total += nrows * ncols;
-    if (total > MAX_CELULAS) throw new ErroDeRelatorio("celulas_excedem_limite", `O arquivo possui mais de ${MAX_CELULAS} células.`);
+    if (total > limites.celulas) throw new ErroDeRelatorio("celulas_excedem_limite", `O arquivo possui mais de ${limites.celulas} células.`);
     const linhas = folha.linhas.map((linha) => {
       const valores: Celula[] = linha.map((c): Celula => {
         if (c.tipo === "data") {

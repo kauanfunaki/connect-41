@@ -3,7 +3,7 @@
 // Excel. Aqui quem lê o arquivo é o leitor de planilhas do Contábil Core (o porte do openpyxl e do xlrd), e as
 // células são convertidas para esse formato (09/12/2026).
 
-import { lerPlanilhasExcel, type PlanilhaExcel } from "../planilha/excel";
+import { lerPlanilhasExcel, type LimitesDaPlanilha, type PlanilhaExcel } from "../planilha/excel";
 import type { Celula } from "../planilha/celula";
 
 export interface ProFrotasSheet {
@@ -33,11 +33,11 @@ function valorCru(c: Celula): unknown {
 }
 
 /** As abas do arquivo (.xlsx ou .xls, pela assinatura). Lança `Error` com a frase para a tela. */
-export function lerPastas(bytes: Uint8Array): ProFrotasSheet[] {
+export function lerPastas(bytes: Uint8Array, limites?: LimitesDaPlanilha): ProFrotasSheet[] {
   const nome = bytes[0] === 0x50 && bytes[1] === 0x4b ? "planilha.xlsx" : "planilha.xls";
   let folhas: PlanilhaExcel[];
   try {
-    folhas = lerPlanilhasExcel(bytes, nome);
+    folhas = lerPlanilhasExcel(bytes, nome, limites);
   } catch (e) {
     throw new Error(e instanceof Error && e.message ? e.message : "Não foi possível ler a planilha. Verifique se o arquivo está corrompido.");
   }
