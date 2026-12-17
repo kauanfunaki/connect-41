@@ -301,7 +301,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
         subtitle="Pedidos de acompanhamento entre setores"
         action={
           canCreate || administraModelos ? (
-            <>
+            <div className="flex flex-wrap items-center gap-2">
               {/* Os modelos são da Controladoria e do administrador (17/12/2026, FUN-1439). */}
               {administraModelos && (
                 <Button href="/controladoria/modelos" variant="secondary">
@@ -313,7 +313,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                   <Plus size={14} aria-hidden /> Nova transferência
                 </Button>
               )}
-            </>
+            </div>
           ) : undefined
         }
       />
