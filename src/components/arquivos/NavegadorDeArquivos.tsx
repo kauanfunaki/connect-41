@@ -618,7 +618,6 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
         <Button type="button" variant="secondary" size="sm" onClick={() => abrirLote("mover")}>
           <MoveRight size={14} aria-hidden /> Mover
         </Button>
-        {/* Lê as notas como as regras da pasta: enquanto elas estão em teste, só quem as vê tem o botão. */}
         {regras && (
           <Button type="button" variant="secondary" size="sm" onClick={() => abrirLote("renomear")}>
             <Wand2 size={14} aria-hidden /> Renomear pelo padrão

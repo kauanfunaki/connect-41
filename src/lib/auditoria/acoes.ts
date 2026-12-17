@@ -820,6 +820,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // As regras automáticas das pastas (15/12/2026, FUN-1335).
   "drive.rule_save": e("configurou a regra automática da pasta"),
   "drive.rule_retry": o("pôs de novo na regra da pasta o arquivo"),
+  "drive.rule_export": o("baixou a planilha do que a regra leu na pasta"),
   // As ações em lote (16/12/2026, FUN-1400): uma linha por lote, com a pasta de
   // onde os arquivos saíram e a lista deles nos detalhes.
   "drive.batch_move": e("moveu vários arquivos da pasta"),

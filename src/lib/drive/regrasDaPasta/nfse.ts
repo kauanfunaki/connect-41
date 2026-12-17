@@ -1,6 +1,6 @@
 // A leitura da NFS-e (DANFSe do padrão nacional) para as regras da pasta
 // (15/12/2026, FUN-1335, lote 1). É a mesma leitura dos robôs da pasta de rede
-// "BLD Renomeador" e "X One Renomeador" (pdfplumber), refeita sobre os pedaços
+// que renomeavam as notas de serviço (pdfplumber), refeita sobre os pedaços
 // do pdf.js que o Connect já usa (`src/lib/contabil/textoDoPdf.ts`):
 //
 // - a marca d'água ("CANCELADA") é o texto acima de 20 pontos: diz se a nota
@@ -38,6 +38,8 @@ export type NfseLida = {
   cidade: string | null;
   /** "2.275,00": como o DANFSe escreve, sem o "R$". */
   valor: string | null;
+  /** O valor bruto do serviço, no mesmo formato: o do padrão "número, CNPJ e valor". */
+  valorBruto: string | null;
   cancelada: boolean;
 };
 
@@ -132,6 +134,7 @@ export function lerNfse(primeiraPagina: readonly PedacoDoPdf[]): NfseLida {
     tomador: { nome: nomeDoBloco(conteudo, "TOMADOR"), documento: documentoDoBloco(texto, "TOMADOR") },
     cidade: cidadeDaPrestacao(texto),
     valor: valorDaNota(texto),
+    valorBruto: null,
     cancelada,
   };
 }

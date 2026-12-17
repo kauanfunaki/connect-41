@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Building2, CircleAlert, FolderTree, HardDrive, SearchX, Trash2 } from "lucide-react";
+import { Building2, CircleAlert, FolderTree, HardDrive, SearchX, Trash2, Wand2 } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { Pagination } from "@/components/shared/Pagination";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { BarraDoCasco, BuscaEFiltros, contarItens } from "@/components/shared/CascoDaTabela";
-import { isFullWrite, type AuthContext } from "@/lib/auth/context";
+import { canWrite, isFullWrite, type AuthContext } from "@/lib/auth/context";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -81,7 +81,13 @@ export default async function ArquivosPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title={NOME_DOS_ARQUIVOS}
         action={
-          administra ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {canWrite(ctx.role) && (
+              <Button href="/arquivos/regras" variant="secondary" size="sm">
+                <Wand2 size={14} /> Regras das pastas
+              </Button>
+            )}
+            {administra ? (
             <MenuDeMaisAcoes rotulo={`Mais ações dos ${NOME_DOS_ARQUIVOS}`} size="md" width={210} sempreMenu>
               <ItemDoMenu icone={<FolderTree size={14} />} href="/arquivos/modelo">
                 Modelo de pastas
@@ -97,7 +103,8 @@ export default async function ArquivosPage({ searchParams }: { searchParams: Pro
             <Button href="/arquivos/lixeira" variant="secondary" size="sm">
               <Trash2 size={14} /> Lixeira
             </Button>
-          )
+          )}
+          </div>
         }
       />
 

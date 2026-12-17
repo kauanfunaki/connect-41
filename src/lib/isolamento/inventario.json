@@ -200,6 +200,8 @@
   "src/app/(app)/arquivos/modelo/actions.ts#ligarPastaDeRedeEmLote": "generico",
   "src/app/(app)/arquivos/modelo/actions.ts#moverPastaDoModelo": "generico",
   "src/app/(app)/arquivos/pasta/[id]/page.tsx#default": "generico",
+  "src/app/(app)/arquivos/regras/[id]/planilha/route.ts#GET": "generico",
+  "src/app/(app)/arquivos/regrasActions.ts#abrirPastasParaRegra": "generico",
   "src/app/(app)/arquivos/regrasActions.ts#abrirRegraDaPasta": "generico",
   "src/app/(app)/arquivos/regrasActions.ts#salvarRegraDaPasta": "generico",
   "src/app/(app)/arquivos/regrasActions.ts#tentarDeNovoNaRegra": "generico",

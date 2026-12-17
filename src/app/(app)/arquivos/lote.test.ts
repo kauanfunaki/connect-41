@@ -13,7 +13,6 @@ const m = vi.hoisted(() => ({
   pastas: [] as unknown[],
   logAudit: vi.fn(),
   analisar: vi.fn(),
-  liberadas: true,
 }));
 
 /** O pedaço do filtro do Prisma que as ações usam. */
@@ -44,7 +43,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/auth/context", async () => ({ ...(await import("@/lib/auth/papeis")), getAuthContext: async () => m.ctx }));
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true }));
 vi.mock("@/lib/audit", () => ({ logAudit: m.logAudit }));
-vi.mock("@/lib/drive/regrasDaPasta/servidor", () => ({ analisarArquivo: m.analisar, regrasLiberadasPara: () => m.liberadas }));
+vi.mock("@/lib/drive/regrasDaPasta/leitura", () => ({ analisarArquivo: m.analisar }));
 vi.mock("@/lib/drive/servidor", async () => {
   const { caminhoDaPasta, equipeAlcancaCaminho, mapaDePastas } = await import("@/lib/drive/regras");
   return {
@@ -68,7 +67,6 @@ const de = (id: string) => (m.arquivos as Arquivo[]).find((a) => a.id === id)!;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.liberadas = true;
   m.ctx = { tenantId: "t", userId: "u", role: "SECTOR_USER", sectors: ["fiscal"], subscriptionReadOnly: false };
   m.pastas = [pasta("origem"), pasta("destino", { setores: ["fiscal"] }), pasta("doDp", { setores: ["dp"] }), pasta("portal", { sharedWithPortal: true }), pasta("lixo", { deletedAt: new Date() })];
   m.arquivos = [
@@ -169,12 +167,11 @@ describe("renomear pelo padrão", () => {
     expect(de("1").name).toBe("a.pdf");
   });
 
-  it("enquanto as regras estão em teste, só quem as vê renomeia pelo padrão; mover segue livre", async () => {
-    m.liberadas = false;
-    expect(await verPreviaDoLote("origem", ["1"], acao)).toHaveProperty("error");
-    expect(await renomearEmLote("origem", [{ id: "1", antes: "a.pdf", depois: "x.pdf" }])).toHaveProperty("error");
+  it("o padrão que usa IA ou cria arquivo é só da regra: aqui não entra", async () => {
+    for (const padrao of ["recebida-numero-fornecedor", "pdf-ao-lado", "desconhecido"]) {
+      expect(await verPreviaDoLote("origem", ["1"], { tipo: "renomear", padrao })).toEqual({ error: "Escolha o padrão do nome." });
+    }
     expect(m.analisar).not.toHaveBeenCalled();
-    expect(await moverEmLote("origem", ["1"], "destino")).toMatchObject({ ok: true });
   });
 
   it("lê até 25 por vez", async () => {
