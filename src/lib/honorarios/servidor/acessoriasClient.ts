@@ -191,6 +191,26 @@ export async function listarPaginaComContatos(c: ConexaoAcessorias, pagina: numb
   return fichasDaLista(dados);
 }
 
+/**
+ * Uma página das solicitações finalizadas, 20 por vez, como a API devolve
+ * (17/12/2026, MIG-1440). Lista vazia = acabou; qualquer erro vira exceção,
+ * para a leitura não parar no meio parecendo completa.
+ */
+export async function listarSolicitacoesFinalizadas(c: ConexaoAcessorias, pagina: number): Promise<unknown[]> {
+  const { status, dados } = await chamar(c, "GET", `/requests/ListAll/?SolStatus=F&Pagina=${pagina}`);
+  if (status === 404 || status === 204) return [];
+  if (status >= 400) throw new ErroAcessorias(mensagemDe(dados, status), status);
+  const erro = erroNoCorpo(dados);
+  if (erro) {
+    if (NAO_ENCONTRADA.test(erro)) return [];
+    throw new ErroAcessorias(erro, status);
+  }
+  if (Array.isArray(dados)) return dados;
+  if (!dados) return [];
+  if (typeof dados !== "object") throw new ErroAcessorias("O Acessórias devolveu uma lista de solicitações que não dá para ler.", status);
+  return "SolID" in dados ? [dados] : (Object.values(dados).find(Array.isArray) ?? Object.values(dados));
+}
+
 /** As fichas de uma resposta de lista: um array, um objeto com o array dentro, ou um objeto de fichas. */
 function fichasDaLista(dados: unknown): FichaAcessorias[] {
   const lista = Array.isArray(dados)
