@@ -147,6 +147,13 @@ export function valorNoTexto(valorEmCentavos: number, texto: string): boolean {
   return new RegExp(`(?<![\\d.,])(?:${formas.join("|")})(?!\\d)`).test(texto);
 }
 
+/** O número da nota aparece inteiro no PDF, com ou sem zeros à esquerda e ponto de milhar. */
+function numeroNoTexto(numero: string, texto: string): boolean {
+  const semZeros = (t: string) => t.replace(/^0+/, "");
+  const numeros = texto.replace(/(\d)\.(?=\d{3}(?!\d))/g, "$1").match(/\d+/g) ?? [];
+  return numeros.some((t) => semZeros(t) === semZeros(numero));
+}
+
 const iguais = (a: string, b: string) => {
   const limpa = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   return limpa(a) === limpa(b);
@@ -160,7 +167,7 @@ export function problemaDaNotaRecebida(n: NotaRecebida, empresa: EmpresaDaPasta,
     return "O fornecedor lido é a própria empresa da pasta. A regra é das notas que ela recebe: confira se não é uma nota que ela emitiu.";
   }
   if (n.semIa || !texto.trim()) return null;
-  if (!new RegExp(`(?<!\\d)0*${n.numero}(?!\\d)`).test(texto.replace(/(\d)\.(?=\d{3}(?!\d))/g, "$1"))) return `O número lido (${n.numero}) não aparece no PDF. Confira a nota.`;
+  if (!numeroNoTexto(n.numero!, texto)) return `O número lido (${n.numero}) não aparece no PDF. Confira a nota.`;
   if (!valorNoTexto(n.valorTotal!, texto)) return `O valor total lido (${centavosEmReais(n.valorTotal!)}) não aparece no PDF. Confira a nota.`;
   return null;
 }
