@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lerSolicitacao } from "./solicitacoes";
-import { criarPlanejador, separar, setorDoDepartamento, textoSimples, type ContextoDoPlano, type UsuarioDaqui } from "./plano";
+import { criarPlanejador, lerMensagem, separar, setorDoDepartamento, textoSimples, type ContextoDoPlano, type UsuarioDaqui } from "./plano";
 
 const mensagem = (mais: Record<string, unknown> = {}) => ({ CmtUsuario: "Ana Exemplo", CmtDH: "02/03/2024 10:00:10", CmtTipo: "Privado", CmtText: "<p>Segue o pedido</p>", CmtAnx: [], ...mais });
 const ler = (mais: Record<string, unknown> = {}) =>
@@ -51,6 +51,24 @@ describe("o que entra", () => {
     expect(t.eventos.map((e) => [e.tipo, e.texto])).toEqual([["CREATED", null], ["COMMENT", "Alguma novidade?"], ["ATTACHED", "guia.pdf"], ["DONE", null]]);
     expect(t.eventos[2].autor).toEqual({ userId: null, nome: "Carla Saiu" });
     expect(t.anexos).toEqual([{ nome: "guia.pdf", url: "https://exemplo.com/g", em: new Date("2024-03-04T12:00:00Z"), autorId: null }]);
+  });
+
+  it("as mudanças de status viram os eventos do Connect, com o comentário e sem finalizar duas vezes", () => {
+    const status = (dh: string, de: string, para: string, texto: string) => mensagem({ CmtUsuario: "Beto Exemplo", CmtDH: dh, CmtText: `Mudou o Status: de '${de}' para '${para}'<br>Comentário: ${texto}` });
+    const t = entrou(ler({
+      SolInteracoes: [[
+        mensagem({ CmtText: "Comentário: Segue o pedido" }),
+        status("03/03/2024 09:00:00", "Nova", "Resolvendo", "Vou ver"),
+        status("04/03/2024 09:00:00", "Resolvendo", "Finalizada", "Feito"),
+        status("04/03/2024 10:00:00", "Finalizada", "Resolvendo", "Faltou a guia"),
+        mensagem({ CmtDH: "04/03/2024 11:00:00", CmtText: "Comentário: .", CmtAnx: [{ Nome: "guia.pdf", Url: "https://exemplo.com/g" }] }),
+        status("05/03/2024 18:00:01", "Resolvendo", "Finalizada", "."),
+      ]],
+    }));
+    expect(t.descricao).toBe("Segue o pedido");
+    expect(t.eventos.map((e) => [e.tipo, e.texto, e.doSetor])).toEqual([
+      ["CREATED", null, false], ["STARTED", "Vou ver", true], ["DONE", "Feito", true], ["REOPENED", "Faltou a guia", true], ["ATTACHED", "guia.pdf", false], ["DONE", null, true],
+    ]);
   });
 
   it("a mensagem que veio depois não vira descrição", () => {
@@ -107,6 +125,15 @@ it("cada departamento do Acessórias tem o setor, e a troca vence", () => {
   expect(setorDoDepartamento("Sucesso do Cliente", new Map([["sucesso do cliente", "comercial"]]))).toBe("comercial");
   expect(setorDoDepartamento(null)).toBeNull();
 });
+
+it.each([
+  ["Comentário:\nBom dia\nComentário: do cliente", "COMMENT", "Bom dia\nComentário: do cliente"],
+  ["Mudou o Status: de 'Resolvendo' para 'Cliente'\nComentário: Falta o contrato", "COMMENT", "Mudou o status de Resolvendo para Cliente.\nFalta o contrato"],
+  ["Mudou o Status: de 'Nova' para 'Finalizada'", "DONE", ""],
+  ["Responsável alterado de Ana para Beto", "ASSIGNEES_CHANGED", "Responsável alterado de Ana para Beto"],
+  ["Prazo alterado de 01/02/2024 para 03/02/2024", "EDITED", "Prazo alterado de 01/02/2024 para 03/02/2024"],
+  ["Comentário: .", "COMMENT", ""],
+])("lerMensagem: %j", (mensagem, tipo, texto) => expect(lerMensagem(mensagem)).toEqual({ tipo, texto }));
 
 it("textoSimples tira o HTML e guarda as quebras", () => {
   expect(textoSimples("<p>Ol&aacute; &amp; bom dia</p><p>1 &lt; 2<br/>fim&#33;</p><script>x()</script>")).toBe("Olá & bom dia\n1 < 2\nfim!");
