@@ -159,7 +159,9 @@ nada muda na triagem.
 Se algo der errado: os chamados trazidos se acham por `origin = 'hub'`. Voltar é restaurar o
 backup (o script não apaga nada; não há "desfazer" automático).
 
-## 4. Desligar o envio ao Hub sem PR (não feito)
+## 4. Desligar o envio ao Hub sem PR
+
+> **Feito no código em 17/12/2026** (pedido do Kauan: o Hub saiu de uso). O Connect não chama mais o Hub; o que segue é o registro de como era.
 
 Dá para desligar **só por configuração**, a qualquer momento: no EasyPanel do Connect,
 deixar **`HUB_CHAMADOS_ESCRITORIO` vazio** (ou remover) e reiniciar o app. `configDoHub`
@@ -175,6 +177,8 @@ Depois disso, o script precisa de `--escritorio=<slug>` (ele lê o slug dessa va
 **Não desliguei**: a decisão é do Kauan, depois da migração.
 
 ## 5. O que sai depois da migração (o PR de remoção)
+
+> **Feito em 17/12/2026**, menos as colunas `hubTicket*` (migration à parte, depois de a migração ser conferida) e o que fica no próprio Hub. A migração (seção 3) continua podendo rodar: ela lê o banco do Hub exportado, e não a rota dele. Informe o escritório com `--escritorio=<slug>`.
 
 Só depois de rodar a seção 3 na produção e conferir. Arquivos e trechos:
 

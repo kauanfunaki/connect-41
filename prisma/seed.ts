@@ -20,10 +20,11 @@ async function main() {
   const prisma = getPrisma();
 
   // ── Tenant ────────────────────────────────────────────────────────────────
-  const tenant = await prisma.tenant.upsert({
-    where: { slug: "41tech" },
-    update: {},
-    create: {
+  // Pelo nome também (17/12/2026, MIG-1195): na produção o escritório passa a se
+  // chamar "41 Contábil", com outro slug, e o seed não pode criar um segundo.
+  const existente = await prisma.tenant.findFirst({ where: { OR: [{ slug: "41tech" }, { name: { in: ["41 Tech", "41 Contábil"] } }] }, orderBy: { createdAt: "asc" } });
+  const tenant = existente ?? await prisma.tenant.create({
+    data: {
       name: "41 Tech",
       slug: "41tech",
       cnpj: null,

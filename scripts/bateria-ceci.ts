@@ -7,6 +7,8 @@
 //   chat_chamado         abrir chamado pela conversa (`prepararPerguntaDoChat`, até 3 voltas)
 //   chat_encaminhamento  a pergunta de outro setor vai para a Ceci certa
 //   chat_ajuda           a Ajuda diz onde fica a tela, com o link
+//   chat_telas           arquivos e telas de todo o Connect: foi ver, em vez de mandar procurar. Daqui não há
+//                        sessão de navegador, e `ler_tela` volta sem a tela: mede a escolha da consulta
 //   chat_orquestrador    "já existe algo que faz X?" consulta o Orquestrador
 //   fluxo                "Gerar com a Ceci" no Novo fluxo, do texto às etapas
 //
@@ -53,10 +55,10 @@ import { getEnabledModuleCodes } from "../src/lib/modules";
 import { telasParaEscolher } from "../src/lib/fluxos/telas";
 import { AGENTE_DOS_FLUXOS, SISTEMA_DA_GERACAO, pedidoDaGeracao, schemaDaGeracao } from "../src/lib/fluxos/geracao";
 import { CASOS_DA_TRIAGEM } from "../src/lib/ia/bateria/casosDaTriagem";
-import { CASOS_DA_AJUDA, CASOS_DE_CHAMADO_NO_CHAT, CASOS_DE_ENCAMINHAMENTO, CASOS_DO_ORQUESTRADOR, type PerfilSimulado } from "../src/lib/ia/bateria/casosDoChat";
+import { CASOS_DAS_TELAS, CASOS_DA_AJUDA, CASOS_DE_CHAMADO_NO_CHAT, CASOS_DE_ENCAMINHAMENTO, CASOS_DO_ORQUESTRADOR, type PerfilSimulado } from "../src/lib/ia/bateria/casosDoChat";
 import { CASOS_DO_FLUXO } from "../src/lib/ia/bateria/casosDoFluxo";
 import {
-  avaliarAjuda, avaliarChamadoNoChat, avaliarEncaminhamento, avaliarFluxo, avaliarOrquestrador, avaliarTriagem, montarRelatorio, taxas,
+  avaliarAjuda, avaliarTela, avaliarChamadoNoChat, avaliarEncaminhamento, avaliarFluxo, avaliarOrquestrador, avaliarTriagem, montarRelatorio, taxas,
   type RespostaDaTriagem, type RespostaDoChat, type RespostaDoFluxo, type Rodada,
 } from "../src/lib/ia/bateria/avaliacao";
 import { avaliarRodada, montarFluxo, paraOFixture, PROCESSOS, type Processo, type RespostasGravadas } from "../src/lib/ia/bateria/rodada";
@@ -90,7 +92,7 @@ function filtrar<T extends { id: string }>(lista: readonly T[]): readonly T[] {
 }
 
 // ─── As ferramentas pelo passo que a tela mostra ─────────────────────────────
-const FERRAMENTAS_VISTAS = ["sistemas_do_ops_center", "categorias_de_chamado", "propor_abrir_chamado", "listar_minhas_telas", "buscar_nos_manuais"];
+const FERRAMENTAS_VISTAS = ["sistemas_do_ops_center", "categorias_de_chamado", "propor_abrir_chamado", "listar_minhas_telas", "buscar_nos_manuais", "buscar_nos_arquivos", "ver_pasta_dos_arquivos", "buscar_no_connect", "ler_tela", "buscar_na_ajuda", "buscar_empresa", "contas_do_bpo"];
 const PELO_PASSO = new Map(FERRAMENTAS_VISTAS.map(f => [textoDoPasso(f), f]));
 
 type Contexto = { tenantId: string; usuario: string; inicio: Date; caminhos: (id: string) => string | null };
@@ -100,11 +102,11 @@ function perfilParaCtx(c: Contexto, perfil: PerfilSimulado): AuthContext {
 }
 
 /** Uma conversa com a Ceci: as mensagens em sequência, parando quando `basta` diz que já tem o que precisava. */
-async function conversar(c: Contexto, perfil: PerfilSimulado, agente: string, mensagens: readonly string[], basta: (r: RespostaDoChat) => boolean): Promise<RespostaDoChat & { conversa: string | null }> {
+async function conversar(c: Contexto, perfil: PerfilSimulado, agente: string, mensagens: readonly string[], basta: (r: RespostaDoChat) => boolean, caminho?: string): Promise<RespostaDoChat & { conversa: string | null }> {
   const ctx = perfilParaCtx(c, perfil);
   const r: RespostaDoChat & { conversa: string | null } = { caso: "", ferramentas: [], texto: "", voltas: 0, erro: null, proposta: null, destino: null, conversa: null };
   for (const mensagem of mensagens) {
-    const prep = await prepararPerguntaDoChat(ctx, { agentCode: agente, pergunta: mensagem, conversaId: r.conversa ?? undefined, jaCumprimentada: true }, { limiteDiario: LIMITE_DIARIO });
+    const prep = await prepararPerguntaDoChat(ctx, { agentCode: agente, pergunta: mensagem, conversaId: r.conversa ?? undefined, jaCumprimentada: true, caminho }, { limiteDiario: LIMITE_DIARIO });
     if ("erro" in prep) { r.erro = prep.erro; break; }
     r.voltas++;
     const passos: string[] = [];
@@ -247,6 +249,12 @@ async function rodar(processos: Processo[], rodada: string) {
       for (const caso of filtrar(CASOS_DA_AJUDA)) {
         const r = await guardar<RespostaDoChat>(processo, async () => ({ ...(await conversar(c, caso.perfil, "ajuda_do_connect", [caso.pergunta], () => true)), caso: caso.id }))(caso.id);
         if (r) { const a = avaliarAjuda(caso, r); console.log(`  ${a.ok ? "ok  " : "ERRO"} ${caso.id} ${a.esperado} → ${a.obtido}`); }
+      }
+    }
+    if (processo === "chat_telas") {
+      for (const caso of filtrar(CASOS_DAS_TELAS)) {
+        const r = await guardar<RespostaDoChat>(processo, async () => ({ ...(await conversar(c, caso.perfil, caso.agente, [caso.pergunta], () => true, "/documentos-fiscais")), caso: caso.id }))(caso.id);
+        if (r) { const a = avaliarTela(caso, r); console.log(`  ${a.ok ? "ok  " : "ERRO"} ${caso.id} ${a.esperado} → ${a.obtido}`); }
       }
     }
     if (processo === "chat_orquestrador") {

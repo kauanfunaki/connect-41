@@ -98,6 +98,14 @@ export type AgenteDef = {
  */
 const DO_TECH = ["sistemas_do_ops_center", "categorias_de_chamado", "propor_abrir_chamado"];
 
+/**
+ * O Connect inteiro, em toda Ceci da equipe (17/12/2026, FUN-1441 —
+ * `src/lib/ia/ferramentas-connect.ts`): os Arquivos, a busca do topo e a leitura
+ * de qualquer tela que a pessoa abre; e as telas e os artigos da Ajuda, que
+ * dizem qual é a tela e como se faz. Cada Ceci tinha só as consultas do setor.
+ */
+const DO_CONNECT = ["buscar_nos_arquivos", "ver_pasta_dos_arquivos", "buscar_no_connect", "ler_tela", "listar_minhas_telas", "buscar_na_ajuda"];
+
 export const AGENT_CATALOG: AgenteDef[] = [
   {
     code: "triagem_chamados", label: "Triagem de chamados", sectorCode: null,
@@ -215,6 +223,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
       "sugerir_respostas",
       "atividade_da_equipe",
       ...DO_TECH,
+      ...DO_CONNECT,
     ],
     tetoMensalCentavos: 30_000,
     tetoMensalChamadas: 800,
@@ -240,6 +249,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
       "sugerir_respostas",
       "atividade_da_equipe",
       ...DO_TECH,
+      ...DO_CONNECT,
     ],
     tetoMensalCentavos: 30_000,
     tetoMensalChamadas: 3_000,
@@ -263,6 +273,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
       "sugerir_respostas",
       "atividade_da_equipe",
       ...DO_TECH,
+      ...DO_CONNECT,
     ],
     tetoMensalCentavos: 30_000,
     tetoMensalChamadas: 3_000,
@@ -293,6 +304,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
       "sugerir_respostas",
       "atividade_da_equipe",
       ...DO_TECH,
+      ...DO_CONNECT,
     ],
     tetoMensalCentavos: 30_000,
     tetoMensalChamadas: 3_000,
@@ -318,6 +330,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
       "sugerir_respostas",
       "atividade_da_equipe",
       ...DO_TECH,
+      ...DO_CONNECT,
     ],
     tetoMensalCentavos: 30_000,
     tetoMensalChamadas: 3_000,
@@ -331,7 +344,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
       "Responde no chat do canto da tela como usar o Connect — onde fica cada função, o passo a passo dos artigos da Ajuda e o que dizem os manuais do escritório. Atende quem está num setor ainda sem IA própria",
     faixa: "rapido",
     escreve: false,
-    ferramentas: ["buscar_na_ajuda", "listar_minhas_telas", "buscar_nos_manuais", "encaminhar_pergunta", "sugerir_respostas", ...DO_TECH],
+    ferramentas: ["buscar_nos_manuais", "encaminhar_pergunta", "sugerir_respostas", ...DO_TECH, ...DO_CONNECT],
     // Pergunta de "onde fica" é curta e barata; o teto de chamadas é o que
     // segura um uso maior que o previsto no piloto.
     tetoMensalCentavos: 30_000,

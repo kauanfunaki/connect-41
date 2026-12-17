@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { ehPrefetch } from "@/lib/manutencao/regras";
 import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { getSectorUsers } from "@/lib/sectorUsers";
@@ -111,7 +113,8 @@ export default async function HandoffDetailPage({
   });
   if (!handoff) notFound();
 
-  if (ctx.userId) await registrarVisualizacao(handoff.id);
+  // A Ceci lendo a tela (FUN-1441) e o prefetch do link não são a pessoa vendo.
+  if (ctx.userId && !ehPrefetch(await headers())) await registrarVisualizacao(handoff.id);
 
   const tiraQualquer = isFullWrite(ctx.role) || podeEditarATransferencia(ctx, { requestedBy: handoff.requestedBy, fromSector: handoff.fromSector });
   const [entidade, { labels: sectorLabels }, pessoasDoEscritorio, views, anexos, arquivosLigados, modelo] = await Promise.all([

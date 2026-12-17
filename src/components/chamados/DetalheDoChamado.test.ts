@@ -37,7 +37,7 @@ function chamado(status: string, extra: Partial<Record<string, unknown>> = {}): 
     requesterSectorCode: "societario", handlingSectorCode: "tech", createdById: ANA, status, priority: "ALTA",
     requestData: { cnpj: "00.000.000/0001-00" }, tags: ["contrato"], approverIds: [], approvalRequired: status === "AGUARDANDO_APROVACAO", approvalStatus: status === "AGUARDANDO_APROVACAO" ? "PENDING" : "NOT_REQUIRED",
     queueOrder: status === "NA_FILA" ? 2 : null, version: 3, createdAt: quando, updatedAt: depois, closedAt: ["RESOLVIDO", "CANCELADO"].includes(status) ? depois : null,
-    hubTicketId: null, hubTicketUrl: null, hubSentAt: null, hubPending: true, hubAttempts: 1, hubLastError: "Hub fora", testDueAt: status === "EM_TESTE" ? new Date("2026-12-08T02:59:59.000Z") : null,
+    testDueAt: status === "EM_TESTE" ? new Date("2026-12-08T02:59:59.000Z") : null,
     testStartedAt: status === "EM_TESTE" ? depois : null, testInstructions: status === "EM_TESTE" ? "Gerar a minuta." : null, testFeedback: null, openingCategoryId: "c1", closingCategoryId: null,
     closingNote: ["RESOLVIDO", "CANCELADO"].includes(status) ? "Minuta enviada." : null, pendingSince: null, finalizedAt: null,
     category: { id: "c1", tenantId: "tn", name: "Contratos", parentId: null },

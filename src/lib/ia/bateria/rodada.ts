@@ -6,14 +6,14 @@ import { lerFluxo } from "@/lib/fluxos/etapas";
 import { etapasDaGeracao } from "@/lib/fluxos/geracao";
 import { ehTelaDoConnect, TELAS_DO_CONNECT } from "@/lib/fluxos/telas";
 import { CASOS_DA_TRIAGEM } from "./casosDaTriagem";
-import { CASOS_DA_AJUDA, CASOS_DE_CHAMADO_NO_CHAT, CASOS_DE_ENCAMINHAMENTO, CASOS_DO_ORQUESTRADOR } from "./casosDoChat";
+import { CASOS_DAS_TELAS, CASOS_DA_AJUDA, CASOS_DE_CHAMADO_NO_CHAT, CASOS_DE_ENCAMINHAMENTO, CASOS_DO_ORQUESTRADOR } from "./casosDoChat";
 import { CASOS_DO_FLUXO } from "./casosDoFluxo";
 import {
-  avaliarAjuda, avaliarChamadoNoChat, avaliarEncaminhamento, avaliarFluxo, avaliarOrquestrador, avaliarTriagem,
+  avaliarAjuda, avaliarTela, avaliarChamadoNoChat, avaliarEncaminhamento, avaliarFluxo, avaliarOrquestrador, avaliarTriagem,
   type CasoAvaliado, type FluxoMontado, type RespostaDaTriagem, type RespostaDoChat, type RespostaDoFluxo,
 } from "./avaliacao";
 
-export const PROCESSOS = ["triagem", "revisao", "chat_chamado", "chat_encaminhamento", "chat_ajuda", "chat_orquestrador", "fluxo"] as const;
+export const PROCESSOS = ["triagem", "revisao", "chat_chamado", "chat_encaminhamento", "chat_ajuda", "chat_telas", "chat_orquestrador", "fluxo"] as const;
 export type Processo = (typeof PROCESSOS)[number];
 export type RespostasDaRodada = Partial<Record<Processo, Record<string, unknown>>>;
 /** `minimos`: a taxa de acerto (%) de cada processo medida quando a rodada foi gravada; o teste do CI não deixa cair. */
@@ -39,6 +39,7 @@ export function avaliarRodada(respostas: RespostasDaRodada, setores: readonly st
   for (const caso of CASOS_DE_CHAMADO_NO_CHAT) { const r = de<RespostaDoChat>("chat_chamado")[caso.id]; if (r) out.push(avaliarChamadoNoChat(caso, r)); }
   for (const caso of CASOS_DE_ENCAMINHAMENTO) { const r = de<RespostaDoChat>("chat_encaminhamento")[caso.id]; if (r) out.push(avaliarEncaminhamento(caso, r)); }
   for (const caso of CASOS_DA_AJUDA) { const r = de<RespostaDoChat>("chat_ajuda")[caso.id]; if (r) out.push(avaliarAjuda(caso, r)); }
+  for (const caso of CASOS_DAS_TELAS) { const r = de<RespostaDoChat>("chat_telas")[caso.id]; if (r) out.push(avaliarTela(caso, r)); }
   for (const caso of CASOS_DO_ORQUESTRADOR) { const r = de<RespostaDoChat>("chat_orquestrador")[caso.id]; if (r) out.push(avaliarOrquestrador(caso, r)); }
   for (const caso of CASOS_DO_FLUXO) { const r = de<RespostaDoFluxo>("fluxo")[caso.id]; if (r) out.push(avaliarFluxo(caso, montarFluxo(caso.setor, setores, r))); }
   return out;

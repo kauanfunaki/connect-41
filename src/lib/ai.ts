@@ -14,6 +14,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getPrisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
+import type { AuthContext } from "@/lib/auth/context";
+import type { SessaoDoPedido } from "@/lib/ia/lerTela";
 import type { AiProvider } from "@/generated/prisma/enums";
 import type { UsoDeTokens } from "@/lib/ia/custo";
 import { usoAnthropic, usoOpenAi } from "@/lib/ia/uso";
@@ -532,6 +534,9 @@ export async function conversarComAgente(params: {
   contexto?: ContextoDaChamada;
   /** O recorte da conversa — a vaga, a empresa. Ver `ContextoDaFerramenta`. */
   escopo?: Record<string, string>;
+  /** Quem pergunta e a sessão do pedido — só o chat da equipe passa. */
+  pessoa?: AuthContext;
+  sessao?: SessaoDoPedido | null;
   /** Trocas anteriores — só o chat passa. */
   historico?: TurnoAnterior[];
   /** Avisado a cada ferramenta pedida — o passo que o chat mostra. */
@@ -561,6 +566,8 @@ export async function conversarComAgente(params: {
           tenantId: params.tenantId,
           userId: params.contexto?.userId ?? null,
           escopo: params.escopo ?? {},
+          pessoa: params.pessoa,
+          sessao: params.sessao,
         },
       };
       // Mesmo laço, adaptador por provedor — ver `src/lib/ia/conversa.ts`.

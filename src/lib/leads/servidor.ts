@@ -5,6 +5,7 @@ import { cache } from "react";
 import { getPrisma } from "@/lib/prisma";
 import { isModuleEnabled, setorDoModulo } from "@/lib/modules";
 import { notifyUser } from "@/lib/notifications";
+import { escritorioPeloSlug } from "@/lib/tenants/slugAnteriorServidor";
 import { MODULO_LEADS, quemAvisarDoLead, slugDoEscritorioDaFicha, textoDoAvisoDeLead } from "./regras";
 
 /**
@@ -19,8 +20,8 @@ import { MODULO_LEADS, quemAvisarDoLead, slugDoEscritorioDaFicha, textoDoAvisoDe
 export const escritorioDaFicha = cache(async (): Promise<{ tenantId: string; nome: string } | null> => {
   const slug = slugDoEscritorioDaFicha();
   if (!slug) return null;
-  const tenant = await getPrisma().tenant.findUnique({ where: { slug }, select: { id: true, name: true, active: true } });
-  if (!tenant || !tenant.active) return null;
+  const tenant = await escritorioPeloSlug(slug);
+  if (!tenant) return null;
   if (!(await isModuleEnabled(tenant.id, MODULO_LEADS))) return null;
   return { tenantId: tenant.id, nome: tenant.name };
 });

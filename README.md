@@ -260,7 +260,6 @@ As conexões ficam em **Configurações → Integrações e IA** (`/admin/integr
 | SMTP e Web Push | E-mail de envio do escritório na administração; chaves VAPID no servidor para notificações do navegador |
 | Serpro | Conexão, ambiente e autorizações conforme a integração; o token do trial, quando usado, vem de `SERPRO_TRIAL_TOKEN` |
 | Ops Center e pasta de rede | Bots externos enviam heartbeat/eventos com chave do escritório; o robô de rede é um processo separado e só atende empresas autorizadas no piloto |
-| 41-Tech-Hub | `HUB_API_URL` e token de serviço para solicitações de acesso/recuperação pelo login |
 
 Credenciais sensíveis das integrações são cifradas no servidor. Preserve `SECRETS_ENCRYPTION_KEY` (32 caracteres ou mais; fraca, o servidor de produção não sobe) no gerenciador de senhas, separada do backup. Para trocá-la sem perder nada, use a `SECRETS_ENCRYPTION_KEY_PREVIOUS` e o `scripts/seguranca/recifrar-segredos.ts`: passo a passo em `docs/SEGREDOS-CIFRADOS.md`. Os tokens do Google e da Microsoft das reuniões (`OAuthAccount`) usam chave própria, `OAUTH_TOKENS_ENCRYPTION_KEY`: sem ela, conectar conta falha com aviso; trocá-la obriga cada pessoa a reconectar. Segredos não devem ir para frontend, logs ou Git.
 

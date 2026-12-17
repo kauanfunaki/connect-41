@@ -25,6 +25,13 @@ const CAMPO_LINK = /"link"\s*:\s*"(\[(?:[^"\\\]]|\\.)*\]\(([^()\s"\\]+)\))"/g;
 /** O campo `caminho` da lista de telas da Ajuda: `"caminho":"/pagar"`. */
 const CAMPO_CAMINHO = /"caminho"\s*:\s*"(\/[^"\s\\]+)"/g;
 
+/**
+ * A tela que a Ceci leu (17/12/2026, FUN-1441): os links dela são âncoras de
+ * verdade — `telaEmTexto` desmancha o que um texto da tela escreva com cara de
+ * link —, então valem como os do campo `link`.
+ */
+const CAMPO_DA_TELA = /"textoDaTela"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+
 export type LinksDasFerramentas = {
   /** Os caminhos que alguma ferramenta devolveu. */
   caminhos: ReadonlySet<string>;
@@ -49,6 +56,9 @@ export function linksDasFerramentas(resultados: readonly string[]): LinksDasFerr
       }
       const id = UUID.exec(href)?.[0]?.toLowerCase();
       if (id && !porId.has(id)) porId.set(id, { link, href });
+    }
+    for (const m of r.matchAll(CAMPO_DA_TELA)) {
+      for (const l of m[1]!.matchAll(LINK_MD)) if (ehCaminhoInterno(l[2]!)) caminhos.add(l[2]!);
     }
     for (const m of r.matchAll(CAMPO_CAMINHO)) if (ehCaminhoInterno(m[1]!)) caminhos.add(m[1]!);
   }

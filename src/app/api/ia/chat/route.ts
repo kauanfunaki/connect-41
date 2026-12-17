@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { prepararPerguntaDoChat, type EventoDoChat, type PedidoDoChat } from "@/lib/ia/chat/responder";
+import { sessaoDoPedido } from "@/lib/ia/lerTela";
 import { lerAnexos, MAX_BYTES_DOS_ANEXOS } from "@/lib/ia/chat/anexos";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
       return erroSimples("Pedido inválido.", 400);
     }
   }
-  const preparo = await prepararPerguntaDoChat(ctx, corpo);
+  const preparo = await prepararPerguntaDoChat(ctx, corpo, { sessao: sessaoDoPedido(req.headers) });
   if ("erro" in preparo) return erroSimples(preparo.erro, preparo.status);
 
   const codificador = new TextEncoder();

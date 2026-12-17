@@ -572,8 +572,9 @@ export function bloqueioDosSlugsAnteriores(tabelasSoNoEsquema: readonly string[]
  * nenhuma outra coluna do banco (só em `tenants.slug`); depende dele:
  *   - CARREIRAS_TENANT_SLUG, o escritório do 41 Carreiras — sem a variável, o
  *     código cai no padrão `SLUG_PADRAO_DA_41`;
- *   - HUB_CHAMADOS_ESCRITORIO, o escritório que manda os chamados ao Hub (e o
- *     histórico do Hub, e o script de migração dos chamados);
+ *   - PORTAL_ESCRITORIO_SLUG, quem recebe a ficha "Quero ser cliente", e o
+ *     fluxo do n8n que manda os avisos da Junta: os dois acham o escritório
+ *     também pelo slug antigo (`escritorioPeloSlug`);
  *   - o portal de vagas no endereço do Connect (`/carreiras/<slug>`) e o
  *     cookie da conta do candidato nesse caminho — o link antigo redireciona
  *     (308) para o novo desde 08/12/2026 (MIG-1195, `slugsAnterioresDaTroca`);
@@ -609,7 +610,13 @@ export function dependenciasDoSlug(c: {
     saida.push({ onde: `Variável ${nome}`, situacao: comoEsta, acao });
   };
   variavel("CARREIRAS_TENANT_SLUG", c.env.CARREIRAS_TENANT_SLUG, c.padraoDoCarreiras, "sem ela, o 41 Carreiras mostra \"não encontrada\"");
-  variavel("HUB_CHAMADOS_ESCRITORIO", c.env.HUB_CHAMADOS_ESCRITORIO, null, "sem ela, os chamados param de ir ao Hub, em silêncio, e o histórico do Hub some");
+  // Com o slug antigo, as duas continuam funcionando (`escritorioPeloSlug`, 17/12/2026): trocar é para não depender disso.
+  variavel("PORTAL_ESCRITORIO_SLUG", c.env.PORTAL_ESCRITORIO_SLUG, null, "quem recebe a ficha \"Quero ser cliente\" do login do portal; com o slug antigo ainda acha o escritório");
+  saida.push({
+    onde: "Fluxo do n8n dos avisos da Junta",
+    situacao: `Chama /api/cron/societario-avisos-email?tenant=${c.antigo}`,
+    acao: `Trocar o endereço no n8n para ?tenant=${novo}. Com o antigo, os avisos continuam entrando.`,
+  });
   saida.push({
     onde: "Portal de vagas no endereço do Connect",
     situacao: `/carreiras/${c.antigo} e /carreiras/${c.antigo}/<vaga>`,

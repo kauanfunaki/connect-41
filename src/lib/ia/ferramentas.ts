@@ -43,7 +43,9 @@
 // O que a Onda 2 entrega é a máquina: allowlist checada na hora da chamada,
 // teto de rodadas, e o resultado de ferramenta tratado como texto de terceiro.
 
+import type { AuthContext } from "@/lib/auth/context";
 import type { AgenteDef } from "@/lib/ia/catalogo";
+import type { SessaoDoPedido } from "@/lib/ia/lerTela";
 
 /**
  * Uma ferramenta que o modelo pode pedir para chamar.
@@ -84,6 +86,15 @@ export type ContextoDaFerramenta = {
    * tem como sair.
    */
   escopo: Record<string, string>;
+  /**
+   * Quem está perguntando, na conversa do chat da equipe (17/12/2026,
+   * FUN-1441): a identidade do pedido, posta pelo servidor. As ferramentas do
+   * Connect inteiro (`ferramentas-connect.ts`) usam a régua da própria tela com
+   * ela, em vez de um recorte por ferramenta.
+   */
+  pessoa?: AuthContext;
+  /** A sessão do pedido, só para abrir uma tela como a pessoa (`ler_tela`). Nunca vai ao modelo nem ao banco. */
+  sessao?: SessaoDoPedido | null;
 };
 
 export type ExecutorDeFerramenta = (

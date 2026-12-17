@@ -26,7 +26,7 @@ export const FERRAMENTAS_DO_ORQUESTRADOR: Record<string, FerramentaRegistrada> =
     def: {
       nome: ENCAMINHAR,
       descricao:
-        "Use quando a pergunta for de OUTRO setor, em vez de responder. Setores: societario (abertura, alteração e baixa de empresas, processos na Junta), recrutamento (vagas e candidatos), fiscal (notas fiscais, XML), bpo (contas a pagar e a receber, DRE, conciliação, pendências com o cliente), contabil (balanço, lançamentos contábeis, fechamento), dp (folha, admissão, férias, rescisão), ajuda (como usar o Connect), outro (nenhum destes). O sistema passa a pergunta adiante.",
+        "Use quando a pergunta for sobre os DADOS de outro setor da lista, em vez de responder. Não use para achar um arquivo ou documento (buscar_nos_arquivos) nem para o que está numa tela aberta ou de todos os setores (ler_tela). Setores: societario (abertura, alteração e baixa de empresas, processos na Junta), recrutamento (vagas e candidatos), fiscal (notas fiscais, XML), bpo (contas a pagar e a receber, DRE, conciliação, pendências com o cliente), contabil (balanço, lançamentos contábeis, fechamento), dp (folha, admissão, férias, rescisão), ajuda (como usar o Connect), outro (nenhum destes). O sistema passa a pergunta adiante.",
       parametros: {
         type: "object",
         properties: {

@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
+import { ehPrefetch } from "@/lib/manutencao/regras";
 import { getPrisma } from "@/lib/prisma";
 import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
 import { adicionarServico, marcarResponsavelDoServico, marcarEmpresaDoEscritorio } from "../actions";
@@ -113,7 +115,7 @@ export default async function EmpresaPage({
   // uma empresa por vez (Lançamentos, Conciliação, DRE…) abrem nela. Depois da
   // resposta, para não atrasar a ficha; erro ao gravar não chega à tela.
   const empresaAberta = company.id;
-  after(() => gravarUltimaEmpresa(ctx, empresaAberta));
+  if (!ehPrefetch(await headers())) after(() => gravarUltimaEmpresa(ctx, empresaAberta));
 
   // A aba Arquivos (09/10/2026): o primeiro nível das pastas da empresa. Abrir
   // uma pasta leva à tela dos Arquivos — a ficha não é refeita a cada clique.

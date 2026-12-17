@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPrisma } from "@/lib/prisma";
+import { escritorioPeloSlug } from "@/lib/tenants/slugAnteriorServidor";
 import { receberAvisoPorEmail } from "@/lib/societario/avisos";
 import { idDoEmail } from "@/lib/societario/idDoEmail";
 
@@ -37,8 +37,8 @@ export async function POST(req: NextRequest) {
 
   const slug = req.nextUrl.searchParams.get("tenant")?.trim();
   if (!slug) return NextResponse.json({ error: "Informe ?tenant=<slug>" }, { status: 400 });
-  const tenant = await getPrisma().tenant.findUnique({ where: { slug }, select: { id: true, active: true } });
-  if (!tenant || !tenant.active) return NextResponse.json({ error: "Tenant não encontrado" }, { status: 404 });
+  const tenant = await escritorioPeloSlug(slug);
+  if (!tenant) return NextResponse.json({ error: "Tenant não encontrado" }, { status: 404 });
 
   let corpo: Corpo;
   try {

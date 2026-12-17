@@ -304,8 +304,6 @@
   "src/app/(app)/chamados/actions.ts#responder": "generico",
   "src/app/(app)/chamados/actions.ts#retirarAnexo": "generico",
   "src/app/(app)/chamados/actions.ts#setoresQueAdministram": "generico",
-  "src/app/(app)/chamados/configuracoes/historico/actions.ts#importarHistorico": "generico",
-  "src/app/(app)/chamados/configuracoes/historico/actions.ts#revisarCasoDoHistorico": "generico",
   "src/app/(app)/chamados/contagem-actions.ts#contarChamadosDoMenuAction": "generico",
   "src/app/(app)/chamados/triagem-actions.ts#situacaoDaTriagem": "generico",
   "src/app/(app)/clientes/[[...resto]]/page.tsx#default": "generico",

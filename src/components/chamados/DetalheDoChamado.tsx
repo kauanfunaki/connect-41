@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, ExternalLink, FlaskConical, Hourglass, Info, Link2, ListChecks, MessageSquareReply, PencilLine, RefreshCw, RotateCcw, ScanSearch, Shuffle, Tags, UserPlus } from "lucide-react";
+import { CalendarClock, FlaskConical, Hourglass, Info, Link2, ListChecks, MessageSquareReply, PencilLine, RefreshCw, RotateCcw, ScanSearch, Shuffle, Tags, UserPlus } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Accordion } from "@/components/ui/Accordion";
 import { Aviso } from "@/components/ui/Aviso";
@@ -43,7 +43,6 @@ import { painelDoPrazo } from "@/lib/chamados/painelDoPrazo";
 import { Prioridade as SinalDaPrioridade } from "@/components/ui/Prioridade";
 import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 import { endereco, idCurto } from "@/lib/enderecoCurto";
-import { TENTATIVAS_NO_HUB } from "@/lib/chamados/hub";
 import { rotuloDaOrigem } from "@/lib/chamados/origem";
 import { ROTULOS_DO_RETORNO, diaCurto, diaDoPrazo, esperaDecisao, estadoDoTeste, podeConduzirTeste, podePedirTeste, quantoFaltaNoTeste, ultimoRetorno } from "@/lib/chamados/teste";
 import { FaixaDoTeste } from "./FaixaDoTeste";
@@ -388,22 +387,6 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
                 {(t.approvalRequired || t.approvals.length > 0) && <DadoDoChamado rotulo="Aprovação">{t.approvalStatus === "PENDING" ? "Pendente" : t.approvalStatus === "APPROVED" ? "Aprovado" : t.approvalStatus === "REJECTED" ? "Recusado" : "Não exigida"}</DadoDoChamado>}
                 {/* O chamado trazido do Hub (07/12/2026, MIG-1189): de onde veio, sem link (o Hub sai de cena). */}
                 {rotuloDaOrigem(t.origin) && <DadoDoChamado rotulo="Origem">Trazido do {rotuloDaOrigem(t.origin)}</DadoDoChamado>}
-                {/* A cópia no Hub, só de ida (17/11/2026, funcionalidade-711). */}
-                {t.hubTicketUrl ? (
-                  <DadoDoChamado rotulo="No Hub">
-                    <a href={t.hubTicketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">
-                      Abrir<ExternalLink size={13} aria-hidden /><span className="sr-only"> no Hub (abre em outra aba)</span>
-                    </a>
-                  </DadoDoChamado>
-                ) : t.hubTicketId ? (
-                  <DadoDoChamado rotulo="No Hub">Enviado</DadoDoChamado>
-                ) : t.hubPending ? (
-                  <DadoDoChamado rotulo="No Hub">
-                    <span className="font-normal text-fg-muted" title={t.hubLastError ?? undefined}>
-                      {t.hubAttempts >= TENTATIVAS_NO_HUB ? "Não foi enviado" : "Ainda não foi"}
-                    </span>
-                  </DadoDoChamado>
-                ) : null}
               </dl>
               {t.approvals.filter(a => a.decidedById).map(a => <p key={a.id} className="text-helper text-fg-secondary">{a.status === "APPROVED" ? "Aprovado" : "Recusado"} por {nome(a.decidedById!)}{a.note ? `: ${a.note}` : ""}</p>)}
             </SecaoDoCartao>
