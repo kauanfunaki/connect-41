@@ -143,7 +143,7 @@ export function juntarComALeituraPronta(daIa: NotaRecebida, nfe: NfeLida, nfse: 
 /** O valor aparece no texto do PDF, com ou sem o ponto do milhar? Colado noutro dígito é outro número: "390,00" não está em "1.390,00". */
 export function valorNoTexto(valorEmCentavos: number, texto: string): boolean {
   const comPonto = centavosEmReais(valorEmCentavos);
-  const formas = [comPonto, comPonto.replace(/\./g, ""), (valorEmCentavos / 100).toFixed(2)].map((f) => f.replace(/\./g, "\\."));
+  const formas = [comPonto, comPonto.replace(/\./g, ""), (valorEmCentavos / 100).toFixed(2)].map((f) => f.split(".").join("[.]"));
   return new RegExp(`(?<![\\d.,])(?:${formas.join("|")})(?!\\d)`).test(texto);
 }
 
