@@ -13646,9 +13646,9 @@ model DriveFolderRule {
   id                 String   @id @default(uuid())
   tenantId           String
   folderId           String
-  /// "nfs" (notas de serviço) ou "nfe" (notas de saída). As outras regras prontas vêm no lote 3.
+  /// O que a regra faz: um dos `TIPOS_DE_REGRA` (src/lib/drive/regrasDaPasta/tipos.ts).
   tipo               String   @db.VarChar(20)
-  /// O padrão do nome (`PADROES_DE_NOME`): "nfs-cidade-valor", "nfse-tomador", "nfe-destinatario", "nfe-destinatario-valor".
+  /// O padrão do nome: um dos `PADROES_DE_NOME` do tipo.
   padrao             String   @db.VarChar(40)
   incluirSubpastas   Boolean  @default(true)
   /// Move o arquivo para a subpasta com o nome da empresa de quem emitiu (o prestador, ou o emitente da NF-e), pelo CNPJ no Connect.
@@ -13658,6 +13658,9 @@ model DriveFolderRule {
   abrirCartao        Boolean  @default(true)
   setorDoCartao      String?  @db.VarChar(40)
   ativa              Boolean  @default(true)
+  /// Os ajustes que só valem para alguns tipos (17/12/2026, FUN-1420): o começo do
+  /// nome, a subpasta, o teto de IA, os dados do Omie. `lerOpcoes` põe o padrão no que falta.
+  opcoes             Json?
   /// Quem criou; sem relação, como os gatilhos do quadro (a auditoria guarda o nome).
   criadoPorId        String?
   createdAt          DateTime @default(now())
@@ -13691,13 +13694,13 @@ model DriveRuleRun {
   /// "c:<empresa>" ou "escritorio": onde o duplicado é procurado.
   escopo       String    @db.VarChar(60)
   sha256       String?   @db.Char(64)
-  /// "nfs:<CNPJ do emitente>:<número>" ou "nfe:<chave de acesso>:<pdf ou xml>".
+  /// O documento, para achar o repetido: "nfs:<CNPJ do emitente>:<número>", "nfe:<chave de acesso>:<pdf ou xml>"…
   chaveDaNota  String?   @db.VarChar(80)
   nomeAntes    String    @db.VarChar(160)
   nomeDepois   String?   @db.VarChar(160)
   pastaAntesId String?
   pastaDepoisId String?
-  /// Os campos lidos do documento, para a tela mostrar.
+  /// Os campos lidos do documento: é deles que sai a planilha da regra.
   dados        Json?
   concluidaEm  DateTime?
   createdAt    DateTime  @default(now())

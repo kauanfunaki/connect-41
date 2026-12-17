@@ -664,7 +664,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Confira a prévia. O arquivo que não pode ir aparece primeiro, com o motivo, e fica como está: por exemplo, quando já existe outro com o mesmo nome na pasta de destino. Se o cliente passar a ver os arquivos, ou deixar de ver, a prévia avisa.",
           "Confirme no botão, que diz quantos arquivos mudam.",
           "Para voltar atrás, clique em “Desfazer”, na faixa verde acima da lista. Ela fica ali até você fechar, fazer outra ação em lote ou sair da tela. Depois disso, o que foi para a lixeira ainda pode ser restaurado por 30 dias.",
-          "“Renomear pelo padrão” está em teste e, por enquanto, só a Tech e o Super Admin veem: o Connect lê até 25 notas por vez e monta o nome pelo mesmo padrão das regras automáticas.",
+          "Em “Renomear pelo padrão”, o Connect lê até 25 notas por vez e monta o nome pelo mesmo padrão das regras automáticas.",
         ],
       },
       {
@@ -712,15 +712,39 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como ligar a regra automática de uma pasta",
         passos: [
-          "Em teste: por enquanto só a Tech e o Super Admin veem as regras. Quando for liberada, aparece para todos.",
-          "Abra a pasta, clique no “⋯” ao lado de “Enviar arquivos” e escolha “Regras desta pasta”. Configura quem coordena um dos setores da pasta; em pasta sem setor, quem coordena qualquer setor; nas pastas do escritório, quem coordena a Controladoria.",
-          "Escolha o tipo de documento e o padrão do nome. “Notas de serviço (NFS-e)” lê PDF e dá nomes como “NFS - 988 PINHAIS - 2.275,00”. “Notas de saída (NF-e)” lê o XML e o PDF e dá nomes como “NF 1234 - EMPRESA EXEMPLO”, pelo destinatário. Use “Ver prévia” para ver como ficariam os arquivos mais novos da pasta, sem mudar nada.",
-          "Com “Mover para a pasta do prestador” ligado (na NF-e, “do emitente”), a nota vai para a subpasta com o nome da empresa desse CNPJ no Connect. A subpasta é criada na primeira vez.",
-          "Confira os interruptores — “Regra ligada”, “Vale para as subpastas” e os outros já vêm ligados — e clique em “Salvar regra”. Para parar, desligue “Regra ligada” e salve de novo: a regra fica guardada.",
-          "A regra lê o que chega pela tela, pelo portal, pela API e pela pasta de rede, em até um minuto. O que os módulos do Connect guardam sozinhos não passa pela regra.",
-          "O que der errado fica onde chegou, com o selo “Precisa de revisão” e o motivo. O mesmo arquivo, ou a mesma nota, enviado de novo fica com o selo “Duplicado”; o XML e o PDF da mesma NF-e não contam como repetidos. A NF-e recebida, em que a empresa da pasta é a destinatária, também fica para revisão. Nada é apagado. Depois de acertar, use “Tentar de novo na regra” no “⋯” do arquivo.",
+          "Abra a pasta, clique no “⋯” ao lado de “Enviar arquivos” e escolha “Regras desta pasta”. Configura quem coordena um dos setores da pasta; em pasta sem setor, quem coordena qualquer setor. Na pasta do escritório sem setor, quem coordena a Controladoria.",
+          "Escolha o que a regra faz e clique em “Continuar”. “Renomear e organizar” troca o nome das notas ou separa os XMLs por empresa e mês. “Converter” cria um arquivo novo ao lado: o PDF de um XML, o TXT do Domínio ou a planilha do Omie. “Ler e tirar os dados” renomeia notas recebidas, contratos, folhas e recibos e guarda o que leu.",
+          "Ajuste o que aparecer: o padrão do nome, a subpasta de destino, se vale para as subpastas. Use “Ver prévia” para ver como ficariam os arquivos mais novos da pasta, sem mudar nada.",
+          "Clique em “Salvar regra”. Para parar, desligue “Regra ligada” e salve de novo: a regra fica guardada.",
+          "A regra lê o que chega pela tela, pelo portal, pela API e pela pasta de rede, em até um minuto. O que os módulos do Connect guardam sozinhos, e o que a própria regra cria, não passa pela regra.",
+          "O que der errado fica onde chegou, com o selo “Precisa de revisão” e o motivo. O mesmo arquivo, ou a mesma nota, enviado de novo fica com o selo “Duplicado”; o XML e o PDF da mesma nota não contam como repetidos. Nada é apagado. Depois de acertar, use “Tentar de novo na regra” no “⋯” do arquivo.",
           "Para receber um cartão quando um envio precisar de revisão, deixe ligado “Abrir cartão quando precisar de revisão” e escolha o “Setor do quadro”. No quadro desse setor, ligue o gatilho “Arquivo precisa de revisão (regra da pasta)”, na Abertura automática.",
-          "O histórico de cada envio fica em “Regras desta pasta”, em “Histórico”.",
+          "O histórico de cada envio fica na mesma janela, em “Histórico”.",
+        ],
+      },
+      {
+        titulo: "Como ver todas as regras das pastas",
+        passos: [
+          "Abra “Regras das pastas”, em Arquivos. A tabela mostra as regras das pastas que você vê: a empresa, a pasta, o que a regra faz, o último arquivo lido e quantos estão para revisar. As que têm arquivo parado vêm primeiro.",
+          "Procure pela empresa, pela pasta ou pelo que a regra faz. Em “Filtros”, escolha só as que têm arquivo para revisar, ou as desligadas.",
+          "Clique em “Abrir regra” para mudar a regra ou ver o histórico.",
+          "Para criar, clique em “Nova regra”, escolha a empresa (ou as pastas do escritório), abra a pasta onde os arquivos chegam e clique em “Usar”.",
+        ],
+      },
+      {
+        titulo: "Como baixar a planilha do que a regra leu",
+        passos: [
+          "Vale para as regras de notas, contratos, folha de pagamento e recibos de autônomo. Abra a regra e clique em “Baixar planilha do que a regra leu”.",
+          "Vem uma linha por nota ou contrato; na folha, uma por funcionário; nos recibos, uma por recibo. Só entra o arquivo que ficou pronto e ainda está nos Arquivos.",
+          "Nas notas recebidas, as retenções (PIS, COFINS, CSLL, IRRF e INSS) vêm zeradas: confira na nota antes de lançar.",
+        ],
+      },
+      {
+        titulo: "Quando a regra usa IA",
+        passos: [
+          "“Notas recebidas de fornecedores” e “Contratos” têm o selo “Usa IA”: o documento é enviado à IA que o escritório configurou. Um administrador precisa ligar as duas leituras em Configurações › Inteligência artificial.",
+          "Cada regra tem um teto por mês. No teto, ela para de ler, e o que chegar fica para revisão até o mês virar ou alguém aumentar o teto.",
+          "O Connect confere com o PDF o que a IA leu. Se o número, o valor ou o nome não aparecem no documento, o arquivo fica para revisão. No PDF escaneado não há com o que conferir: confira você.",
         ],
       },
       {

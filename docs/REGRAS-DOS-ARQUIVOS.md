@@ -1,117 +1,189 @@
 # Regras automáticas das pastas dos Arquivos
 
-Desde 15/12/2026 (FUN-1335; lote 1 no FUN-1355, lote 2 no FUN-1400). Os robôs da pasta de rede (`Documents\Scripts`)
-viram uma **regra de pasta** nos Arquivos: quando um arquivo chega numa pasta com
-regra, o Connect lê o documento, monta o nome por um padrão e guarda no lugar certo.
+Desde 15/12/2026 (FUN-1335; lote 1 no FUN-1355, lote 2 no FUN-1400, lote 3 no FUN-1420).
+Os robôs da pasta de rede viram uma **regra de pasta** nos Arquivos: quando um arquivo
+chega numa pasta com regra, o Connect lê o documento e o renomeia, guarda no lugar certo,
+converte ou tira os dados dele.
 
-## Decisões (Kauan, 15/12/2026 — as recomendadas da página de opções)
+## Robô → tipo de regra
+
+| Robô de hoje | Tipo de regra | Situação |
+|---|---|---|
+| Renomeadores de NFS-e (dois) | Notas de serviço (NFS-e) | Coberto |
+| NFS-e da Shopee | Notas de serviço, padrão "número, CNPJ do tomador e valor", em PDF e XML | Coberto. PDF escaneado, não (o robô tinha OCR, desligado por padrão) |
+| Renomeador das notas de saída | Notas de saída (NF-e) | Coberto |
+| Separador de XML por CNPJ | Separar XMLs por empresa e mês | Coberto |
+| XML para DANFE e DACTE | XML em PDF | Coberto, em retrato. Sem logotipo e sem paisagem |
+| Planilha para TXT do Domínio | Planilha de lançamentos em TXT do Domínio | Coberto |
+| Faturas de transporte para o Omie | Faturas de transporte em planilha do Omie | Com condição: o modelo do Omie na pasta da regra |
+| Notas recebidas (dois, pelo n8n) | Notas recebidas de fornecedores | Com condição: a leitura por IA ligada no escritório |
+| Contratos (n8n) | Contratos | Com condição: a leitura por IA ligada no escritório |
+| Folha (n8n) | Folha de pagamento | Coberto, sem IA, como no fluxo |
+| Recibos de autônomo (n8n) | Recibos de autônomo (RPA) | Coberto, sem IA, como no fluxo |
+| Faturas da Shopee em PDF | — | Fora: ver abaixo |
+| Conciliação do Domínio | — | Fora: protótipo |
+| Central de robôs | — | Fora: é o painel, não um robô de pasta |
+| Dois robôs antigos (um separador e um de notas de saída) | — | Desligados por decisão (R9); o das notas é coberto pela NF-e |
+
+**Faturas da Shopee.** O robô abre o Excel do Windows e copia a aba do modelo de cada
+transportadora, um arquivo privado, para exportar em PDF com logotipo, bordas e fórmulas.
+O servidor do Connect não tem Excel, e nenhuma biblioteca daqui imprime uma planilha com o
+desenho dela. Refazer a fatura à mão daria outro documento, e ela vai ao cliente. Caminhos:
+manter o robô, rodar essa parte no agente que já roda fora do Connect, ou desenhar a fatura
+no Connect com o layout aprovado pelo BPO.
+
+## Decisões
 
 | | Decisão |
 |---|---|
-| R1 | A regra fica na própria pasta ("Regras desta pasta", no "⋯") e vale para as subpastas. Configura quem coordena um dos setores da pasta; nas pastas do escritório, a Controladoria. |
-| R2 | Dispara só no que chega de pessoas ou de fora: a tela, o portal, a API e o robô da pasta de rede. O que os módulos guardam sozinhos não dispara. Um lote enviado junto vira um resumo só. |
-| R3 | Modelo pronto primeiro (NFS-e no lote 1); IA com esquema e teto por regra no lote 3. |
-| R4 | Fila no Connect, de minuto em minuto; OCR vai para o agente do motor (fora do lote 1). |
+| R1 | A regra fica na própria pasta e vale para as subpastas. Configura quem coordena um dos setores da pasta. Desde 17/12/2026 isso vale também nas pastas do escritório: a que não é de setor nenhum é da Controladoria. |
+| R2 | Dispara só no que chega de pessoas ou de fora: a tela, o portal, a API e o robô da pasta de rede. O que os módulos guardam sozinhos, e o que a própria regra cria, não dispara. Um lote enviado junto vira um resumo só. |
+| R3 | Leitura pronta primeiro; IA com esquema de resposta e teto por regra. |
+| R4 | Fila no Connect, de minuto em minuto. |
 | R5 | O que dá errado fica onde chegou, com "Precisa de revisão", o motivo e "Tentar de novo"; cartão no quadro pelo gatilho "Arquivo precisa de revisão". Nunca apaga. |
-| R6 | Duplicado pelo SHA-256 ou pela nota (CNPJ do emitente + número + tipo; na NF-e, a chave de acesso), na mesma empresa: fica marcado "Duplicado", e a regra não renomeia nem move. |
-| R7 | Seleção múltipla com prévia e desfazer (lote 2). |
-| R8 | Seis regras prontas: NFS (lote 1), NF-e (lote 2), notas recebidas, contratos, folha e RPA (lote 3). |
-| R9 | Desligar Irriga e Separador já; cada robô sai quando a regra dele for aprovada, depois de um mês em paralelo. |
+| R6 | Duplicado pelo SHA-256 ou pelo documento, na mesma empresa e no mesmo tipo de regra: fica marcado "Duplicado", e a regra não mexe. |
+| R7 | Seleção múltipla com prévia e desfazer. |
+| R9 | Cada robô sai quando a regra dele for aprovada, depois de um mês em paralelo. |
+
+## Quem configura e quem vê
+
+Todos os setores, desde 17/12/2026. A trava de teste e a variável
+`ARQUIVOS_REGRAS_LIBERADAS` saíram do código. Quem abre a pasta vê a regra dela; só quem
+coordena um dos setores muda (`podeConfigurarRegra`). `ARQUIVOS_REGRAS_ENABLED=false`
+desliga o agendador.
+
+- **"Regras desta pasta"**, no "⋯" da pasta: a janela da regra
+  (`src/components/arquivos/RegrasDaPasta.tsx`). A regra nova começa pela escolha do que
+  ela faz, em cartões agrupados; depois vêm só os ajustes do tipo escolhido.
+- **"Regras das pastas"** (`/arquivos/regras`): todas as regras das pastas que a pessoa
+  alcança, com busca e filtros, e "Nova regra", que escolhe a pasta andando um nível por
+  vez. A leitura parte das regras e sobe pelos pais
+  (`src/lib/drive/regrasDaPasta/caminho.ts`): nunca carrega a árvore inteira.
 
 ## Como funciona
 
 1. **Envio.** `guardarArquivo` (`src/lib/drive/servidor.ts`) recebe a `origem`
-   (`tela`, `portal`, `api`, `rede`). Sem origem — o que os módulos guardam —, nada
-   acontece. Com origem, `enfileirarRegraDoArquivo` procura a regra ligada que vale
-   para a pasta (a da própria pasta, ou a da pasta de cima mais perto com "Vale
-   para as subpastas") e grava uma linha em `drive_rule_runs`. O envio nunca cai
-   por causa da regra.
-2. **Lote.** A tela e o portal mandam o mesmo `lote` (um UUID) para os arquivos
-   enviados juntos. API e rede: um lote por arquivo.
-3. **Fila.** `rodarRegrasDosArquivos` (`src/lib/drive/regrasDaPasta/servidor.ts`)
-   roda de minuto em minuto pelo agendador interno
-   (`src/lib/drive/regrasDaPasta/agendador.ts`) e pela rota
-   `POST /api/cron/arquivos-regras` (token de serviço). Reserva por linha: duas
-   passadas juntas não rodam a mesma execução. Falha técnica tenta de novo em 1, 5
-   e 15 minutos; na terceira, vira revisão. "Lendo" há mais de 10 minutos volta
-   para a fila.
-4. **Leitura.** PDF sem texto vira revisão ("Sem texto"). A NFS-e é lida como os
-   robôs BLD Renomeador e X One liam (`src/lib/drive/regrasDaPasta/nfse.ts`): marca
-   d'água acima de 20 pontos diz "CANCELADA"; número, município da prestação, valor,
-   nome e CNPJ do prestador e do tomador. Se o acervo fiscal já tem a nota (o XML,
-   pelo CNPJ do prestador e o número), o valor, o cancelamento e o tomador vêm de lá.
-   A NF-e de saída está na seção abaixo.
-5. **Nome e lugar.** Padrões: `NFS - {número} {CIDADE} - {valor}[ CANCELADA]`
-   (BLD) e `NFSE - {número} - {TOMADOR}[ CANCELADA]` (X One). Com "Mover para a
-   pasta do prestador", a empresa é achada **pelo CNPJ no Connect** (não pelo texto
-   do PDF) e o arquivo vai para a subpasta com o nome dela, dentro da pasta da
-   regra (criada na primeira vez). Prestador fora do Connect, nome já existente no
-   destino ou arquivo mexido por alguém enquanto estava na fila: revisão.
-6. **Cartão.** O gatilho `arquivos.precisa_de_revisao` (`src/lib/kanban/gatilhos.ts`)
-   abre um cartão por lote no quadro do setor escolhido na regra, quando o lote
-   inteiro já passou pela fila, com a lista dos arquivos e o motivo de cada um.
+   (`tela`, `portal`, `api`, `rede`). Sem origem, nada acontece. Com origem,
+   `enfileirarRegraDoArquivo` procura a regra ligada que vale para a pasta (a da própria
+   pasta, ou a da pasta de cima mais perto com "Vale para as subpastas") e grava uma linha
+   em `drive_rule_runs`. O envio nunca cai por causa da regra.
+2. **Lote.** A tela e o portal mandam o mesmo `lote` (um UUID) para os arquivos enviados
+   juntos. API e rede: um lote por arquivo.
+3. **Fila.** `rodarRegrasDosArquivos` (`regrasDaPasta/servidor.ts`) roda de minuto em
+   minuto pelo agendador interno e pela rota `POST /api/cron/arquivos-regras`. Com a fila
+   cheia, uma passada segue por até 45 segundos. Reserva por linha: duas passadas juntas
+   não rodam a mesma execução. Falha técnica tenta de novo em 1, 5 e 15 minutos; na
+   terceira, vira revisão.
+4. **Leitura.** `analisarArquivo` (`regrasDaPasta/leitura.ts`) escolhe o leitor do tipo e
+   devolve o nome novo, o destino, o arquivo a criar e os dados. A prévia usa a mesma
+   função e não grava nada.
+5. **Destino.** Renomeia e move só se o arquivo ainda está como chegou. Nome já existente
+   no destino vira revisão. O arquivo criado pela regra nunca sobrescreve: o PDF do XML não
+   é refeito se já há um com o nome; o TXT e a planilha ganham (2), (3)…
+6. **Cartão.** O gatilho `arquivos.precisa_de_revisao` (`src/lib/kanban/gatilhos.ts`) abre
+   um cartão por lote no quadro do setor escolhido na regra.
 
-## NF-e de saída (lote 2)
+## Os tipos
 
-Substitui os robôs das notas de saída (`src/lib/drive/regrasDaPasta/nfe.ts`). Mesma
-fila, mesmos estados e mesma prévia da regra das notas de serviço.
+O catálogo está em `regrasDaPasta/tipos.ts`: o grupo, a frase da tela, os formatos, o
+padrão do nome e quais ajustes valem para cada um. Tipo novo é uma entrada ali e um leitor
+em `leitura.ts`.
 
-- **Formatos:** XML e PDF (DANFE). O XML é lido pelo `lerXmlFiscal`; o DANFE, pelo
-  texto da primeira página.
-- **Chave de acesso:** obrigatória. É dela que saem o número e o CNPJ (ou CPF) do
-  emitente. O robô pegava o primeiro "Nº" da página, que também é número de
-  endereço. A chave dos dados adicionais (a nota referenciada) não conta.
-- **Nome:** `NF {número} - {DESTINATÁRIO}[ CANCELADA]`, o do robô, ou
-  `NF {número} - {DESTINATÁRIO} - {valor}[ CANCELADA]`. Sem CNPJ, CPF nem data, que
-  o robô colava no nome por acidente. A extensão é a do arquivo.
-- **Cancelada:** pela marca d'água do DANFE ou pelo acervo fiscal. O cancelamento
-  não vem no XML da nota.
-- **Lugar:** com "Mover para a pasta do emitente", a subpasta com o nome da empresa
-  desse CNPJ no Connect. Usa a mesma coluna da NFS-e, `moverParaPrestador`.
-- **Duplicado:** pela chave de acesso e pelo formato (`nfe:<chave>:<pdf|xml>`): o XML
-  e o PDF da mesma nota costumam chegar juntos, e um não é repetição do outro.
-- **Nota recebida:** quando a empresa da pasta é a destinatária, e não a emitente,
-  vai para revisão. O nome pelo destinatário ficaria errado.
+### Renomear e organizar
 
-## Ações em lote (R7, lote 2)
+- **Notas de serviço** (`nfse.ts`, `nfseExtra.ts`). PDF no desenho nacional e XML (nacional
+  e ABRASF). Se o acervo fiscal tem a nota, o valor, o cancelamento e o tomador vêm de lá.
+  No padrão com o CNPJ, o valor é o **bruto do serviço**, e o que faltar no desenho é
+  procurado pelos rótulos, como o robô fazia; um campo com dois valores diferentes não vale.
+  O XML dos municípios não traz o nome da cidade: no padrão com cidade, vai para revisão.
+- **Notas de saída** (`nfe.ts`). A chave de acesso manda: dela saem o número e o emitente.
+  Nota em que a empresa da pasta é a destinatária vai para revisão.
+- **Separar XMLs** (`xmlPorCnpj.ts`). `<CNPJ de quem emitiu>/<AAAA-MM>`, dentro da pasta da
+  regra. NF-e, NFC-e, CT-e, MDF-e, NF3-e, NFCom, BP-e e eventos (pelo autor e a data do
+  evento). Aceita o CNPJ com letras. O nome do arquivo não muda.
 
-Quem mexe na pasta escolhe vários arquivos da página e age de uma vez: "Mover",
-"Renomear pelo padrão" e "Mandar para a lixeira"
-(`src/app/(app)/arquivos/loteActions.ts`, `src/lib/drive/lote.ts`,
-`src/components/arquivos/AcoesEmLote.tsx`).
+### Converter
 
-- **Prévia** antes, arquivo por arquivo. O que não pode ir (nome repetido no
-  destino, nota que não deu para ler) fica como está, com o motivo, e o resto segue.
-- **Permissão:** `podeMexerNoCaminho` na pasta e, ao mover, na de destino, que é
-  sempre da mesma empresa. Vale de novo ao aplicar e ao desfazer.
-- **Desfazer:** faixa acima da lista, até fechar ou sair da tela. Só volta o que
-  continua como o lote deixou. O registro do lote fica na tela, não no banco.
-- **Auditoria:** uma linha por lote (`drive.batch_move`, `drive.batch_rename`,
-  `drive.batch_delete`, `drive.batch_undo`), com a lista dos arquivos.
-- **Quem vê:** mover e lixeira, todos. Renomear pelo padrão lê as notas como as
-  regras e segue a trava delas, abaixo.
-- **Tetos:** 100 arquivos (uma página); 25 ao renomear, que abre e lê cada um.
+- **XML em PDF** (`pdfDoXml/`). NF-e modelo 55 e CT-e modelo 57, desenhados com o pdf-lib,
+  com o código de barras e, no CT-e, o QR Code. Com protocolo, a chave tem de bater e a
+  situação ser 100 ou 150. Sem protocolo ou de homologação: "SEM VALOR FISCAL".
+- **TXT do Domínio** (`dominioTxt.ts`). Os dois modelos de planilha, com e sem plano de
+  saúde, em .xls e .xlsx. Registros 10, 20 e 25. Qualquer dúvida recusa a planilha inteira,
+  com a linha; fórmula nos lançamentos também. Os códigos não são conferidos com o cadastro
+  do Domínio.
+- **Planilha do Omie** (`faturaDeTransporte.ts`, `modeloDoOmie.ts`). Uma linha por CT-e; a
+  soma tem de dar o total da fatura. O **modelo** é a planilha de contas a receber do Omie,
+  em branco, na pasta da regra: a escolhida na regra ou a que começa com "MODELO". A
+  **frota** é opcional: a planilha que começa com "PLACAS" ou "FROTA" (colunas Descrição e
+  Situação). Categoria, conta corrente e projeto ficam na regra; cada projeto do robô vira
+  uma pasta com a sua.
+
+### Ler e tirar os dados
+
+O que foi lido fica em `drive_rule_runs.dados`, e "Baixar planilha do que a regra leu"
+(`planilhaDoLido.ts`, `/arquivos/regras/[id]/planilha`) sai com as colunas das planilhas do
+Google que os fluxos do n8n preenchiam. Baixa quem abre a pasta; fica na Auditoria
+(`drive.rule_export`).
+
+- **Notas recebidas** (`notaRecebida.ts`, IA). A leitura pronta do DANFE e do DANFSe
+  nacional vem primeiro; a IA completa com endereço, datas e ISS. Com "Ler tudo para a
+  planilha" desligado, a IA só entra quando a leitura pronta não basta. O fluxo fazia três
+  leituras e ficava com a mais completa; aqui é uma, conferida com o papel: o número e o
+  valor têm de aparecer no PDF, o CNPJ tem de fechar o dígito e o fornecedor não pode ser a
+  empresa da pasta. As retenções saem zeradas, como na planilha de hoje.
+- **Contratos** (`contrato.ts`, IA). As partes e o valor têm de aparecer no PDF.
+- **Folha** (`folha.ts`). O espelho da folha do Domínio, uma linha por funcionário.
+- **RPA** (`rpa.ts`). Os recibos do Domínio. Um recibo que não fecha (bruto menos descontos
+  = líquido) segura o arquivo e diz qual.
+
+### A IA
+
+`lerComIa.ts`, pela fundação de IA do Connect: os agentes `leitor_de_nota_recebida` e
+`leitor_de_contrato` nascem **desligados** e são ligados em Configurações › Inteligência
+artificial. Teto por regra e por mês (padrão R$ 20), contado pelas execuções ligadas à
+pasta (`agent_runs.entityId`), com a prévia incluída, e até 1.000 leituras. O PDF escaneado
+vai como documento, até 20 páginas e 10 MB, e nele não há texto com que conferir. Desligada,
+sem chave ou no teto: revisão na hora. Provedor fora do ar: a fila tenta de novo.
+
+## Ações em lote (R7)
+
+Quem mexe na pasta escolhe vários arquivos e age de uma vez: "Mover", "Renomear pelo
+padrão" e "Mandar para a lixeira" (`src/app/(app)/arquivos/loteActions.ts`,
+`src/lib/drive/lote.ts`, `src/components/arquivos/AcoesEmLote.tsx`).
+
+- **Prévia** antes, arquivo por arquivo. O que não pode ir fica como está, com o motivo.
+- **Permissão:** `podeMexerNoCaminho` na pasta e, ao mover, na de destino.
+- **Desfazer:** faixa acima da lista. Só volta o que continua como o lote deixou.
+- **Auditoria:** uma linha por lote.
+- **Renomear pelo padrão** usa só os padrões das notas de serviço e de saída
+  (`PADROES_NO_LOTE`): os que leem na hora, sem IA e sem criar arquivo.
+- **Tetos:** 100 arquivos (uma página); 25 ao renomear.
 - Mover em lote não dispara a regra da pasta de destino (R2).
-
-## Quem vê
-
-Até o Kauan aprovar no escritório de teste, as regras aparecem só para quem testa
-(a Tech e o Super Admin, `passaPelaManutencao`). Para liberar a todos, a variável
-`ARQUIVOS_REGRAS_LIBERADAS=todos` no Connect. A fila roda para todo escritório
-(só há regra onde alguém da Tech criou). `ARQUIVOS_REGRAS_ENABLED=false` desliga
-o agendador.
 
 ## Tabelas
 
-- `drive_folder_rules` — a regra da pasta (uma por pasta).
-- `drive_rule_runs` — uma linha por arquivo e regra: é a fila e o histórico.
+- `drive_folder_rules`: a regra da pasta (uma por pasta). `opcoes` guarda os ajustes que só
+  valem para alguns tipos.
+- `drive_rule_runs`: uma linha por arquivo e regra. É a fila, o histórico e os dados lidos.
 
-Migration `20261215100000_drive_regras_da_pasta`: só cria as duas tabelas. O lote 2 não
-tem migration.
+Migrations: `20261215100000_drive_regras_da_pasta` cria as duas tabelas;
+`20261217150000_drive_regras_opcoes` acrescenta a coluna `opcoes`. Com o código no ar antes
+da segunda, as regras que já existem seguem funcionando, e salvar um ajuste novo avisa que
+falta a atualização do banco.
+
+## O que conferir com arquivo real antes de desligar cada robô
+
+Os testes usam documentos inventados. Falta rodar, na prévia da regra, alguns arquivos de
+verdade de cada robô e comparar com o que ele fez:
+
+- a fatura do MaisFrete e o modelo do Omie (e importar a planilha no Omie);
+- a folha e os recibos do Domínio: o PDF de cada gerador escreve o texto de um jeito;
+- o TXT importado no Domínio;
+- um DANFE e um DACTE impressos, com o código de barras e o QR Code lidos no leitor;
+- as notas recebidas e os contratos, com a IA do escritório.
 
 ## O que ficou para os próximos lotes
 
-- OCR do PDF escaneado (tarefa para o agente do motor).
-- Leitura por IA com esquema e teto: notas recebidas (BLD, BLD 2), contratos,
-  folha e RPA.
+- OCR do PDF escaneado nos tipos sem IA (tarefa para o agente do motor).
+- Faturas da Shopee.
 - SPED: XML dos Arquivos para o acervo e o motor; SPEDs gerados nos Arquivos.

@@ -44,6 +44,7 @@ describe("lerNfse", () => {
       tomador: { nome: "CLIENTE TOMADOR SA", documento: "44555666000101" },
       cidade: "PINHAIS",
       valor: "2.275,00",
+      valorBruto: null,
       cancelada: false,
     });
   });

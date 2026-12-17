@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  PADROES_DE_NOME,
-  TIPOS_DE_REGRA,
-  arquivoEntraNaRegra,
   chaveDaNfe,
   chaveDaNota,
   escopoDaRegra,
@@ -14,8 +11,8 @@ import {
   montarNome,
   montarNomeDaNfe,
   motivoDasFaltas,
+  nomeComPrefixo,
   nomeDaPastaDoPrestador,
-  padraoInicial,
   podeConfigurarRegra,
   podeTentarDeNovo,
   regraDoCaminho,
@@ -26,6 +23,7 @@ import {
   tituloDoCartao,
   validarRegra,
 } from "./regras";
+import { DEFINICAO_DO_TIPO, GRUPOS_DE_REGRA, OPCOES_PADRAO, PADROES_DE_NOME, PADROES_NO_LOTE, TIPOS_DE_REGRA, arquivoEntraNaRegra, lerOpcoes, padraoInicial } from "./tipos";
 import type { NfeLida } from "./nfe";
 import type { NfseLida } from "./nfse";
 
@@ -35,6 +33,7 @@ const nota = (m: Partial<NfseLida> = {}): NfseLida => ({
   tomador: { nome: "Cliente Tomador S/A", documento: null },
   cidade: "PINHAIS",
   valor: "2.275,00",
+  valorBruto: null,
   cancelada: false,
   ...m,
 });
@@ -52,12 +51,12 @@ const nfe = (m: Partial<NfeLida> = {}): NfeLida => ({
 const pasta = (id: string, setores: string[] = [], companyId: string | null = "emp") => ({ id, setores, companyId });
 
 describe("o nome pelo padrão", () => {
-  it("BLD: NFS - número CIDADE - valor", () => {
+  it("NFS - número CIDADE - valor", () => {
     expect(montarNome("nfs-cidade-valor", nota())).toBe("NFS - 988 PINHAIS - 2.275,00.pdf");
     expect(montarNome("nfs-cidade-valor", nota({ cancelada: true }))).toBe("NFS - 988 PINHAIS - 2.275,00 CANCELADA.pdf");
   });
 
-  it("X One: NFSE - número - TOMADOR, sem caractere proibido", () => {
+  it("NFSE - número - TOMADOR, sem caractere proibido", () => {
     expect(montarNome("nfse-tomador", nota())).toBe("NFSE - 988 - CLIENTE TOMADOR SA.pdf");
   });
 
@@ -75,7 +74,8 @@ describe("o nome pelo padrão", () => {
   });
 
   it("os exemplos da tela batem com o padrão", () => {
-    expect(PADROES_DE_NOME.map((p) => p.codigo)).toEqual(["nfs-cidade-valor", "nfse-tomador", "nfe-destinatario", "nfe-destinatario-valor"]);
+    expect(PADROES_NO_LOTE.map((p) => p.codigo)).toEqual(["nfs-cidade-valor", "nfse-tomador", "nfse-cnpj-valor", "nfe-destinatario", "nfe-destinatario-valor"]);
+    expect(new Set(PADROES_DE_NOME.map((p) => p.codigo)).size).toBe(PADROES_DE_NOME.length);
     for (const t of TIPOS_DE_REGRA) expect(PADROES_DE_NOME.find((p) => p.codigo === padraoInicial(t))?.tipo).toBe(t);
   });
 
@@ -150,10 +150,14 @@ describe("a regra que vale para a pasta", () => {
     expect(regraDoCaminho(regras, [])).toBeNull();
   });
 
-  it("só PDF entra na regra das notas", () => {
+  it("cada tipo pega os formatos que lê", () => {
     expect(arquivoEntraNaRegra("nfs", "nota.PDF", "application/octet-stream")).toBe(true);
     expect(arquivoEntraNaRegra("nfs", "x", "application/pdf")).toBe(true);
-    expect(arquivoEntraNaRegra("nfs", "nota.xml", "text/xml")).toBe(false);
+    expect(arquivoEntraNaRegra("nfs", "nota.xml", "text/xml")).toBe(true);
+    expect(arquivoEntraNaRegra("nfs", "nota.zip", "application/zip")).toBe(false);
+    expect(arquivoEntraNaRegra("dominio-txt", "lancamentos.XLS", "application/octet-stream")).toBe(true);
+    expect(arquivoEntraNaRegra("folha", "folha.xlsx", "x")).toBe(false);
+    expect(arquivoEntraNaRegra("tipo-que-saiu", "nota.pdf", "application/pdf")).toBe(false);
   });
 });
 
@@ -173,6 +177,11 @@ describe("quem configura (R1)", () => {
     const doEscritorio = [pasta("a", [], null)];
     expect(podeConfigurarRegra({ ...base, role: "SECTOR_ADMIN", sectors: ["controladoria"] }, doEscritorio)).toBe(true);
     expect(podeConfigurarRegra({ ...base, role: "SECTOR_ADMIN", sectors: ["fiscal"] }, doEscritorio)).toBe(false);
+    // A pasta do escritório que é de um setor é dele, e não da Controladoria.
+    const doBpo = [pasta("a", ["bpo"], null), pasta("b", [], null)];
+    expect(podeConfigurarRegra({ ...base, role: "SECTOR_ADMIN", sectors: ["bpo"] }, doBpo)).toBe(true);
+    expect(podeConfigurarRegra({ ...base, role: "SECTOR_ADMIN", sectors: ["controladoria"] }, doBpo)).toBe(false);
+    expect(setorPadraoDoCartao(doBpo, ["dp"])).toBe("bpo");
   });
 
   it("a Diretoria e a assinatura em leitura não configuram", () => {
@@ -229,12 +238,12 @@ describe("duplicado, fila e lote", () => {
 });
 
 describe("validarRegra", () => {
-  const ok = { tipo: "nfs", padrao: "nfs-cidade-valor", incluirSubpastas: true, moverParaPrestador: true, abrirCartao: true, setorDoCartao: "bpo", ativa: true };
+  const ok = { tipo: "nfs", padrao: "nfs-cidade-valor", incluirSubpastas: true, moverParaPrestador: true, abrirCartao: true, setorDoCartao: "bpo", ativa: true, opcoes: OPCOES_PADRAO };
   it("aceita a regra completa", () => {
     expect(validarRegra(ok, ["bpo"])).toEqual({ ok: true, regra: ok });
   });
   it("recusa tipo, padrão e setor fora do lugar", () => {
-    expect(validarRegra({ ...ok, tipo: "contrato" }, ["bpo"])).toEqual({ ok: false, erro: "Escolha o tipo da regra." });
+    expect(validarRegra({ ...ok, tipo: "" }, ["bpo"])).toEqual({ ok: false, erro: "Escolha o que a regra faz." });
     // O padrão de um tipo não serve para o outro.
     expect(validarRegra({ ...ok, tipo: "nfe" }, ["bpo"])).toEqual({ ok: false, erro: "Escolha o padrão do nome." });
     expect(validarRegra({ ...ok, tipo: "nfe", padrao: "nfe-destinatario" }, ["bpo"]).ok).toBe(true);
@@ -245,5 +254,36 @@ describe("validarRegra", () => {
   it("sem cartão, o setor é descartado", () => {
     const r = validarRegra({ ...ok, abrirCartao: false, setorDoCartao: "qualquer" }, []);
     expect(r.ok && r.regra.setorDoCartao).toBeNull();
+  });
+
+  const validar = (m: Partial<typeof ok>) => validarRegra({ ...ok, ...m }, ["bpo"]);
+  it("guarda só os ajustes que valem para o tipo", () => {
+    const tudo = { prefixo: "  MATRIZ ", subpasta: "Prontos", tetoIaCentavos: 5_000, lerTudo: false, modeloId: "m1", omieCategoria: "Vendas", omieConta: "Conta", omieProjeto: "" };
+    const recebida = validar({ tipo: "nota-recebida", padrao: "recebida-numero-fornecedor", opcoes: tudo });
+    expect(recebida).toMatchObject({ ok: true, regra: { moverParaPrestador: false, opcoes: { ...OPCOES_PADRAO, prefixo: "MATRIZ", subpasta: "Prontos", tetoIaCentavos: 5_000, lerTudo: false } } });
+    expect(validar({ tipo: "xml-cnpj", padrao: "xml-cnpj-mes", opcoes: tudo })).toMatchObject({ regra: { opcoes: OPCOES_PADRAO } });
+    // Quem move para a pasta da empresa não guarda também numa subpasta.
+    expect(validar({ opcoes: tudo })).toMatchObject({ regra: { moverParaPrestador: true, opcoes: { subpasta: "" } } });
+    expect(validar({ moverParaPrestador: false, opcoes: tudo })).toMatchObject({ regra: { opcoes: { subpasta: "Prontos" } } });
+  });
+  it("o Omie pede a categoria e a conta; a subpasta não leva barra", () => {
+    const omie = { tipo: "fatura-omie", padrao: "planilha-omie" };
+    expect(validar(omie)).toMatchObject({ ok: false, erro: expect.stringContaining("categoria") });
+    expect(validar({ ...omie, opcoes: { ...OPCOES_PADRAO, omieCategoria: "Vendas" } })).toMatchObject({ ok: false, erro: expect.stringContaining("conta corrente") });
+    expect(validar({ moverParaPrestador: false, opcoes: { ...OPCOES_PADRAO, subpasta: "a/b" } }).ok).toBe(false);
+  });
+});
+
+describe("o catálogo dos tipos", () => {
+  it("todo tipo está num grupo da tela, e os ajustes lidos do banco têm padrão e limite", () => {
+    const grupos = GRUPOS_DE_REGRA.map((g) => g.codigo);
+    for (const t of TIPOS_DE_REGRA) expect(grupos, t).toContain(DEFINICAO_DO_TIPO[t].grupo);
+    expect(lerOpcoes(null)).toEqual(OPCOES_PADRAO);
+    expect(lerOpcoes({ prefixo: 1, tetoIaCentavos: "x", modeloId: "" })).toEqual(OPCOES_PADRAO);
+    expect(lerOpcoes({ tetoIaCentavos: 99_999_999 }).tetoIaCentavos).toBe(50_000);
+  });
+  it("o nome com o começo escolhido, sem o que o Windows não aceita e nos 160 caracteres", () => {
+    expect(nomeComPrefixo("", ["NF 1", "A/B: C."])).toBe("NF 1 - A B C.pdf");
+    expect(nomeComPrefixo("X", ["y".repeat(300)])).toHaveLength(160);
   });
 });

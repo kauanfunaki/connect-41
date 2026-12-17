@@ -22,7 +22,7 @@ import { tamanhoMaximoNoDrive } from "./limiteServidor";
 import { dadosDoArquivo, registrarEvento } from "@/lib/webhooks/eventos";
 import { podeEditarNotaSigilosa, podeVerNotaSigilosa } from "./notaSigilosa";
 import { arquivosComNotaSigilosa, dadosDaNotaSigilosa } from "./notaSigilosaServidor";
-import { enfileirarRegraDoArquivo, pastasComRegra, regrasDaPastaNaTela, regrasLiberadasPara, situacoesDosArquivos } from "./regrasDaPasta/servidor";
+import { enfileirarRegraDoArquivo, pastasComRegra, regrasDaPastaNaTela, situacoesDosArquivos } from "./regrasDaPasta/servidor";
 import { seloNoArquivo, type OrigemDoEnvio } from "./regrasDaPasta/regras";
 import {
   CHAVE_ENVIADOS,
@@ -451,23 +451,18 @@ export async function navegadorDaEquipe(
   // "Cliente abriu 2×" de cada arquivo. Só quando o cliente vê a pasta.
   const clienteVe = !!companyId && !!atual && (atual.sharedWithPortal || deCima !== null);
   const idsDaPagina = (daPagina.arquivos as ArquivoDoBanco[]).map((a) => a.id);
-  const [abertosPeloCliente, acessos, comNota, regras] = await Promise.all([
+  const [abertosPeloCliente, acessos, comNota, regrasDaPasta, situacoes, comRegra] = await Promise.all([
     clienteVe && naPasta && daPagina.paginacao.total > 0
       ? prisma.driveFile.count({ where: { ...naPasta, accesses: { some: {} } } })
       : Promise.resolve(clienteVe ? 0 : null),
     acessosDosArquivos(idsDaPagina),
     // O indicador da nota sigilosa (MIG-1120, passo C): vazio, sem consulta, para quem não é da Controladoria.
     arquivosComNotaSigilosa(ctx, idsDaPagina),
-    // As regras automáticas (FUN-1335): `null`, sem consulta, para quem ainda não as vê.
-    regrasLiberadasPara(ctx)
-      ? Promise.all([
-          atual ? regrasDaPastaNaTela(ctx, caminho) : Promise.resolve(null),
-          situacoesDosArquivos(tenantId, idsDaPagina),
-          pastasComRegra(tenantId, filhas.map((f) => f.id)),
-        ])
-      : Promise.resolve(null),
+    // As regras automáticas (FUN-1335).
+    atual ? regrasDaPastaNaTela(ctx, caminho) : Promise.resolve(null),
+    situacoesDosArquivos(tenantId, idsDaPagina),
+    pastasComRegra(tenantId, filhas.map((f) => f.id)),
   ]);
-  const [regrasDaPasta, situacoes, comRegra] = regras ?? [null, null, null];
 
   return {
     empresa,
@@ -483,10 +478,10 @@ export async function navegadorDaEquipe(
       abertosPeloCliente,
     },
     caminho: caminho.map((p) => ({ id: p.id, nome: p.name })),
-    subpastas: comRegra ? subpastas.map((p) => ({ ...p, comRegra: comRegra.has(p.id) })) : subpastas,
+    subpastas: subpastas.map((p) => ({ ...p, comRegra: comRegra.has(p.id) })),
     arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => {
-      const s = situacoes?.get(a.id);
-      return { ...arquivoNaTela(a, acessos), temNotaSigilosa: comNota.has(a.id), ...(situacoes ? { regra: s && seloNoArquivo(s.situacao) ? s : null } : {}) };
+      const s = situacoes.get(a.id);
+      return { ...arquivoNaTela(a, acessos), temNotaSigilosa: comNota.has(a.id), regra: s && seloNoArquivo(s.situacao) ? s : null };
     }),
     paginacao: daPagina.paginacao,
     podeMexer: atual ? podeMexerNoCaminho(ctx, caminho) : podeMexerNoDrive(ctx),
