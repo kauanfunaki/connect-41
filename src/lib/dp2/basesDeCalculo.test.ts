@@ -5,7 +5,7 @@ import { tabelasDaCompetencia } from "./tabelas";
 import { regraDeLancamento, unidadeDoLancamento } from "./rubricas";
 
 const item = (codigo: string, tipo: string, valor: number, papel: string | null = null) => ({ codigo, tipo, valor, papel });
-const ITENS = [item("001", "PROVENTO", 3000, "SALARIO"), item("010", "PROVENTO", 500), item("053", "DESCONTO", 280, "INSS"), item("055", "DESCONTO", 180)];
+const ITENS = [item("1000", "PROVENTO", 3000, "SALARIO"), item("1410", "PROVENTO", 500), item("5180", "DESCONTO", 280, "INSS"), item("5090", "DESCONTO", 180)];
 
 function exemplos() {
   const t = tabelasDaCompetencia("2026-11");
@@ -15,9 +15,9 @@ function exemplos() {
 
 describe("bases de cálculo personalizadas (funcionalidade-862)", () => {
   it("lê o cadastro: soma, subtrai e os totais", () => {
-    const existentes = new Set(["001", "010", "053"]);
-    const r = lerBase({ codigo: "b01", nome: "Base da comissão", termos: "+001, 010\n-053" }, existentes);
-    expect(r).toEqual({ ok: true, base: { codigo: "B01", nome: "Base da comissão", termos: [{ codigo: "001", sinal: 1 }, { codigo: "010", sinal: 1 }, { codigo: "053", sinal: -1 }] } });
+    const existentes = new Set(["1000", "1410", "5180"]);
+    const r = lerBase({ codigo: "b01", nome: "Base da comissão", termos: "+1000, 1410\n-5180" }, existentes);
+    expect(r).toEqual({ ok: true, base: { codigo: "B01", nome: "Base da comissão", termos: [{ codigo: "1000", sinal: 1 }, { codigo: "1410", sinal: 1 }, { codigo: "5180", sinal: -1 }] } });
     expect(lerBase({ codigo: "B02", nome: "Líquido", termos: "+PROVENTOS; -DESCONTOS" }, existentes)).toMatchObject({ ok: true });
     expect(lerBase({ codigo: "B03", nome: "Errada", termos: "+999" }, existentes)).toMatchObject({ ok: false });
     expect(lerBase({ codigo: "B04", nome: "Repetida", termos: "+001, -001" }, existentes)).toMatchObject({ ok: false });
@@ -25,22 +25,22 @@ describe("bases de cálculo personalizadas (funcionalidade-862)", () => {
   });
 
   it("soma e subtrai na memória, e a rubrica sai em %", () => {
-    const base: BaseDeCalculo = { codigo: "B01", nome: "Salário mais gratificação menos INSS", termos: [{ codigo: "001", sinal: 1 }, { codigo: "010", sinal: 1 }, { codigo: "053", sinal: -1 }] };
+    const base: BaseDeCalculo = { codigo: "B01", nome: "Salário mais gratificação menos INSS", termos: [{ codigo: "1000", sinal: 1 }, { codigo: "1410", sinal: 1 }, { codigo: "5180", sinal: -1 }] };
     expect(valorDaBase(base, ITENS).valor).toBe(3220);
     const c = valorSobreBase(base, ITENS, 30);
     expect(c.valor).toBe(966);
-    expect(c.memoria).toContain("001 3.000,00");
-    expect(c.memoria).toContain("− 053");
+    expect(c.memoria).toContain("1000 3.000,00");
+    expect(c.memoria).toContain("− 5180");
     expect(c.memoria).toContain("× 30% = 966,00");
     // Mudar as rubricas da base muda o resultado.
     expect(valorSobreBase({ ...base, termos: base.termos.slice(0, 1) }, ITENS, 30).valor).toBe(900);
-    expect(formulaDaBase(base, new Map([["001", "Salário"]]))).toBe("001 Salário + 010 − 053");
+    expect(formulaDaBase(base, new Map([["1000", "Salário"]]))).toBe("1000 Salário + 1410 − 5180");
   });
 
   it("a base com impostos ou descontos vai depois do INSS e do IRRF", () => {
-    const papeis = new Map<string, string | null>([["001", "SALARIO"], ["053", "INSS"], ["010", null]]);
-    expect(baseDepoisDosImpostos({ codigo: "B", nome: "B", termos: [{ codigo: "001", sinal: 1 }, { codigo: "010", sinal: 1 }] }, papeis)).toBe(false);
-    expect(baseDepoisDosImpostos({ codigo: "B", nome: "B", termos: [{ codigo: "001", sinal: 1 }, { codigo: "053", sinal: -1 }] }, papeis)).toBe(true);
+    const papeis = new Map<string, string | null>([["1000", "SALARIO"], ["5180", "INSS"], ["1410", null]]);
+    expect(baseDepoisDosImpostos({ codigo: "B", nome: "B", termos: [{ codigo: "1000", sinal: 1 }, { codigo: "1410", sinal: 1 }] }, papeis)).toBe(false);
+    expect(baseDepoisDosImpostos({ codigo: "B", nome: "B", termos: [{ codigo: "1000", sinal: 1 }, { codigo: "5180", sinal: -1 }] }, papeis)).toBe(true);
     expect(baseDepoisDosImpostos({ codigo: "B", nome: "B", termos: [{ codigo: "PROVENTOS", sinal: 1 }, { codigo: "DESCONTOS", sinal: -1 }] }, papeis)).toBe(true);
   });
 
@@ -66,7 +66,7 @@ describe("bases de cálculo personalizadas (funcionalidade-862)", () => {
   it("no motor: 10% sobre o salário e a pensão de 30% sobre o líquido, com o IRRF já deduzindo a pensão", () => {
     const x = exemplos().sobreBase;
     const salario = x.itens.find((i) => i.papel === "SALARIO")!;
-    const gratificacao = x.itens.find((i) => i.codigo === "010")!;
+    const gratificacao = x.itens.find((i) => i.codigo === "1410")!;
     expect(gratificacao.valor).toBe(Math.round(salario.valor * 10) / 100);
     expect(gratificacao.referencia).toBe("10%");
     // A gratificação sai antes do INSS: entra na base dele.

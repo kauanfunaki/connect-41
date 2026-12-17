@@ -21,10 +21,10 @@ describe("importação de eventos", () => {
   });
 
   it("casa coluna por código, nome e apelido; ignora o resto", () => {
-    expect(rubricaDaColuna("HE 50%", rubricas)?.codigo).toBe("002");
-    expect(rubricaDaColuna("Horas Extras 100%", rubricas)?.codigo).toBe("003");
-    expect(rubricaDaColuna("009 Comissões", rubricas)?.codigo).toBe("009");
-    expect(rubricaDaColuna("Adicional Noturno", rubricas)?.codigo).toBe("004");
+    expect(rubricaDaColuna("HE 50%", rubricas)?.codigo).toBe("1100");
+    expect(rubricaDaColuna("Horas Extras 100%", rubricas)?.codigo).toBe("1102");
+    expect(rubricaDaColuna("1020 Comissões", rubricas)?.codigo).toBe("1020");
+    expect(rubricaDaColuna("Adicional Noturno", rubricas)?.codigo).toBe("1130");
     // Calculada pelo motor: não se importa.
     expect(rubricaDaColuna("INSS", rubricas)).toBeNull();
     expect(rubricaDaColuna("Banco de horas", rubricas)).toBeNull();
@@ -39,10 +39,10 @@ describe("importação de eventos", () => {
     ].join("\n");
     const r = importarEventos(texto, rubricas, pessoas);
     expect(r.eventos).toEqual([
-      { personId: "p1", rubricaId: id("002"), quantidade: 10.5, valor: null },
-      { personId: "p1", rubricaId: id("050"), quantidade: 1, valor: null },
-      { personId: "p1", rubricaId: id("009"), quantidade: null, valor: 250 },
-      { personId: "p2", rubricaId: id("002"), quantidade: 2, valor: null },
+      { personId: "p1", rubricaId: id("1100"), quantidade: 10.5, valor: null },
+      { personId: "p1", rubricaId: id("5060"), quantidade: 1, valor: null },
+      { personId: "p1", rubricaId: id("1020"), quantidade: null, valor: 250 },
+      { personId: "p2", rubricaId: id("1100"), quantidade: 2, valor: null },
     ]);
     expect(r.colunas.find((c) => c.cabecalho === "Banco de horas")?.rubrica).toBeNull();
     expect(r.avisos.some((a) => a.includes("Fulano"))).toBe(true);

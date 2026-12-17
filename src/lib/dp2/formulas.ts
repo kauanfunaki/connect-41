@@ -37,7 +37,7 @@ import {
   type VinculoDoMotor,
 } from "./mensal";
 import { calcularRescisaoDoDp2, type CalculoDaRescisao } from "./rescisao";
-import { RUBRICAS_PADRAO, type PapelDaRubrica, type RubricaDoMotor } from "./rubricas";
+import { RUBRICAS_PADRAO, type PapelDaRubrica, type RubricaDoMotor, type RubricaPadrao } from "./rubricas";
 import { calcularMesDaCategoria } from "./semVinculo";
 import type { TabelasDaCompetencia } from "./tabelas";
 
@@ -136,10 +136,10 @@ export const CENARIOS: readonly { nome: string; descricao: string }[] = [
 ];
 
 const RUBRICAS_DO_MOTOR: ReadonlyMap<PapelDaRubrica, RubricaDoMotor> = new Map(
-  RUBRICAS_PADRAO.filter((r): r is RubricaDoMotor & { papel: PapelDaRubrica } => r.papel !== null).map((r) => [r.papel, r])
+  RUBRICAS_PADRAO.filter((r): r is RubricaPadrao & { papel: PapelDaRubrica } => r.papel !== null).map((r) => [r.papel, r])
 );
-const COMISSAO = RUBRICAS_PADRAO.find((r) => r.codigo === "009")!;
-const GRATIFICACAO = RUBRICAS_PADRAO.find((r) => r.codigo === "010")!;
+const COMISSAO = RUBRICAS_PADRAO.find((r) => r.codigo === "1020")!;
+const GRATIFICACAO = RUBRICAS_PADRAO.find((r) => r.codigo === "1410")!;
 
 // Bases de cálculo do escritório (funcionalidade-862): o salário; o líquido (proventos − descontos).
 const BASE_DO_SALARIO = { codigo: "B01", nome: "Salário", termos: [{ codigo: RUBRICAS_PADRAO.find((r) => r.papel === "SALARIO")!.codigo, sinal: 1 as const }] };
@@ -1059,7 +1059,7 @@ export function exemploDaFormula(f: Formula, x: ExemplosDoMotor): string[] {
   }
 }
 
-/** As rubricas padrão que uma fórmula calcula, como "001 Salário". */
+/** As rubricas padrão que uma fórmula calcula, como "1000 Salário". */
 export function rubricasDaFormula(f: Formula): string[] {
   return f.papeis.map((p) => {
     const r = RUBRICAS_DO_MOTOR.get(p);

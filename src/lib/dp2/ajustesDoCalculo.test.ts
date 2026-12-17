@@ -8,7 +8,7 @@ function calculo(salarioBase = 3000): CalculoDaPessoa {
   const t = tabelasDaCompetencia("2026-11");
   if (!t.ok) throw new Error("tabelas");
   const porPapel = new Map(RUBRICAS_PADRAO.filter((r) => r.papel).map((r) => [r.papel as PapelDaRubrica, r]));
-  const grat = RUBRICAS_PADRAO.find((r) => r.codigo === "010") as RubricaDoMotor;
+  const grat = RUBRICAS_PADRAO.find((r) => r.codigo === "1410") as RubricaDoMotor;
   const eventos: EventoDoMotor[] = [
     { rubrica: grat, quantidade: null, valor: 350 },
     { rubrica: grat, quantidade: null, valor: 150 },
@@ -26,7 +26,7 @@ const codigoDo = (c: CalculoDaPessoa, papel: string) => c.itens.find((i) => i.pa
 
 describe("ajuste manual do cálculo (funcionalidade-768)", () => {
   it("lê o formulário: campo, valor e motivo obrigatórios", () => {
-    expect(lerAjuste("ITEM:010", "1.234,50", "  Acordo com o cliente  ")).toEqual({ ok: true, ajuste: { campo: "ITEM:010", valor: 1234.5, motivo: "Acordo com o cliente" } });
+    expect(lerAjuste("ITEM:1410", "1.234,50", "  Acordo com o cliente  ")).toEqual({ ok: true, ajuste: { campo: "ITEM:1410", valor: 1234.5, motivo: "Acordo com o cliente" } });
     expect(lerAjuste("PROV_FERIAS", "0", "Zerada na migração")).toEqual({ ok: true, ajuste: { campo: "PROV_FERIAS", valor: 0, motivo: "Zerada na migração" } });
     expect(lerAjuste("", "10", "motivo ok")).toEqual({ ok: false, erro: "Escolha o valor a ajustar." });
     expect(lerAjuste("QUALQUER", "10", "motivo ok")).toEqual({ ok: false, erro: "Escolha o valor a ajustar." });
@@ -43,19 +43,19 @@ describe("ajuste manual do cálculo (funcionalidade-768)", () => {
   it("lista as linhas (uma por código, somadas), o FGTS e as provisões", () => {
     const c = calculo();
     const opcoes = camposAjustaveis(c);
-    expect(opcoes.filter((o) => o.campo === "ITEM:010")).toEqual([{ campo: "ITEM:010", nome: "010 · Gratificação", valor: 500 }]);
+    expect(opcoes.filter((o) => o.campo === "ITEM:1410")).toEqual([{ campo: "ITEM:1410", nome: "1410 · Gratificações", valor: 500 }]);
     expect(opcoes.find((o) => o.campo === "FGTS")!.valor).toBe(c.fgts);
     expect(opcoes.find((o) => o.campo === "PROV_DECIMO")!.valor).toBe(c.provisoes.decimo);
   });
 
   it("linha ajustada: o código vira uma linha só, com a nota, e os totais se refazem", () => {
     const c = calculo();
-    const { calculo: a, aplicados } = aplicarAjustes(c, [{ campo: "ITEM:010", valor: 600, motivo: "Gratificação combinada" }]);
-    const linhas = a.itens.filter((i) => i.codigo === "010");
+    const { calculo: a, aplicados } = aplicarAjustes(c, [{ campo: "ITEM:1410", valor: 600, motivo: "Gratificação combinada" }]);
+    const linhas = a.itens.filter((i) => i.codigo === "1410");
     expect(linhas).toHaveLength(1);
     expect(linhas[0].valor).toBe(600);
     expect(linhas[0].memoria).toContain("Ajuste manual: 500,00 → 600,00 (Gratificação combinada)");
-    expect(aplicados).toEqual([{ campo: "ITEM:010", nome: "010 · Gratificação", de: 500, para: 600, motivo: "Gratificação combinada" }]);
+    expect(aplicados).toEqual([{ campo: "ITEM:1410", nome: "1410 · Gratificações", de: 500, para: 600, motivo: "Gratificação combinada" }]);
     expect(a.proventos).toBe(Math.round((c.proventos + 100) * 100) / 100);
     expect(a.proventos).toBe(soma(a, "PROVENTO"));
     expect(a.liquido).toBe(Math.round((a.proventos - a.descontos) * 100) / 100);
@@ -141,6 +141,6 @@ describe("ajuste manual do cálculo (funcionalidade-768)", () => {
     const c = calculo();
     expect(nomeDoCampo("FGTS")).toBe("FGTS do mês");
     expect(nomeDoCampo("PROV_TERCO")).toBe("Provisão do 1/3 de férias");
-    expect(nomeDoCampo("ITEM:010", c.itens)).toBe("010 · Gratificação");
+    expect(nomeDoCampo("ITEM:1410", c.itens)).toBe("1410 · Gratificações");
   });
 });

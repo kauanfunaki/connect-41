@@ -283,9 +283,9 @@ export function preverCadastros(tabela: Tabela, cpfsExistentes: ReadonlyMap<stri
 export const MODELO_DE_LANCAMENTOS = {
   colunas: ["CPF", "Matrícula", "Nome", "Rubrica", "Quantidade", "Valor"],
   exemplos: [
-    ["123.456.789-09", "", "Joana Ribeiro", "002", "10:30", ""],
-    ["123.456.789-09", "", "Joana Ribeiro", "009", "", "250,00"],
-    ["", "15", "Carlos Lima", "050", "1", ""],
+    ["123.456.789-09", "", "Joana Ribeiro", "1100", "10:30", ""],
+    ["123.456.789-09", "", "Joana Ribeiro", "1020", "", "250,00"],
+    ["", "15", "Carlos Lima", "5060", "1", ""],
   ],
   ajuda: "Uma linha por colaborador e rubrica. Colaborador pelo CPF, pela matrícula ou pelo nome exato. Rubrica pelo código (DP › Rubricas). Quantidade: horas (10:30 ou 10,5), dias ou %; Valor: em reais. Importar de novo troca o lançamento anterior da mesma pessoa e rubrica.",
 };
