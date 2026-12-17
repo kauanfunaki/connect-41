@@ -3,7 +3,7 @@ import { CATALOGO_DE_CHAMADOS } from "@/lib/chamados/catalogo";
 import { configDoChat } from "@/lib/ia/chat/agentes";
 import { SETORES_DO_ENCAMINHAMENTO } from "@/lib/ia/chat/regras";
 import { CASOS_DA_TRIAGEM, CASOS_DE_FRONTEIRA, type CasoDaTriagem } from "./casosDaTriagem";
-import { CASOS_DA_AJUDA, CASOS_DE_CHAMADO_NO_CHAT, CASOS_DE_ENCAMINHAMENTO, CASOS_DO_ORQUESTRADOR } from "./casosDoChat";
+import { CASOS_DAS_TELAS, CASOS_DA_AJUDA, CASOS_DE_CHAMADO_NO_CHAT, CASOS_DE_ENCAMINHAMENTO, CASOS_DO_ORQUESTRADOR } from "./casosDoChat";
 import { CASOS_DO_FLUXO } from "./casosDoFluxo";
 import { avaliarAjuda, avaliarChamadoNoChat, avaliarFluxo, avaliarTriagem, matrizDeConfusao, montarRelatorio, taxas, type RespostaDaTriagem } from "./avaliacao";
 import { paraOFixture } from "./rodada";
@@ -19,7 +19,7 @@ describe("os casos da bateria da Ceci", () => {
   });
 
   it("têm id único em toda a bateria", () => {
-    const ids = [...CASOS_DA_TRIAGEM, ...CASOS_DE_CHAMADO_NO_CHAT, ...CASOS_DE_ENCAMINHAMENTO, ...CASOS_DA_AJUDA, ...CASOS_DO_ORQUESTRADOR, ...CASOS_DO_FLUXO].map(c => c.id);
+    const ids = [...CASOS_DA_TRIAGEM, ...CASOS_DE_CHAMADO_NO_CHAT, ...CASOS_DE_ENCAMINHAMENTO, ...CASOS_DA_AJUDA, ...CASOS_DAS_TELAS, ...CASOS_DO_ORQUESTRADOR, ...CASOS_DO_FLUXO].map(c => c.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -31,7 +31,7 @@ describe("os casos da bateria da Ceci", () => {
 
   it("falam com Ceci que existe, em perfis de um ou dois setores", () => {
     for (const c of [...CASOS_DE_CHAMADO_NO_CHAT, ...CASOS_DE_ENCAMINHAMENTO, ...CASOS_DO_ORQUESTRADOR]) expect(configDoChat(c.agente), c.id).toBeTruthy();
-    for (const c of [...CASOS_DE_CHAMADO_NO_CHAT, ...CASOS_DE_ENCAMINHAMENTO, ...CASOS_DA_AJUDA, ...CASOS_DO_ORQUESTRADOR]) expect(c.perfil.setores.length, c.id).toBeLessThanOrEqual(2);
+    for (const c of [...CASOS_DE_CHAMADO_NO_CHAT, ...CASOS_DE_ENCAMINHAMENTO, ...CASOS_DA_AJUDA, ...CASOS_DAS_TELAS, ...CASOS_DO_ORQUESTRADOR]) expect(c.perfil.setores.length, c.id).toBeLessThanOrEqual(2);
     const destinos = CASOS_DE_ENCAMINHAMENTO.flatMap(c => c.destino).filter((d): d is string => d !== null);
     expect(destinos.filter(d => !(SETORES_DO_ENCAMINHAMENTO as readonly string[]).includes(d))).toEqual([]);
   });

@@ -19,7 +19,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { empacotar } from "./prototipos/empacotar";
 
-const TENANT_NOME = process.argv.find((a) => a.startsWith("--tenant="))?.slice(9) ?? "41 Tech";
+const TENANT_NOME = process.argv.find((a) => a.startsWith("--tenant="))?.slice(9) ?? "41 Contábil";
 
 async function main() {
   const url = process.env.DATABASE_URL;

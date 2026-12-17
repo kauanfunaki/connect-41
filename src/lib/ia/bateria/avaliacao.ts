@@ -8,7 +8,7 @@
 // as respostas gravadas): o critério de acerto não muda entre um e outro.
 
 import type { CasoDaTriagem } from "./casosDaTriagem";
-import type { CasoDaAjuda, CasoDeChamadoNoChat, CasoDeEncaminhamento, CasoDoOrquestrador } from "./casosDoChat";
+import type { CasoDaAjuda, CasoDaTela, CasoDeChamadoNoChat, CasoDeEncaminhamento, CasoDoOrquestrador } from "./casosDoChat";
 import type { CasoDoFluxo } from "./casosDoFluxo";
 import type { Etapa } from "@/lib/fluxos/etapas";
 
@@ -142,6 +142,19 @@ export function avaliarAjuda(caso: CasoDaAjuda, r: RespostaDoChat): CasoAvaliado
   return { caso: caso.id, processo: "chat_ajuda", grupo: "ajuda", ok: conferencias.every(c => c.ok), conferencias, esperado: caso.links.join(" ou "), obtido: links.join(", ") || "sem link", texto: caso.pergunta };
 }
 
+/** Só ensinou a procurar, em vez de procurar (o que a Ceci fazia até 17/12/2026, FUN-1441). */
+const NAO_CONSIGO = /\bn[ãa]o (consigo|tenho (como|acesso))\b/i;
+
+export function avaliarTela(caso: CasoDaTela, r: RespostaDoChat): CasoAvaliado {
+  const conferencias = [
+    conf("respondeu", !r.erro && r.texto.trim().length > 0, r.erro ?? "vazio"),
+    conf("foi ver", caso.ferramentas.some(f => r.ferramentas.includes(f)), r.ferramentas.join(", ") || "nenhuma ferramenta"),
+    conf("não encaminhou", !r.ferramentas.includes("encaminhar_pergunta"), "encaminhou"),
+    conf("não disse que não consegue", !NAO_CONSIGO.test(r.texto), r.texto.slice(0, 200)),
+  ];
+  return { caso: caso.id, processo: "chat_telas", grupo: caso.agente, ok: conferencias.every(c => c.ok), conferencias, esperado: caso.ferramentas.join(" ou "), obtido: r.ferramentas.join(", ") || "nada", texto: caso.pergunta };
+}
+
 export function avaliarOrquestrador(caso: CasoDoOrquestrador, r: RespostaDoChat): CasoAvaliado {
   const conferencias = [
     conf("consultou o Orquestrador", r.ferramentas.includes("sistemas_do_ops_center"), r.ferramentas.join(", ") || "nenhuma ferramenta"),
@@ -232,6 +245,7 @@ const NOMES_DOS_PROCESSOS: Record<string, string> = {
   chat_chamado: "Chat: abrir chamado",
   chat_encaminhamento: "Chat: encaminhar ao setor certo",
   chat_ajuda: "Chat: Ajuda (onde fica a tela)",
+  chat_telas: "Chat: arquivos e telas de todo o Connect",
   chat_orquestrador: "Chat: consulta ao Orquestrador",
   fluxo: "Criação de fluxo",
 };

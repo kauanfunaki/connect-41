@@ -23,8 +23,12 @@ import { FERRAMENTAS_DE_DP } from "@/lib/ia/ferramentas-dp";
 import { FERRAMENTAS_DA_EQUIPE } from "@/lib/ia/ferramentas-equipe";
 import { FERRAMENTAS_DO_PORTAL } from "@/lib/ia/ferramentas-portal";
 import { FERRAMENTAS_DO_TECH } from "@/lib/ia/ferramentas-tech";
+import { FERRAMENTAS_DO_CONNECT } from "@/lib/ia/ferramentas-connect";
 
-const CONJUNTOS = [
+// Numa função, e não numa constante (17/12/2026, FUN-1441): as consultas do
+// Connect inteiro alcançam módulos que voltam até aqui, e a lista montada na
+// carga pegaria a deles ainda sem valor.
+const conjuntos = () => [
   FERRAMENTAS_DE_RECRUTAMENTO,
   FERRAMENTAS_DE_CANDIDATO,
   FERRAMENTAS_DE_SOCIETARIO,
@@ -38,10 +42,11 @@ const CONJUNTOS = [
   FERRAMENTAS_DA_EQUIPE,
   FERRAMENTAS_DO_PORTAL,
   FERRAMENTAS_DO_TECH,
+  FERRAMENTAS_DO_CONNECT,
 ];
 
 export function registrarTodasAsFerramentas(): void {
-  for (const conjunto of CONJUNTOS) {
+  for (const conjunto of conjuntos()) {
     // Já registrado: sai. `registrarFerramentas` recusa nome repetido de
     // propósito, e não é papel dele distinguir "duplicata de verdade" de
     // "chamaram duas vezes".

@@ -45,13 +45,14 @@ antigo fica guardado pela troca (abaixo, "Os links com o slug antigo"). Depende 
 | Onde | O que fazer |
 |---|---|
 | `CARREIRAS_TENANT_SLUG` (o escritório do 41 Carreiras) | Definir com o **slug novo** no EasyPanel, na mesma janela. **Sem a variável, o código cai no padrão antigo** e o portal passa a mostrar "não encontrada" |
-| `HUB_CHAMADOS_ESCRITORIO` (os chamados que vão ao Hub, o histórico do Hub e o `scripts/chamados/migrar-do-hub.ts`) | Trocar para o **slug novo** no EasyPanel, na mesma janela. Com o antigo, os chamados param de ir ao Hub **em silêncio** |
+| `PORTAL_ESCRITORIO_SLUG` (quem recebe a ficha "Quero ser cliente" do login do portal) | Trocar para o **slug novo** no EasyPanel. Com o antigo, a ficha continua funcionando (17/12/2026) |
+| Fluxo do n8n dos avisos da Junta (`/api/cron/societario-avisos-email?tenant=<slug>`) | Trocar o slug no endereço, no n8n. Com o antigo, os avisos continuam entrando (17/12/2026) |
 | Portal de vagas no endereço do Connect (`/carreiras/<slug>`) | Passa a ser `/carreiras/<slug novo>`. Os links já divulgados com o slug antigo **redirecionam (308)** para o novo, com o resto do caminho e a query (08/12/2026); o candidato que entrou pela conta nesse caminho entra de novo (o cookie é do caminho) |
 | 41 Carreiras no endereço próprio (`CARREIRAS_HOSTS`) | Nada: os caminhos lá não levam o slug |
 | Link público de pedido do portal do cliente (`/pedido/<slug>/<assunto>`) | Passa a ser com o slug novo; os links já mandados aos clientes **redirecionam (308)** para o novo, com o assunto e a query. Para os próximos, use os novos (a prévia diz quantos assuntos têm o link ligado) |
 | Link de vaga do assistente do WhatsApp | Muda sozinho (sai do banco a cada mensagem); as mensagens já enviadas levam o antigo |
 | Subdomínios | Nada: os subdomínios do Connect são de setor (`bpo.`, `dp.`…), não do escritório |
-| Integrações fora do Connect (fluxos do n8n, o lado do Hub) | Conferir à mão se algum guarda o slug ou um link com ele |
+| Outras integrações fora do Connect | Conferir à mão se algum guarda o slug ou um link com ele |
 | Código e documentação | A prévia lista arquivo e linha de cada citação do slug antigo (padrão do 41 Carreiras, seed, dados de demonstração, comentários). Não é preciso para o app no ar — com as variáveis certas ele funciona —; trocar num PR à parte, depois da janela |
 | Textos gravados no banco (mensagens, instruções de agente, descrições) | Só com `--procurar-no-banco` (abaixo) |
 
@@ -107,7 +108,9 @@ escritório.
 - **Se parar no meio**, o que já saiu fica apagado e o resto intacto. Corrigido o motivo, é
   só rodar de novo: as tabelas vazias passam direto. O tenant só é apagado — e o outro só
   troca nome, slug e CNPJ — depois de nenhuma tabela ter sobrado linha dele.
-- **Arquivos em disco não são apagados.** A prévia diz onde estão (`storage/**/<id>`).
+- **Os arquivos não são apagados.** A prévia diz onde estão em disco (`storage/**/<id>`). Os dos
+  Arquivos ficam no bucket do R2, na pasta `drive/<id>/`: a prévia diz quantos são, e apagar lá
+  é à mão, no painel da Cloudflare.
 
 ### O que trava o `--executar`
 
@@ -125,6 +128,9 @@ junto.
 
 ## Passo a passo
 
+> **Não troque o nome do escritório pela tela antes**: o script confere que o que fica ainda se
+> chama "41 Tech".
+>
 > **Nada disto é feito pelo Claude.** Quem roda é o Kauan, com o app em manutenção.
 
 ### 1. Backup antes
@@ -144,7 +150,7 @@ SELECT id, name, slug, cnpj FROM tenants ORDER BY name;
 
 Anote o id do "41 Contábil" (sai) e o do "41 Tech" (fica). Decida o **slug novo** e confira
 o **CNPJ novo** (o do escritório contábil). Anote também, no EasyPanel, os valores atuais de
-`CARREIRAS_TENANT_SLUG` e `HUB_CHAMADOS_ESCRITORIO` (e se existem).
+`CARREIRAS_TENANT_SLUG` e `PORTAL_ESCRITORIO_SLUG` (e se existem).
 
 ### 3. Prévia (só lê)
 
@@ -201,11 +207,12 @@ Logo depois do `--executar`, **antes de tirar o app da manutenção**:
 1. No EasyPanel, no app do Connect, em Environment:
    - `CARREIRAS_TENANT_SLUG=<slug novo>` — defina **mesmo que hoje ela não exista** (sem ela,
      o código usa o padrão antigo);
-   - `HUB_CHAMADOS_ESCRITORIO=<slug novo>`, se estiver definida.
+   - `PORTAL_ESCRITORIO_SLUG=<slug novo>`, se estiver definida;
+   - apague `HUB_API_URL`, `HUB_SERVICE_TOKEN` e `HUB_CHAMADOS_ESCRITORIO`: o Connect não fala mais com o Hub (MIG-1189).
 2. Faça o redeploy (ou reinicie) para o app ler as variáveis — elas são lidas em runtime,
    não no build.
-3. Se o `.env` de quem roda scripts (o `migrar-do-hub.ts`, por exemplo) tiver as mesmas
-   variáveis, troque lá também.
+3. Se o `.env` de quem roda scripts tiver as mesmas variáveis, troque lá também. O
+   `migrar-do-hub.ts` recebe o escritório em `--escritorio=<slug novo>`.
 
 ### 6. Conferir
 
@@ -223,7 +230,7 @@ SELECT COUNT(*) FROM companies WHERE tenantId = '<id apagado>';  -- 0
 - Abra `/carreiras/<slug antigo>/vagas` e um `/pedido/<slug antigo>/<assunto>`: vão para o
   slug novo (308). `SELECT * FROM tenant_slugs_anteriores;` mostra o antigo com o id do
   tenant que ficou.
-- Abra um chamado de teste e confira que ele chegou ao Hub.
+- Abra o login do portal do cliente: o botão "Quero ser cliente" continua lá, se estava.
 - Em Configurações › Portal do cliente › Assuntos, os links públicos já saem com o slug novo.
 - Apague à mão as pastas `storage/**/<id apagado>` que a prévia listou, depois de conferir.
 - Resolva os ✗ do CNPJ (quem recebe, termo, certificado, procurações) conforme a prévia.

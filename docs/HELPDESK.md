@@ -119,30 +119,13 @@ Desde 03/11/2026, toda Ceci da equipe (a de cada setor e a da Ajuda) consulta o 
 
 Prompts, documentos e corpos de erro do provedor não são gravados nos logs da triagem. O histórico é dado funcional, protegido pelo acesso ao chamado. Conteúdo fornecido pelo usuário é tratado como dado não confiável, sem ferramentas, comandos ou navegação por links.
 
-## Cópia no Hub
+## O Hub
 
-> Sai depois da migração dos chamados do Hub (07/12/2026, MIG-1189): o que tirar e como desligar antes está em [CHAMADOS-MIGRACAO-DO-HUB.md](./CHAMADOS-MIGRACAO-DO-HUB.md).
+O 41 Tech Hub saiu de uso em dezembro de 2026. O Connect não manda nem lê mais nada de lá desde 17/12/2026 (MIG-1189): saíram a cópia do chamado no Hub, o "Trazer do Hub", a leitura dos casos pela IA e a tela de revisão. Os chamados antigos entram como chamados do Connect pelo `scripts/chamados/migrar-do-hub.ts`, com a marca **Hub** e o filtro **Origem**: ver [CHAMADOS-MIGRACAO-DO-HUB.md](./CHAMADOS-MIGRACAO-DO-HUB.md). As colunas `hubTicket*` continuam na tabela até a migração ser conferida.
 
-Desde 17/11/2026 (funcionalidade-711), o chamado aberto no Connect também abre no Hub, **só de ida**: a equipe continua atendendo no Connect, e o chamado guarda o link do de lá (linha **No Hub** nos dados do chamado).
+Os casos já trazidos (`HelpdeskHistoricCase`, `src/lib/chamados/historico*.ts`) seguem como exemplos da triagem:
 
-- **Quando vai:** quando a triagem conclui (`src/lib/chamados/triagem-servidor.ts` → `levarAoHub`), já com o título e a categoria da triagem ou da revisão. Os chamados de antes não vão.
-- **O que vai:** título, descrição, categoria (pelo nome; "A classificar" não vai), setor que pediu, setor que atende, prioridade, quem abriu (nome e e-mail), o protocolo curto e o link do Connect. O de-para é do Hub: categoria e setor com o mesmo nome; sem par, os padrões `CONNECT41_TICKET_CATEGORY_NAME` e `CONNECT41_REQUESTER_SECTOR_NAME` de lá. Quem abre no Hub é o usuário de sistema (`CONNECT41_SYSTEM_USER_EMAIL`).
-- **Hub fora:** o chamado abre normal no Connect, fica pendente (`hubPending`) e o motor de alertas tenta de novo a cada 15 minutos, até 8 vezes. O motivo da última falha fica em `hubLastError` e no log (`[chamados] Hub, chamado …`). O Hub não duplica: o mesmo chamado do Connect devolve o que já existe.
-- **Para ligar:** no Connect, `HUB_API_URL`, `HUB_SERVICE_TOKEN` (o token de integração do Hub, com escopo `connect41`), `HUB_CHAMADOS_ESCRITORIO` (o slug do escritório que manda, ex.: `41tech`) e `APP_PUBLIC_URL` (para o link de volta). No Hub, a rota `POST /api/integrations/connect41/tickets` (branch `feat/connect41-chamados` do 41-Tech-Hub) e as variáveis `CONNECT41_*` que a tela de login já usava. Sem as três primeiras, nada vai ao Hub.
-
-## Histórico do Hub
-
-> **Desde 07/12/2026 (MIG-1189):** os chamados do Hub passam a ser **chamados do Connect**, trazidos por `scripts/chamados/migrar-do-hub.ts`, na lista normal de `/chamados` com a marca **Hub** e o filtro **Origem**. `/chamados/configuracoes/historico` leva para `/chamados?aba=historico&origem=hub`. A cópia no Hub e o "Trazer do Hub" saem depois que a migração rodar na produção. Plano, passo a passo e a lista do que sai: [CHAMADOS-MIGRACAO-DO-HUB.md](./CHAMADOS-MIGRACAO-DO-HUB.md). Os casos abaixo continuam como exemplos da triagem.
-
-Desde 17/11/2026, os chamados antigos do Hub viram **casos** para a triagem por IA aprender (`HelpdeskHistoricCase`, `src/lib/chamados/historico*.ts`). Não são chamados: não entram na fila, no SLA, nos indicadores nem na numeração.
-
-- **Trazer:** em Chamados › Configurar › **Histórico do Hub**, o botão "Trazer do Hub" busca os chamados na rota `GET /api/integrations/connect41/historico` do Hub (branch `feat/connect41-chamados` do 41-Tech-Hub), com a mesma configuração da cópia no Hub. Os que vieram do próprio Connect ficam de fora; os já trazidos não se repetem. Senha (com ":" ou "="), e-mail, telefone e CPF/CNPJ saem do texto antes de gravar.
-- **A IA lê** cada caso depois da resposta (`after()`), e o motor de alertas lê o que sobrar, 40 por vez: escreve o pedido e a solução em 1 ou 2 frases e sugere a categoria do Connect, olhando também as respostas da equipe. Três falhas seguidas mandam o caso para a revisão sem sugestão.
-- **Situação:** a IA concorda com a categoria de quem pediu → **Confirmado** sozinho; discorda, não sabe ou o Hub não tem par → **A revisar**; texto que não deixa entender o pedido → **Descartado**.
-- **Revisão:** quem gerencia os chamados escolhe, em cada caso a revisar, a categoria de quem pediu, a sugerida, outra, ou descarta. Dá para mudar depois um confirmado ou descartado.
-- **Por que revisar:** na contagem de 17/11 (262 chamados de 16/03 a 16/11/2026), a equipe nunca corrigiu a categoria escolhida no Hub, então ela não serve de gabarito sozinha.
 - **Exemplos na triagem (melhoria-766, 17/11/2026):** a classificação da triagem e a revisão antes de abrir recebem até 5 casos confirmados parecidos com o pedido, com a categoria que a equipe deu (`exemplosParaATriagem`, `casosParecidos`). Parecido = palavras em comum, pesando mais as raras; sem exemplo que valha, a IA classifica como antes, e falha na busca não segura a triagem. Nos 249 casos do Hub, com a reclassificação abaixo, o primeiro exemplo tem a categoria certa em 45% das vezes e algum dos cinco em 70% — é pista para a IA, não a decisão.
-- **Categorias do histórico:** a análise dos 250 casos (17/11/2026) mostrou três assuntos espalhados por várias categorias, que viraram categorias no catálogo: **Suporte › Sistema Domínio** (o sistema contábil, 40 casos em 12 categorias), **Infraestrutura › Certificado Digital | Assinadores** e **Suporte › Acessórias | E-mails e Tarefas**. O texto da triagem, da revisão e da leitura do histórico explica as três (`DICAS_DAS_CATEGORIAS`). Os casos já confirmados desses assuntos foram passados para elas por UPDATE, depois do deploy.
 
 ## Arquivos
 

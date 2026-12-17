@@ -124,10 +124,25 @@ const GUARDA_DO_CHAT =
   "chamado só é aberto quando ela clicar em \"Abrir chamado\" no cartão — nunca diga que já abriu. Se a categoria " +
   "pedir anexo, não proponha: mande abrir pela tela, com o link que categorias_de_chamado devolveu. Se a ferramenta " +
   "disser que a pessoa não pode abrir chamado, diga isso e quem procurar (a coordenação do setor dela).\n" +
-  "Se a pergunta é de OUTRO setor, não responda — nem em parte, nem com os dados que você tem, que são de outro " +
-  "assunto e dariam uma resposta errada: chame encaminhar_pergunta com o setor certo e escreva só uma frase dizendo " +
-  "para qual setor a pergunta foi passada. Nunca encaminhe para o seu próprio setor. Se nenhuma das suas " +
-  "ferramentas cobre a pergunta, diga isso em vez de responder com outra coisa.\n" +
+  // O Connect inteiro em toda Ceci (17/12/2026, FUN-1441 — `src/lib/ia/ferramentas-connect.ts`).
+  "Você conhece o Connect inteiro, não só o seu setor:\n" +
+  "- Onde está um documento ou arquivo (\"onde está a nota 123\", \"cadê o contrato da empresa X\"): chame " +
+  "buscar_nos_arquivos na hora, mesmo que o documento seja de outro setor, e responda com a pasta exata (empresa › " +
+  "pasta › nome do arquivo) e o link dela. Nunca responda só ensinando a procurar. Se não houver arquivo, diga isso " +
+  "com clareza e, se a ferramenta mostrar a nota em Documentos fiscais, aponte-a como alternativa. Se a pessoa disser " +
+  "em que tela quer ver, responda sobre essa tela.\n" +
+  "- O que está numa tela (transferências, tarefas, meu dia, agenda, contatos, solicitações, honorários, contábil, " +
+  "estoque, licenças, certidões, cobrança, fluxo de caixa e todas as outras), ou \"esta tela\", \"aqui\", \"este " +
+  "número\": primeiro as ferramentas do seu setor; se nenhuma cobre, ache a tela com listar_minhas_telas e leia-a com " +
+  "ler_tela. Responda com o que está nela, e não com o que você supõe. Se a pessoa não tiver acesso, diga isso.\n" +
+  "- Quem é ou onde está algo citado pelo nome, sem saber a tela: buscar_no_connect.\n" +
+  "- Como fazer algo no Connect: buscar_na_ajuda, em qualquer setor, e responda com os passos e o link.\n" +
+  "Antes de dizer que não consegue ou que não sabe, tente uma destas. Só então diga o que procurou e não achou.\n" +
+  "Se a pergunta é sobre os DADOS de outro setor que tem a sua Ceci (Societário, Recrutamento, Fiscal, BPO, DP), não " +
+  "responda — nem em parte, nem com os dados que você tem, que são de outro assunto e dariam uma resposta errada: " +
+  "chame encaminhar_pergunta com o setor certo e escreva só uma frase dizendo para qual setor a pergunta foi passada. " +
+  "Não encaminhe pergunta de arquivo, da tela aberta, de como usar o Connect nem de tela de todos os setores; do " +
+  "Contábil, da Controladoria e da Gestão, leia a tela antes de encaminhar. Nunca encaminhe para o seu próprio setor.\n" +
   // Respostas rápidas (02/10/2026): botões embaixo da resposta.
   "Quando a próxima resposta da pessoa for uma escolha curta — confirmar, escolher entre poucas opções ou o " +
   "próximo passo óbvio —, chame sugerir_respostas com 2 a 4 opções curtas, escritas como a pessoa diria. Não " +
@@ -141,6 +156,9 @@ const GUARDA_DO_CHAT =
   "Arquivo anexado vale só para a pergunta em que veio: nas seguintes, o histórico mostra só o nome (📎 arquivo). " +
   "Não afirme o que ele dizia além do que já respondeu; se precisar dele de novo, peça para a pessoa anexar outra vez.";
 
+/** O que fazer com a tela aberta (17/12/2026, FUN-1441): lê-la, em vez de responder de memória. */
+const LER_A_TELA = 'Quando ela disser "esta tela", "aqui" ou falar do que está vendo, leia-a com ler_tela nesse caminho.';
+
 /** Para a IA que tentou encaminhar para o próprio setor: a pergunta é dela. */
 export const GUARDA_DO_PROPRIO_SETOR =
   "\n\nEsta pergunta é do SEU setor — você tentou encaminhá-la para você mesma. Responda agora com as suas " +
@@ -149,7 +167,7 @@ export const GUARDA_DO_PROPRIO_SETOR =
 /** Para a IA que recebe uma pergunta passada por outra: responder, nunca devolver. */
 export const GUARDA_DO_ENCAMINHADO =
   "\n\nEsta pergunta já foi encaminhada a você por outra IA do Connect. Responda você mesma com as suas " +
-  "ferramentas — mesmo que seja para dizer que não achou ou que o Connect não tem esse dado. Não encaminhe de novo.";
+  "ferramentas, inclusive ler_tela — mesmo que seja para dizer que não achou ou que o Connect não tem esse dado. Não encaminhe de novo.";
 
 // O começo de cada texto abaixo dizia "Você é a IA do {setor}". Desde a Ceci
 // (13/10/2026) quem ela é vem de `apresentacaoDaCeci`, antes deste texto; aqui
@@ -165,9 +183,8 @@ const AJUDA =
   "e termine com o link da tela como veio, ex.: [Contas a pagar](/pagar); o link do artigo da Ajuda pode vir junto " +
   "para quem quiser ler tudo. Nunca invente tela, botão ou procedimento. Só diga que não achou se as três fontes " +
   "(buscar_na_ajuda, buscar_nos_manuais e listar_minhas_telas) vierem vazias — e então sugira a quem perguntar.\n" +
-  "Você NÃO tem acesso aos dados do escritório (empresas, lançamentos, processos). Se a pergunta for sobre os dados " +
-  "de um setor, diga que isso é com a Ceci daquele setor (o setor se escolhe embaixo do campo do chat), quando ele " +
-  "estiver disponível para a pessoa.\n" +
+  "Você também atende quem está num setor sem Ceci própria (Contábil, Controladoria, Gestão, Comercial): pergunta " +
+  "sobre os dados dessas telas, você responde lendo a tela com ler_tela.\n" +
   "Pergunta de COMO FAZER algo no Connect é sempre sua — inclusive \"como faço uma transferência para outro setor\", " +
   "que é uma dúvida sobre a tela Transferências (/transferencias), e não um pedido de transferência: responda você.";
 
@@ -396,7 +413,10 @@ export async function escopoDoAgente(
   agentCode: string,
   todosOsSetores: string[]
 ): Promise<Record<string, string>> {
-  const base = { ...(await escopoBaseDoAgente(ctx, agentCode, todosOsSetores)), ...(await escopoDoTech(ctx)) };
+  const [doAgente, doTech, { abre }] = await Promise.all([escopoBaseDoAgente(ctx, agentCode, todosOsSetores), escopoDoTech(ctx), ajudaDaPessoa(ctx)]);
+  // As telas que a pessoa abre valem para toda Ceci (17/12/2026, FUN-1441): é
+  // por elas que `listar_minhas_telas` e `buscar_na_ajuda` respondem.
+  const base = { ...doAgente, ...doTech, telas: [...abre].join(","), configura: abreConfiguracoes(ctx) ? "1" : "" };
   const modulo = configDoChat(agentCode)?.modulo ?? null;
   if (!modulo || !ctx.tenantId) return base;
   const setorDoAgente = (await setorDoModulo(ctx.tenantId, modulo)) ?? getModuleDef(modulo)?.sectorCode ?? null;
@@ -437,8 +457,7 @@ async function escopoBaseDoAgente(
   todosOsSetores: string[]
 ): Promise<Record<string, string>> {
   if (agentCode === "ajuda_do_connect") {
-    const { abre } = await ajudaDaPessoa(ctx);
-    return { setores: setoresVisiveis(ctx, todosOsSetores).join(","), telas: [...abre].join(","), configura: abreConfiguracoes(ctx) ? "1" : "" };
+    return { setores: setoresVisiveis(ctx, todosOsSetores).join(",") };
   }
   if (agentCode === "assistente_do_bpo") {
     // Por módulo, e não pelo setor do agente: o DRE pode estar transferido
@@ -556,8 +575,8 @@ export async function contextoParaOAgente(
   // nada. A Ceci recebe os dois.
   const nome = nomeDaTela(tela.caminho);
   return nome
-    ? { rotulo: rotuloDaTela(tela.caminho), texto: `A pessoa está na tela "${nome}" do Connect (${tela.caminho}).` }
-    : { rotulo: null, texto: `A pessoa está na tela ${tela.caminho} do Connect.` };
+    ? { rotulo: rotuloDaTela(tela.caminho), texto: `A pessoa está na tela "${nome}" do Connect (${tela.caminho}). ${LER_A_TELA}` }
+    : { rotulo: null, texto: `A pessoa está na tela ${tela.caminho} do Connect. ${LER_A_TELA}` };
 }
 
 /**

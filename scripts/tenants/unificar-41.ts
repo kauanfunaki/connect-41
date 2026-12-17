@@ -321,6 +321,8 @@ async function main() {
     } else {
       console.log(`  ${raiz} não existe aqui — rode a prévia onde o volume do app está montado, ou passe --storage <pasta>.`);
     }
+    const noBucket = await db.driveFile.count({ where: { tenantId: apagar.id } });
+    console.log(noBucket ? `  Arquivos (bucket do R2, ou disco): ${fmt(noBucket)} em drive/${apagar.id}/ — apagar à mão depois.` : "  Arquivos: nenhum guardado neste tenant.");
     const [logos, fotos] = await Promise.all([
       db.company.count({ where: { tenantId: apagar.id, logoUrl: { not: null } } }),
       db.user.count({ where: { tenantId: apagar.id, photoUrl: { not: null } } }),

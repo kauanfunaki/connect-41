@@ -396,17 +396,17 @@ describe("o que depende do slug (19.18)", () => {
     const sem = dependenciasDoSlug({ ...base, env: {} });
     expect(achar(sem, "CARREIRAS_TENANT_SLUG").situacao).toContain("padrão do código");
     expect(achar(sem, "CARREIRAS_TENANT_SLUG").acao).toContain("CARREIRAS_TENANT_SLUG=escritorio-novo");
-    expect(achar(sem, "HUB_CHAMADOS_ESCRITORIO").acao).toContain("EasyPanel");
-    const com = dependenciasDoSlug({ ...base, env: { CARREIRAS_TENANT_SLUG: "antigo", HUB_CHAMADOS_ESCRITORIO: "Antigo" } });
+    expect(achar(sem, "PORTAL_ESCRITORIO_SLUG").acao).toContain("EasyPanel");
+    const com = dependenciasDoSlug({ ...base, env: { CARREIRAS_TENANT_SLUG: "antigo", PORTAL_ESCRITORIO_SLUG: "Antigo" } });
     expect(achar(com, "CARREIRAS_TENANT_SLUG").acao).toContain("na mesma janela do deploy");
-    expect(achar(com, "HUB_CHAMADOS_ESCRITORIO").acao).toContain("HUB_CHAMADOS_ESCRITORIO=escritorio-novo");
+    expect(achar(com, "PORTAL_ESCRITORIO_SLUG").acao).toContain("PORTAL_ESCRITORIO_SLUG=escritorio-novo");
   });
 
   it("variável já com o novo não pede nada; com o do apagado ou outro, avisa", () => {
-    const ps = dependenciasDoSlug({ ...base, env: { CARREIRAS_TENANT_SLUG: "escritorio-novo", HUB_CHAMADOS_ESCRITORIO: "sai" } });
+    const ps = dependenciasDoSlug({ ...base, env: { CARREIRAS_TENANT_SLUG: "escritorio-novo", PORTAL_ESCRITORIO_SLUG: "sai" } });
     expect(achar(ps, "CARREIRAS_TENANT_SLUG").acao).toBeNull();
-    expect(achar(ps, "HUB_CHAMADOS_ESCRITORIO").acao).toContain("tenant que sai");
-    expect(achar(dependenciasDoSlug({ ...base, env: { HUB_CHAMADOS_ESCRITORIO: "outro" } }), "HUB").acao).toContain('"outro"');
+    expect(achar(ps, "PORTAL_ESCRITORIO_SLUG").acao).toContain("tenant que sai");
+    expect(achar(dependenciasDoSlug({ ...base, env: { PORTAL_ESCRITORIO_SLUG: "outro" } }), "PORTAL_ESCRITORIO_SLUG").acao).toContain('"outro"');
   });
 
   it("os links: portal de vagas e pedido público com o slug novo", () => {

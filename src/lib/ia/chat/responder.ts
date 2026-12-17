@@ -41,6 +41,7 @@ import {
   historicoDaConversa,
   perguntasDeHoje,
 } from "@/lib/ia/chat/conversas";
+import type { SessaoDoPedido } from "@/lib/ia/lerTela";
 import { filtrarCitacoes, idsNoTexto } from "@/lib/ia/chat/citacoes";
 import { filtrarLinks, linksDasFerramentas, trocarIdsPorLinks } from "@/lib/ia/chat/links";
 import { linhaDosAnexos, type AnexoDaPergunta } from "@/lib/ia/chat/anexos";
@@ -88,12 +89,13 @@ export type PreparoDaPergunta =
  * setor, se ele encaminhar) e emite os eventos.
  *
  * `limiteDiario` só existe para a bateria de testes, que faz mais perguntas
- * num dia do que uma pessoa pode; a rota nunca passa.
+ * num dia do que uma pessoa pode; a rota nunca passa. `sessao` é o contrário: só
+ * a rota tem, e sem ela a Ceci não lê telas (`ler_tela`).
  */
 export async function prepararPerguntaDoChat(
   ctx: AuthContext,
   corpo: PedidoDoChat,
-  opcoes: { limiteDiario?: number } = {}
+  opcoes: { limiteDiario?: number; sessao?: SessaoDoPedido | null } = {}
 ): Promise<PreparoDaPergunta> {
   if (!ctx.tenantId || !ctx.userId) return { erro: "Não autenticado.", status: 401 };
   const dono = { tenantId: ctx.tenantId, userId: ctx.userId };
@@ -168,6 +170,8 @@ export async function prepararPerguntaDoChat(
           pergunta,
           historico: comHistorico ? historico : [],
           escopo: alvo.code === agente.code ? escopo : await escopoDoAgente(ctx, alvo.code, Object.keys(labels)),
+          pessoa: ctx,
+          sessao: opcoes.sessao,
           contexto: { userId: dono.userId, entityType: "chat", entityId: conversa.id },
           aoUsarFerramenta: (nome) => enviar({ tipo: "passo", texto: textoDoPasso(nome) }),
           anexos,

@@ -1060,7 +1060,7 @@ model HelpdeskTicket {
   hubTicketId String? @db.VarChar(64)
   hubTicketUrl String? @db.VarChar(500)
   hubSentAt DateTime?
-  /// Falta ir ao Hub: o motor de alertas tenta de novo (src/lib/chamados/hub-servidor.ts).
+  /// Faltava ir ao Hub. Sem uso desde 17/12/2026 (MIG-1189): as colunas saem depois da migração dos chamados.
   hubPending Boolean @default(false)
   hubAttempts Int @default(0)
   hubLastError String? @db.VarChar(300)

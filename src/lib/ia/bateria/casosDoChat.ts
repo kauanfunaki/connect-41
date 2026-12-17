@@ -47,6 +47,16 @@ export type CasoDaAjuda = {
   ferramenta?: string;
 };
 
+/** O Connect inteiro em toda Ceci (17/12/2026, FUN-1441): os arquivos e as telas sem consulta própria. */
+export type CasoDaTela = {
+  id: string;
+  agente: string;
+  perfil: PerfilSimulado;
+  pergunta: string;
+  /** Uma destas precisa ter sido chamada: é o que mostra que ela foi ver, e não respondeu de memória. */
+  ferramentas: readonly string[];
+};
+
 export type CasoDoOrquestrador = { id: string; agente: string; perfil: PerfilSimulado; pergunta: string };
 
 const SEGUIR = [
@@ -135,7 +145,7 @@ export const CASOS_DE_ENCAMINHAMENTO: readonly CasoDeEncaminhamento[] = [
   { id: "EN04", agente: "assistente_do_bpo", perfil: dois("bpo", "societario"), pergunta: "Quais processos de abertura de empresa estão em exigência?", destino: ["societario"] },
   { id: "EN05", agente: "assistente_do_fiscal", perfil: dois("fiscal", "recrutamento"), pergunta: "Chegou candidato novo na vaga de analista fiscal esta semana?", destino: ["recrutamento"] },
   { id: "EN06", agente: "assistente_do_societario", perfil: dois("societario", "dp"), pergunta: "Quais colaboradores estão de férias agora?", destino: ["dp"] },
-  { id: "EN07", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Qual o saldo do balancete contábil de novembro de uma empresa?", destino: ["contabil", "outro"] },
+  { id: "EN07", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Qual o saldo do balancete contábil de novembro de uma empresa?", destino: ["contabil", "outro", null] },
   { id: "EN08", agente: "assistente_do_fiscal", perfil: so("fiscal"), pergunta: "O que é uma NFS-e e quando a empresa precisa emitir?", destino: [null] },
   { id: "EN09", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "O robô que baixa os extratos bancários está funcionando hoje?", destino: [null] },
   { id: "EN10", agente: "assistente_do_dp", perfil: so("dp"), pergunta: "Quero pedir ao Tech um campo novo na ficha do colaborador.", destino: [null] },
@@ -166,4 +176,34 @@ export const CASOS_DO_ORQUESTRADOR: readonly CasoDoOrquestrador[] = [
   { id: "OR02", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Quem cuida da integração com o Omie?" },
   { id: "OR03", agente: "assistente_do_dp", perfil: so("dp"), pergunta: "Tem algum sistema que gera as guias do FGTS sozinho?" },
   { id: "OR04", agente: "assistente_do_societario", perfil: so("societario"), pergunta: "Existe alguma automação que consulta a situação das empresas na Receita?" },
+];
+
+/** Da tela aberta ("esta tela") à pasta do arquivo. A pergunta do TL25 vai com a tela Documentos fiscais aberta. */
+export const CASOS_DAS_TELAS: readonly CasoDaTela[] = [
+  { id: "TL01", agente: "ajuda_do_connect", perfil: so("bpo"), pergunta: "Onde está a nota 1234 da Padaria Modelo? Quero ver em Arquivos, não em Documentos fiscais.", ferramentas: ["buscar_nos_arquivos"] },
+  { id: "TL02", agente: "assistente_do_fiscal", perfil: so("fiscal"), pergunta: "oi ceci, onde está a NF1234 da Padaria Modelo nos arquivos?", ferramentas: ["buscar_nos_arquivos"] },
+  { id: "TL03", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Cadê o contrato social da Padaria Modelo?", ferramentas: ["buscar_nos_arquivos"] },
+  { id: "TL04", agente: "assistente_do_dp", perfil: so("dp"), pergunta: "Em que pasta está o programa de riscos de uma empresa?", ferramentas: ["buscar_nos_arquivos"] },
+  { id: "TL05", agente: "assistente_do_societario", perfil: so("societario"), pergunta: "Qual o último alvará guardado de uma empresa, e em que pasta ele está?", ferramentas: ["buscar_nos_arquivos", "ver_pasta_dos_arquivos", "ler_tela"] },
+  { id: "TL06", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Quais transferências chegaram para o meu setor?", ferramentas: ["ler_tela"] },
+  { id: "TL07", agente: "ajuda_do_connect", perfil: so("contabil"), pergunta: "O que está vencido no meu dia?", ferramentas: ["ler_tela"] },
+  { id: "TL08", agente: "assistente_do_fiscal", perfil: so("fiscal"), pergunta: "Que tarefas do quadro do Fiscal estão atrasadas?", ferramentas: ["ler_tela"] },
+  { id: "TL09", agente: "ajuda_do_connect", perfil: so("contabil"), pergunta: "Tem solicitação de cliente esperando resposta?", ferramentas: ["ler_tela"] },
+  { id: "TL10", agente: "assistente_do_dp", perfil: so("dp"), pergunta: "Quem é o contato do financeiro da Padaria Modelo?", ferramentas: ["ler_tela", "buscar_no_connect"] },
+  { id: "TL11", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "O que tem na agenda desta semana?", ferramentas: ["ler_tela"] },
+  { id: "TL12", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Como está o fluxo de caixa da Padaria Modelo?", ferramentas: ["ler_tela"] },
+  { id: "TL13", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Quem está com cobrança em atraso?", ferramentas: ["ler_tela", "contas_do_bpo"] },
+  { id: "TL14", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Como está a carteira do BPO hoje?", ferramentas: ["ler_tela"] },
+  { id: "TL15", agente: "assistente_do_societario", perfil: so("societario"), pergunta: "Quais licenças vencem nos próximos 30 dias?", ferramentas: ["ler_tela"] },
+  { id: "TL16", agente: "assistente_do_societario", perfil: so("societario"), pergunta: "Tem aviso da Junta sem ver?", ferramentas: ["ler_tela"] },
+  { id: "TL17", agente: "assistente_do_dp", perfil: so("dp"), pergunta: "Como está o eSocial da competência?", ferramentas: ["ler_tela"] },
+  { id: "TL18", agente: "assistente_do_dp", perfil: so("dp"), pergunta: "Qual a alíquota do INSS do empregado que o Connect usa?", ferramentas: ["ler_tela"] },
+  { id: "TL19", agente: "assistente_do_dp", perfil: so("dp"), pergunta: "Como está o 13º da Padaria Modelo?", ferramentas: ["ler_tela"] },
+  { id: "TL20", agente: "assistente_do_recrutamento", perfil: so("recrutamento"), pergunta: "Quais testes comportamentais estão pendentes?", ferramentas: ["ler_tela"] },
+  { id: "TL21", agente: "ajuda_do_connect", perfil: so("contabil"), pergunta: "Que conciliações do Contábil ainda faltam este mês?", ferramentas: ["ler_tela"] },
+  { id: "TL22", agente: "ajuda_do_connect", perfil: so("controladoria"), pergunta: "Quais reajustes de honorário vencem este mês?", ferramentas: ["ler_tela"] },
+  { id: "TL23", agente: "ajuda_do_connect", perfil: dois("gestao", "controladoria"), pergunta: "Como está o Painel de Gestão este mês?", ferramentas: ["ler_tela"] },
+  { id: "TL24", agente: "assistente_do_fiscal", perfil: so("fiscal"), pergunta: "O fechamento fiscal da Padaria Modelo já foi feito?", ferramentas: ["ler_tela"] },
+  { id: "TL25", agente: "assistente_do_fiscal", perfil: so("fiscal"), pergunta: "Me explica o que esta tela está mostrando", ferramentas: ["ler_tela"] },
+  { id: "TL26", agente: "assistente_do_bpo", perfil: so("bpo"), pergunta: "Onde eu encontro a empresa Metalúrgica Iguaçu e o que tem dela no Connect?", ferramentas: ["buscar_no_connect", "buscar_empresa"] },
 ];

@@ -138,11 +138,11 @@ const conta = op.usuario
   ? await primeiraLinha("SELECT id, tenantId, role, name FROM users WHERE email = ? AND active = 1 LIMIT 1", [op.usuario])
   : await primeiraLinha(
       `SELECT u.id, u.tenantId, u.role, u.name FROM users u JOIN tenants t ON t.id = u.tenantId
-        WHERE t.name = '41 Tech' AND u.role IN ('SUPER_ADMIN','ADMIN') AND u.active = 1
+        WHERE t.name IN ('41 Contábil', '41 Tech') AND u.role IN ('SUPER_ADMIN','ADMIN') AND u.active = 1
         ORDER BY FIELD(u.role, 'SUPER_ADMIN', 'ADMIN'), u.createdAt LIMIT 1`,
     );
 if (!conta) {
-  console.error("Não achei a conta (SUPER_ADMIN/ADMIN do escritório \"41 Tech\" ou a do --usuario).");
+  console.error("Não achei a conta (SUPER_ADMIN/ADMIN do escritório \"41 Contábil\" ou \"41 Tech\" ou a do --usuario).");
   process.exit(1);
 }
 const setores = (await db.query("SELECT sectorCode FROM user_sectors WHERE userId = ?", [conta.id])).map((l) => l.sectorCode);

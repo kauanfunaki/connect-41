@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { getPrisma } from "@/lib/prisma";
+import { escritorioPeloSlug } from "@/lib/tenants/slugAnteriorServidor";
 import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
 import { hit, clientIp } from "@/lib/rateLimit";
 import { avisarSobreAVaga } from "@/lib/recrutamento/avisos";
@@ -87,8 +88,8 @@ export async function POST(req: NextRequest) {
   }
 
   const prisma = getPrisma();
-  const tenant = await prisma.tenant.findUnique({ where: { slug }, select: { id: true, active: true } });
-  if (!tenant || !tenant.active) return NextResponse.json({ error: "Página não encontrada." }, { status: 404 });
+  const tenant = await escritorioPeloSlug(slug);
+  if (!tenant) return NextResponse.json({ error: "Página não encontrada." }, { status: 404 });
 
   const vaga = await prisma.vaga.findFirst({
     // Mesma regra da página: passou do prazo, não aceita — nem de quem estava
