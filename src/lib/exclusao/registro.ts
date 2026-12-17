@@ -220,6 +220,8 @@ const EMPRESA: Ligacao[] = [
   // Planejamento tributário (05/11/2026): a avaliação guarda nome e CNPJ nos
   // próprios dados e segue aberta como prospecto (onDelete: SetNull).
   { modelo: "AvaliacaoTributaria", campo: "company", fk: "companyId", tratamento: "desligar", rotulo: ["avaliação tributária (fica, como prospecto)", "avaliações tributárias (ficam, como prospecto)"] },
+  // A simulação de preço (17/12/2026, FUN-1434) fica, sem o cliente.
+  { modelo: "SimulacaoDePreco", campo: "company", fk: "companyId", tratamento: "desligar", rotulo: ["simulação de preço (fica, sem o cliente)", "simulações de preço (ficam, sem o cliente)"] },
 ];
 
 const EMPRESA_SOLTAS: ColunaSolta[] = [
@@ -393,6 +395,8 @@ const USUARIO: Ligacao[] = [
   { modelo: "AvaliacaoTributaria", campo: "criadoPor", fk: "criadoPorId", tratamento: "desligar", rotulo: ["avaliação tributária criada por ele (fica, sem o autor)", "avaliações tributárias criadas por ele (ficam, sem o autor)"] },
   { modelo: "AvaliacaoTributaria", campo: "atualizadoPor", fk: "atualizadoPorId", tratamento: "desligar" },
   { modelo: "AvaliacaoTributariaVersao", campo: "autor", fk: "autorId", tratamento: "desligar" },
+  { modelo: "SimulacaoDePreco", campo: "criadoPor", fk: "criadoPorId", tratamento: "desligar", rotulo: ["simulação de preço criada por ele (fica, sem o autor)", "simulações de preço criadas por ele (ficam, sem o autor)"] },
+  { modelo: "SimulacaoDePreco", campo: "atualizadoPor", fk: "atualizadoPorId", tratamento: "desligar" },
   // A tarefa da transferência continua feita, sem quem marcou (17/11/2026, melhoria-705).
   { modelo: "HandoffSectorTask", campo: "doneBy", fk: "doneById", tratamento: "desligar" },
   // O caso revisado do histórico de chamados fica, sem quem revisou (17/11/2026).

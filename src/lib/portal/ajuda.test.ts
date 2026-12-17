@@ -93,8 +93,8 @@ describe("passosDoPortal — o cliente só lê sobre o que está no menu dele", 
   it("todo passo que aparece tem ao menos uma linha", () => {
     const todos = passosDoPortal(new Set(TELAS_DO_PORTAL.flatMap((t) => (t.modulo ? [t.modulo] : []))), { variasEmpresas: true });
     // 16 desde 09/10/2026 (o passo dos Arquivos); 17 desde 21/10/2026, com a sugestão do portal;
-    // 18 desde 19/11/2026, com o Simulador da reforma.
-    expect(todos.length).toBe(18);
+    // 18 desde 19/11/2026, com o Simulador da reforma; 19 desde 17/12/2026, com o preço até 2033.
+    expect(todos.length).toBe(19);
     for (const p of todos) expect(p.passos.length).toBeGreaterThan(0);
   });
 });
