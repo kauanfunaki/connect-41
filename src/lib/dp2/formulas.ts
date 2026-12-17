@@ -95,7 +95,7 @@ export type ExemplosDoMotor = {
   acidente: CalculoDaPessoa;
   /** O mensalista com a parcela 3 de 24 de R$ 450,00 do consignado no Banco do Brasil (funcionalidade-750). */
   consignado: CalculoDaPessoa;
-  /** O mensalista com gratificação de 10% sobre o salário e a pensão de 30% sobre o líquido, por bases de cálculo do escritório (funcionalidade-862). */
+  /** O mensalista com gratificação de 10% sobre o salário e a pensão de 30% sobre o líquido, por bases de cálculo do escritório (funcionalidade-862), e 10 h extras 50%: a gratificação integra a hora (Súmula 264). */
   sobreBase: CalculoDaPessoa;
   /** O professor de 20 aulas por semana a R$ 30,00, com 5% de hora-atividade, que passa a 12 aulas no 1º dia do mês (funcionalidade-773). */
   professor: CalculoDaPessoa;
@@ -120,7 +120,7 @@ export const CENARIOS: readonly { nome: string; descricao: string }[] = [
   {
     nome: "Mensalista",
     descricao:
-      "Salário R$ 3.000,00, 220 h, insalubridade grau médio, vale-transporte, 1 dependente de IRRF. No mês: 10 h extras 50%, 4 h extras 100%, 20 h noturnas, 1 falta com o DSR, 2 h de atraso, comissão de R$ 500,00, pensão de R$ 300,00 e adiantamento de R$ 1.200,00. No contrato, uma gratificação fixa de R$ 200,00. Convenção da CLT (50%, 100% e 20%). Empresa do lucro presumido: RAT 2%, FAP 1, terceiros 5,8%.",
+      "Salário R$ 3.000,00, 220 h, insalubridade grau médio, vale-transporte, 1 dependente de IRRF. No mês: 10 h extras 50%, 4 h extras 100%, 20 h noturnas, 1 falta com o DSR, 2 h de atraso, comissão de R$ 500,00, pensão de R$ 300,00 e adiantamento de R$ 1.200,00. No contrato, uma gratificação fixa de R$ 200,00 (rubrica 1410, que integra a hora da hora extra e do adicional noturno). Convenção da CLT (50%, 100% e 20%). Empresa do lucro presumido: RAT 2%, FAP 1, terceiros 5,8%.",
   },
   { nome: "Admitido no mês", descricao: "Salário de R$ 1.700,00, admitido no dia 11, 2 filhos com direito ao salário-família." },
   { nome: "Horista", descricao: "R$ 12,00 a hora, 220 h no mês, com periculosidade." },
@@ -344,6 +344,7 @@ export function calcularExemplos(competencia: string, tabelas: TabelasDaCompeten
       eventos: [
         { rubrica: { ...GRATIFICACAO, lancamento: "PERCENTUAL", base: BASE_DO_SALARIO }, quantidade: 10, valor: null },
         { rubrica: { ...RUBRICAS_DO_MOTOR.get("PENSAO")!, lancamento: "PERCENTUAL", base: BASE_DO_LIQUIDO }, quantidade: 30, valor: null },
+        evento("HE50", 10, null),
       ],
     }),
     acidente: calcularMesDaCategoria({
@@ -461,14 +462,20 @@ export const FORMULAS: readonly Formula[] = [
     id: "hora",
     tema: "MENSAL",
     nome: "Valor da hora",
-    conta: "Hora normal = salário ÷ horas mensais (no horista, o valor da hora). Hora com adicionais = hora normal + (insalubridade + periculosidade) ÷ horas mensais.",
-    detalhe: "A hora com adicionais é a base da hora extra e do adicional noturno. Falta e atraso usam o salário contratual, sem os adicionais.",
-    baseLegal: "Súmula 132 e OJ 47 da SDI-1 do TST",
+    conta:
+      "Hora normal = salário ÷ horas mensais (no horista, o valor da hora). Hora com adicionais = hora normal + (insalubridade + periculosidade + proventos que integram a hora) ÷ horas mensais.",
+    detalhe:
+      "A hora com adicionais é a base da hora extra e do adicional noturno. Integram a hora, além da insalubridade e da periculosidade, os proventos marcados \"Integra a base da hora\" em DP › Rubricas, pelo valor do mês cheio: já vêm marcadas a gratificação de função, o adicional por tempo de serviço e as gratificações ajustadas ou de natureza permanente (naturezas 1201, 1206, 1210 e 1211 do eSocial). Prêmios, a gratificação semestral e as gratificações eventuais ficam de fora. A rubrica em % sobre uma base entra calculada sobre o salário cheio, os adicionais e os valores lançados, sem a hora extra, o adicional noturno e o DSR (que dependem da própria hora). A memória da hora extra mostra a composição. Falta e atraso usam o salário contratual, sem os adicionais.",
+    baseLegal: "Súmulas 132, 226, 253 e 264 e OJ 47 da SDI-1 do TST; CLT art. 457, §§ 1º e 2º",
     papeis: [],
-    funcao: "calcularMes (mensal.ts)",
+    funcao: "calcularMes · parcelasQueIntegramAHora (mensal.ts)",
     exemplo: (x) => {
       const he = x.clt.itens.find((i) => i.papel === "HE50");
-      return he ? [`Na hora extra do exemplo: ${he.memoria} (o segundo número é a hora com adicionais)`] : [];
+      const comGratificacao = x.sobreBase.itens.find((i) => i.papel === "HE50");
+      return [
+        ...(he ? [`Na hora extra do mensalista (gratificação fixa de R$ 200,00): ${he.memoria} (o segundo número é a hora com adicionais)`] : []),
+        ...(comGratificacao ? [`Na do mensalista com gratificação de 10% sobre o salário: ${comGratificacao.memoria}`] : []),
+      ];
     },
   },
   {
@@ -709,7 +716,8 @@ export const FORMULAS: readonly Formula[] = [
     tema: "MENSAL",
     nome: "Adiantamento e rubricas livres",
     conta: "O valor que o DP lançou, somado ou descontado; as incidências marcadas na rubrica decidem se entra nas bases de INSS, IRRF e FGTS.",
-    detalhe: "Comissões, gratificações e prêmios são rubricas livres. O adiantamento salarial desconta e não muda nenhuma base.",
+    detalhe:
+      "Comissões, gratificações e prêmios são rubricas livres. A marcada \"Integra a base da hora\" (gratificação de função, adicional por tempo de serviço, gratificação ajustada) também entra no valor da hora extra e do adicional noturno. O adiantamento salarial desconta e não muda nenhuma base.",
     baseLegal: "Incidências de cada rubrica em DP › Rubricas",
     papeis: ["ADIANTAMENTO"],
     funcao: "calcularMes (mensal.ts)",

@@ -150,6 +150,12 @@ export type RubricaDoMotor = {
   mediaFerias: boolean;
   mediaDecimo: boolean;
   mediaRescisao: boolean;
+  /**
+   * Integra o valor da hora (17/12/2026): o provento livre de natureza salarial
+   * habitual entra, com o salário e os adicionais, na hora da hora extra e do
+   * adicional noturno (Súmula 264 do TST). Sem a marcação, fica de fora.
+   */
+  integraHora?: boolean;
   /** A base de cálculo do escritório, na rubrica lançada em percentual (funcionalidade-862). */
   base?: BaseDeCalculo | null;
 };
@@ -268,6 +274,17 @@ const PADRAO: Padrao[] = [
   { codigo: "078", nome: "Empréstimo consignado", tipo: "DESCONTO", papel: "CONSIGNADO", esocial: "9700", lancamento: "VALOR", incide: "NENHUMA" },
 ];
 
+/**
+ * As naturezas da Tabela 3 do eSocial que integram o valor da hora (17/12/2026):
+ * as parcelas salariais habituais que a Súmula 264 do TST manda somar na hora
+ * extra — gratificação de função (1201), adicional por tempo de serviço (1206,
+ * Súmula 226), gratificação por acordo ou convenção (1210) e as gratificações
+ * de natureza permanente (1211). Ficam de fora os prêmios (2501, CLT art. 457,
+ * § 2º), as gratificações transitórias e a semestral (Súmula 253). Insalubridade
+ * e periculosidade já entram pelo contrato. É o padrão; o escritório muda na rubrica.
+ */
+export const NATUREZAS_QUE_INTEGRAM_A_HORA: ReadonlySet<string> = new Set(["1201", "1206", "1210", "1211"]);
+
 /** A rubrica da lista padrão, com o que vai no S-1010 (17/12/2026, MEL-1422). */
 export type RubricaPadrao = RubricaDoMotor & {
   naturezaEsocial: string | null;
@@ -294,6 +311,8 @@ const DO_MOTOR: RubricaPadrao[] = PADRAO.map(({ incide, entraNaMedia, esocial, .
     mediaFerias: entraNaMedia ?? false,
     mediaDecimo: entraNaMedia ?? false,
     mediaRescisao: entraNaMedia ?? false,
+    // As do motor calculam o próprio valor; insalubridade e periculosidade já entram na hora pelo contrato.
+    integraHora: false,
     naturezaEsocial: t?.[2] ?? null,
     codIncCP: t?.[4] ?? null,
     codIncIRRF: t?.[5] ?? null,
@@ -329,6 +348,7 @@ const LIVRES: RubricaPadrao[] = TABELA_DE_RUBRICAS_DO_ESOCIAL.filter((l) => !COD
     mediaFerias: provento && repercute.includes("F"),
     mediaDecimo: provento && repercute.includes("D"),
     mediaRescisao: provento && repercute.includes("R"),
+    integraHora: provento && NATUREZAS_QUE_INTEGRAM_A_HORA.has(natureza),
     naturezaEsocial: natureza,
     codIncCP: cp,
     codIncIRRF: irrf,

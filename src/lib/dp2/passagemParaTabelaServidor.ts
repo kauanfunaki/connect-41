@@ -47,6 +47,7 @@ export async function passarParaTabelaDoEsocial(tenantId: string): Promise<boole
             mediaDecimo: antiga.mediaDecimo,
             mediaRescisao: antiga.mediaRescisao,
             entraNaMedia: antiga.entraNaMedia,
+            integraHora: antiga.integraHora,
             contaDebito: antiga.contaDebito,
             contaCredito: antiga.contaCredito,
             baseDeCalculoId: antiga.baseDeCalculoId,
@@ -71,6 +72,7 @@ export async function passarParaTabelaDoEsocial(tenantId: string): Promise<boole
             mediaDecimo: r.mediaDecimo,
             mediaRescisao: r.mediaRescisao,
             entraNaMedia: r.mediaFerias || r.mediaDecimo || r.mediaRescisao,
+            integraHora: r.integraHora ?? false,
           })),
           skipDuplicates: true,
         });

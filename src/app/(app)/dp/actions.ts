@@ -3219,6 +3219,8 @@ export async function salvarRubricaAction(_: EstadoDoDp2, fd: FormData): Promise
               incideFgts: marcado(fd, "incideFgts"),
               incideIrrf: marcado(fd, "incideIrrf"),
               ...mediasDoFormulario(fd),
+              // Integra a hora (17/12/2026): só provento.
+              integraHora: marcado(fd, "integraHora") && (TIPOS_DE_RUBRICA.includes(texto(fd, "tipo") as never) ? texto(fd, "tipo") : atual.tipo) === "PROVENTO",
               ativa: marcado(fd, "ativa"),
             }
           : {}),
@@ -3254,6 +3256,7 @@ export async function salvarRubricaAction(_: EstadoDoDp2, fd: FormData): Promise
       incideFgts: marcado(fd, "incideFgts"),
       incideIrrf: marcado(fd, "incideIrrf"),
       ...mediasDoFormulario(fd),
+      integraHora: marcado(fd, "integraHora") && tipo === "PROVENTO",
       ...comum,
     },
     select: { id: true },

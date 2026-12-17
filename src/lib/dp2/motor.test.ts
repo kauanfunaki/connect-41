@@ -348,3 +348,118 @@ describe("média e rubricas", () => {
     expect(rubricasQueFaltam(todas.filter((r) => r.papel !== "HE100")).map((r) => r.papel)).toEqual(["HE100"]);
   });
 });
+
+describe("rubricas que integram o valor da hora (17/12/2026, Súmula 264 do TST)", () => {
+  const base = {
+    ano: 2026,
+    mes: 3,
+    admissao: d("2024-01-02"),
+    desligamento: null,
+    rubricas,
+    tabelas: tabelas("2026-03"),
+    convencao: CONVENCAO_DA_CLT,
+    empresa,
+    diasUteis: 26,
+    diasDeDescanso: 5,
+  };
+  const daTabela = (codigo: string) => RUBRICAS_PADRAO.find((r) => r.codigo === codigo)! as RubricaDoMotor;
+  const he = (c: ReturnType<typeof calcularMes>, papel: PapelDaRubrica) => c.itens.find((i) => i.papel === papel)!;
+
+  it("a lista padrão marca as gratificações habituais e deixa de fora prêmios e as rubricas do motor", () => {
+    const marcadas = RUBRICAS_PADRAO.filter((r) => r.integraHora).map((r) => r.codigo);
+    expect(marcadas).toEqual(["1320", "1410", "1420", "1440"]);
+    expect(daTabela("1430").integraHora).toBe(false); // Prêmios (natureza 2501)
+    expect(RUBRICAS_PADRAO.filter((r) => r.papel !== null).every((r) => !r.integraHora)).toBe(true);
+  });
+
+  it("a gratificação fixa que integra entra na hora da hora extra e do adicional noturno", () => {
+    const c = calcularMes({
+      ...base,
+      vinculo: vinculo(),
+      eventos: [
+        { rubrica: daTabela("1420"), quantidade: null, valor: 300, origem: "FIXA" },
+        { rubrica: rub("HE50"), quantidade: 10, valor: null },
+        { rubrica: rub("NOTURNO"), quantidade: 20, valor: null },
+      ],
+    });
+    // Hora = (3.000 + 300) ÷ 220 = 15,00.
+    expect(he(c, "HE50").valor).toBe(225);
+    expect(he(c, "NOTURNO").valor).toBe(60);
+    expect(he(c, "HE50").memoria).toBe("10 h × 15,00 × 1,5; hora = (salário 3.000,00 + 1420 Gratificação de função 300,00) ÷ 220 h");
+    // A gratificação continua paga no valor dela.
+    expect(c.itens.find((i) => i.codigo === "1420")!.valor).toBe(300);
+  });
+
+  it("soma com a insalubridade na composição da hora", () => {
+    const c = calcularMes({
+      ...base,
+      vinculo: vinculo({ insalubridade: "MEDIO" }),
+      eventos: [
+        { rubrica: daTabela("1420"), quantidade: null, valor: 300 },
+        { rubrica: rub("HE50"), quantidade: 10, valor: null },
+      ],
+    });
+    // (3.000 + 324,20 + 300) ÷ 220 × 1,5 × 10 h
+    expect(he(c, "HE50").valor).toBe(247.1);
+    expect(he(c, "HE50").memoria).toContain("hora = (salário 3.000,00 + insalubridade 324,20 + 1420 Gratificação de função 300,00) ÷ 220 h");
+  });
+
+  it("a gratificação eventual (sem a marcação) e o prêmio não mudam a hora", () => {
+    const eventual = { ...daTabela("1410"), integraHora: false };
+    const c = calcularMes({
+      ...base,
+      vinculo: vinculo(),
+      eventos: [
+        { rubrica: eventual, quantidade: null, valor: 500 },
+        { rubrica: daTabela("1430"), quantidade: null, valor: 400 },
+        { rubrica: rub("HE50"), quantidade: 10, valor: null },
+      ],
+    });
+    expect(he(c, "HE50").valor).toBe(204.55);
+    expect(he(c, "HE50").memoria).toBe("10 h × 13,64 × 1,5");
+  });
+
+  it("desconto e rubrica do motor não integram, mesmo marcados", () => {
+    const desconto = { ...daTabela("1410"), tipo: "DESCONTO" as const, integraHora: true };
+    const c = calcularMes({
+      ...base,
+      vinculo: vinculo(),
+      eventos: [
+        { rubrica: desconto, quantidade: null, valor: 500 },
+        { rubrica: rub("HE50"), quantidade: 10, valor: null },
+      ],
+    });
+    expect(he(c, "HE50").valor).toBe(204.55);
+  });
+
+  it("a gratificação em % sobre uma base entra pelo mês cheio, sem dar volta pela hora extra", () => {
+    const salarioMaisHe = { codigo: "B9", nome: "Salário e horas extras", termos: [{ codigo: rub("SALARIO").codigo, sinal: 1 as const }, { codigo: rub("HE50").codigo, sinal: 1 as const }] };
+    const c = calcularMes({
+      ...base,
+      vinculo: vinculo(),
+      eventos: [
+        { rubrica: { ...daTabela("1410"), lancamento: "PERCENTUAL", base: salarioMaisHe }, quantidade: 10, valor: null },
+        { rubrica: rub("HE50"), quantidade: 10, valor: null },
+      ],
+    });
+    // Na hora, a gratificação é 10% do salário cheio (a HE fica fora): (3.000 + 300) ÷ 220 = 15,00.
+    expect(he(c, "HE50").valor).toBe(225);
+    expect(he(c, "HE50").memoria).toContain("1410 Gratificações 300,00");
+    // No holerite, a gratificação é 10% da base inteira, com a HE: (3.000 + 225) × 10%.
+    expect(c.itens.find((i) => i.codigo === "1410")!.valor).toBe(322.5);
+  });
+
+  it("a gratificação sobre o líquido não integra e avisa", () => {
+    const liquido = { codigo: "B2", nome: "Líquido", termos: [{ codigo: "PROVENTOS", sinal: 1 as const }, { codigo: "DESCONTOS", sinal: -1 as const }] };
+    const c = calcularMes({
+      ...base,
+      vinculo: vinculo(),
+      eventos: [
+        { rubrica: { ...daTabela("1410"), lancamento: "PERCENTUAL", base: liquido }, quantidade: 10, valor: null },
+        { rubrica: rub("HE50"), quantidade: 10, valor: null },
+      ],
+    });
+    expect(he(c, "HE50").valor).toBe(204.55);
+    expect(c.alertas.some((a) => a.includes("não integra o valor da hora"))).toBe(true);
+  });
+});

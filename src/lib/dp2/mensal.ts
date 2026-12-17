@@ -7,7 +7,8 @@
 // Regras escolhidas (e onde mudar se o escritório discordar):
 // - Mês comercial de 30 dias; admissão ou desligamento no mês proporcionalizam.
 // - Hora extra e adicional noturno sobre a hora com insalubridade e
-//   periculosidade (Súm. 132 e OJ 47 SDI-1 do TST).
+//   periculosidade (Súm. 132 e OJ 47 SDI-1 do TST) e com os proventos marcados
+//   "integra a hora", como a gratificação de função (Súm. 264 do TST).
 // - DSR sobre horas extras e adicional noturno: variáveis ÷ dias úteis × dias
 //   de descanso (Súm. 172 do TST).
 // - Falta e DSR da falta descontam o dia do salário contratual.
@@ -28,7 +29,7 @@ import type { TabelasDaCompetencia } from "./tabelas";
 import { MARCA_DA_FIXA } from "./rubricasFixas";
 import { ehDomestico } from "./categorias";
 import { diasPeloInss, type AfastamentoNoMes } from "./afastamentos";
-import { baseDepoisDosImpostos, resolverPensaoComIrrf, valorSobreBase } from "./basesDeCalculo";
+import { baseDepoisDosImpostos, resolverPensaoComIrrf, valorDaBase, valorSobreBase } from "./basesDeCalculo";
 import { descontosDentroDaMargem, remuneracaoDisponivel, type ParcelaDoMes } from "./consignado";
 import { ACIDENTE, baseDoFgtsNoAcidente } from "./doencaEmAcidente";
 import { descontoDoPlano, type PlanoNoMes } from "./planoDeSaude";
@@ -346,6 +347,49 @@ export function salarioMensalCheio(v: VinculoDoMotor): number {
   return v.tipoSalario === "HORISTA" ? r2(v.salarioBase * v.horasMensais) : v.salarioBase;
 }
 
+/** Uma parcela que integra o valor da hora, além do salário e dos adicionais do contrato. */
+export type ParcelaDaHora = { codigo: string; nome: string; valor: number };
+
+/**
+ * Os proventos livres marcados "integra a hora" (17/12/2026, Súmula 264 do
+ * TST: a hora extra é a hora normal integrada pelas parcelas salariais), pelo
+ * valor do mês cheio: o lançado (ou o da fixa do contrato) ou, na rubrica em %
+ * sobre uma base, a base montada só com o salário cheio, os adicionais e os
+ * valores lançados — sem hora extra, adicional noturno e DSR, que dependem da
+ * própria hora (assim a conta não dá volta). Base que depende dos impostos
+ * não integra (a pensão sobre o líquido não é parcela salarial).
+ */
+export function parcelasQueIntegramAHora(
+  eventos: readonly EventoDoMotor[],
+  mesCheio: { codigo: string; tipo: string; valor: number; papel: string | null }[],
+  papelDoCodigo: ReadonlyMap<string, string | null>
+): { parcelas: ParcelaDaHora[]; alertas: string[] } {
+  const integra = (ev: EventoDoMotor) => ev.rubrica.integraHora === true && ev.rubrica.tipo === "PROVENTO" && ev.rubrica.papel === null;
+  const lancados = eventos
+    .filter((ev) => ev.rubrica.papel === null && !(ev.rubrica.base && ev.rubrica.lancamento === "PERCENTUAL") && ev.valor !== null)
+    .map((ev) => ({ codigo: ev.rubrica.codigo, tipo: ev.rubrica.tipo, valor: ev.valor!, papel: null }));
+  const itens = [...mesCheio, ...lancados];
+  const parcelas: ParcelaDaHora[] = [];
+  const alertas: string[] = [];
+  for (const ev of eventos.filter(integra)) {
+    const r = ev.rubrica;
+    let valor: number;
+    if (r.base && r.lancamento === "PERCENTUAL") {
+      if (ev.quantidade === null) continue;
+      if (baseDepoisDosImpostos(r.base, papelDoCodigo)) {
+        alertas.push(`${r.nome}: a base depende dos impostos, então não integra o valor da hora.`);
+        continue;
+      }
+      valor = r2((valorDaBase(r.base, itens, new Set([r.codigo])).valor * ev.quantidade) / 100);
+    } else {
+      if (ev.valor === null) continue;
+      valor = ev.valor;
+    }
+    if (valor > 0) parcelas.push({ codigo: r.codigo, nome: r.nome, valor });
+  }
+  return { parcelas, alertas };
+}
+
 /** Insalubridade e periculosidade do mês cheio. */
 export function adicionaisFixos(v: VinculoDoMotor, salarioMinimo: number): { insalubridade: number; periculosidade: number } {
   const insalubridade = r2((salarioMinimo * PERCENTUAL_DA_INSALUBRIDADE[v.insalubridade]) / 100);
@@ -486,7 +530,21 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   const cheio = salarioMensalCheio(v);
   const { insalubridade, periculosidade } = adicionaisFixos(v, salarioMinimo);
   const horaNormal = v.tipoSalario === "HORISTA" ? v.salarioBase : cheio / v.horasMensais;
-  const horaComAdicionais = horaNormal + (insalubridade + periculosidade) / v.horasMensais;
+  // As parcelas salariais habituais marcadas na rubrica também integram a hora (Súmula 264 do TST).
+  const papelDoCodigoNaHora = new Map<string, string | null>([...e.rubricas.values()].map((r) => [r.codigo, r.papel]));
+  for (const ev of e.eventos) papelDoCodigoNaHora.set(ev.rubrica.codigo, ev.rubrica.papel);
+  const naHora = parcelasQueIntegramAHora(
+    e.eventos,
+    [
+      { codigo: R("SALARIO").codigo, tipo: "PROVENTO", valor: cheio, papel: "SALARIO" },
+      ...(insalubridade > 0 ? [{ codigo: R("INSALUBRIDADE").codigo, tipo: "PROVENTO", valor: insalubridade, papel: "INSALUBRIDADE" }] : []),
+      ...(periculosidade > 0 ? [{ codigo: R("PERICULOSIDADE").codigo, tipo: "PROVENTO", valor: periculosidade, papel: "PERICULOSIDADE" }] : []),
+    ],
+    papelDoCodigoNaHora
+  );
+  alertas.push(...naHora.alertas);
+  const integraNaHora = naHora.parcelas.reduce((s, p) => s + p.valor, 0);
+  const horaComAdicionais = horaNormal + (insalubridade + periculosidade + integraNaHora) / v.horasMensais;
   const diaDoSalario = cheio / 30;
 
   // ── Salário e adicionais fixos ──
@@ -548,6 +606,13 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   let diferencasRetroativas = 0;
   let inssDasDiferencas = 0;
   const horaTxt = reais(r2(horaComAdicionais));
+  // A composição da hora na memória da hora extra e do adicional noturno, quando há mais que o salário.
+  const partesDaHora = [
+    ...(insalubridade > 0 ? [`insalubridade ${reais(insalubridade)}`] : []),
+    ...(periculosidade > 0 ? [`periculosidade ${reais(periculosidade)}`] : []),
+    ...naHora.parcelas.map((p) => `${p.codigo} ${p.nome} ${reais(p.valor)}`),
+  ];
+  const composicaoDaHora = partesDaHora.length ? `; hora = (salário ${reais(cheio)} + ${partesDaHora.join(" + ")}) ÷ ${num(v.horasMensais)} h` : "";
   // Rubricas sobre base de cálculo (funcionalidade-862): calculadas depois, sobre o holerite montado.
   const sobreBase: EventoDoMotor[] = [];
   for (const ev of e.eventos) {
@@ -568,13 +633,13 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
         const pctHe = pctFixo ?? (r.papel === "HE50" ? e.convencao.he50 : e.convencao.he100);
         const valor = q * horaComAdicionais * (1 + pctHe / 100);
         variaveisParaDsr += r2(valor);
-        itens.push(itemDaRubrica(r, valor, `${num(q)} h`, `${num(q)} h × ${horaTxt} × ${num(1 + pctHe / 100)}`));
+        itens.push(itemDaRubrica(r, valor, `${num(q)} h`, `${num(q)} h × ${horaTxt} × ${num(1 + pctHe / 100)}${composicaoDaHora}`));
         break;
       }
       case "NOTURNO": {
         const valor = (q * horaComAdicionais * e.convencao.noturno) / 100;
         variaveisParaDsr += r2(valor);
-        itens.push(itemDaRubrica(r, valor, `${num(q)} h`, `${num(q)} h × ${horaTxt} × ${pct(e.convencao.noturno)}`));
+        itens.push(itemDaRubrica(r, valor, `${num(q)} h`, `${num(q)} h × ${horaTxt} × ${pct(e.convencao.noturno)}${composicaoDaHora}`));
         break;
       }
       case "FALTA":
