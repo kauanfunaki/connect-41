@@ -498,6 +498,51 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── Validação Pro Frotas ─────────────────────────────────────────────────
+  {
+    chave: "bpo_pro_frotas",
+    titulo: "Validação Pro Frotas",
+    caminhos: ["/pro-frotas"],
+    resumo:
+      "Confere a planilha de cobrança da Pro Frotas com as NF-e dos postos que o Connect já recebe: o que bate, o que tem valor diferente, a nota cancelada, a que não existe e a que ainda não foi cobrada.",
+    secoes: [
+      {
+        titulo: "Validar a cobrança de um período",
+        passos: [
+          "Escolha a empresa na faixa do topo da tela.",
+          "Em “Planilha da cobrança”, arraste o “Relatório Detalhamento da Cobrança” da Pro Frotas (.xlsx ou .xls).",
+          "Em “O que conferir”, veja se o “Último dia do período” está certo. O Connect o tira do último abastecimento da planilha.",
+          "Em “CNPJs da planilha que são desta empresa”, deixe marcado o CNPJ que a Pro Frotas usa para ela, mesmo que seja o de outra filial.",
+          "Clique em “Validar”. Não precisa baixar nem enviar XML: as notas vêm dos Documentos fiscais do Connect.",
+        ],
+      },
+      {
+        titulo: "Ler o resultado",
+        passos: [
+          "No alto estão os valores: o cobrado, o que bate com a nota, o que precisa de conferência e o que ficou sem nota.",
+          "Cada aba é uma situação. “Divergentes” tem valor diferente da nota; “Divergentes agrupadas” são várias notas num lançamento só, com a soma diferente; “Canceladas” não comprovam a cobrança; “Não encontradas” não têm NF-e deste posto com este número; “Desconsideradas” foram emitidas fora do prazo.",
+          "Clique no número da nota para ver a planilha e a NF-e lado a lado, e em que linha da planilha ela está.",
+          "Na aba “Ainda não cobradas” ficam as notas dos postos da planilha que não entraram nesta cobrança.",
+          "Clique em “Baixar Excel” para levar o relatório, com uma aba por situação.",
+        ],
+      },
+      {
+        titulo: "Salvar e continuar no próximo período",
+        passos: [
+          "Clique em “Salvar validação”. Só depois disso o Connect guarda o resultado.",
+          "Na próxima planilha, as notas que sobraram entram sozinhas na comparação, e as que já foram cobradas não voltam como pendentes.",
+          "Se uma nota já cobrada aparecer de novo, um aviso em vermelho diz quantas são, e a observação de cada uma mostra em qual validação ela estava.",
+          "Para abrir ou excluir uma validação, use a aba “Salvas”. Ao salvar de novo o mesmo período, a nova fica no lugar da anterior.",
+        ],
+      },
+    ],
+    dicas: [
+      "Se quase tudo ficou como não encontrado, as notas da empresa podem não estar chegando ao Connect. Abra “Notas de fora (opcional)” e envie o ZIP dos XMLs.",
+      "Nota que saiu para outra empresa do escritório entra por “Notas de fora (opcional)”, escolhendo a empresa.",
+      "Se a planilha mudar o nome de uma coluna, abra “Colunas da planilha” e escolha a certa. O Connect lembra da escolha neste computador.",
+    ],
+  },
+
   // ─── Cadastros financeiros (era Fornecedores e sacados até 04/12/2026) ────
   {
     chave: "bpo_cadastros",

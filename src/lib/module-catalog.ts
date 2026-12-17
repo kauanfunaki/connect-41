@@ -39,6 +39,7 @@ export type IconeDeModulo =
   | "FileSpreadsheet"
   | "Factory"
   | "FolderOpen"
+  | "Fuel"
   | "Funnel"
   | "GraduationCap"
   | "HandCoins"
@@ -250,6 +251,7 @@ export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]
     "bpo_lancamentos",
     "bpo_cobranca",
     "bpo_conciliacao",
+    "bpo_pro_frotas",
     "bpo_fluxo_caixa",
     "bpo_dre",
     "bpo_emitir_nfse",
@@ -1139,6 +1141,17 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "Landmark",
     group: "Finanças",
   },
+  // A cobrança da Pro Frotas (17/12/2026, FUN-1437), trazida do Conciliador BPO.
+  // Desligado por padrão: só serve a quem tem cliente que abastece por ela.
+  {
+    code: "bpo_pro_frotas",
+    label: "Validação Pro Frotas",
+    sectorCode: "bpo",
+    description: "Confere a planilha de cobrança da Pro Frotas com as NF-e dos postos: notas divergentes, canceladas, não encontradas e as que ainda não foram cobradas",
+    defaultEnabled: false,
+    icon: "Fuel",
+    group: "Finanças",
+  },
   // Cadastros financeiros (04/12/2026, MEL-1065, alternativa A): de volta ao
   // menu do BPO, como tela solta no fim. De 21/10/2026 a 04/12/2026 foi
   // "Fornecedores e sacados", na janela Cadastros do Geral — saiu do BPO porque
@@ -1481,6 +1494,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   bpo_fluxo_caixa:         "/fluxo-de-caixa",
   bpo_tabela_dinamica:     "/tabela-dinamica",
   bpo_conciliacao:         "/conciliacao",
+  bpo_pro_frotas:          "/pro-frotas",
   bpo_cadastros:           "/fornecedores-e-sacados",
   bpo_pendencias:          "/pendencias",
   bpo_aprovacoes:          "/aprovacoes",

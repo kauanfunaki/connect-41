@@ -25,6 +25,7 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   bpo_fluxo_caixa: "financeiro",
   bpo_tabela_dinamica: "financeiro",
   bpo_conciliacao: "financeiro",
+  bpo_pro_frotas: "financeiro",
   bpo_cadastros: "financeiro",
   bpo_cobranca: "financeiro",
   bpo_painel_carteira: "financeiro",
