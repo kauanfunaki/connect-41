@@ -54,6 +54,9 @@ import {
   solicitarRegraRetroativa,
 } from "@/lib/contabil-core/servidor/regraRetroativa";
 import { definirIaParaDocumentos } from "@/lib/contabil-core/servidor/notas";
+import { extratosNosArquivos, importarDosArquivos } from "@/lib/contabil-core/servidor/extratoDosArquivos";
+import type { ExtratoNosArquivos } from "@/lib/contabil-core/extratoDosArquivos";
+import type { ResultadoDaImportacao } from "@/lib/contabil-core/servidor/importacao";
 
 // As ações do Contábil Core (Fase 2, 09/11/2026). Trabalhar (cadastrar regra e contraparte,
 // classificar, cancelar uma classificação) é "agir" no setor. Mexer na estrutura da empresa — pôr a
@@ -612,4 +615,51 @@ export async function aprovarRetroativaAction(empresaId: unknown, pedidoId: unkn
   });
   revalidatePath(ROTA);
   return { ok: true, lancamentosAlterados: r.valor.lancamentosAlterados };
+}
+
+// ─── Extrato dos Arquivos (agir, 18/12/2026, FUN-1462) ─────────────────────
+// Sem baixar: o servidor lê o arquivo dos Arquivos, com a régua da equipe de lá, e o manda pela mesma
+// importação do envio manual. Um arquivo por chamada: a tela importa a escolha em fila, mostra o
+// resultado de cada um e pede a confirmação da conta só de quem precisa.
+
+async function contextoCompleto() {
+  const ctx = await getAuthContext();
+  if (!ctx.tenantId || !ctx.userId) return null;
+  return (await podeNoModulo(ctx, "contabil_core", "agir")) ? ctx : null;
+}
+
+export async function extratosNosArquivosAction(empresaId: unknown, busca: unknown): Promise<Retorno<{ itens: ExtratoNosArquivos[]; temMais: boolean }>> {
+  const ctx = await contextoCompleto();
+  if (!ctx) return { error: SEM_ACESSO };
+  const e = id(empresaId);
+  if (!e) return { error: "Empresa não informada." };
+  const r = await extratosNosArquivos(ctx, e, typeof busca === "string" ? busca : null);
+  return r.ok ? { ok: true, ...r.valor } : { error: r.erro };
+}
+
+export type RetornoDoArquivo =
+  | ({ ok: true; nome: string } & ResultadoDaImportacao)
+  | { error: string; nome: string | null; precisaConfirmar?: boolean; jaImportado?: boolean };
+
+export async function importarDosArquivosAction(empresaId: unknown, agenciaId: unknown, arquivoId: unknown, confirmarConta: unknown): Promise<RetornoDoArquivo> {
+  const ctx = await contextoCompleto();
+  if (!ctx) return { error: SEM_ACESSO, nome: null };
+  const e = id(empresaId);
+  const a = id(agenciaId);
+  const f = id(arquivoId);
+  if (!e) return { error: "Empresa não informada.", nome: null };
+  if (!a) return { error: "Escolha a conta bancária do extrato.", nome: null };
+  if (!f) return { error: "Escolha um arquivo.", nome: null };
+  const r = await importarDosArquivos(ctx, e, a, f, confirmarConta === true);
+  if (!r.ok) return { error: r.erro, nome: r.nome, precisaConfirmar: r.precisaConfirmar ?? false, jaImportado: r.jaImportado ?? false };
+  const v = r.valor;
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: v.identidadeConfirmada ? "contabil.core.extrato.importado_com_confirmacao" : "contabil.core.extrato.importado",
+    entityType: "CoreImportacao",
+    entityId: v.importacaoId,
+    metadata: { nome: r.nome, origem: "arquivos", arquivoId: f, importadas: v.importadas, duplicadas: v.duplicadas, rejeitadas: v.rejeitadas, alerta: v.alertaSaldo },
+  });
+  return { ok: true, nome: r.nome, ...v };
 }

@@ -14511,6 +14511,11 @@ model CoreImportacao {
   alertaSaldo        String?   @db.VarChar(500)
   /// `arquivo` (o extrato do banco) ou `planilha_manual` (digitada pelo escritório no modelo, 09/12/2026).
   origem             String    @default("arquivo") @db.VarChar(20)
+  /// O arquivo dos Arquivos (DriveFile) de onde o extrato veio, sem baixar (18/12/2026, FUN-1462): o
+  /// "Importar dos Arquivos" e o extrato que o cliente mandou pelo portal. Diz "já importado" na lista
+  /// sem abrir o arquivo. Nulo no envio do computador. Sem chave estrangeira: o arquivo pode ir para a
+  /// lixeira e a importação continua.
+  driveFileId        String?   @db.VarChar(36)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
@@ -14521,6 +14526,7 @@ model CoreImportacao {
 
   @@index([empresaId, createdAt])
   @@index([empresaId, hashArquivo])
+  @@index([empresaId, driveFileId])
   @@index([agenciaId, dataSaldoDeclarado])
   @@index([tenantId])
   @@map("core_importacoes")

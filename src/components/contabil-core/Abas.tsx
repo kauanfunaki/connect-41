@@ -15,6 +15,9 @@ import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } 
 import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao, ExcluirRegra } from "./Botoes";
 import { CorrigirContaDoRazao } from "./CorrigirContaDoRazao";
 import { EnvioDeExtrato } from "./EnvioDeExtrato";
+import { ExtratosDoClienteParaImportar, ImportarDosArquivos } from "./ExtratoDosArquivos";
+import { extratosDoClienteParaImportar } from "@/lib/contabil-core/servidor/extratoDosArquivos";
+import { getAuthContext } from "@/lib/auth/context";
 import { AplicarAosAnteriores, PedidosRetroativos } from "./RegraRetroativa";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { listarPedidosRetroativos } from "@/lib/contabil-core/servidor/regraRetroativa";
@@ -149,13 +152,19 @@ export async function AbaPainel({ c }: { c: ContextoDaAba }) {
 // ─── Importações ──────────────────────────────────────────────────────────
 
 export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
-  const [{ opcoesDeAgencia }, lotes] = await Promise.all([opcoes(c), listarImportacoes(c.tenantId, c.empresaId)]);
+  const [{ opcoesDeAgencia }, lotes, doCliente] = await Promise.all([
+    opcoes(c),
+    listarImportacoes(c.tenantId, c.empresaId),
+    // O extrato que o cliente mandou pelo portal (18/12/2026, FUN-1462), com a régua dos Arquivos de quem está na tela.
+    c.podeAgir ? getAuthContext().then((ctx) => extratosDoClienteParaImportar(ctx, c.empresaId)) : { itens: [], total: 0 },
+  ]);
   return (
     <div className="flex flex-col gap-4">
       {c.podeAgir &&
         (opcoesDeAgencia.length ? (
           <>
-            <EnvioDeExtrato empresaId={c.empresaId} agencias={opcoesDeAgencia} />
+            <EnvioDeExtrato empresaId={c.empresaId} agencias={opcoesDeAgencia} extra={<ImportarDosArquivos empresaId={c.empresaId} agencias={opcoesDeAgencia} />} />
+            <ExtratosDoClienteParaImportar empresaId={c.empresaId} agencias={opcoesDeAgencia} itens={doCliente.itens} total={doCliente.total} />
             {/* A planilha digitada pelo escritório no lugar do extrato (09/12/2026): fechada, porque é a exceção. */}
             <BlocoRecolhivel titulo="Planilha manual (no lugar do extrato do banco)">
               <PlanilhaManual empresaId={c.empresaId} agencias={opcoesDeAgencia} />
@@ -186,6 +195,11 @@ export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
                 <tr key={l.id} className={LINHA}>
                   <td className="py-2 pr-3">
                     {l.nomeArquivo}
+                    {l.driveFileId && (
+                      <span className="ml-2">
+                        <Selo tom="neutro">Dos Arquivos</Selo>
+                      </span>
+                    )}
                     {l.origem === "planilha_manual" && (
                       <span className="ml-2">
                         <Selo tom="atencao">Planilha manual</Selo>
