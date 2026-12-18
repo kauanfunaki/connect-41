@@ -667,12 +667,16 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "“Data de modificação” é a data do arquivo no computador ou na pasta de rede de onde ele veio. Quem mandou e quando aparece ao passar o mouse em “Enviado por”. Ao passar o mouse na linha do arquivo aparecem “Baixar” e o “⋯”.",
           "Para achar um arquivo sem saber a empresa, clique em “Procurar arquivo em todas as empresas”, ao lado da caixa. Escreva parte do nome, escolha a pasta (Fiscal, Guias, Certidões…) ou o período em “Chegou” e clique em “Procurar”. Pode levar alguns segundos. Clique no nome de uma coluna do resultado para reordenar.",
           "Dentro de uma empresa, a busca no topo olha o nome dos arquivos em todas as pastas dela.",
+          "Para espiar o que tem numa pasta sem sair da lista, clique na setinha ▸ ao lado dela: as subpastas e os arquivos aparecem logo embaixo, recuados. Clique de novo (▾) para fechar, ou em “Recolher tudo”. Pelo teclado: → abre, ← fecha ou sobe para a pasta de cima, ↑ e ↓ andam. O Connect lembra o que estava aberto enquanto a aba do navegador estiver aberta.",
+          "No início dos Arquivos, “Fixadas” e “Abertas por você” levam direto às pastas do seu dia a dia. Para fixar, clique no “⋯” da pasta e em “Fixar no início”; numa empresa, use “Fixar no início” ao lado da “Ficha da empresa”. As abertas entram sozinhas, as últimas oito. Cada pessoa vê só as suas.",
         ],
       },
       {
         titulo: "Como enviar arquivos e organizar",
         passos: [
           "Abra a pasta e clique em “Enviar arquivos”. Arraste os arquivos ou clique para escolher, e depois em “Enviar”. O tamanho máximo de cada arquivo aparece na área de envio: 100 MB, ou 10 MB no escritório que guarda os arquivos no próprio servidor.",
+          "Também dá para arrastar os arquivos do computador direto para a lista: soltos na lista, vão para a pasta aberta; soltos em cima de uma pasta, vão para ela. Uma faixa em cima da lista diz para onde vão e se o cliente vê a pasta. O envio começa na hora.",
+          "Para mudar algo de pasta, arraste a linha (ou a seleção) e solte em cima da pasta de destino. Se foi sem querer, clique em “Desfazer”, na faixa verde acima da lista.",
           "Entram PDF, imagem, XML, Word, Excel (também com macro, .xlsm), PowerPoint, RTF, ZIP, texto (TXT, CSV, OFX, SPED, retorno do banco) e os arquivos dos programas da Receita (.REC, .DEC, .DBK). Só PDF e imagem abrem na tela; os outros são baixados, e nada roda dentro do Connect.",
           "Para criar uma pasta, clique em “Nova pasta”. Em “Quem vê”, escolha um ou mais setores quando a pasta for só deles: quem é de um dos setores escolhidos vê a pasta e tudo que estiver dentro. Em branco, todos que veem a empresa.",
           "Para trocar quem vê uma pasta, use “Compartilhar” no “⋯” dela.",
@@ -683,7 +687,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como mover ou mandar para a lixeira vários arquivos de uma vez",
         passos: [
-          "Abra a pasta e marque a caixa de cada pasta ou arquivo, ou a do cabeçalho da lista, para marcar tudo da página.",
+          "Abra a pasta e marque a caixa de cada pasta ou arquivo, ou a do cabeçalho da lista, para marcar tudo da página. Com a setinha ▸ aberta, dá para marcar arquivos de pastas diferentes de uma vez: a barra diz de quantas pastas eles vêm, e fechar a pasta não desmarca o que está dentro.",
           "A barra de cima da lista vira a barra da seleção. Clique em “Baixar (.zip)” para levar o que marcou num zip, em “Mover” e escolha a pasta, ou em “Mandar para a lixeira”. Só aparecem as pastas em que você pode mexer, da mesma empresa. “Renomear pelo padrão” e a lixeira valem só para arquivos; as pastas do modelo não mudam de lugar.",
           "Confira a prévia. O arquivo que não pode ir aparece primeiro, com o motivo, e fica como está: por exemplo, quando já existe outro com o mesmo nome na pasta de destino. Se o cliente passar a ver os arquivos, ou deixar de ver, a prévia avisa.",
           "Confirme no botão, que diz quantos arquivos mudam.",
