@@ -18,6 +18,7 @@ import { empresaContabilVisivel, painelDoContabil, type EmpresaDoContabil } from
 import { regraContabilSchema, conferirImportacao, dadosPersistidosDaRegra, type PreviaDeRegras } from "@/lib/contabil/regras";
 import { sugestaoEmLote } from "@/lib/contabil/sugestoesEmLote";
 import { lerPlanoDeContas } from "@/lib/contabil/plano";
+import { lerHistoricos } from "@/lib/contabil/historicos";
 import { chaveSchema, doErro, prepararEscrita, recusa, recusado, type ResultadoDoMotor } from "@/lib/fiscal/motor/acoes";
 import { estabelecimentosDaRaiz } from "@/lib/fiscal/motor/servidor";
 import { corpoDeExecucao } from "@/lib/fiscal/previa/doMotor";
@@ -143,7 +144,6 @@ const modelosSchema = z.object({
   contaImobilizado: conta.default(""),
   historicoImobilizado: z.string().trim().regex(/^\d{0,10}$/, "O código do histórico é só números.").default(""),
   prefixoFornecedores: z.string().trim().regex(/^[\d.]{0,40}$/, "O prefixo é a classificação, como 2.1.3.01.").default(""),
-  codigoFilial: z.string().trim().regex(/^\d{0,10}$/, "O código da filial é só números.").default(""),
 });
 
 /** As contas fixas da empresa: débito do frete, do serviço tomado e do imobilizado. */
@@ -152,8 +152,9 @@ export async function salvarModelos(entrada: unknown): Promise<ResultadoDoContab
   if (!e.success) return falha(e.error.issues[0]?.message ?? "Confira as contas.");
   const a = await abrir(e.data.empresa);
   if (recusou(a)) return a;
-  const { debitoCte, debitoNfse, contaImobilizado, historicoImobilizado, prefixoFornecedores, codigoFilial } = e.data;
-  const dados = { debitoCte, debitoNfse, contaImobilizado, historicoImobilizado, prefixoFornecedores, codigoFilial };
+  // O código da filial saiu daqui (18/12/2026, MIG-1085): é o do cadastro da empresa, um campo só.
+  const { debitoCte, debitoNfse, contaImobilizado, historicoImobilizado, prefixoFornecedores } = e.data;
+  const dados = { debitoCte, debitoNfse, contaImobilizado, historicoImobilizado, prefixoFornecedores };
   await getPrisma().contabilModelo.upsert({
     where: { companyId: a.empresa.baseId },
     create: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId, ...dados, updatedById: a.ctx.userId },
@@ -401,4 +402,41 @@ export async function removerArquivoDaDominio(entrada: unknown): Promise<Resulta
   await logAudit({ tenantId: a.ctx.tenantId, userId: a.ctx.userId, action: "contabil.dominio.removido", entityType: "ContabilDominioArquivo", entityId: arquivo.id, metadata: { nome: arquivo.nome, tipo: arquivo.tipo } });
   revalidatePath(CAMINHO);
   return { ok: true, mensagem: "Arquivo removido." };
+}
+
+/**
+ * A relação de históricos padrões da Domínio (18/12/2026, MIG-1085), enviada
+ * pela tela no lugar do script da TI. Substitui a relação inteira da empresa
+ * base; a descrição do código passa a aparecer na regra e no relatório.
+ */
+export async function carregarHistoricos(formData: FormData): Promise<ResultadoDoContabil> {
+  const a = await abrir(formData.get("empresa"));
+  if (recusou(a)) return a;
+  const arquivo = formData.get("arquivo");
+  if (!(arquivo instanceof File) || !arquivo.size) return falha("Escolha a planilha dos históricos.");
+  if (arquivo.size > LIMITE_DO_PLANO) return falha("A planilha deve ter até 5 MB.");
+  if (/\.xls$/i.test(arquivo.name)) return falha("Abra o .xls da Domínio no Excel e salve como .xlsx ou .csv antes de enviar.");
+  if (!/\.(xlsx|csv|txt)$/i.test(arquivo.name)) return falha("Envie os históricos em .xlsx ou .csv.");
+  let leitura;
+  try {
+    leitura = lerHistoricos(await linhasDaPlanilha(arquivo));
+  } catch {
+    return falha("Não foi possível ler a planilha. Confira se o arquivo abre no Excel.");
+  }
+  if (!leitura.ok) return falha(leitura.erro);
+  const { tenantId, userId } = a.ctx;
+  const companyId = a.empresa.baseId;
+  const historicos = leitura.historicos;
+  await getPrisma().$transaction([
+    getPrisma().contabilHistorico.deleteMany({ where: { tenantId, companyId } }),
+    getPrisma().contabilHistorico.createMany({ data: historicos.map((h) => ({ tenantId, companyId, ...h })) }),
+    getPrisma().contabilModelo.upsert({
+      where: { companyId },
+      create: { tenantId, companyId, historicosCarregadosEm: new Date(), updatedById: userId },
+      update: { historicosCarregadosEm: new Date(), updatedById: userId },
+    }),
+  ]);
+  await logAudit({ tenantId, userId, action: "contabil.historicos.carregados", entityType: "ContabilModelo", entityId: companyId, metadata: { arquivo: arquivo.name, historicos: historicos.length, ignoradas: leitura.ignoradas } });
+  revalidatePath(CAMINHO);
+  return { ok: true, mensagem: `${historicos.length} históricos carregados${leitura.ignoradas ? `; ${leitura.ignoradas} linhas sem código ou descrição ficaram de fora` : ""}.` };
 }

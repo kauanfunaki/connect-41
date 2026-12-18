@@ -116,7 +116,7 @@ async function Conteudo({ ctx, empresa, mes, aba, secao, params, daMatriz, abas,
   }
   const configuracao = secao === "configuracao";
   const dados = await Promise.all([
-    painelDoContabil(ctx.tenantId, empresa, mes, { entradas: !configuracao && secao !== "regras", sugestoes: secao === "pendencias" }),
+    painelDoContabil(ctx.tenantId, empresa, mes, { entradas: !configuracao && secao !== "regras" && secao !== "historicos", sugestoes: secao === "pendencias" }),
     podeNoModulo(ctx, "contabil_sped", "agir"),
     configuracao ? contasDosPagamentos(ctx.tenantId, empresa.baseId) : null,
     configuracao ? getPrisma().contabilContaPagamento.findMany({ where: { tenantId: ctx.tenantId, companyId: empresa.baseId }, select: { chave: true } }) : [],

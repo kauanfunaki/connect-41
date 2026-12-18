@@ -38,7 +38,19 @@ export function CampoConta({ nome, valor, mudar, contas, sugerida }: { nome: str
  */
 export type PendenciaNoEditor = { sugestao: Sugestao | null; aoGravar?: () => void; proxima?: () => void; naoVai: () => void };
 
-export function EditorDeRegra({ empresaId, mes, inicial, contas, notas, fechar, pendencia }: { empresaId: string; mes: string; inicial: Partial<Regra> & { id?: string }; contas: ContaDoPlano[]; notas: Entrada[]; fechar: () => void; pendencia?: PendenciaNoEditor }) {
+/** O código do histórico com a descrição da relação da Domínio enviada (MIG-1085), como o `CampoConta`. */
+function CampoHistorico({ valor, mudar, historicos }: { valor: string; mudar: (v: string) => void; historicos: readonly { codigo: string; descricao: string }[] }) {
+  const id = useId();
+  const achado = valor ? historicos.find((h) => h.codigo === String(Number(valor))) : undefined;
+  return <div className="space-y-1">
+    <label htmlFor={id} className="block text-label text-fg-secondary">Código do histórico (opcional)</label>
+    <Input id={id} aria-describedby={id + "-descricao"} list={historicos.length ? id + "-lista" : undefined} value={valor} inputMode="numeric" maxLength={10} onChange={(e) => mudar(e.target.value.replace(/\D/g, ""))} />
+    {historicos.length > 0 && <datalist id={id + "-lista"}>{historicos.map((h) => <option key={h.codigo} value={h.codigo}>{h.descricao}</option>)}</datalist>}
+    <p id={id + "-descricao"} className="text-helper text-fg-muted">{achado ? achado.descricao : valor && historicos.length ? "Código fora da relação de históricos enviada." : historicos.length ? "Da relação de históricos da Domínio." : "Envie a relação em De-para contábil › Históricos da Domínio para ver a descrição."}</p>
+  </div>;
+}
+
+export function EditorDeRegra({ empresaId, mes, inicial, contas, notas, fechar, pendencia, historicos = [] }: { empresaId: string; mes: string; inicial: Partial<Regra> & { id?: string }; contas: ContaDoPlano[]; notas: Entrada[]; fechar: () => void; pendencia?: PendenciaNoEditor; historicos?: readonly { codigo: string; descricao: string }[] }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
@@ -80,7 +92,7 @@ export function EditorDeRegra({ empresaId, mes, inicial, contas, notas, fechar, 
       </div>
       {campo("nomeFornecedor", "Nome do fornecedor", 180)}
       <div className="grid gap-3 sm:grid-cols-2"><CampoConta nome="Conta de débito" valor={r.contaDebito} mudar={(v) => mudar("contaDebito", v)} contas={contas} /><CampoConta nome="Conta de crédito" valor={r.contaCredito} mudar={(v) => mudar("contaCredito", v)} contas={contas} sugerida={pendencia?.sugestao} /></div>
-      {campo("codigoHistorico", "Código do histórico (opcional)", 10)}
+      <CampoHistorico valor={r.codigoHistorico} mudar={(v) => mudar("codigoHistorico", v)} historicos={historicos} />
       {campo("historico", "Complemento do histórico")}
       <div className="flex flex-wrap gap-1">{CORINGAS_DO_HISTORICO.map((c) => <Button key={c} type="button" size="xs" variant="ghost" onClick={() => mudar("historico", (r.historico ? r.historico + " " : "") + c)}>{c}</Button>)}</div>
       {/* Menos texto (MEL-979): a exceção do CT-e, da NFS-e e do imobilizado foi para o "?" da prévia. */}
@@ -92,7 +104,7 @@ export function EditorDeRegra({ empresaId, mes, inicial, contas, notas, fechar, 
           <Aviso tom="info">Data e valor preenchidos substituem os de todas as notas da regra.</Aviso>
           {campo("observacao", "Observação", 500)}
           <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-label text-fg-secondary">Data substituta<CampoData value={r.dataLancamento} onChange={(v) => mudar("dataLancamento", v)} /></label>{campo("valor", "Valor substituto (sem milhar)", 16)}</div>
-          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-label text-fg-secondary">Inicia lote<Select value={r.iniciaLote} onChange={(e) => mudar("iniciaLote", e.target.value)}><option value="">Padrão</option><option value="S">Sim</option><option value="N">Não</option></Select></label>{campo("codigoFilial", "Código matriz/filial", 10)}{campo("centroCustoDebito", "Centro de custo débito", 40)}{campo("centroCustoCredito", "Centro de custo crédito", 40)}</div>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-label text-fg-secondary">Inicia lote<Select value={r.iniciaLote} onChange={(e) => mudar("iniciaLote", e.target.value)}><option value="">Padrão</option><option value="S">Sim</option><option value="N">Não</option></Select></label>{campo("centroCustoDebito", "Centro de custo débito", 40)}{campo("centroCustoCredito", "Centro de custo crédito", 40)}</div>
         </div>
       </BlocoRecolhivel>
       <BlocoRecolhivel titulo={leitura?.chave === chaveDasNotas && leitura.carregando ? "Consultando notas…" : relacionadas.length + " nota(s) deste fornecedor no período"}>{leitura?.chave === chaveDasNotas && leitura.erro && <Aviso tom="atencao">{leitura.erro}</Aviso>}<ul className="mt-2 space-y-2">{relacionadas.slice(0, 50).map((n) => <li key={n.chave} className="text-helper"><Button size="xs" variant="link" href={"/documentos-fiscais/" + n.documentoId} target="_blank">{n.tipo + " " + n.numero + " · " + n.data.split("-").reverse().join("/")}</Button></li>)}</ul>{relacionadas.length > 50 && <Button variant="link" size="sm" href={"/sped-contabil?" + new URLSearchParams({ empresa: empresaId, mes, aba: "lancamentos", secao: "entradas", q: r.cnpjFornecedor, cfop: r.cfop })}>Consultar todas em Notas de entrada</Button>}</BlocoRecolhivel>

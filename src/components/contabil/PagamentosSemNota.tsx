@@ -79,7 +79,7 @@ export function PagamentosSemNota({ painel: p, empresaId, mes, secao, podeAgir, 
         <Button size="sm" variant="secondary" href={baixar("lancamentos")} download>CSV dos lançamentos</Button>
         <Button size="sm" variant="secondary" href={baixar("pendencias")} download>CSV das pendências</Button>
       </div>
-      {!p.codigoFilial && !!p.lancamentos.length && <Aviso tom="atencao">A matriz não tem o código da filial na Domínio (De-para › Plano e contas). Sem ele a planilha não diz onde lançar.</Aviso>}
+      {!p.codigoFilial && !!p.lancamentos.length && <Aviso tom="atencao">A matriz não tem o código da filial na Domínio no cadastro da empresa (aba SPED). Sem ele a planilha não diz onde lançar.</Aviso>}
       <h3 className="text-card-title font-semibold">Cadastros faltando</h3>
       <TabelaContabil local pesquisar vazio="Nada faltando: todos os pagamentos do mês viraram lançamento." colunas={["Tipo", "Quem", "Falta", "Docs", "Valor", "Por que está fora", ""]} linhas={p.pendencias.map((x) => ({
         id: x.falta + "|" + x.chave,
