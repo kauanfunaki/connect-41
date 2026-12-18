@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
-import { InfoRow } from "@/components/empresas/InfoRow";
+import { ParesRotuloValor } from "@/components/ui/ParesRotuloValor";
 import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
 import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { PrazoDaLinha, situacaoDoPrazo } from "@/components/shared/PrazoDaLinha";
@@ -12,7 +12,8 @@ import { SITUACAO_DO_PARTICIPANTE } from "@/components/pessoas/rotulosDoDP";
 import { formatarNumero, formatCalendarDate, maskCpf } from "@/lib/format";
 import type { AvaliacaoNaFicha, ContratoNaFicha, LinhaDoDp, TreinamentoNaFicha } from "@/lib/pessoas/fichaDoDpServidor";
 
-const GRADE = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-4";
+/** As colunas da ficha da pessoa, as mesmas dos outros cartões da página. */
+const GRADE = "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-4";
 const TITULO = "text-section font-semibold text-fg";
 
 /**
@@ -32,23 +33,28 @@ export function ContratoDoDpNaFicha({ contrato }: { contrato: ContratoNaFicha | 
         )}
       </div>
       {contrato ? (
-        <div className={GRADE}>
-          <InfoRow label="Categoria" value={contrato.categoria} className="sm:col-span-2" />
-          {contrato.salario && (
-            <InfoRow label="Salário">
-              {"restrito" in contrato.salario ? (
+        <ParesRotuloValor
+          disposicao="grade"
+          colunas={GRADE}
+          leitura
+          vazio="—"
+          pares={[
+            { rotulo: "Categoria", valor: contrato.categoria, className: "sm:col-span-2" },
+            {
+              rotulo: "Salário",
+              valor: !contrato.salario ? false : "restrito" in contrato.salario ? (
                 <span className="inline-flex items-center gap-1.5 text-fg-muted" title={contrato.salario.restrito}>
                   <Lock size={12} aria-hidden /> Restrito
                 </span>
               ) : (
                 <span className="tabular-nums">{contrato.salario.texto}</span>
-              )}
-            </InfoRow>
-          )}
-          <InfoRow label="Horário" value={contrato.horario} />
-          <InfoRow label="Centro de custo" value={contrato.centroDeCusto} />
-          <InfoRow label="Dependentes no IRRF" value={String(contrato.dependentesIrrf)} />
-        </div>
+              ),
+            },
+            { rotulo: "Horário", valor: contrato.horario },
+            { rotulo: "Centro de custo", valor: contrato.centroDeCusto },
+            { rotulo: "Dependentes no IRRF", valor: String(contrato.dependentesIrrf) },
+          ]}
+        />
       ) : (
         <VazioDeSecao>A pessoa ainda não tem contrato no DP. O salário, o horário e a categoria passam a aparecer aqui quando o DP criar o contrato.</VazioDeSecao>
       )}

@@ -41,7 +41,7 @@ import { tituloDaGaveta } from "@/lib/financeiro/gavetaDoTituloServidor";
 import { enderecoComTitulo } from "@/lib/financeiro/gavetaDoTitulo";
 import { GavetaDoTitulo } from "./GavetaDoTitulo";
 import { empresaNaUrl, idDaEscolha } from "@/lib/empresas/escolhaDaEmpresa";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { podeUsarATelaDeContas } from "@/lib/financeiro/acessoDaTelaDeContas";
 import { linhaDaTela } from "@/lib/financeiro/linhaDaTela";
 import { ehChaveDoFunil, funisDaUrl, funisNaConsulta, paginaDaUrl, SEM_VALOR_NO_FILTRO, type FunisDasContas } from "@/lib/financeiro/paginaDeContas";

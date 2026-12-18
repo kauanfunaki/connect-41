@@ -16,7 +16,7 @@ import { Select } from "@/components/ui/Select";
 import type { LinhaDaRubricaFixa } from "@/lib/dp2/rubricasFixas";
 import { valorDeInicio } from "@/lib/dp2/mascaras";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 export type RubricaParaFixar = { id: string; rotulo: string; unidade: "horas" | "dias" | "%" | null };
 

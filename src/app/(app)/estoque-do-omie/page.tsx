@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { BarraAndando } from "@/components/ui/BarraDeProgresso";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { AtualizarEstoqueDoOmie } from "@/components/omie/AtualizarEstoqueDoOmie";
 import { EsqueletoDoEstoque } from "@/components/omie/EsqueletoDoEstoque";

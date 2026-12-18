@@ -21,7 +21,7 @@ vi.mock("@/lib/bpo/vendasEComprasServidor", () => ({
     notas: [{ id: "n1", tipo: "NFE", numero: "123", serie: null, cliente: "Cliente", emissao: "2026-12-10", centavos: 100, situacao: "AUTORIZADA", arquivos: {} }],
   }),
 }));
-vi.mock("@/components/empresas/FiltroDaEmpresa", () => ({ FiltroDaEmpresa: () => null, EscolhaAEmpresa: () => null }));
+vi.mock("@/components/shared/FiltroDaEmpresa", () => ({ FiltroDaEmpresa: () => null, EscolhaAEmpresa: () => null }));
 
 const { default: Pagina } = await import("./page");
 

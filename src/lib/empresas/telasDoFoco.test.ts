@@ -129,7 +129,7 @@ describe("telas do foco", () => {
   });
 
   it("a fileira não tem mais seletor de empresa", () => {
-    const fonte = ler("src/components/empresas/FiltroDaEmpresa.tsx");
+    const fonte = ler("src/components/shared/FiltroDaEmpresa.tsx");
     expect(fonte).not.toMatch(/SearchableSelect|SeletorDeEmpresa/);
     expect(fonte).toContain("<BotaoEscolherEmpresa");
   });

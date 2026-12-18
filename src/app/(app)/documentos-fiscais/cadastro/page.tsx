@@ -18,7 +18,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { formatInstantDate } from "@/lib/format";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { AtualizarDoAcervo } from "@/components/fiscal/cadastro/AtualizarDoAcervo";
 import { TabelaDeProdutos } from "@/components/fiscal/cadastro/TabelaDeProdutos";
 import { TabelaDeParticipantes } from "@/components/fiscal/cadastro/TabelaDeParticipantes";

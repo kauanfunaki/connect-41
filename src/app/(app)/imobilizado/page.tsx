@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
-import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";

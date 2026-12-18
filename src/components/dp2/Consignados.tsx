@@ -24,7 +24,7 @@ import { parcelaNoMes, saldoDevedor } from "@/lib/dp2/consignado";
 import { cadastrarConsignadoAction, encerrarConsignadoAction } from "@/app/(app)/dp/acoes/consignado";
 import { ImportarConsignados } from "@/components/dp2/ImportarConsignados";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 const mesBr = (m: string) => m.split("-").reverse().join("/");
 

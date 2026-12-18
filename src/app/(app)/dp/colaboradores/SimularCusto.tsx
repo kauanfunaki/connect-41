@@ -24,7 +24,7 @@ import { salarioMensalCheio, type Insalubridade, type VinculoDoMotor } from "@/l
 import { custoComBeneficios, lerBeneficio, ROTULO_DO_BENEFICIO, type BeneficiosDaSimulacao, type ChaveDoBeneficio } from "@/lib/dp2/beneficiosDaSimulacao";
 import { BeneficioDaSimulacao } from "@/components/dp2/BeneficioDaSimulacao";
 import { ENDERECO, hrefDaTela, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 type Coluna = { titulo: string; custo: CustoSimulado; salarioBasico: number };
 type Linha = { chave: string; nome: string; valor: (c: Coluna) => number; destaque?: boolean };

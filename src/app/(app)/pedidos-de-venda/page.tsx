@@ -7,7 +7,7 @@ import { pedidosDeVendaDaEmpresa } from "@/lib/bpo/vendasEComprasServidor";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { ListaDePedidos } from "@/components/bpo/ListaDePedidos";
 import { Card } from "@/components/ui/Card";
 

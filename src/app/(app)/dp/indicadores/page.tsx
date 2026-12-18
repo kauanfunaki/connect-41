@@ -13,7 +13,7 @@ import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { AjudaDoCampo } from "@/components/ui/CampoForm";
 import { Button } from "@/components/ui/Button";
 import { ColunasDoPeriodo, janelaDeMeses, mesCurtoDe, type SerieDoPeriodo } from "@/components/shared/ColunasDoPeriodo";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { FaixaComDicas } from "@/components/indicadoresRH/FaixaComDicas";
 import { abrirTelaDeEmpresaDoDp2, brl, nomeDaCompetencia } from "@/lib/dp2/tela";
 import { hojeIso } from "@/lib/datas/calendario";

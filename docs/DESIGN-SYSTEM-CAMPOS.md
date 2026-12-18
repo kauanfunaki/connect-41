@@ -217,3 +217,17 @@ O `shared/SearchableSelect` fica marcado `@deprecated`; a `EscolhaComBusca`
 reaproveita a busca e os recentes dele, por isso o arquivo continua. A guarda
 (`searchable-select-obsoleto`) conta cada `<SearchableSelect>` fora de `ui/` e
 `shared/`: o legado de 18/12 ficou congelado (32 em 22 arquivos) e só baixa.
+
+## 10. Campo que só recebe número é o CampoComMascara, em ui/ (18/12/2026, MEL-1473, lote 3)
+
+O `CampoComMascara` nasceu no DP (15/12/2026, MEL-1349; a regra completa está
+em `DESIGN-SYSTEM-DP.md`, "Campos numéricos") e já era usado fora dele (Contas,
+SPED, motor fiscal). Desde 18/12 mora em `src/components/ui/CampoComMascara.tsx`,
+junto dos outros campos, e entra no kit do Claude Design.
+
+- CPF, CNPJ, CEP, PIS, CBO, código só de dígitos, inteiro, decimal, dinheiro e
+  percentual: `CampoComMascara` com a `mascara` do que o campo guarda. Não um
+  `Input` com `inputMode` e a formatação à mão.
+- Telefone continua no `CampoTelefone` (seção 6).
+- Import: `@/components/ui/CampoComMascara`. O caminho antigo
+  (`components/dp2/`) saiu.

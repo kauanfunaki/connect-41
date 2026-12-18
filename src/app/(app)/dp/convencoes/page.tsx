@@ -27,7 +27,7 @@ import { faixasGravadas, textoDaTabela } from "@/lib/dp2/grcsu";
 import { SITUACAO_INATIVOS, SITUACAO_TODOS, situacaoDaPessoa } from "@/lib/personActiveFilter";
 import { excluirSindicatoPatronalAction, salvarConvencaoAction, salvarSindicatoPatronalAction } from "../actions";
 import { JanelaDeConvencoes } from "./JanelaDeConvencoes";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 const pct = (v: unknown) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 const num = (v: unknown) => (v === null || v === undefined ? "" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 }));

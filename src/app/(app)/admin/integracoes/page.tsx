@@ -15,7 +15,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { DisconnectButton } from "@/components/admin/DisconnectButton";
 import { AiConfigForm } from "@/components/admin/AiConfigForm";
 import { SmtpConfigForm } from "@/components/admin/SmtpConfigForm";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { CatalogoDeIntegracoes, type BlocoDeIntegracao, type EstadoDaIntegracao } from "@/components/admin/CatalogoDeIntegracoes";
 import { ConfiguracaoDaIntegracao, SAUDE_LABEL, SAUDE_VARIANTE } from "@/components/admin/ConfiguracaoDaIntegracao";
 import { ConfigIlegivel, listarIntegracoes, type IntegracaoNaTela } from "@/lib/integracoes/data";
@@ -344,7 +344,7 @@ export default async function IntegracoesPage({
       {bloco && (
         // Em janela, no centro (Notion 07/12, ponto 36): era o painel à direita,
         // e o Omie e o GitHub, com tabela, não cabiam nele.
-        <PainelDeCadastro titulo={bloco.nome} voltarPara={aqui} largo={bloco.chave === "omie" || bloco.chave === "github"} janela>
+        <JanelaDeCadastro titulo={bloco.nome} voltarPara={aqui} largo={bloco.chave === "omie" || bloco.chave === "github"} lugar="centro">
           {bloco.chave === "reunioes" ? (
             <ContasDeReuniao
               google={{ conectada: Boolean(google), expirada: Boolean(google) && googleHealth === "NEEDS_RECONNECT", email: google?.accountEmail ?? null }}
@@ -426,7 +426,7 @@ export default async function IntegracoesPage({
               <ConfiguracaoDaIntegracao integracao={doCodigo.get(bloco.chave)!} urlPublica={urlPublica} setor={setorDe(doCodigo.get(bloco.chave)!)} />
             </div>
           ) : null}
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

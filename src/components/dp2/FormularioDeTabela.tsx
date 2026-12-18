@@ -8,7 +8,7 @@ import { CampoMes } from "@/components/ui/CampoMes";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { GradeEditavel, type ColunaDaGrade } from "@/components/ui/GradeEditavel";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 export type TipoDaTabela = "INSS" | "IRRF" | "SALARIO_MINIMO" | "SALARIO_FAMILIA";
 

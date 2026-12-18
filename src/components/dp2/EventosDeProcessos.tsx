@@ -17,7 +17,7 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { GradeEditavel } from "@/components/ui/GradeEditavel";
 import { CampoDoColaborador, type PessoaDoEvento } from "@/app/(app)/dp/esocial/CampoDoColaborador";
 import { CR_DO_IRRF, ORIGENS_DO_PROCESSO, REPERCUSSOES, TIPOS_DE_PROCESSO, UFS } from "@/lib/dp2/esocial/processosECessao";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 const GRADE = "grid gap-4 sm:grid-cols-2";
 

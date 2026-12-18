@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FolderOpen, X } from "lucide-react";
-import { IconeDoArquivo } from "@/components/arquivos/IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { CampoDeAnexos } from "@/components/pendencias/CampoDeAnexos";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";

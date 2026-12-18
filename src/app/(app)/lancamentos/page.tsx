@@ -24,7 +24,7 @@ import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { SEM_VALOR_NO_FILTRO } from "@/lib/financeiro/paginaDeContas";
 import { Pagination } from "@/components/shared/Pagination";
 import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { FormLancamentoManual } from "@/components/financeiro/FormLancamentoManual";

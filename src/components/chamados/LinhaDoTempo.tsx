@@ -1,5 +1,7 @@
-import { AlarmClock, ArrowRightLeft, CalendarClock, CircleDot, FilePlay, Flag, FlaskConical, ListChecks, ListOrdered, Lock, Paperclip, Pencil, RotateCcw, ShieldCheck, ShieldX, Tag, Ticket, UserPlus, Users, type LucideIcon } from "lucide-react";
-import { IconeDoArquivo as IconeDosArquivos } from "@/components/arquivos/IconeDoArquivo";
+import { AlarmClock, ArrowRightLeft, CalendarClock, CircleDot, Flag, FlaskConical, ListChecks, ListOrdered, Lock, Paperclip, Pencil, RotateCcw, ShieldCheck, ShieldX, Tag, Ticket, UserPlus, Users, type LucideIcon } from "lucide-react";
+// O ícone do anexo é o dos Arquivos (com o vídeo, que só o chamado recebe):
+// shared/IconeDoArquivo desde 18/12/2026 (MEL-1473, lote 3).
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { formatInstantDateTime, formatInstantTime } from "@/lib/format";
 import { Accordion } from "@/components/ui/Accordion";
 import { AnexoComPrevia } from "./AnexoComPrevia";
@@ -17,14 +19,6 @@ export const iniciais = (nome: string) => nome.trim().split(/\s+/).filter(Boolea
 export function Avatar({ nome, foto, tamanho = 28, className = "size-7 text-micro" }: { nome: string; foto?: string | null; tamanho?: number; className?: string }) {
   if (foto) return <AvatarImage src={foto} name={nome} size={tamanho} bordered={false} className={className} />;
   return <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full bg-brand-subtle font-semibold text-brand ${className}`}>{iniciais(nome)}</span>;
-}
-// O ícone dos Arquivos, com a cor por tipo (PDF, planilha, imagem): eram dois
-// desenhos para a mesma coisa (auditoria de UX, 30/10/2026). Vídeo, que só o
-// chamado recebe, fica aqui.
-export function IconeDoArquivo({ nome, size = 14 }: { nome: string; size?: number }) {
-  const ext = nome.split(".").pop()?.toLowerCase() ?? "";
-  if (["mp4", "webm"].includes(ext)) return <FilePlay size={size} aria-hidden className="shrink-0 text-fg-muted" />;
-  return <IconeDosArquivos nome={nome} size={size} />;
 }
 // O anexo em cartão, com a miniatura da imagem, quem enviou e quando (03/12/2026,
 // MEL-1012); o clique abre a pré-visualização, e o ícone de baixar baixa (funcionalidade-987).

@@ -33,7 +33,7 @@ vi.mock("@/lib/fiscal/motor/telas/conferencia", () => ({ competenciasDaConferenc
 const { default: Pagina } = await import("./page");
 const { default: Antiga } = await import("../sped-fiscal/motor/conferencia/page");
 const { AbaConferenciaDoOmie, AbaPrevia, FaixaDoSaldo } = await import("@/components/fiscal/motor/ConferenciaMotor");
-const { EscolhaAEmpresa } = await import("@/components/empresas/FiltroDaEmpresa");
+const { EscolhaAEmpresa } = await import("@/components/shared/FiltroDaEmpresa");
 
 const usuario = (sectors: string[]): AuthContext => ({ userId: "u1", tenantId: "t1", homeTenantId: "t1", role: "SECTOR_USER", sectors, subscriptionReadOnly: false, canSelfRegularizeSubscription: false, activeSector: sectors[0] ?? null });
 const EMPRESA = { id: "e1", nome: "Empresa Exemplo", cnpj: "12.345.678/0001-90" };

@@ -15,7 +15,7 @@ import { dataBR, hojeIso } from "@/lib/datas/calendario";
 import { moeda } from "@/lib/financeiro/formato";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { RegistrarGuiaDoPortal } from "@/components/fiscal/guias/RegistrarGuiaDoPortal";
 import { TabelaDeGuiasDoPortal } from "@/components/fiscal/guias/TabelaDeGuiasDoPortal";
 import { guiasDoPortalDaEmpresa, LIMITE_DA_LISTA } from "@/lib/guias/doPortalServidor";

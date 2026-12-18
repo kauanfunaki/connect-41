@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Search } from "lucide-react";
-import { IconeDoArquivo } from "@/components/arquivos/IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { Button } from "@/components/ui/Button";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { Checkbox } from "@/components/ui/Checkbox";

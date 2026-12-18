@@ -13,7 +13,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { CamposDaCategoria, CamposDoChamado, type CategoriaDaTela } from "./CamposDoChamado";
 import { CampoDeCategoria } from "./CampoDeCategoria";
-import { IconeDoArquivo } from "./LinhaDoTempo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { FORMATOS } from "@/lib/chamados/formatos";
 import { formatInstantTime } from "@/lib/format";
 import { iniciar, guardar, retirarAnexo, abrirChamado } from "@/app/(app)/chamados/actions";
@@ -272,7 +272,7 @@ function AnexoDaCategoria({ rotulo, obrigatorio, formatos, anexo, busy, onSubir,
   return <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-soft px-3 py-2">
     <div className="min-w-0">
       <p className="text-ui font-medium text-fg">{rotulo}{obrigatorio ? " *" : ""}</p>
-      {anexo ? <p className="flex min-w-0 items-center gap-1.5 text-helper text-fg-secondary"><IconeDoArquivo nome={anexo.fileName} /><span className="truncate">{anexo.fileName}</span></p>
+      {anexo ? <p className="flex min-w-0 items-center gap-1.5 text-helper text-fg-secondary"><IconeDoArquivo nome={anexo.fileName} size={14} /><span className="truncate">{anexo.fileName}</span></p>
         : <p className="text-helper text-fg-muted">Nenhum arquivo enviado.</p>}
     </div>
     {anexo ? <Button variant="secondary" size="sm" disabled={!!busy} onClick={() => onRetirar(anexo)}><X size={14} aria-hidden />Retirar</Button>
@@ -299,7 +299,7 @@ function PainelDeAnexos({ anexos, busy, onSubir, onRetirar }: { anexos: Anexo[];
     </div>
     <p className="text-helper text-fg-muted">PDF, imagem, planilha, DOCX, TXT, ZIP ou vídeo, um por vez, até 10 MB.</p>
     {!!anexos.length && <ul aria-label="Arquivos anexados" className="space-y-1.5">{anexos.map(a => <li key={a.id} className="flex items-center gap-2 rounded-md border border-border bg-surface-hover py-1.5 pl-2.5 pr-1 text-helper">
-      <IconeDoArquivo nome={a.fileName} />
+      <IconeDoArquivo nome={a.fileName} size={14} />
       <span className="min-w-0 flex-1"><a className="block truncate text-fg hover:text-brand hover:underline" href={`/api/chamados/anexos/${a.id}`} download data-dica={a.fileName}>{a.fileName}</a></span>
       <button type="button" disabled={!!busy} aria-label={`Retirar ${a.fileName}`} title="Retirar" onClick={() => onRetirar(a)} className="inline-flex size-6 shrink-0 items-center justify-center rounded text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"><X size={12} /></button>
     </li>)}</ul>}

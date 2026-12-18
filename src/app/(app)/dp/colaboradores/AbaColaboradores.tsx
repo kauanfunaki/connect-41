@@ -19,7 +19,7 @@ import { Select } from "@/components/ui/Select";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { ListaDeColaboradores, type AcaoEmLote, type LinhaDoColaborador } from "@/components/dp2/ListaDeColaboradores";
 import { JanelaDeAcaoDoDp2 } from "@/components/dp2/JanelaDeAcaoDoDp2";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { nomeDaCategoria, CATEGORIAS_DE_SOCIO } from "@/components/dp2/regrasDoContrato";
 import { getPrisma } from "@/lib/prisma";
 import { formatCalendarDate } from "@/lib/format";

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { EscolhaComBusca, type BuscaDaEscolha } from "@/components/shared/EscolhaComBusca";
 import type { Opcao } from "@/components/shared/SearchableSelect";
 

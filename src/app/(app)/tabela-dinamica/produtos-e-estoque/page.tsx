@@ -33,7 +33,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EsqueletoDoEstoque } from "@/components/omie/EsqueletoDoEstoque";
 import { AcompanharLeituraDoEstoque } from "@/components/omie/AcompanharLeituraDoEstoque";
 import { AtualizarEstoqueDoOmie } from "@/components/omie/AtualizarEstoqueDoOmie";

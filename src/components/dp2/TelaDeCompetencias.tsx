@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/Select";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { getPrisma } from "@/lib/prisma";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
 import type { TotaisDaCompetencia } from "@/lib/dp2/servidor";

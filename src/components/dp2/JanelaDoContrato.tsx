@@ -34,7 +34,7 @@ import {
   temTipoDeSalario,
   tipoDeContratoDaCategoria,
 } from "@/components/dp2/regrasDoContrato";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 export type OpcaoDoContrato = { id: string; rotulo: string };
 export type HorarioDoContrato = { id: string; nome: string; mensais: number; tipoJornada: string; descricao: string };

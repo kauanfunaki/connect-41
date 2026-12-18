@@ -13,7 +13,7 @@ import { ErroDaLeitura } from "@/components/fiscal/motor/LeituraDoMotor";
 import { AcoesDaExecucao } from "@/components/fiscal/motor/AcoesDaExecucao";
 import { AcompanhamentoDaExecucao } from "@/components/fiscal/motor/AcompanhamentoDaExecucao";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
-import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { isModuleEnabled } from "@/lib/modules";
 import { MODULO_OPS } from "@/lib/ops/regras";

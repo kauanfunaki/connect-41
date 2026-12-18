@@ -12,7 +12,7 @@ import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { ColaboradoresTable, type LinhaDaTabelaDeColaboradores } from "@/components/colaboradores/ColaboradoresTable";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { AvisoDaPessoaForaDaTela } from "@/components/dp2/AvisoDaPessoaForaDaTela";
 import { AtestadosEFaltas } from "@/components/dp2/AtestadosEFaltas";
 import { NovoColaboradorDoDp } from "@/components/dp2/NovoColaboradorDoDp";

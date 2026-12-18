@@ -5,16 +5,24 @@
 >
 > - **Janela ou painel ao lado** é o padrão para criar e editar cadastros: o
 >   "+ Novo …" fica no cabeçalho, e o formulário abre sobre a lista, com o
->   endereço `?novo=1` / `?editar=<id>` (`PainelDeCadastro`). Os endereços
+>   endereço `?novo=1` / `?editar=<id>` (`JanelaDeCadastro` com `voltarPara`;
+>   até 18/12/2026 era o `PainelDeCadastro`, ver abaixo). Os endereços
 >   antigos `/novo` e `/[id]/editar` redirecionam. Vale para Usuários,
 >   Setores, Tags, Campos, Assuntos, Plano de contas e, desde o lote 5
 >   (28/10), Treinamentos, Departamentos, Benefícios e Turnos — inclusive os
 >   escopados a uma empresa.
 > - **Janela no centro** (07/12/2026, Notion 07/12, ponto 36) quando o que
 >   abre não é um formulário curto e traz tabela: as Integrações (o Omie com
->   as contas por empresa, o GitHub com os repositórios). É o mesmo
->   `PainelDeCadastro`, com `janela` (o `Modal` do sistema, `max-w-2xl`, ou
->   `max-w-5xl` com `largo`), o mesmo endereço e o mesmo fechar.
+>   as contas por empresa, o GitHub com os repositórios). É a mesma
+>   `JanelaDeCadastro`, com `lugar="centro"` (o `Modal` do sistema,
+>   `max-w-2xl`, ou `max-w-5xl` com `largo`), o mesmo endereço e o mesmo fechar.
+> - **Um componente só** (18/12/2026, MEL-1473, lote 3): a
+>   `JanelaDeCadastro` (`src/components/shared`) abre o cadastro dos dois
+>   jeitos. Pelo botão: `rotulo` e o formulário como função de `fechar`, numa
+>   janela no centro. Pelo endereço: `voltarPara` (o endereço da lista), sem
+>   botão; ao lado (`SlideOver`, `max-w-lg`, ou `max-w-2xl` com `largo`) por
+>   padrão, ou no centro com `lugar="centro"`. Fechar volta à lista sem rolar.
+>   O `PainelDeCadastro` (`components/admin`) saiu; não crie outro.
 > - **Página própria** fica só para o que não cabe num painel: Empresa e
 >   Pessoa (muitos campos, várias etapas).
 > - O **formulário inline** acima da lista saiu (P19, 15/10): o que era

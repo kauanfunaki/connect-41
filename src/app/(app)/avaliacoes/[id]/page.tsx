@@ -9,7 +9,7 @@ import { AcoesDoCiclo } from "@/components/avaliacoes/AcoesDoCiclo";
 import { GradeDoCiclo } from "@/components/avaliacoes/GradeDoCiclo";
 import { DesenvolvimentoDaAvaliacaoForm } from "@/components/avaliacoes/EvaluationForm";
 import { JanelaDeEscolherPessoas } from "@/components/treinamentos/AddParticipanteForm";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { excluirCiclo, encerrarCiclo } from "../actions";
 import { gravarNotaDaGrade, incluirNaGrade, salvarDesenvolvimento } from "./actions";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -196,7 +196,7 @@ export default async function CicloPage({ params, searchParams }: { params: Prom
       )}
 
       {pessoaDoPainel && (
-        <PainelDeCadastro titulo={`Avaliação de ${pessoaDoPainel.name}`} voltarPara={daGrade()}>
+        <JanelaDeCadastro titulo={`Avaliação de ${pessoaDoPainel.name}`} voltarPara={daGrade()}>
           <div className="space-y-5">
             <section aria-label="Notas" className="space-y-2">
               <h3 className="c41-rotulo">Notas</h3>
@@ -252,7 +252,7 @@ export default async function CicloPage({ params, searchParams }: { params: Prom
               </dl>
             )}
           </div>
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

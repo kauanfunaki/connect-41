@@ -13,7 +13,7 @@ import { ValorComTrocar } from "@/components/ui/ValorComTrocar";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { EscolhaMultipla } from "@/components/shared/EscolhaMultipla";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { mascarar, soDigitos, type TipoDeMascara } from "@/lib/dp2/mascaras";
 import type { Opcao } from "@/components/shared/SearchableSelect";
 import { NOMES_DOS_DIAS } from "@/lib/dp2/horarios";

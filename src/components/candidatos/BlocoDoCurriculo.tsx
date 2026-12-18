@@ -11,7 +11,7 @@ import { DocumentUploadForm } from "@/components/documents/DocumentUploadForm";
 import { formatInstantDate } from "@/lib/format";
 import { listaNatural } from "@/lib/recrutamento/fichaDoCandidato";
 import type { AiExtractState } from "@/app/(app)/candidatos/[id]/ai-actions";
-import { IconeDoArquivo } from "./IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 
 export type ArquivoDoCurriculo = {
   nome: string;
@@ -91,7 +91,7 @@ export function BlocoDoCurriculo({ personId, arquivo, resumo, podeEditar, ler }:
 
       {arquivo ? (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
-          <IconeDoArquivo nome={arquivo.nome} />
+          <IconeDoArquivo nome={arquivo.nome} aparencia="etiqueta" />
           <div className="min-w-0 flex-1 basis-40">
             <p className="truncate text-ui font-semibold text-fg" title={arquivo.nome}>
               {arquivo.nome}

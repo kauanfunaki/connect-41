@@ -10,7 +10,7 @@ import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { AbasDaDre } from "@/components/dre/AbasDaDre";
 import { SeletorDeAnalise } from "@/components/dre/analises/SeletorDeAnalise";
 import { ANALISES_DA_DRE, analiseDaUrl, hrefDaAnalise } from "@/lib/dre/analisesDaTela";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import {

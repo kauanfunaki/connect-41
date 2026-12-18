@@ -7,7 +7,7 @@ import { canManageSector } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { TrainingForm } from "@/components/treinamentos/TrainingForm";
 import { TabelaDeParticipacoes } from "@/components/treinamentos/TabelaDeParticipacoes";
 import { criarTreinamento } from "./actions";
@@ -221,9 +221,9 @@ export default async function TreinamentosPage({ searchParams }: { searchParams:
 
       {/* Criar numa janela com o rodapé padrão (X10): era o painel ao lado. */}
       {canManage && umSo(params.novo) === "1" && (
-        <PainelDeCadastro titulo="Novo treinamento" voltarPara="/treinamentos" janela>
+        <JanelaDeCadastro titulo="Novo treinamento" voltarPara="/treinamentos" lugar="centro">
           <TrainingForm action={criarTreinamento} cancelHref="/treinamentos" />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

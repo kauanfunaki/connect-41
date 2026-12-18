@@ -14,7 +14,7 @@ import { ehUuid, relatorioSchema } from "@/lib/contabil-core/entradas";
 import { ABAS, mesAtual, ROTULO_DO_REGIME, type Aba } from "@/lib/contabil-core/tela";
 import { empresasParaLigar, listarEmpresas, regimeDoCadastro } from "@/lib/contabil-core/servidor/cadastros";
 import { LigarEmpresa } from "@/components/contabil-core/Formularios";
-import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { CarteiraDoEscritorio } from "@/components/contabil-core/Painel";

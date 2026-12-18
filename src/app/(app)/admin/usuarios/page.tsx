@@ -6,7 +6,7 @@ import { getAuthContext, isFullWrite, podeExcluir } from "@/lib/auth/context";
 import { assignableRoles, ROLE_OPTIONS } from "@/lib/roles";
 import { PersonType } from "@/generated/prisma/enums";
 import { ROLE_LABELS } from "@/lib/roles";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { UsuarioForm } from "@/components/admin/UsuarioForm";
 import { AtendimentoDoUsuario } from "@/components/admin/AtendimentoDoUsuario";
 import { vincularUsuarioPessoa } from "@/app/(app)/pessoas/actions";
@@ -115,7 +115,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
       />
 
       {novo === "1" && (
-        <PainelDeCadastro titulo="Novo usuário" voltarPara="/admin/usuarios" largo>
+        <JanelaDeCadastro titulo="Novo usuário" voltarPara="/admin/usuarios" largo>
           {seatCheck.allowed ? (
             <UsuarioForm
               action={criarUsuario}
@@ -128,10 +128,10 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
               <p className="text-fg">{seatCheck.reason}</p>
             </Aviso>
           )}
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
       {emEdicao && (
-        <PainelDeCadastro titulo="Editar usuário" voltarPara="/admin/usuarios" largo>
+        <JanelaDeCadastro titulo="Editar usuário" voltarPara="/admin/usuarios" largo>
           {/* Os acessos da pessoa na Auditoria (06/12/2026, MEL-1112): só quem vê a Auditoria. */}
           {ctx.role === "SUPER_ADMIN" && (
             <Button href={hrefDosAcessosDaPessoa(emEdicao.id)} variant="link" size="sm" className="self-start mb-3">
@@ -164,7 +164,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
               vincularPessoa={vincularUsuarioPessoa}
             />
           )}
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

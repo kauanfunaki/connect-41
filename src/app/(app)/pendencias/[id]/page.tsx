@@ -14,7 +14,7 @@ import { ResponderNaConversa } from "@/components/pendencias/ResponderNaConversa
 import { AreaDaConversa } from "@/components/shared/AreaDaConversa";
 import { TelaDeConversa } from "@/components/shared/TelaDeConversa";
 import { NoLugarDoCompositor } from "@/components/shared/PecasDaConversa";
-import { InfoRow } from "@/components/empresas/InfoRow";
+import { ParesRotuloValor } from "@/components/ui/ParesRotuloValor";
 import { AcoesDaPendencia } from "@/components/pendencias/AcoesDaPendencia";
 import { SeloDoPrazo, SeloDoStatus } from "@/components/pendencias/SelosDaPendencia";
 import { carregarPendencia, lembretesDaPendencia } from "@/lib/financeiro/pendencias/consultas";
@@ -118,26 +118,33 @@ export default async function PendenciaPage({
           <div className="flex flex-col gap-4">
             <Card className="p-4 flex flex-col gap-4">
               <h2 className="text-card-title font-semibold text-fg">Pendência</h2>
-              <div className="flex flex-col gap-3">
-                <InfoRow label="Tipo" value={ROTULO_DO_TIPO[p.tipo]} />
-                <InfoRow label="Setor" value={labels[setor] ?? setor} />
-                <InfoRow label="Aberta por" value={`${p.abertaPor} · ${formatInstantDateTime(p.abertaEm)}`} />
-                <InfoRow label="Prazo" value={p.prazo ? formatInstantDate(p.prazo) : "Sem prazo"} mono />
-                {/* Rótulo em cima e valor embaixo, como as outras fichas. Na
-                    empresa da pendência: sem ela, a tela de contas abriria na
-                    última empresa aberta. */}
-                {p.lancamento && (
-                  <InfoRow label="Lançamento vinculado">
-                    <Link
-                      href={`${p.lancamento.kind === "PAGAR" ? "/pagar" : "/receber"}?recorte=todas&empresa=${encodeURIComponent(p.empresaId)}`}
-                      className="text-brand hover:underline"
-                    >
-                      {p.lancamento.kind === "PAGAR" ? "a pagar" : "a receber"} · {p.lancamento.contraparteNome} ·{" "}
-                      {moeda(centavosDeDecimal(p.lancamento.valor))} · vence {formatInstantDate(p.lancamento.vencimento)}
-                    </Link>
-                  </InfoRow>
-                )}
-              </div>
+              <ParesRotuloValor
+                disposicao="grade"
+                colunas="grid-cols-1 gap-y-3"
+                leitura
+                vazio="—"
+                pares={[
+                  { rotulo: "Tipo", valor: ROTULO_DO_TIPO[p.tipo] },
+                  { rotulo: "Setor", valor: labels[setor] ?? setor },
+                  { rotulo: "Aberta por", valor: `${p.abertaPor} · ${formatInstantDateTime(p.abertaEm)}` },
+                  { rotulo: "Prazo", valor: p.prazo ? formatInstantDate(p.prazo) : "Sem prazo", mono: true },
+                  // Rótulo em cima e valor embaixo, como as outras fichas. Na
+                  // empresa da pendência: sem ela, a tela de contas abriria na
+                  // última empresa aberta.
+                  {
+                    rotulo: "Lançamento vinculado",
+                    valor: p.lancamento ? (
+                      <Link
+                        href={`${p.lancamento.kind === "PAGAR" ? "/pagar" : "/receber"}?recorte=todas&empresa=${encodeURIComponent(p.empresaId)}`}
+                        className="text-brand hover:underline"
+                      >
+                        {p.lancamento.kind === "PAGAR" ? "a pagar" : "a receber"} · {p.lancamento.contraparteNome} ·{" "}
+                        {moeda(centavosDeDecimal(p.lancamento.valor))} · vence {formatInstantDate(p.lancamento.vencimento)}
+                      </Link>
+                    ) : false,
+                  },
+                ]}
+              />
               {podeAgir && (
                 <div className="border-t border-border-soft pt-3">
                   <AcoesDaPendencia id={p.id} status={p.status} />

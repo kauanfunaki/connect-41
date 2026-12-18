@@ -1,6 +1,6 @@
 import { Archive, FileSearch, Fuel } from "lucide-react";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
-import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { ResultadoProFrotas } from "@/components/bpo/proFrotas/ResultadoProFrotas";
 import { ValidacaoProFrotas } from "@/components/bpo/proFrotas/ValidacaoProFrotas";
 import { ValidacoesSalvas } from "@/components/bpo/proFrotas/ValidacoesSalvas";

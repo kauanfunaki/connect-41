@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { NovaVersao } from "@/components/dre/orcamento/NovaVersao";

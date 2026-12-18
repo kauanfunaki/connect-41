@@ -27,7 +27,7 @@ import { formatarBytes } from "@/lib/fileSize";
 import { formatCalendarDate, formatInstantDateTime } from "@/lib/format";
 import { situacaoDoVencimento } from "@/lib/drive/regras";
 import { rotuloDoConteudo, seloDosSetores, tipoDoArquivo, type ArquivoNaTela, type PastaNaTela } from "@/lib/drive/tela";
-import { IconeDoArquivo } from "./IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { SeloDeQuemVe } from "./QuemVeAPasta";
 import { SeloDaSituacao } from "./RegrasDaPasta";
 

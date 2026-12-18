@@ -15,7 +15,7 @@ import { ToggleModuleButton } from "@/components/admin/ToggleModuleButton";
 import { MoverModuloPara } from "@/components/admin/MoverModuloPara";
 import { TambemEmSetores } from "@/components/admin/TambemEmSetores";
 import { TelasDoMenuGeral, type TelaDaConfiguracao } from "@/components/admin/TelasDoMenuGeral";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { SetorForm } from "@/components/admin/SetorForm";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
@@ -604,12 +604,12 @@ export default async function SetoresPage({
       </div>
 
       {novo === "1" && (
-        <PainelDeCadastro titulo="Novo setor" voltarPara={aqui}>
+        <JanelaDeCadastro titulo="Novo setor" voltarPara={aqui}>
           <SetorForm action={criarSetor} cancelHref={aqui} />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
       {emEdicao && (
-        <PainelDeCadastro titulo="Editar setor" voltarPara={aqui}>
+        <JanelaDeCadastro titulo="Editar setor" voltarPara={aqui}>
           <SetorForm
             key={emEdicao.id}
             action={atualizarSetor}
@@ -624,7 +624,7 @@ export default async function SetoresPage({
               order: emEdicao.order,
             }}
           />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

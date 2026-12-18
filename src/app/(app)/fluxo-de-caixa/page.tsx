@@ -22,7 +22,7 @@ import {
 import { fluxoRealizado, projecaoPorJanela, consolidarPorEmpresa } from "@/lib/financeiro/fluxo";
 import { competenciaValida, competenciaDoInstante, competenciasAte, rotuloDaCompetencia } from "@/lib/financeiro/periodo";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { escopoFinanceiroDaEscolha } from "@/lib/empresas/escopoDaEscolha";
 import { CategoriasDoCliente } from "@/components/financeiro/CategoriasDoCliente";

@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import type { ItemDaLixeira } from "@/lib/drive/servidor";
 import { restaurar } from "@/app/(app)/arquivos/actions";
-import { IconeDoArquivo } from "./IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 
 const QUANDO: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
 

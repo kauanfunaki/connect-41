@@ -11,7 +11,7 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { DepartmentForm } from "@/components/empresas/DepartmentForm";
 import { excluirDepartment, criarDepartment, atualizarDepartment } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
@@ -25,7 +25,7 @@ export default async function DepartamentosPage({
   searchParams: Promise<{ novo?: string; editar?: string }>;
 }) {
   const { id: idDaRota } = await params;
-  // Criar e editar no painel ao lado (lote 5, 28/10/2026) — ver `PainelDeCadastro`.
+  // Criar e editar no painel ao lado (lote 5, 28/10/2026) — ver `JanelaDeCadastro`.
   const { novo, editar } = await searchParams;
   const ctx = await getAuthContext();
   // A empresa pelo uuid ou pelo id curto, /empresas/empresa-301/… (10/11/2026, pedido do Kauan).
@@ -101,14 +101,14 @@ export default async function DepartamentosPage({
         </CascoDaTabela>
       )}
       {canManage && novo === "1" && (
-        <PainelDeCadastro titulo="Novo departamento" voltarPara={listaHref}>
+        <JanelaDeCadastro titulo="Novo departamento" voltarPara={listaHref}>
           <DepartmentForm action={criarDepartment} companyId={companyId} cancelHref={listaHref} />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
       {emEdicao && (
-        <PainelDeCadastro titulo="Editar departamento" voltarPara={listaHref}>
+        <JanelaDeCadastro titulo="Editar departamento" voltarPara={listaHref}>
           <DepartmentForm key={emEdicao.id} action={atualizarDepartment} companyId={companyId} cancelHref={listaHref} defaultValues={{ id: emEdicao.id, name: emEdicao.name }} />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );
