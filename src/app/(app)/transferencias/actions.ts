@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { rodarGatilhosDosQuadros } from "@/lib/kanban/gatilhosServidor";
+import { abrirTarefasRecebidas, concluirTarefaDaOrigem } from "@/lib/kanban/origensRecebidasServidor";
 import { getPrisma } from "@/lib/prisma";
 import { arquivosDoFormulario } from "@/lib/financeiro/pendencias/armazenamento";
 import { desfazerAnexos, guardarAnexosDaTransferencia } from "@/lib/transferencias/anexos";
@@ -316,6 +317,8 @@ export async function criarHandoff(
   // O cartão no quadro do setor que ligou o gatilho (17/12/2026, FUN-1425): na hora,
   // e não na passada de 15 em 15 minutos. Depois da resposta, para não atrasar.
   after(() => rodarGatilhosDosQuadros({ tenantId: ctx.tenantId, evento: "transferencia.no_setor" }).catch((err) => console.error("[criarHandoff] gatilhos dos quadros", err)));
+  // E a tarefa da abertura automática do setor que ligou a opção (18/12/2026, FUN-1472).
+  after(() => abrirTarefasRecebidas({ tenantId: ctx.tenantId, origem: "TRANSFERENCIA_RECEBIDA" }).catch((err) => console.error("[criarHandoff] abertura automática", err)));
 
   revalidatePath("/transferencias");
   // Depois de enviar, abre a transferência criada (10/11/2026, pedido do
@@ -426,6 +429,13 @@ export async function mudarAParte(
     entityId: parte.handoff.id,
     metadata: { sectorCode: parte.sectorCode, de: parte.status, para },
   });
+
+  // Finalizar a parte conclui a tarefa que ela abriu no quadro do setor (18/12/2026, FUN-1472).
+  if (para === "DONE") {
+    await concluirTarefaDaOrigem(ctx.tenantId, { handoffSectorId: parte.id }, { userId: ctx.userId, motivo: "Concluída junto com a parte da transferência" }).catch((err) =>
+      console.error("[mudarAParte] tarefa do quadro", err),
+    );
+  }
 
   const { labels: sectorLabels } = await getSectorMaps(ctx.tenantId);
   const setor = sectorLabel(sectorLabels, parte.sectorCode);

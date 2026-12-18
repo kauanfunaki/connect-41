@@ -967,6 +967,7 @@
   "src/app/(app)/setor/[code]/abertura-automatica/actions.ts#alternarGatilho": "generico",
   "src/app/(app)/setor/[code]/abertura-automatica/actions.ts#criarGatilho": "generico",
   "src/app/(app)/setor/[code]/abertura-automatica/actions.ts#excluirGatilho": "generico",
+  "src/app/(app)/setor/[code]/abertura-automatica/actions.ts#salvarAberturaDaOrigemRecebida": "generico",
   "src/app/(app)/setor/[code]/abertura-automatica/actions.ts#salvarAberturaDosProcessos": "generico",
   "src/app/(app)/setor/[code]/abertura-automatica/page.tsx#default": "generico",
   "src/app/(app)/setor/[code]/actions.ts#salvarVisaoDosQuadros": "generico",

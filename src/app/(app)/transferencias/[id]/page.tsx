@@ -32,7 +32,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { tempoRelativo } from "@/lib/notificacoes/tempo";
 import { registrarVisualizacao } from "../actions";
 import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
-import { enderecoDe, idCurto } from "@/lib/enderecoCurto";
+import { enderecoDaTarefa, enderecoDe, idCurto } from "@/lib/enderecoCurto";
 import {
   aggregateHandoffStatus,
   canReadSectorInstruction,
@@ -56,6 +56,7 @@ import {
   ultimaDevolucao,
 } from "@/lib/handoffAtividade";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { tarefasDasPartes } from "@/lib/kanban/origensRecebidasServidor";
 
 const DATA_E_HORA: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" };
 
@@ -164,6 +165,9 @@ export default async function HandoffDetailPage({
     createdAt: e.createdAt,
   }));
   const mencionaveis = pessoasDoEscritorio.filter((u) => u.active).map((u) => ({ id: u.id, name: u.name }));
+
+  // A tarefa que cada parte abriu no quadro do setor (18/12/2026, FUN-1472).
+  const tarefasNoQuadro = await tarefasDasPartes(ctx.tenantId, handoff.sectors.map((s) => s.id));
 
   // ─── Cada parte, com o que quem olha pode fazer nela ──────────────────────
   const partes = handoff.sectors.map((s) => {
@@ -424,6 +428,10 @@ export default async function HandoffDetailPage({
                   quem: t.doneAt ? `${t.doneBy?.name ?? "Usuário removido"}, em ${formatInstantDateTime(t.doneAt, DATA_E_HORA)}` : null,
                 }))}
                 podeMarcarTarefas={p.marcaTarefas}
+                tarefaNoQuadro={(() => {
+                  const t = tarefasNoQuadro.get(p.s.id);
+                  return t ? { href: enderecoDaTarefa(t.pipelineId, t), numero: t.number } : null;
+                })()}
                 nota={
                   p.s.status === "RETURNED"
                     ? `Devolvida ${aoSetor(origem)}. A parte volta para cá quando quem pediu responder e reenviar.`

@@ -78,3 +78,58 @@ export const NAO_EXCLUI_LISTA_AUTOMATICA =
   "Esta lista é automática: os processos societários viram cartão nela. Em vez de excluir, desligue a abertura automática do setor.";
 export const NAO_EXCLUI_DESTINO =
   "Processos societários viram cartão nesta lista. Escolha outra lista em Quadro de tarefas › Abertura automática antes de excluí-la.";
+
+// ─── Transferência e chamado recebidos (18/12/2026, FUN-1472) ────────────────
+//
+// Duas opções do setor, desligadas por padrão (sem linha = desligada): a parte
+// da transferência que chega ao setor e o chamado que chega ao setor que atende
+// viram tarefa na lista escolhida, com o responsável, o prazo e o link da
+// origem. Finalizar a parte ou encerrar o chamado conclui a tarefa. O inverso
+// (concluir a tarefa encerra a origem) não é feito: finalizar a parte avisa
+// quem pediu e encerrar o chamado pede a resposta e a classificação — passos
+// que a tarefa não tem como dar.
+
+export const ORIGENS_RECEBIDAS = ["TRANSFERENCIA_RECEBIDA", "CHAMADO_RECEBIDO"] as const;
+export type OrigemRecebida = (typeof ORIGENS_RECEBIDAS)[number];
+
+export function ehOrigemRecebida(v: unknown): v is OrigemRecebida {
+  return typeof v === "string" && (ORIGENS_RECEBIDAS as readonly string[]).includes(v);
+}
+
+export const ROTULO_DA_ORIGEM_RECEBIDA: Record<OrigemRecebida, string> = {
+  TRANSFERENCIA_RECEBIDA: "Transferência recebida vira tarefa",
+  CHAMADO_RECEBIDO: "Chamado recebido vira tarefa",
+};
+
+/** O que a tela escreve sobre a origem, embaixo do nome. */
+export const DESCRICAO_DA_ORIGEM_RECEBIDA: Record<OrigemRecebida, string> = {
+  TRANSFERENCIA_RECEBIDA:
+    "Cada transferência que chega ao setor vira tarefa na lista escolhida, com quem responde pela parte, o prazo e o link da transferência. Finalizar a parte conclui a tarefa.",
+  CHAMADO_RECEBIDO:
+    "Cada chamado que chega ao setor vira tarefa na lista escolhida, com o responsável do chamado, o prazo de solução e o link do chamado. Resolver ou cancelar o chamado conclui a tarefa.",
+};
+
+/** Ligada só com linha, ativa e com a lista escolhida; o resto é desligada. */
+export function origemRecebidaLigada(config: ConfiguracaoGravada): { ligada: false } | { ligada: true; pipelineId: string } {
+  if (!config || !config.ativo || !config.pipelineId) return { ligada: false };
+  return { ligada: true, pipelineId: config.pipelineId };
+}
+
+/** O formulário da origem recebida: como o dos processos, mas sem lista padrão — ligar pede a lista. */
+export function lerFormularioDaOrigemRecebida(form: { get(nome: string): unknown }): FormularioDaAbertura {
+  const lido = lerFormularioDaAbertura(form);
+  if (!lido.ok) return lido;
+  if (lido.ativo && !lido.pipelineId) return { ok: false, erro: "Escolha a lista onde a tarefa nasce." };
+  return lido;
+}
+
+/** A prioridade do chamado na escala das tarefas (1 é Alta, 2 é Urgente, 0 não marca nada). */
+export const PRIORIDADE_DO_CHAMADO: Record<"BAIXA" | "MEDIA" | "ALTA" | "URGENTE", number> = { BAIXA: 0, MEDIA: 0, ALTA: 1, URGENTE: 2 };
+
+/** Quantos dias para trás a passada olha: ligar não despeja o passado no quadro. */
+export const JANELA_DAS_ORIGENS_EM_DIAS = 30;
+
+/** Desde quando a origem conta: o que chegou depois de a opção ser salva, e nos últimos 30 dias. */
+export function desdeQuandoConta(salvaEm: Date, agora: Date = new Date()): Date {
+  return new Date(Math.max(salvaEm.getTime(), agora.getTime() - JANELA_DAS_ORIGENS_EM_DIAS * 86_400_000));
+}

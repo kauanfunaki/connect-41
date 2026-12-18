@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // diante): o que foi criado depois de ligado o gatilho vira uma tarefa só.
 const prisma = {
   gatilhoDoQuadro: { findMany: vi.fn() },
-  disparoDoGatilho: { findMany: vi.fn() },
+  disparoDoGatilho: { findMany: vi.fn(), create: vi.fn() },
   pipeline: { findFirst: vi.fn() },
+  // A tarefa que a origem já abriu (18/12/2026, FUN-1472).
+  pipelineItem: { findFirst: vi.fn() },
   serviceRequest: { findMany: vi.fn() },
   dp2Rescisao: { findMany: vi.fn() },
   dp2Ferias: { findMany: vi.fn() },
@@ -50,6 +52,8 @@ beforeEach(() => {
   modulos.isModuleEnabled.mockResolvedValue(true);
   prisma.pipeline.findFirst.mockResolvedValue({ stages: [{ id: "entrada" }] });
   prisma.disparoDoGatilho.findMany.mockResolvedValue([]);
+  prisma.disparoDoGatilho.create.mockResolvedValue({});
+  prisma.pipelineItem.findFirst.mockResolvedValue(null);
 });
 
 describe("solicitação do portal chegou ao setor", () => {
@@ -106,6 +110,20 @@ describe("transferência chegou ao setor (FUN-1425)", () => {
     expect(criadas[0].description).toContain("Conferir o &lt;saldo&gt;");
     expect(criadas[0].description).toContain("<li>Baixar a inscrição</li>");
     expect(criadas[0].description).toContain("pelo setor Societário");
+    // A parte fica na coluna única da tarefa (18/12/2026, FUN-1472).
+    expect(criadas[0]).toMatchObject({ handoffSectorId: "p1" });
+  });
+
+  it("a parte que já virou tarefa (pela abertura automática do setor) não abre outra: só registra o disparo", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("transferencia.no_setor", "fiscal")]);
+    prisma.handoffSector.findMany.mockResolvedValue([parte()]);
+    prisma.company.findMany.mockResolvedValue([]);
+    prisma.person.findMany.mockResolvedValue([]);
+    prisma.pipelineItem.findFirst.mockResolvedValue({ id: "ja-existe" });
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(0);
+    expect(criadas).toHaveLength(0);
+    expect(prisma.pipelineItem.findFirst.mock.calls[0][0].where).toEqual({ tenantId: "t1", handoffSectorId: "p1" });
+    expect(prisma.disparoDoGatilho.create.mock.calls[0][0].data).toMatchObject({ gatilhoId: "g-transferencia.no_setor", origemTipo: "HandoffSector", origemId: "p1", pipelineItemId: "ja-existe" });
   });
 
   it("empresa que não existe mais: abre sem vínculo e sem responsável", async () => {

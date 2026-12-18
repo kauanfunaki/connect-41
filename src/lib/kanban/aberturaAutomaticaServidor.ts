@@ -5,7 +5,7 @@
 import { getPrisma } from "@/lib/prisma";
 import { isModuleEnabled, setorDoModulo } from "@/lib/modules";
 import { listasDoSetorPorEspaco, type ListaParaOAssunto } from "@/lib/solicitacoes/cartao";
-import { LISTA_DOS_PROCESSOS, destinoDaAbertura, type DestinoDaAbertura } from "./aberturaAutomatica";
+import { LISTA_DOS_PROCESSOS, ORIGENS_RECEBIDAS, destinoDaAbertura, origemRecebidaLigada, type DestinoDaAbertura, type OrigemRecebida } from "./aberturaAutomatica";
 import { MODULO_DOS_PROCESSOS } from "./cartaoDoProcessoServidor";
 
 export type PainelDaAbertura = {
@@ -33,6 +33,13 @@ export type PainelDaAbertura = {
   };
   recorrentes: { ativas: number; total: number };
   porRegime: { ativos: number; total: number };
+  /** Transferência e chamado recebidos (18/12/2026, FUN-1472): cada opção, desligada sem linha. */
+  recebidas: Record<
+    OrigemRecebida,
+    { ligada: boolean; pipelineId: string | null; nomeDaLista: string | null; tarefas: number; atualizadoEm: Date | null; atualizadoPor: string | null }
+  >;
+  /** Todas as listas ativas do setor, por espaço: a tarefa da transferência e do chamado pode ir para qualquer uma. */
+  listasDoSetor: { espaco: string; listas: ListaParaOAssunto[] }[];
 };
 
 export async function painelDaAbertura(tenantId: string, sectorCode: string): Promise<PainelDaAbertura> {
@@ -66,6 +73,34 @@ export async function painelDaAbertura(tenantId: string, sectorCode: string): Pr
     prisma.modeloDeObrigacao.count({ where: { tenantId, sectorCode } }),
     prisma.modeloDeObrigacao.count({ where: { tenantId, sectorCode, active: true } }),
   ]);
+  const [configsRecebidas, todasAsListas, tarefasDasTransferencias, tarefasDosChamados] = await Promise.all([
+    prisma.aberturaAutomatica.findMany({
+      where: { tenantId, sectorCode, origem: { in: [...ORIGENS_RECEBIDAS] } },
+      select: { origem: true, ativo: true, pipelineId: true, updatedAt: true, atualizadoPor: { select: { name: true } } },
+    }),
+    prisma.pipeline.findMany({
+      where: { tenantId, sectorCode, active: true },
+      orderBy: [{ space: { order: "asc" } }, { space: { name: "asc" } }, { name: "asc" }],
+      select: { id: true, name: true, sectorCode: true, space: { select: { name: true } }, folder: { select: { name: true } } },
+    }),
+    prisma.pipelineItem.count({ where: { tenantId, handoffSectorId: { not: null }, pipeline: { sectorCode } } }),
+    prisma.pipelineItem.count({ where: { tenantId, helpdeskTicketId: { not: null }, pipeline: { sectorCode } } }),
+  ]);
+  const nomeDaLista = new Map(todasAsListas.map((l) => [l.id, `${l.space.name} › ${l.folder ? `${l.folder.name} › ` : ""}${l.name}`]));
+  const recebida = (origem: OrigemRecebida, tarefas: number) => {
+    const c = configsRecebidas.find((x) => x.origem === origem);
+    // A lista que não é mais do setor (ou foi desativada) não conta: a opção fica desligada até escolherem outra.
+    const pipelineId = c?.pipelineId && nomeDaLista.has(c.pipelineId) ? c.pipelineId : null;
+    const estado = origemRecebidaLigada(c ? { ativo: c.ativo, pipelineId } : null);
+    return {
+      ligada: estado.ligada,
+      pipelineId,
+      nomeDaLista: pipelineId ? nomeDaLista.get(pipelineId)! : null,
+      tarefas,
+      atualizadoEm: c?.updatedAt ?? null,
+      atualizadoPor: c?.atualizadoPor?.name ?? null,
+    };
+  };
 
   // A lista padrão fica fora do seletor das escolhidas: ela é a opção "padrão".
   const escolhiveis = listas
@@ -98,5 +133,13 @@ export async function painelDaAbertura(tenantId: string, sectorCode: string): Pr
     },
     recorrentes: { ativas: recorrentesAtivas, total: recorrentes },
     porRegime: { ativos: modelosAtivos, total: modelos },
+    recebidas: {
+      TRANSFERENCIA_RECEBIDA: recebida("TRANSFERENCIA_RECEBIDA", tarefasDasTransferencias),
+      CHAMADO_RECEBIDO: recebida("CHAMADO_RECEBIDO", tarefasDosChamados),
+    },
+    listasDoSetor: listasDoSetorPorEspaco(
+      todasAsListas.map((l) => ({ id: l.id, setor: l.sectorCode, espaco: l.space.name, nome: l.folder ? `${l.folder.name} › ${l.name}` : l.name })),
+      sectorCode,
+    ),
   };
 }
