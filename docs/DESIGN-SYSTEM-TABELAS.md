@@ -122,6 +122,53 @@ para os Arquivos.
   é a página `/arquivos/procurar`, que só procura no clique, com o aviso de que
   pode demorar.
 
+### A linha que abre na própria lista, arrastar e soltar e os atalhos (18/12/2026, MEL-1477)
+
+Fase 2 do redesenho dos Arquivos, nas escolhas do Kauan (E1, G1 e H1 da página
+de alternativas). As duas primeiras regras valem para qualquer lista com árvore;
+as outras, só para os Arquivos.
+
+**Para qualquer lista com árvore:**
+
+- **A setinha abre na própria lista** (`SetaDaPasta` e `SemSeta`,
+  `arquivos/LinhasDoNavegador`; a regra pura em `lib/drive/arvore.ts`): ▸ fechada,
+  ▾ aberta, `IconButton` `sm` com 44 px no celular, fora da ordem do Tab (a linha
+  anda pelas setas). O de dentro vem logo embaixo, recuado um passo por nível
+  pela classe `.c41-recuo` com `--nivel` (1,25 rem na tabela; 0,75 rem no item do
+  celular) — nunca `pl-[…]` por nível. O ícone vira a pasta aberta. A linha sem
+  setinha leva o `SemSeta`, para os nomes do mesmo nível alinharem. A ordem da
+  coluna vale em cada nível, as pastas antes. A tabela é `role="treegrid"`, a
+  linha leva `aria-level` e, quando abre, `aria-expanded`; ↑ ↓ andam, → abre (ou
+  desce), ← fecha (ou sobe), Espaço marca, Enter é o do link.
+- **Carrega quando abre**, e o que ainda vem fica numa linha de apoio no nível
+  dos filhos (`LinhaDeApoio`): "Carregando “Folha”…" (`Carregando`), o erro com
+  "Tentar de novo" e "Mostrar mais N · M arquivos em “12” · Abrir a pasta" acima
+  de 50. A linha de apoio ocupa só a coluna do nome; as outras ficam vazias, sem
+  `colSpan`.
+
+**Só nos Arquivos:**
+
+- **O que estava aberto volta aberto** na mesma aba do navegador, por empresa
+  (`sessionStorage`), e "Recolher tudo" fica na barra enquanto houver pasta
+  aberta. Entrar numa pasta recomeça a árvore a partir dela.
+- **A seleção atravessa as pastas abertas**: fechar não desmarca o de dentro, a
+  caixa do cabeçalho marca só o que está à vista, e a barra do lote diz "em 2
+  pastas". O lote confere cada item no caminho dele e o "Desfazer" devolve cada
+  um à pasta de onde saiu.
+- **Arrastar e soltar** (`arquivos/ArrastarNaLista`): arquivos do computador
+  soltos na lista vão para a pasta aberta; em cima de uma pasta, para ela — o
+  envio é a janela de sempre (`EnvioDeArquivos`), que já abre enviando. Uma
+  linha (ou a seleção) solta em cima de uma pasta muda de lugar, sem prévia, com
+  o "Desfazer" da faixa do lote. Enquanto se arrasta, a faixa `FaixaDeSoltar`
+  (`Aviso` `marca`) diz para onde vai e se o cliente vê, e a pasta de destino
+  acende com o contorno da marca. Só quem mexe arrasta; a pasta do modelo não.
+- **"Fixadas" e "Abertas por você"** (`arquivos/AtalhosDoInicio`): duas faixas
+  em cima da lista de empresas, cada uma com o rótulo em caixa alta (como os
+  atalhos das pastas) e cartões `Card` com link, numa fileira que rola de lado.
+  Faixa vazia não aparece. Fixa-se no "⋯" da pasta ("Fixar no início") e, na
+  empresa, no botão ao lado da "Ficha da empresa". O que a pessoa deixou de ver
+  some da faixa.
+
 ### Exceções (ficam fora do casco, de propósito)
 
 - **Planilha:** a DRE e seus relatórios (`TabelaDaDre`, `RelatorioAnual`,

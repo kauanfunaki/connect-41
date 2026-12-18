@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { FileDropzone, type ArquivoNaFila } from "@/components/ui/FileDropzone";
+import { useEffect, useRef, useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { FileDropzone, peneirarArquivos, type ArquivoNaFila } from "@/components/ui/FileDropzone";
 import { Button } from "@/components/ui/Button";
 import { uploadComProgresso } from "@/lib/uploadComProgresso";
 import { ACCEPT_DO_DRIVE, TAMANHO_MAXIMO_NO_DISCO } from "@/lib/drive/tipoDoArquivo";
@@ -25,7 +26,14 @@ type Props = {
    * servidor (`tamanhoMaximoNoDrive`), que é 100 MB com o bucket.
    */
   tamanhoMaximo?: number;
+  /**
+   * Os arquivos que a pessoa soltou na lista (18/12/2026, MEL-1477, G1): passam
+   * pela mesma conferência da área e já começam a subir ao abrir.
+   */
+  soltos?: readonly File[];
 };
+
+const fila = (files: readonly File[]): ArquivoNaFila[] => files.map((file) => ({ id: crypto.randomUUID(), file, progresso: 0, estado: "pendente" as const }));
 
 /**
  * Envio de vários arquivos para os Arquivos, um por vez com progresso — o
@@ -33,8 +41,11 @@ type Props = {
  * dizer qual arquivo está onde. Com falha, a fila fica mostrando qual deu erro,
  * e enviar de novo pula os que já entraram.
  */
-export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoCancelar = "Fechar", onEnviando, dica, tamanhoMaximo = TAMANHO_MAXIMO_NO_DISCO }: Props) {
-  const [fila, setFila] = useState<ArquivoNaFila[]>([]);
+export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoCancelar = "Fechar", onEnviando, dica, tamanhoMaximo = TAMANHO_MAXIMO_NO_DISCO, soltos }: Props) {
+  const maxSizeMb = Math.floor(tamanhoMaximo / (1024 * 1024));
+  // Os soltos na lista entram já conferidos; o recusado fica com o motivo, como na área.
+  const [inicio] = useState(() => (soltos ? peneirarArquivos(soltos, ACCEPT_DO_DRIVE, maxSizeMb) : null));
+  const [arquivos, setFila] = useState<ArquivoNaFila[]>(() => fila(inicio?.aceitos ?? []));
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -43,7 +54,7 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoC
   }
 
   async function enviar() {
-    if (fila.length === 0) return;
+    if (arquivos.length === 0) return;
     setErro(null);
     setEnviando(true);
     onEnviando?.(true);
@@ -51,7 +62,7 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoC
     let falhas = 0;
     // O mesmo lote para os arquivos enviados juntos: a regra da pasta resume o lote numa linha só (FUN-1335).
     const lote = crypto.randomUUID();
-    for (const item of fila) {
+    for (const item of arquivos) {
       if (item.estado === "concluido") continue;
       atualizar(item.id, { estado: "enviando", progresso: 0, erro: undefined });
       const form = new FormData();
@@ -77,25 +88,39 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoC
     onTerminou(ids, falhas);
   }
 
-  const pendentes = fila.filter((a) => a.estado !== "concluido").length;
+  const pendentes = arquivos.filter((a) => a.estado !== "concluido").length;
+
+  // Soltou na lista: sobe ao abrir, sem pedir o segundo clique (uma vez só).
+  const comecou = useRef(false);
+  useEffect(() => {
+    if (comecou.current || !inicio?.aceitos.length) return;
+    comecou.current = true;
+    void enviar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na abertura, com a fila que veio solta
+  }, []);
 
   return (
     <div className="flex flex-col gap-3">
       {dica && <p className="text-fs-3 text-fg-secondary">{dica}</p>}
       <FileDropzone
         accept={ACCEPT_DO_DRIVE}
-        maxSizeMb={Math.floor(tamanhoMaximo / (1024 * 1024))}
+        maxSizeMb={maxSizeMb}
         multiple
-        arquivos={fila}
+        arquivos={arquivos}
         desabilitado={enviando}
-        onAdicionar={(files) =>
-          setFila((prev) => [
-            ...prev,
-            ...files.map((file) => ({ id: crypto.randomUUID(), file, progresso: 0, estado: "pendente" as const })),
-          ])
-        }
+        onAdicionar={(files) => setFila((prev) => [...prev, ...fila(files)])}
         onRemover={(id) => setFila((prev) => prev.filter((a) => a.id !== id))}
       />
+      {inicio && inicio.problemas.length > 0 && (
+        <ul className="flex flex-col gap-1" role="alert">
+          {inicio.problemas.map((r) => (
+            <li key={r} className="flex items-start gap-1.5 text-helper text-danger">
+              <AlertCircle size={13} className="mt-0.5 shrink-0" aria-hidden />
+              {r}
+            </li>
+          ))}
+        </ul>
+      )}
       {erro && <p className="text-fs-3 text-danger" role="alert">{erro}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {onCancelar && (

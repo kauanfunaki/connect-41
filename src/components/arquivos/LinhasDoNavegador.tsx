@@ -1,23 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import {
   Blocks,
   CalendarClock,
+  ChevronDown,
+  ChevronRight,
   Download,
   Eye,
   Folder,
   FolderInput,
   FolderLock,
+  FolderOpen,
   KeyRound,
   Lock,
   MoveRight,
   Pencil,
   RotateCcw,
   Share2,
+  Star,
+  StarOff,
   Trash2,
   Wand2,
 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Carregando } from "@/components/ui/Carregando";
 import { COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { IconButton } from "@/components/ui/IconButton";
@@ -27,7 +35,7 @@ import { Selo } from "@/components/ui/Selo";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatCalendarDate, formatInstantDateTime } from "@/lib/format";
 import { situacaoDoVencimento } from "@/lib/drive/regras";
-import { dataRelativa, rotuloDeArquivos, rotuloDoConteudo, seloDosSetores, tipoCurto, tipoDoArquivo, type ArquivoNaTela, type PastaNaTela } from "@/lib/drive/tela";
+import { ARQUIVOS_AO_EXPANDIR, dataRelativa, rotuloDeArquivos, rotuloDoConteudo, seloDosSetores, tipoCurto, tipoDoArquivo, type ArquivoNaTela, type PastaNaTela } from "@/lib/drive/tela";
 import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { SeloDeQuemVe } from "./QuemVeAPasta";
 import { SeloDaSituacao } from "./RegrasDaPasta";
@@ -62,13 +70,69 @@ function DataDaLinha({ iso, hoje }: { iso: string | null; hoje: string }) {
   );
 }
 
+/**
+ * O que a linha leva da lista com a setinha ▸ (18/12/2026, MEL-1477, E1): o
+ * nível (o recuo), a setinha ou o espaço dela, os atributos da linha (o nível e
+ * o "aberta" do `treegrid`, e o arrastar e soltar do G1) e o destaque de
+ * quando algo está sendo solto em cima dela.
+ */
+export type DaArvore = {
+  /** 1 no nível de cima. */
+  nivel?: number;
+  /** A setinha (`SetaDaPasta`) ou o espaço dela, para os nomes alinharem. */
+  seta?: ReactNode;
+  linha?: HTMLAttributes<HTMLElement> & { [dado: `data-${string}`]: string | undefined };
+  /** Algo está sendo arrastado por cima desta pasta (G1). */
+  alvo?: boolean;
+};
+
+/** O recuo do nome pelo nível (`.c41-recuo` do globals.css): um passo por pasta de cima. */
+function recuo(nivel = 1): { className: string; style: CSSProperties } {
+  return { className: "c41-recuo", style: { "--nivel": Math.max(0, nivel - 1) } as CSSProperties };
+}
+
+/** A cor da linha: a marcada e o alvo de soltar (G1) acendem. */
+const corDaLinha = (escolhido: boolean | null, alvo?: boolean) => (alvo ? "bg-brand/12 outline-2 -outline-offset-2 outline-brand" : escolhido ? "bg-brand/8" : "");
+
+/**
+ * A setinha ▸/▾ da pasta (E1): abre na própria lista o que está dentro. No
+ * celular, o alvo de toque tem 44 px. O nome continua entrando na pasta.
+ */
+export function SetaDaPasta({ nome, aberta, onAlternar }: { nome: string; aberta: boolean; onAlternar: () => void }) {
+  return (
+    <span className={POR_CIMA}>
+      <IconButton
+        size="sm"
+        variant="ghost"
+        className="max-md:size-11"
+        aria-expanded={aberta}
+        aria-label={aberta ? `Fechar “${nome}” na lista` : `Abrir “${nome}” na lista`}
+        tabIndex={-1}
+        onClick={onAlternar}
+      >
+        {aberta ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+      </IconButton>
+    </span>
+  );
+}
+
+/** O lugar da setinha na linha sem ela (arquivo, pasta vazia): os nomes do mesmo nível ficam alinhados. */
+export function SemSeta() {
+  return <span className="w-7 shrink-0 max-md:hidden" aria-hidden />;
+}
+
 /** Abrir no navegador (PDF, imagem) ou baixar. */
 export function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = false): string {
   return `/api/arquivos/${a.id}${a.previa && !baixar ? "?ver=1" : ""}`;
 }
 
-type DaPasta = {
+type DaPasta = DaArvore & {
   pasta: PastaNaTela;
+  /** Aberta pela setinha: o ícone vira a pasta aberta. */
+  aberta?: boolean;
+  /** Fixada no topo dos Arquivos (H1); `undefined` onde não se fixa. */
+  fixada?: boolean;
+  onFixar?: () => void;
   href: string;
   hoje: string;
   podeMexer: boolean;
@@ -84,8 +148,8 @@ type DaPasta = {
   onExcluir: () => void;
 };
 
-function IconeDaPasta({ pasta }: { pasta: PastaNaTela }) {
-  const Icone = pasta.enviados ? FolderInput : pasta.setores.length > 0 ? FolderLock : Folder;
+function IconeDaPasta({ pasta, aberta }: { pasta: PastaNaTela; aberta?: boolean }) {
+  const Icone = pasta.enviados ? FolderInput : pasta.setores.length > 0 ? FolderLock : aberta ? FolderOpen : Folder;
   return <Icone size={18} className="shrink-0 text-brand" aria-hidden />;
 }
 
@@ -112,13 +176,20 @@ function SelosDaPasta({ pasta, naEmpresa, portalPor }: Pick<DaPasta, "pasta" | "
   );
 }
 
-function MenuDaPasta({ pasta, onRenomear, onMover, onCompartilhar, onExcluir }: DaPasta) {
+function MenuDaPasta({ pasta, podeMexer, fixada, onFixar, onRenomear, onMover, onCompartilhar, onExcluir }: DaPasta) {
   return (
     <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações da pasta ${pasta.nome}`} sempreMenu>
-      <ItemDoMenu icone={<Share2 size={14} />} onClick={onCompartilhar}>
-        Compartilhar
-      </ItemDoMenu>
-      {!pasta.daCasa && (
+      {onFixar && (
+        <ItemDoMenu icone={fixada ? <StarOff size={14} /> : <Star size={14} />} onClick={onFixar}>
+          {fixada ? "Desafixar do início" : "Fixar no início"}
+        </ItemDoMenu>
+      )}
+      {podeMexer && (
+        <ItemDoMenu icone={<Share2 size={14} />} onClick={onCompartilhar}>
+          Compartilhar
+        </ItemDoMenu>
+      )}
+      {podeMexer && !pasta.daCasa && (
         <>
           <ItemDoMenu icone={<Pencil size={14} />} onClick={onRenomear}>
             Renomear
@@ -153,13 +224,15 @@ function CaixaDaLinha({ escolhido, onEscolher, nome }: { escolhido: boolean; onE
  */
 export function LinhaDaPasta(p: DaPasta) {
   const { pasta, escolhido } = p;
+  const r = recuo(p.nivel);
   return (
-    <tr className={`group/linha relative ${escolhido ? "bg-brand/8" : ""}`}>
+    <tr {...p.linha} className={`group/linha relative ${corDaLinha(escolhido, p.alvo)}`}>
       {escolhido !== null && <CaixaDaLinha escolhido={escolhido} onEscolher={p.onEscolher} nome={pasta.nome} />}
       <td className={COLUNA_DO_NOME}>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <IconeDaPasta pasta={pasta} />
-          <Link href={p.href} className={`min-w-0 font-medium text-fg hover:text-brand ${LINHA_INTEIRA}`}>
+        <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${r.className}`} style={r.style}>
+          {p.seta}
+          <IconeDaPasta pasta={pasta} aberta={p.aberta} />
+          <Link href={p.href} data-foco className={`min-w-0 font-medium text-fg hover:text-brand ${LINHA_INTEIRA}`}>
             {pasta.nome}
           </Link>
           <span className="text-helper text-fg-muted tabular-nums" data-dica={rotuloDoConteudo(pasta.conteudo)}>
@@ -177,7 +250,7 @@ export function LinhaDaPasta(p: DaPasta) {
       <td className={`${COLUNA_DO_TAMANHO} text-fg-muted`}>—</td>
       <td className={`${VALOR} max-xl:hidden`}>—</td>
       <td className={COLUNA_PELO_CONTEUDO}>
-        {p.podeMexer && (
+        {(p.podeMexer || p.onFixar) && (
           <div className={ACOES_DA_LINHA}>
             <MenuDaPasta {...p} />
           </div>
@@ -190,14 +263,16 @@ export function LinhaDaPasta(p: DaPasta) {
 /** A linha da pasta no celular. */
 export function LinhaDaPastaNoCelular(p: DaPasta) {
   const { pasta, escolhido } = p;
+  const r = recuo(p.nivel);
   return (
-    <li className={`relative flex items-center gap-3 px-3 py-2.5 ${escolhido ? "bg-brand/8" : ""}`}>
+    <li {...p.linha} className={`relative flex items-center gap-3 px-3 py-2.5 ${r.className} ${corDaLinha(escolhido, p.alvo)}`} style={r.style}>
       {escolhido !== null && (
         <div className={POR_CIMA}>
           <Checkbox checked={escolhido} onChange={p.onEscolher} aria-label={`Selecionar ${pasta.nome}`} className="shrink-0" />
         </div>
       )}
-      <IconeDaPasta pasta={pasta} />
+      {p.seta}
+      <IconeDaPasta pasta={pasta} aberta={p.aberta} />
       <div className="min-w-0 flex-1">
         <Link href={p.href} className={`block wrap-anywhere text-ui font-medium text-fg ${LINHA_INTEIRA}`}>
           {pasta.nome}
@@ -207,7 +282,7 @@ export function LinhaDaPastaNoCelular(p: DaPasta) {
           <SelosDaPasta {...p} />
         </div>
       </div>
-      {p.podeMexer && (
+      {(p.podeMexer || p.onFixar) && (
         <div className={POR_CIMA}>
           <MenuDaPasta {...p} />
         </div>
@@ -216,7 +291,7 @@ export function LinhaDaPastaNoCelular(p: DaPasta) {
   );
 }
 
-type DoArquivo = {
+type DoArquivo = DaArvore & {
   arquivo: ArquivoNaTela;
   hoje: string;
   podeMexer: boolean;
@@ -241,6 +316,7 @@ const quemMandou = (a: ArquivoNaTela) => (a.peloCliente ? "Cliente" : a.enviadoP
 function NomeDoArquivo({ arquivo, className }: { arquivo: ArquivoNaTela; className: string }) {
   return (
     <a
+      data-foco
       href={enderecoDoArquivo(arquivo)}
       target={arquivo.previa ? "_blank" : undefined}
       rel="noreferrer"
@@ -337,11 +413,13 @@ function MenuDoArquivo({ arquivo, podeMexer, notaSigilosa, onNotaSigilosa, onRen
  */
 export function LinhaDoArquivo(p: DoArquivo) {
   const { arquivo, escolhido } = p;
+  const r = recuo(p.nivel);
   return (
-    <tr className={`group/linha relative ${escolhido ? "bg-brand/8" : ""}`}>
+    <tr {...p.linha} className={`group/linha relative ${corDaLinha(escolhido)}`}>
       {escolhido !== null && <CaixaDaLinha escolhido={escolhido} onEscolher={p.onEscolher} nome={arquivo.nome} />}
       <td className={COLUNA_DO_NOME}>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${r.className}`} style={r.style}>
+          {p.seta}
           <IconeDoArquivo nome={arquivo.nome} />
           <NomeDoArquivo arquivo={arquivo} className="flex-1 basis-40" />
           <span className={`${POR_CIMA} inline-flex flex-wrap items-center gap-1.5`}>
@@ -378,8 +456,9 @@ export function LinhaDoArquivo(p: DoArquivo) {
 /** A linha do arquivo no celular. */
 export function LinhaDoArquivoNoCelular(p: DoArquivo) {
   const { arquivo, escolhido } = p;
+  const r = recuo(p.nivel);
   return (
-    <li className={`relative flex items-center gap-3 px-3 py-2.5 ${escolhido ? "bg-brand/8" : ""}`}>
+    <li {...p.linha} className={`relative flex items-center gap-3 px-3 py-2.5 ${r.className} ${corDaLinha(escolhido)}`} style={r.style}>
       {escolhido !== null && (
         <div className={POR_CIMA}>
           <Checkbox checked={escolhido} onChange={p.onEscolher} aria-label={`Selecionar ${arquivo.nome}`} className="shrink-0" />
@@ -398,6 +477,80 @@ export function LinhaDoArquivoNoCelular(p: DoArquivo) {
       <div className={POR_CIMA}>
         <MenuDoArquivo {...p} />
       </div>
+    </li>
+  );
+}
+
+/**
+ * As linhas de apoio da setinha ▸ (E1), na coluna do nome e no nível dos
+ * filhos: "Carregando “Folha”…", o erro com "Tentar de novo" e o "Mostrar mais
+ * 47 · Abrir a pasta". As outras colunas ficam vazias — a linha não atravessa
+ * a tabela (a regra do `colSpan`, docs/DESIGN-SYSTEM-TABELAS.md).
+ */
+export type DeApoio = {
+  nivel: number;
+  /** A lista tem a coluna da caixa de marcar. */
+  comCaixa: boolean;
+  linha?: DaArvore["linha"];
+} & (
+  | { tipo: "carregando"; nome: string }
+  | { tipo: "erro"; erro: string; onTentarDeNovo: () => void }
+  | { tipo: "mais"; nome: string; faltam: number; total: number; carregando: boolean; hrefDaPasta: string; onMostrarMais: () => void }
+);
+
+function ConteudoDeApoio(p: DeApoio) {
+  if (p.tipo === "carregando") return <Carregando>Carregando “{p.nome}”…</Carregando>;
+  if (p.tipo === "erro")
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2 text-ui text-danger" role="alert">
+        {p.erro}
+        <Button type="button" variant="linkMuted" size="xs" onClick={p.onTentarDeNovo}>
+          Tentar de novo
+        </Button>
+      </span>
+    );
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-ui text-fg-muted tabular-nums">
+      <Button type="button" variant="linkMuted" size="xs" data-foco onClick={p.onMostrarMais} loading={p.carregando} loadingLabel="Carregando…">
+        Mostrar mais {Math.min(p.faltam, ARQUIVOS_AO_EXPANDIR)}
+      </Button>
+      <span aria-hidden>·</span>
+      <span>
+        {rotuloDeArquivos(p.total)} em “{p.nome}”
+      </span>
+      <span aria-hidden>·</span>
+      <Link href={p.hrefDaPasta} className="text-fg-secondary hover:text-brand hover:underline">
+        Abrir a pasta
+      </Link>
+    </span>
+  );
+}
+
+export function LinhaDeApoio(p: DeApoio) {
+  const r = recuo(p.nivel);
+  return (
+    <tr {...p.linha}>
+      {p.comCaixa && <td className={COLUNA_CURTA} />}
+      <td className={COLUNA_DO_NOME}>
+        <div className={`flex min-w-0 items-center gap-2 ${r.className}`} style={r.style}>
+          <SemSeta />
+          <ConteudoDeApoio {...p} />
+        </div>
+      </td>
+      <td className={VALOR} />
+      <td className={VALOR} />
+      <td className={COLUNA_DO_TAMANHO} />
+      <td className={`${VALOR} max-xl:hidden`} />
+      <td className={COLUNA_PELO_CONTEUDO} />
+    </tr>
+  );
+}
+
+export function LinhaDeApoioNoCelular(p: DeApoio) {
+  const r = recuo(p.nivel);
+  return (
+    <li {...p.linha} className={`flex items-center gap-3 px-3 py-2.5 ${r.className}`} style={r.style}>
+      <ConteudoDeApoio {...p} />
     </li>
   );
 }

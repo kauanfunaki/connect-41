@@ -919,6 +919,16 @@ input[type="search"]::-webkit-search-decoration {
 .c41-tabela > table > :is(thead, tbody, tfoot) > tr > :is(th, td).c41-a-direita > :is(.flex, .inline-flex) {
   justify-content: flex-end;
 }
+/* O recuo da lista que abre na própria linha (18/12/2026, MEL-1477, E1, a
+   setinha ▸ dos Arquivos): um passo por nível, que vem em `--nivel` (0 no nível
+   de cima). Na tabela, o recuo é do conteúdo da célula do nome; no item da lista
+   do celular, o passo é menor e soma ao respiro da linha. */
+.c41-recuo {
+  padding-inline-start: calc(var(--nivel, 0) * 1.25rem);
+}
+li.c41-recuo {
+  padding-inline-start: calc(0.75rem + var(--nivel, 0) * 0.75rem);
+}
 /* Divisória entre as colunas do cabeçalho (pedido do Kauan, 14/10/2026). Com
    o funil na borda direita da coluna (regras de cima) e nada separando um
    cabeçalho do outro, o funil de uma coluna parecia ser do rótulo da coluna

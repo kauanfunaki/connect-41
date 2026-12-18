@@ -10,6 +10,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { ListaDeEmpresas } from "@/components/arquivos/ListaDeEmpresas";
+import { AtalhosDoInicio } from "@/components/arquivos/AtalhosDoInicio";
+import { atalhosDosArquivos } from "@/lib/drive/atalhosServidor";
 import { SeloSemExClientes } from "@/components/arquivos/SeloSemExClientes";
 import { CampoDaBuscaNosArquivos } from "@/components/arquivos/BuscaEmTodasAsEmpresas";
 import { arquivosDoEscritorio, empresasDosArquivos, type EmpresaDosArquivos } from "@/lib/drive/empresas";
@@ -55,6 +57,10 @@ type Parametros = {
  *
  * `?lista=` é a página da lista; `?q=` o texto da caixa. O `?tipo=` de antes
  * (filtro dos arquivos) leva à procura, com o texto junto.
+ *
+ * Desde 18/12/2026 (MEL-1477, decisão H1), em cima da lista, as faixas
+ * "Fixadas" e "Abertas por você" de cada pessoa — fora da busca, que é para
+ * achar empresa.
  */
 export default async function ArquivosPage({ searchParams }: { searchParams: Promise<Parametros> }) {
   const ctx = await abrirArquivos();
@@ -69,7 +75,10 @@ export default async function ArquivosPage({ searchParams }: { searchParams: Pro
   // A palavra de uma letra não filtra: acharia meio escritório.
   const texto = (q ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
   const termo = [...texto].length >= MINIMO_DO_TERMO ? texto : "";
-  const ordem = await ordemLembrada(ctx, CHAVES_DE_PREFERENCIA.ordemDasEmpresas, COLUNAS_DAS_EMPRESAS, { ordem: ordemDaUrl, sentido });
+  const [ordem, atalhos] = await Promise.all([
+    ordemLembrada(ctx, CHAVES_DE_PREFERENCIA.ordemDasEmpresas, COLUNAS_DAS_EMPRESAS, { ordem: ordemDaUrl, sentido }),
+    termo ? null : atalhosDosArquivos(ctx),
+  ]);
   const administra = isFullWrite(ctx.role);
 
   return (
@@ -104,6 +113,7 @@ export default async function ArquivosPage({ searchParams }: { searchParams: Pro
         }
       />
 
+      {atalhos && <AtalhosDoInicio {...atalhos} hoje={saoPauloParts(new Date()).dateKey} />}
       <ListaDoInicio ctx={ctx} pagina={Number(lista) || 1} ordem={ordem} termo={termo} />
     </PageContainer>
   );

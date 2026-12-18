@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { Download, Eye, FolderDown, FolderOpen, FolderPlus, Lock, MoveRight, Pencil, Search, Share2, Trash2, Upload, Wand2 } from "lucide-react";
+import { useMemo, useState, useTransition, type KeyboardEvent } from "react";
+import { ChevronsDownUp, Download, Eye, FolderDown, FolderOpen, FolderPlus, Lock, MoveRight, Pencil, Search, Share2, Star, StarOff, Trash2, Upload, Wand2 } from "lucide-react";
 import type { BreadcrumbItem } from "@/components/shared/Breadcrumb";
 import { BotaoDeOrdenar, CabecalhoQueOrdena } from "@/components/shared/CabecalhoQueOrdena";
 import { BarraDoCasco } from "@/components/shared/CascoDaTabela";
@@ -22,7 +22,9 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatInstantDateTime } from "@/lib/format";
-import type { LoteFeito, TipoDaAcao } from "@/lib/drive/lote";
+import { fraseDoLote, quantosNoLote, type LoteFeito, type TipoDaAcao } from "@/lib/drive/lote";
+import { moverEmLote } from "@/app/(app)/arquivos/loteActions";
+import { DA_PASTA, DO_ARQUIVO, alcanceDaSelecao, type LinhaDaArvore, type RaizDaArvore } from "@/lib/drive/arvore";
 import { ORDEM_DE_SEMPRE, parametrosDaOrdem, proximaOrdem, type ColunaDaPasta } from "@/lib/drive/ordem";
 import {
   enderecoDaPasta,
@@ -53,7 +55,27 @@ import { DialogoDoLote, FaixaDoLote } from "./AcoesEmLote";
 import { BarraDeEndereco } from "./BarraDeEndereco";
 import { AtalhosDasPastas } from "./AtalhosDasPastas";
 import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
-import { COLUNA_CURTA, COLUNA_DO_NOME, COLUNA_DO_TAMANHO, LinhaDaPasta, LinhaDaPastaNoCelular, LinhaDoArquivo, LinhaDoArquivoNoCelular, LinhaDoConnect, LinhaDoConnectNoCelular, enderecoDoArquivo } from "./LinhasDoNavegador";
+import {
+  COLUNA_CURTA,
+  COLUNA_DO_NOME,
+  COLUNA_DO_TAMANHO,
+  LinhaDaPasta,
+  LinhaDaPastaNoCelular,
+  LinhaDeApoio,
+  LinhaDeApoioNoCelular,
+  LinhaDoArquivo,
+  LinhaDoArquivoNoCelular,
+  LinhaDoConnect,
+  LinhaDoConnectNoCelular,
+  SemSeta,
+  SetaDaPasta,
+  enderecoDoArquivo,
+  type DaArvore,
+  type DeApoio,
+} from "./LinhasDoNavegador";
+import { useArvoreDaLista } from "./useArvoreDaLista";
+import { FaixaDeSoltar, useArrastarNaLista, type DestinoDeSoltar, type ItensArrastados } from "./ArrastarNaLista";
+import { useFixarNoInicio } from "./FixarNoInicio";
 import { EnvioDeArquivos } from "./EnvioDeArquivos";
 import { useBaixarPastaEmZip } from "./BaixarPastaEmZip";
 import { BuscaDaPasta } from "./BuscaDaPasta";
@@ -98,10 +120,42 @@ const COLUNAS: { chave: ColunaDaPasta; rotulo: string }[] = [
   { chave: "enviadoPor", rotulo: "Enviado por" },
 ];
 
-/** Na seleção, a pasta e o arquivo se distinguem pela letra: "p:<id>", "a:<id>". */
-const DA_PASTA = "p:";
-const DO_ARQUIVO = "a:";
 const idsDe = (escolhidos: ReadonlySet<string>, prefixo: string) => [...escolhidos].filter((k) => k.startsWith(prefixo)).map((k) => k.slice(prefixo.length));
+
+/** A chave de cada linha da lista: a da seleção, para pasta e arquivo; as de apoio, pela pasta. */
+function chaveDaLinha(l: LinhaDaArvore): string {
+  if (l.tipo === "pasta") return DA_PASTA + l.pasta.id;
+  if (l.tipo === "arquivo") return DO_ARQUIVO + l.arquivo.id;
+  return `${l.tipo}:${l.paiId}`;
+}
+
+/**
+ * O teclado da lista com a setinha (E1, como o `treegrid` do Explorador): ↑ e ↓
+ * andam de linha em linha, → abre a pasta (ou desce para o primeiro de dentro),
+ * ← fecha (ou sobe para a pasta de cima), Espaço marca. Enter é o do próprio
+ * link: entra na pasta ou abre o arquivo. O foco fica no nome (`data-foco`).
+ */
+function teclaDaLista(e: KeyboardEvent<HTMLElement>, alternar: (pastaId: string, abrir?: boolean) => void) {
+  if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", " "].includes(e.key)) return;
+  const alvo = e.target as HTMLElement;
+  if (alvo.closest("input, select, textarea, [role=menu], [role=dialog]")) return;
+  const linha = alvo.closest<HTMLElement>("[data-linha]");
+  if (!linha) return;
+  const linhas = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-linha]")];
+  const i = linhas.indexOf(linha);
+  const focar = (l: HTMLElement | undefined) => l?.querySelector<HTMLElement>("[data-foco]")?.focus();
+  const pasta = linha.dataset.linha?.startsWith(DA_PASTA) ? linha.dataset.linha.slice(DA_PASTA.length) : null;
+  const aberta = linha.getAttribute("aria-expanded");
+  e.preventDefault();
+  if (e.key === "ArrowDown") focar(linhas[i + 1]);
+  else if (e.key === "ArrowUp") focar(linhas[i - 1]);
+  else if (e.key === " ") linha.querySelector<HTMLInputElement>("input[type=checkbox]")?.click();
+  else if (e.key === "ArrowRight") {
+    if (pasta && aberta === "false") alternar(pasta, true);
+    else if (aberta === "true") focar(linhas[i + 1]);
+  } else if (pasta && aberta === "true") alternar(pasta, false);
+  else focar(linhas.find((l) => l.dataset.linha === DA_PASTA + linha.dataset.pai));
+}
 
 /** Onde se troca quem vê, para a dica do selo dentro da pasta. */
 const ONDE_TROCAR = "Para trocar, use “⋯ › Compartilhar”.";
@@ -136,6 +190,15 @@ const ONDE_TROCAR = "Para trocar, use “⋯ › Compartilhar”.";
  * - F1: as pastas também se marcam (para mover e baixar em .zip), a barra do
  *   lote toma o lugar da barra do casco enquanto há seleção, e cada linha tem
  *   "Baixar" e "⋯" ao passar o mouse.
+ *
+ * Desde 18/12/2026 (MEL-1477, fase 2):
+ * - E1: a setinha ▸ abre a pasta na própria lista (./useArvoreDaLista.ts), e a
+ *   seleção junta itens de pastas diferentes;
+ * - G1: arrastar arquivos do computador para a lista (ou para uma pasta dela)
+ *   envia, e arrastar uma linha para uma pasta move, com "Desfazer"
+ *   (./ArrastarNaLista.tsx);
+ * - H1: "Fixar no início" no "⋯" de toda pasta (a da linha e a aberta), para
+ *   quem vê — as fixadas aparecem em cima da lista de empresas.
  */
 export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }: Props) {
   const router = useRouter();
@@ -144,21 +207,37 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
-  const [enviando, setEnviando] = useState(false);
+  // O envio numa janela: pelo botão (a pasta aberta) ou soltando arquivos na lista (G1), em qualquer pasta dela.
+  const [envio, setEnvio] = useState<(DestinoDeSoltar & { soltos?: File[]; vez: number }) | null>(null);
   const [subindo, setSubindo] = useState(false);
 
   const { pasta, podeMexer } = dados;
+  // As fixadas do início dos Arquivos (H1); sem a lista (onde não se fixa), o "Fixar" não aparece.
+  const fixadas = useMemo(() => (dados.fixadas ? new Set(dados.fixadas) : null), [dados.fixadas]);
+  const { fixar } = useFixarNoInicio();
+  const notaSigilosa = dados.notaSigilosa ?? null;
+  const naEmpresa = dados.empresa !== null;
+  const aPastaNoPortal = !!(pasta?.compartilhada || pasta?.compartilhadaPor);
+
+  // A setinha ▸ (18/12/2026, MEL-1477, E1): as pastas abrem na própria lista.
+  const raiz = useMemo<RaizDaArvore>(
+    () => ({ pastaId: dados.pasta?.id ?? null, subpastas: dados.subpastas, arquivos: dados.arquivos, podeMexer: dados.podeMexer, clienteVe: naEmpresa && aPastaNoPortal }),
+    [dados, naEmpresa, aPastaNoPortal]
+  );
+  const arvore = useArvoreDaLista({ escopo: dados.empresa?.id ?? null, raiz, ordem: dados.ordem });
+
   // As ações em lote (FUN-1400): a seleção é das pastas e dos arquivos desta
-  // página (as pastas desde 18/12/2026, MEL-1476, F1). Baixar a seleção em .zip
-  // vale para quem vê; mover, renomear e a lixeira, para quem mexe.
+  // página (as pastas desde 18/12/2026, MEL-1476, F1) e, desde a setinha (E1),
+  // também dos de dentro das pastas abertas na lista. Fechar uma pasta não
+  // desmarca o que está dentro. Baixar a seleção em .zip vale para quem vê;
+  // mover, renomear e a lixeira, para quem mexe.
   const comSelecao = !busca && pasta !== null && dados.subpastas.length + dados.arquivos.length > 0;
-  const idsDaPagina = comSelecao ? [...dados.subpastas.map((p) => DA_PASTA + p.id), ...dados.arquivos.map((a) => DO_ARQUIVO + a.id)] : [];
-  const [escolhidos, setEscolhidos] = useSelecaoDasLinhas(idsDaPagina);
+  const idsConhecidos = comSelecao ? [...arvore.onde.keys()] : [];
+  const idsAVista = comSelecao ? arvore.linhas.filter((l) => l.tipo === "pasta" || l.tipo === "arquivo").map(chaveDaLinha) : [];
+  const [escolhidos, setEscolhidos] = useSelecaoDasLinhas(idsConhecidos);
   const pastasEscolhidas = idsDe(escolhidos, DA_PASTA);
   const arquivosEscolhidos = idsDe(escolhidos, DO_ARQUIVO);
   const [lote, setLote] = useState<{ feito: LoteFeito; frase: string } | null>(null);
-  const notaSigilosa = dados.notaSigilosa ?? null;
-  const naEmpresa = dados.empresa !== null;
   const zip = useBaixarPastaEmZip(pasta ? `/api/arquivos/pasta/${pasta.id}/zip` : "");
   const doZipDaSelecao = new URLSearchParams({
     ...(pastasEscolhidas.length ? { pastas: pastasEscolhidas.join(",") } : {}),
@@ -222,15 +301,15 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
 
   // Pelo total da pasta, não pelos arquivos desta página (10/11/2026).
   const vazio = dados.subpastas.length === 0 && dados.paginacao.total === 0;
-  const aPastaNoPortal = !!(pasta?.compartilhada || pasta?.compartilhadaPor);
   // A pasta que leva as subpastas ao portal: a aberta, ou a de cima dela.
   const portalPor = pasta?.compartilhada ? pasta.nome : pasta?.compartilhadaPor ?? null;
 
   const comPastaAberta = !busca && pasta !== null;
+  const aAbertaFixada = !!(pasta && fixadas?.has(pasta.id));
   // As regras automáticas (15/12/2026, FUN-1335): o "Regras desta pasta" no "⋯" para quem as vê.
   const regras = dados.regras ?? null;
   const verRegras = comPastaAberta && regras !== null && (regras.podeConfigurar || regras.daPasta !== null || regras.herdada !== null);
-  const temMenuDaPasta = comPastaAberta && (!vazio || podeMexer || verRegras);
+  const temMenuDaPasta = comPastaAberta && (!vazio || podeMexer || verRegras || fixadas !== null);
 
   /** O "Compartilhar" de uma pasta: a aberta ou uma da lista. */
   function abrirCompartilhar(p: Pick<PastaNaTela, "id" | "nome" | "setores" | "daCasa" | "enviados" | "compartilhada">, levadaPor: string | null, levadaPorId: string | null) {
@@ -267,7 +346,8 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
     });
   }
   const abrirLote = (acao: TipoDaAcao) => pasta && abrir({ tipo: "lote", acao, pastaId: pasta.id, ids: arquivosEscolhidos, pastaIds: pastasEscolhidas });
-  const todosEscolhidos = comSelecao && escolhidos.size === idsDaPagina.length;
+  // A caixa do cabeçalho marca só o que está à vista (E1): o de dentro de uma pasta fechada fica como está.
+  const todosEscolhidos = comSelecao && idsAVista.length > 0 && idsAVista.every((k) => escolhidos.has(k));
   const escolherTodos = (id: string, rotulo: { label: string } | { "aria-label": string }) => (
     <Checkbox
       id={id}
@@ -275,7 +355,16 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
         if (el) el.indeterminate = escolhidos.size > 0 && !todosEscolhidos;
       }}
       checked={todosEscolhidos}
-      onChange={() => setEscolhidos(todosEscolhidos ? new Set() : new Set(idsDaPagina))}
+      onChange={() =>
+        setEscolhidos((antes) => {
+          const agora = new Set(antes);
+          for (const k of idsAVista) {
+            if (todosEscolhidos) agora.delete(k);
+            else agora.add(k);
+          }
+          return agora;
+        })
+      }
       {...rotulo}
     />
   );
@@ -289,33 +378,58 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
     <CabecalhoQueOrdena rotulo={rotulo} className={className} sentido={sentidoDa(chave)} href={hrefDaOrdem(chave)} />
   );
 
-  const daPasta = (p: PastaNaTela) => ({
-    pasta: p,
-    href: enderecoDaPasta(base, p.id, daOrdem),
-    hoje: dados.hoje,
-    podeMexer,
-    naEmpresa,
-    escolhido: comSelecao ? escolhidos.has(DA_PASTA + p.id) : null,
-    onEscolher: () => alternarEscolha(DA_PASTA + p.id),
-    portalPor,
-    onRenomear: () => abrir({ tipo: "renomearPasta", pasta: p }),
-    onMover: () => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: pasta?.id ?? null } }),
-    // A pasta aberta leva a subpasta ao portal quando ela mesma está lá, ou quando a de cima dela está.
-    onCompartilhar: () => abrirCompartilhar(p, portalPor, pasta?.compartilhada ? pasta.id : pasta?.compartilhadaPorId ?? null),
-    onExcluir: () => confirmarExclusao("pasta", p.id, p.nome),
+  /** Os atributos da linha na lista com a setinha (E1): a chave, a pasta de cima e o nível do `treegrid`. */
+  const atributosDaLinha = (l: LinhaDaArvore): DaArvore["linha"] => ({
+    "data-linha": chaveDaLinha(l),
+    "data-pai": l.paiId ?? undefined,
+    "aria-level": l.nivel,
+    ...(l.tipo === "pasta" && l.expansivel ? { "aria-expanded": l.aberta } : {}),
   });
-  const doArquivo = (a: ArquivoNaTela) => ({
+
+  const daPasta = (l: Extract<LinhaDaArvore, { tipo: "pasta" }>) => {
+    const p = l.pasta;
+    return {
+      pasta: p,
+      href: enderecoDaPasta(base, p.id, daOrdem),
+      hoje: dados.hoje,
+      podeMexer: l.podeMexer,
+      naEmpresa,
+      escolhido: comSelecao ? escolhidos.has(DA_PASTA + p.id) : null,
+      onEscolher: () => alternarEscolha(DA_PASTA + p.id),
+      // No nível de cima, a pasta aberta (ou a de cima dela) leva a subpasta ao portal. Abaixo, o selo
+      // da pasta que abriu já diz: repetir em cada linha de dentro só poluiria.
+      portalPor: l.nivel === 1 ? portalPor : null,
+      nivel: l.nivel,
+      aberta: l.aberta,
+      seta: l.expansivel ? <SetaDaPasta nome={p.nome} aberta={l.aberta} onAlternar={() => arvore.alternar(p.id)} /> : <SemSeta />,
+      linha: comArrastar(l),
+      alvo: arrastar.alvoId === p.id,
+      fixada: fixadas?.has(p.id),
+      onFixar: fixadas ? () => fixar("pasta", p.id, p.nome, !fixadas.has(p.id)) : undefined,
+      onRenomear: () => abrir({ tipo: "renomearPasta", pasta: p }),
+      onMover: () => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: l.paiId } }),
+      // A pasta aberta leva a subpasta ao portal quando ela mesma está lá, ou quando a de cima dela está.
+      onCompartilhar: () => abrirCompartilhar(p, portalPor, pasta?.compartilhada ? pasta.id : pasta?.compartilhadaPorId ?? null),
+      onExcluir: () => confirmarExclusao("pasta", p.id, p.nome),
+    };
+  };
+  const doArquivo = (l: Extract<LinhaDaArvore, { tipo: "arquivo" }>) => {
+    const a = l.arquivo;
+    return {
     arquivo: a,
     hoje: dados.hoje,
-    podeMexer,
+    podeMexer: l.podeMexer,
     escolhido: comSelecao ? escolhidos.has(DO_ARQUIVO + a.id) : null,
     onEscolher: () => alternarEscolha(DO_ARQUIVO + a.id),
-    mostrarCliente: naEmpresa && aPastaNoPortal,
+    mostrarCliente: naEmpresa && l.clienteVe,
+    nivel: l.nivel,
+    seta: <SemSeta />,
+    linha: comArrastar(l),
     notaSigilosa,
     onNotaSigilosa: (modo: "ver" | "editar") => abrir({ tipo: "notaSigilosa", arquivo: a, modo }),
     onRenomear: () => abrir({ tipo: "renomearArquivo", arquivo: a }),
     onVencimento: () => abrir({ tipo: "vencimento", arquivo: a }),
-    onMover: () => pasta && abrir({ tipo: "moverArquivo", arquivo: { ...a, pastaId: pasta.id } }),
+    onMover: () => l.paiId && abrir({ tipo: "moverArquivo", arquivo: { ...a, pastaId: l.paiId } }),
     onExcluir: () => confirmarExclusao("arquivo", a.id, a.nome),
     onTentarDeNovo: a.regra
       ? () =>
@@ -328,8 +442,53 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
             }
           })
       : undefined,
-  });
+    };
+  };
+  const deApoio = (l: Exclude<LinhaDaArvore, { tipo: "pasta" | "arquivo" }>): DeApoio => {
+    const comum = { nivel: l.nivel, comCaixa: comSelecao, linha: atributosDaLinha(l) };
+    if (l.tipo === "carregando") return { ...comum, tipo: "carregando", nome: l.nome };
+    if (l.tipo === "erro") return { ...comum, tipo: "erro", erro: l.erro, onTentarDeNovo: () => l.paiId && arvore.alternar(l.paiId, true) };
+    return {
+      ...comum,
+      tipo: "mais",
+      nome: l.nome,
+      faltam: l.faltam,
+      total: l.total,
+      carregando: l.carregando,
+      hrefDaPasta: enderecoDaPasta(base, l.paiId, daOrdem),
+      onMostrarMais: () => l.paiId && arvore.mostrarMais(l.paiId),
+    };
+  };
   const doConnect = naEmpresa && !pasta ? enderecoDaPasta(base, "do-connect") : null;
+
+  // Arrastar e soltar (G1). Mover arrastando é o lote sem a prévia: o que não
+  // pode ir fica onde está (a frase conta), e a faixa do lote traz o "Desfazer".
+  function moverArrastando(destino: DestinoDeSoltar, itens: ItensArrastados) {
+    if (!pasta) return;
+    startTransition(async () => {
+      const r = await moverEmLote(pasta.id, itens.arquivos, destino.id, itens.pastas).catch(() => ({ error: "Não deu para falar com o Connect. Tente de novo." }));
+      if ("error" in r) {
+        toast.error(r.error);
+        return;
+      }
+      const ficaram = itens.arquivos.length + itens.pastas.length - quantosNoLote(r.feito);
+      const resto = ficaram > 0 ? ` ${ficaram === 1 ? "1 item ficou onde estava" : `${ficaram} itens ficaram onde estavam`}.` : "";
+      setEscolhidos(new Set());
+      setLote({ feito: r.feito, frase: fraseDoLote(r.feito, dados.destinos.find((d) => d.id === destino.id)?.rotulo ?? destino.nome) + resto });
+      router.refresh();
+    });
+  }
+  const arrastar = useArrastarNaLista({
+    pastaAberta: !busca && pasta && podeMexer ? { id: pasta.id, nome: pasta.nome, clienteVe: naEmpresa && (aPastaNoPortal || pasta.enviados) } : null,
+    moverLinhas: comSelecao,
+    escolhidos,
+    onde: arvore.onde,
+    aoSoltarArquivos: (destino, soltos) => setEnvio({ ...destino, clienteVe: naEmpresa && destino.clienteVe, soltos, vez: Date.now() }),
+    aoMover: moverArrastando,
+  });
+  const comArrastar = (l: LinhaDaArvore) => (l.tipo === "pasta" || l.tipo === "arquivo" ? { ...atributosDaLinha(l), ...arrastar.daLinha(l) } : atributosDaLinha(l));
+
+  const alcance = totalDePaginas(dados.paginacao) > 1 ? "nesta página" : alcanceDaSelecao(escolhidos, arvore.onde) ?? undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -343,13 +502,13 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
           }}
         />
       )}
-      <section className="c41-casco" aria-label={pasta ? `Pasta ${pasta.nome}` : rotuloDaRaiz}>
+      <section className="c41-casco" aria-label={pasta ? `Pasta ${pasta.nome}` : rotuloDaRaiz} {...(busca ? {} : arrastar.daSecao)}>
         <BarraDoCasco className="flex-col justify-center">
           {escolhidos.size > 0 ? (
             <BulkActionBar
               noTopo
               count={escolhidos.size}
-              alcance={totalDePaginas(dados.paginacao) > 1 ? "nesta página" : undefined}
+              alcance={alcance}
               onClear={() => setEscolhidos(new Set())}
               antes={escolherTodos("arquivos-escolher-todos-barra", { "aria-label": nomeDaSelecao })}
             >
@@ -386,9 +545,14 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
                 placeholder={naEmpresa ? "Buscar na empresa" : "Buscar arquivo"}
                 className="min-w-0 grow basis-40 sm:w-56 sm:flex-none"
               />
+              {!busca && arvore.algumaAberta && (
+                <Button type="button" variant="ghost" size="sm" onClick={arvore.recolherTudo}>
+                  <ChevronsDownUp size={14} aria-hidden /> Recolher tudo
+                </Button>
+              )}
               {novaPasta}
               {comPastaAberta && podeMexer && (
-                <Button type="button" size="sm" onClick={() => setEnviando(true)}>
+                <Button type="button" size="sm" onClick={() => setEnvio({ id: pasta.id, nome: pasta.nome, clienteVe: naEmpresa && aPastaNoPortal, vez: Date.now() })}>
                   <Upload size={14} aria-hidden /> Enviar arquivos
                 </Button>
               )}
@@ -397,6 +561,11 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
                 // como botão solto, ao lado do "Enviar arquivos", confundia.
                 // `sempreMenu`: mesmo sozinho, o "Baixar" fica no "⋯".
                 <MenuDeMaisAcoes fechaAoEscolher rotulo="Mais ações da pasta" size="md" width={210} sempreMenu>
+                  {fixadas && (
+                    <ItemDoMenu icone={aAbertaFixada ? <StarOff size={14} /> : <Star size={14} />} onClick={() => fixar("pasta", pasta.id, pasta.nome, !aAbertaFixada)}>
+                      {aAbertaFixada ? "Desafixar do início" : "Fixar no início"}
+                    </ItemDoMenu>
+                  )}
                   {!vazio && (
                     <ItemDoMenu icone={<FolderDown size={14} />} disabled={zip.conferindo} onClick={zip.baixar}>
                       Baixar pasta (.zip)
@@ -489,6 +658,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
           </>
           )}
         </BarraDoCasco>
+        {!busca && <FaixaDeSoltar alvo={arrastar.alvo} />}
 
         {busca ? (
           <ResultadosDaBusca busca={busca} base={base} />
@@ -501,7 +671,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
         ) : (
           <>
             <TabelaNoDesktop padrao>
-              <table className="w-full">
+              <table className="w-full" role="treegrid" aria-label={pasta ? `Pastas e arquivos de “${pasta.nome}”` : "Pastas"}>
                 <thead>
                   <tr>
                     {comSelecao && <th className={COLUNA_CURTA}>{escolherTodos("arquivos-escolher-todos", { "aria-label": nomeDaSelecao })}</th>}
@@ -513,25 +683,31 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
                     <CabecalhoDeAcoes />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
-                  {dados.subpastas.map((p) => (
-                    <LinhaDaPasta key={p.id} {...daPasta(p)} />
-                  ))}
+                <tbody className="divide-y divide-border" onKeyDown={(e) => teclaDaLista(e, arvore.alternar)}>
+                  {arvore.linhas.map((l) =>
+                    l.tipo === "pasta" ? (
+                      <LinhaDaPasta key={chaveDaLinha(l)} {...daPasta(l)} />
+                    ) : l.tipo === "arquivo" ? (
+                      <LinhaDoArquivo key={chaveDaLinha(l)} {...doArquivo(l)} />
+                    ) : (
+                      <LinhaDeApoio key={chaveDaLinha(l)} {...deApoio(l)} />
+                    )
+                  )}
                   {doConnect && <LinhaDoConnect href={doConnect} />}
-                  {dados.arquivos.map((a) => (
-                    <LinhaDoArquivo key={a.id} {...doArquivo(a)} />
-                  ))}
                 </tbody>
               </table>
             </TabelaNoDesktop>
             <ul className="divide-y divide-border rounded-lg border border-border bg-surface shadow-xs md:hidden" aria-label="Pastas e arquivos">
-              {dados.subpastas.map((p) => (
-                <LinhaDaPastaNoCelular key={p.id} {...daPasta(p)} />
-              ))}
+              {arvore.linhas.map((l) =>
+                l.tipo === "pasta" ? (
+                  <LinhaDaPastaNoCelular key={chaveDaLinha(l)} {...daPasta(l)} />
+                ) : l.tipo === "arquivo" ? (
+                  <LinhaDoArquivoNoCelular key={chaveDaLinha(l)} {...doArquivo(l)} />
+                ) : (
+                  <LinhaDeApoioNoCelular key={chaveDaLinha(l)} {...deApoio(l)} />
+                )
+              )}
               {doConnect && <LinhaDoConnectNoCelular href={doConnect} />}
-              {dados.arquivos.map((a) => (
-                <LinhaDoArquivoNoCelular key={a.id} {...doArquivo(a)} />
-              ))}
             </ul>
           </>
         )}
@@ -551,17 +727,18 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
 
       {/* Enviar arquivos numa janela no centro (06/12/2026, MEL-1139): era uma
           seção que abria entre a barra e a lista. Não fecha no meio do envio. */}
-      {pasta && podeMexer && (
+      {envio && (
         <Modal
-          open={enviando}
+          key={envio.vez}
+          open
           onClose={() => {
-            if (!subindo) setEnviando(false);
+            if (!subindo) setEnvio(null);
           }}
-          title={`Enviar arquivos para “${pasta.nome}”`}
+          title={`Enviar arquivos para “${envio.nome}”`}
           maxWidth="max-w-lg"
         >
           <div className="flex flex-col gap-3">
-            {aPastaNoPortal && (
+            {envio.clienteVe && (
               <span className="self-start">
                 <Selo tom="marca" icone={<Eye />}>
                   O cliente vê o que for enviado aqui
@@ -570,15 +747,16 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
             )}
             <EnvioDeArquivos
               url="/api/arquivos/enviar"
-              campos={{ pastaId: pasta.id }}
+              campos={{ pastaId: envio.id }}
               tamanhoMaximo={dados.tamanhoMaximo}
+              soltos={envio.soltos}
               rotuloDoCancelar="Cancelar"
               onEnviando={setSubindo}
-              onCancelar={() => setEnviando(false)}
+              onCancelar={() => setEnvio(null)}
               onTerminou={(ids, falhas) => {
-                if (ids.length > 0) toast.success(ids.length === 1 ? "Arquivo enviado." : `${ids.length} arquivos enviados.`);
+                if (ids.length > 0) toast.success(ids.length === 1 ? `Arquivo enviado para “${envio.nome}”.` : `${ids.length} arquivos enviados para “${envio.nome}”.`);
                 // Com falha, a janela fica aberta mostrando qual arquivo deu erro.
-                if (falhas === 0) setEnviando(false);
+                if (falhas === 0) setEnvio(null);
                 router.refresh();
               }}
             />

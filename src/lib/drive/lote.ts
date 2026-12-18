@@ -32,8 +32,12 @@ export type NomeNovo = { id: string; antes: string; depois: string };
 
 /** O que foi feito, com o que é preciso para desfazer. */
 export type LoteFeito =
-  /** `pastas`: as subpastas que foram junto (desde 18/12/2026, MEL-1476). */
-  | { tipo: "mover"; pastaId: string; destinoId: string; ids: string[]; pastas?: string[] }
+  /**
+   * `pastas`: as subpastas que foram junto (desde 18/12/2026, MEL-1476).
+   * `origens`: de onde saiu cada item que não estava na própria pasta aberta —
+   * com a setinha ▸ (MEL-1477, E1), a seleção junta itens de pastas de dentro.
+   */
+  | { tipo: "mover"; pastaId: string; destinoId: string; ids: string[]; pastas?: string[]; origens?: Record<string, string> }
   | { tipo: "renomear"; pastaId: string; nomes: NomeNovo[] }
   /** `em` é o instante da exclusão: o "Desfazer" só tira da lixeira o que este lote pôs lá. */
   | { tipo: "lixeira"; pastaId: string; em: string; ids: string[] };
@@ -117,6 +121,41 @@ export function lerNomes(bruto: unknown): NomeNovo[] | null {
   return lerIds(nomes.map((n) => n.id))?.length === nomes.length ? nomes : null;
 }
 
+/**
+ * De onde saiu cada item movido (E1): só os ids do lote, cada um com o id da
+ * pasta de antes. `null` quando veio fora do formato; `{}` sem nada.
+ */
+export function lerOrigens(bruto: unknown, ids: readonly string[]): Record<string, string> | null {
+  if (bruto === undefined || bruto === null) return {};
+  if (typeof bruto !== "object" || Array.isArray(bruto)) return null;
+  const validos = new Set(ids);
+  const saida: Record<string, string> = {};
+  for (const [id, de] of Object.entries(bruto as Record<string, unknown>)) {
+    if (!validos.has(id) || !ehTexto(de)) return null;
+    saida[id] = de;
+  }
+  return saida;
+}
+
+/**
+ * A pasta marcada que já leva o item junto (E1): a do próprio item ou uma acima
+ * dela, parando na pasta aberta (`raizId`, que não conta). Marcar "2026" e um
+ * arquivo de dentro dela move o arquivo uma vez só, com a pasta.
+ */
+export function pastaQueLeva(
+  folderId: string | null,
+  marcadas: ReadonlySet<string>,
+  pai: (id: string) => string | null | undefined,
+  raizId: string
+): string | null {
+  const vistas = new Set<string>();
+  for (let id = folderId; id && id !== raizId && !vistas.has(id); id = pai(id) ?? null) {
+    vistas.add(id);
+    if (marcadas.has(id)) return id;
+  }
+  return null;
+}
+
 /** O lote a desfazer, conferido: ele volta da tela. */
 export function lerLoteFeito(bruto: unknown): LoteFeito | null {
   const f = bruto as Record<string, unknown> | null;
@@ -128,7 +167,16 @@ export function lerLoteFeito(bruto: unknown): LoteFeito | null {
   if (f.tipo === "mover") {
     const sel = lerSelecao(f.ids, f.pastas);
     if (!sel || !ehTexto(f.destinoId)) return null;
-    return { tipo: "mover", pastaId: f.pastaId, destinoId: f.destinoId, ids: sel.arquivos, ...(sel.pastas.length ? { pastas: sel.pastas } : {}) };
+    const origens = lerOrigens(f.origens, [...sel.arquivos, ...sel.pastas]);
+    if (!origens) return null;
+    return {
+      tipo: "mover",
+      pastaId: f.pastaId,
+      destinoId: f.destinoId,
+      ids: sel.arquivos,
+      ...(sel.pastas.length ? { pastas: sel.pastas } : {}),
+      ...(Object.keys(origens).length ? { origens } : {}),
+    };
   }
   const ids = lerIds(f.ids);
   if (!ids) return null;

@@ -8,6 +8,7 @@ import { COLUNAS_DA_PASTA } from "@/lib/drive/ordem";
 import { ordemLembrada } from "@/lib/drive/ordemServidor";
 import { CHAVES_DE_PREFERENCIA } from "@/lib/preferencias/servidor";
 import { ROTULO_DAS_INTERNAS, paginaPedida } from "@/lib/drive/tela";
+import { fixadasDaPessoa, registrarAbertura } from "@/lib/drive/atalhosServidor";
 import { abrirArquivos } from "../acesso";
 
 /**
@@ -21,17 +22,20 @@ export default async function PastasDoEscritorioPage({ searchParams }: { searchP
   const { pasta, busca, pagina, ordem, sentido } = await searchParams;
   // A ordem de dentro das pastas é lembrada por pessoa (18/12/2026, MEL-1476, C1).
   const ordemQueVale = await ordemLembrada(ctx, CHAVES_DE_PREFERENCIA.ordemDaPasta, COLUNAS_DA_PASTA, { ordem, sentido });
-  const [dados, resultados] = await Promise.all([
+  const [dados, resultados, fixadas] = await Promise.all([
     navegadorDaEquipe(ctx, null, busca ? null : pasta || null, paginaPedida(pagina), ordemQueVale),
     busca ? buscarNoDrive(ctx, null, busca) : Promise.resolve(null),
+    fixadasDaPessoa(ctx),
   ]);
   if (!dados) notFound();
+  // "Abertas por você" no início dos Arquivos (18/12/2026, MEL-1477, H1).
+  if (dados.pasta) await registrarAbertura(ctx, dados.pasta.id);
 
   return (
     <PageContainer>
       <PageHeader title={ROTULO_DAS_INTERNAS} />
       <NavegadorDeArquivos
-        dados={dados}
+        dados={{ ...dados, fixadas: fixadas.filter((f) => f.tipo === "pasta").map((f) => f.id) }}
         base="/arquivos/internas"
         rotuloDaRaiz={ROTULO_DAS_INTERNAS}
         antes={{ rotulo: NOME_DOS_ARQUIVOS, href: "/arquivos" }}

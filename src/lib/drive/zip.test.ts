@@ -373,6 +373,15 @@ describe("o zip da seleção", () => {
     expect(caminhos(zip.entradas)).toEqual(["a2.pdf", "notas/", "notas/n1.pdf", "notas/dentro/", "notas/dentro/d1.pdf"]);
   });
 
+  // A setinha ▸ (MEL-1477, E1): o arquivo marcado dentro de uma pasta aberta na lista.
+  it("o arquivo marcado numa pasta de dentro vai com o caminho, sem os outros arquivos dela", () => {
+    const sel = { pastas: new Set<string>(), arquivos: new Set(["d1", "a1"]) };
+    const escopo = recortarSelecao("raiz", pastas, arquivos.filter((a) => sel.arquivos.has(a.id)), sel).pastas;
+    const recorte = recortarSelecao("raiz", escopo, arquivos, sel);
+    const zip = montarConteudoDoZip({ raizId: "raiz", pastas: escopo, arquivos: recorte.arquivos, alcanca: foraDaLixeira })!;
+    expect(caminhos(zip.entradas)).toEqual(["a1.pdf", "notas/", "notas/dentro/", "notas/dentro/d1.pdf"]);
+  });
+
   it("lê a seleção da URL; sem nenhuma, é a pasta inteira", () => {
     const sel = lerSelecaoDoZip(new URLSearchParams("pastas=p1,p2&arquivos=a1"))!;
     expect([...sel.pastas]).toEqual(["p1", "p2"]);

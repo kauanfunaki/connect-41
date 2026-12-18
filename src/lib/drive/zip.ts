@@ -272,14 +272,21 @@ export function montarConteudoDoZip(input: {
   return conteudo;
 }
 
-/** O que foi marcado na pasta aberta (18/12/2026, MEL-1476, F1): as subpastas e os arquivos dela. */
+/**
+ * O que foi marcado na pasta aberta (18/12/2026, MEL-1476, F1): as subpastas e
+ * os arquivos dela — e, desde a setinha ▸ (MEL-1477, E1), também os de pastas
+ * de dentro, abertas na própria lista.
+ */
 export type SelecaoDoZip = { pastas: ReadonlySet<string>; arquivos: ReadonlySet<string> };
 
 /**
- * Só o que foi marcado entra no zip da seleção: das filhas diretas da pasta
- * aberta, as subpastas marcadas (com tudo dentro) e os arquivos marcados. Uma
- * subpasta que sai leva junto as de dentro dela, porque o caminho delas deixa
- * de fechar até a raiz (`pastasDoZip` só desce por quem entrou).
+ * Só o que foi marcado entra no zip da seleção: as pastas marcadas, com tudo
+ * dentro, e os arquivos marcados, em qualquer nível abaixo da pasta aberta. As
+ * pastas entre a aberta e o que foi marcado entram só como caminho (sem os
+ * outros arquivos delas), para o zip manter as pastas como na tela.
+ *
+ * `arquivos` são os que se conhecem: na primeira chamada, só os marcados (para
+ * saber em que pasta cada um está); na segunda, os lidos das pastas que ficaram.
  */
 export function recortarSelecao<P extends Pick<PastaDoDrive, "id" | "parentId">, A extends Pick<ArquivoParaOZip, "id" | "folderId">>(
   raizId: string,
@@ -287,9 +294,23 @@ export function recortarSelecao<P extends Pick<PastaDoDrive, "id" | "parentId">,
   arquivos: readonly A[],
   selecao: SelecaoDoZip
 ): { pastas: P[]; arquivos: A[] } {
+  const pai = new Map(pastas.map((p) => [p.id, p.parentId]));
+  /** Os ids de `id` até a raiz, sem ela; `null` quando não fica embaixo da raiz. */
+  const subida = (id: string | null): string[] | null => {
+    const ids: string[] = [];
+    for (let x = id; x !== raizId; x = pai.get(x) ?? null) {
+      if (!x || ids.includes(x)) return null;
+      ids.push(x);
+    }
+    return ids;
+  };
+  const inteira = (id: string) => (subida(id) ?? []).some((x) => selecao.pastas.has(x));
+  const caminho = new Set<string>();
+  for (const id of selecao.pastas) for (const x of subida(id) ?? []) caminho.add(x);
+  for (const a of arquivos) if (selecao.arquivos.has(a.id)) for (const x of subida(a.folderId) ?? []) caminho.add(x);
   return {
-    pastas: pastas.filter((p) => p.parentId !== raizId || selecao.pastas.has(p.id)),
-    arquivos: arquivos.filter((a) => a.folderId !== raizId || selecao.arquivos.has(a.id)),
+    pastas: pastas.filter((p) => p.id === raizId || subida(p.id) === null || inteira(p.id) || caminho.has(p.id)),
+    arquivos: arquivos.filter((a) => selecao.arquivos.has(a.id) || (a.folderId !== raizId && inteira(a.folderId))),
   };
 }
 
