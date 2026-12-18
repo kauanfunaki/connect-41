@@ -28,6 +28,7 @@ import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { hojeIso } from "@/lib/datas/calendario";
 import { abrirTelaDeEmpresaDoDp2 } from "@/lib/dp2/tela";
 import { colaboradoresDaEmpresa } from "@/lib/dp2/servidor";
+import { colaboradoresAtivosDaEmpresa } from "@/lib/dp2/colaboradoresDaLista";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { formatCalendarDate } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
@@ -146,9 +147,13 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
   const restrito = await salarioRestrito(tela.ctx, "dp2_colaboradores", tela.setores, tela.empresa.id);
   const escondeSalario = restrito !== null;
   const aba = abaDa(params.aba);
+  // A aba Colaboradores pagina a lista no banco e só precisa dos ativos para os
+  // seletores (18/12/2026, MEL-1480). As outras abas, o contrato aberto e o
+  // Simular custo seguem com a empresa inteira (o histórico, a matrícula, os nomes).
+  const precisaDaEmpresaInteira = aba !== "colaboradores" || !!params.pessoa || params.simular === "1";
   const [resumo, pessoas, doEscritorio] = await Promise.all([
     lerResumoDaEmpresa(tela.ctx, tela.empresa.id, new Date()),
-    colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
+    precisaDaEmpresaInteira ? colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id) : colaboradoresAtivosDaEmpresa(tela.tenantId, tela.empresa.id),
     empresasDoEscritorio(tela.tenantId),
   ]);
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;

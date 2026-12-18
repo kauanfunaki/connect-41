@@ -16,6 +16,8 @@ export type ParametrosDaTela = {
   /** O contrato aberto na janela. */
   pessoa?: string;
   search?: string;
+  /** A página da aba Colaboradores (18/12/2026, MEL-1480). */
+  pagina?: string;
   /** "todas": a busca em todas as empresas (B1). */
   onde?: string;
   situacao?: string;

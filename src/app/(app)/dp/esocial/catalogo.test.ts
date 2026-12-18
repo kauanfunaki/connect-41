@@ -42,6 +42,10 @@ describe("fila (E1)", () => {
   it("monta o endereço trocando parâmetros e sem levar as janelas de um passo", () => {
     expect(enderecoDoEsocial({ empresa: "c1", tipo: "S-2230", converter: "e1", enviar: "1" }, { situacao: "prontos" })).toBe("/dp/esocial?empresa=c1&situacao=prontos&tipo=S-2230");
     expect(enderecoDoEsocial({ empresa: "c1", aba: "gerar", gerar: "S-2220" }, { gerar: null, aba: "fila" })).toBe("/dp/esocial?empresa=c1");
+    // A página da fila segue na janela e volta à primeira quando o recorte muda (MEL-1480).
+    expect(enderecoDoEsocial({ empresa: "c1", pagina: "3" }, { enviar: "1" })).toBe("/dp/esocial?empresa=c1&pagina=3&enviar=1");
+    expect(enderecoDoEsocial({ empresa: "c1", pagina: "3" }, { situacao: "prontos" })).toBe("/dp/esocial?empresa=c1&situacao=prontos");
+    expect(enderecoDoEsocial({ empresa: "c1", pagina: "3" }, { pagina: "4" })).toBe("/dp/esocial?empresa=c1&pagina=4");
   });
 });
 
@@ -55,9 +59,9 @@ describe("contrato com a ficha da pessoa e o Painel do DP", () => {
     expect(pagina).toMatch(/const pedido = tela\.podeAgir && params\.gerar/);
     expect(pagina).toMatch(/\{tela\.podeAgir && \(\s*<EnvioAoEsocial/);
   });
-  it("filtra a fila pelo tipo e pela pessoa", () => {
-    expect(pagina).toMatch(/e\.tipo === tipo/);
-    expect(pagina).toMatch(/e\.personId === pessoa/);
+  it("filtra a fila pelo tipo e pela pessoa no banco, página a página (MEL-1480)", () => {
+    expect(pagina).toMatch(/filaDoEsocial\([^)]*tipo: params\.tipo \|\| null, personId: params\.pessoa \|\| null/);
+    expect(pagina).toMatch(/<Pagination page=\{fila\.pagina\}/);
   });
 });
 
