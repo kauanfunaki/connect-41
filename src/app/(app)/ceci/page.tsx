@@ -11,6 +11,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { Colunas } from "@/components/shared/Graficos";
 import { ChamadasDeIA } from "@/components/admin/ChamadasDeIA";
 import { PublicoDoChat } from "@/components/admin/PublicoDoChat";
@@ -200,31 +201,29 @@ async function Acompanhamento({ tenantId, agora }: { tenantId: string; agora: Da
                 destaque: i === semanas.length - 1,
               }))}
             />
-            <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+            <TabelaPadrao>
               <table className="w-full min-w-[480px]">
                 <thead>
                   <tr>
                     {["Semana de", "Perguntas", "👍", "👎", "Falhas", "Custo"].map((c) => (
-                      <th key={c} className="px-3 py-2">
-                        {c}
-                      </th>
+                      <th key={c}>{c}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {[...semanas].reverse().map((s) => (
-                    <tr key={s.inicio} className="border-b border-border-soft tabular-nums">
-                      <td className="px-3 py-2">{dataDaSemana(s.inicio)}</td>
-                      <td className="px-3 py-2">{s.perguntas}</td>
-                      <td className="px-3 py-2">{s.boas}</td>
-                      <td className={`px-3 py-2 ${s.ruins > 0 ? "text-warning-fg" : ""}`}>{s.ruins}</td>
-                      <td className={`px-3 py-2 ${s.falhas > 0 ? "text-danger" : ""}`}>{s.falhas}</td>
-                      <td className="px-3 py-2">{formatarReaisDeCentavos(s.custoCents)}</td>
+                    <tr key={s.inicio} className="tabular-nums">
+                      <td>{dataDaSemana(s.inicio)}</td>
+                      <td>{s.perguntas}</td>
+                      <td>{s.boas}</td>
+                      <td className={s.ruins > 0 ? "text-warning-fg" : undefined}>{s.ruins}</td>
+                      <td className={s.falhas > 0 ? "text-danger" : undefined}>{s.falhas}</td>
+                      <td>{formatarReaisDeCentavos(s.custoCents)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
             {motivos.length > 0 && (
               <p className="text-fs-2 text-fg-secondary">
                 Motivos do 👎 nos últimos 30 dias: {motivos.map((m) => `${m.rotulo} (${m.vezes})`).join(" · ")}.
@@ -239,31 +238,29 @@ async function Acompanhamento({ tenantId, agora }: { tenantId: string; agora: Da
             {agentes.length === 0 ? (
               <VazioDeSecao>Nenhuma chamada nos últimos 30 dias.</VazioDeSecao>
             ) : (
-              <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+              <TabelaPadrao>
                 <table className="w-full min-w-[560px]">
                   <thead>
                     <tr>
                       {["Agente", "Chamadas", "Erros", "Média", "P90", "Custo"].map((c) => (
-                        <th key={c} className="px-3 py-2">
-                          {c}
-                        </th>
+                        <th key={c}>{c}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {agentes.map((g) => (
-                      <tr key={g.chave} className="border-b border-border-soft tabular-nums">
-                        <td className="px-3 py-2 font-medium max-w-[16rem] truncate" title={g.nome}>
-                          {g.nome}
+                      <tr key={g.chave} className="tabular-nums">
+                        <td className="font-medium">
+                          <TextoDaCelula title={g.nome}>{g.nome}</TextoDaCelula>
                         </td>
-                        <td className="px-3 py-2">{g.chamadas}</td>
-                        <td className={`px-3 py-2 ${g.erros > 0 ? "text-danger font-medium" : ""}`}>
+                        <td>{g.chamadas}</td>
+                        <td className={g.erros > 0 ? "text-danger font-medium" : undefined}>
                           {g.erros}
                           {g.travadas > 0 && <span className="block text-micro text-warning-fg">{g.travadas} sem terminar</span>}
                         </td>
-                        <td className="px-3 py-2">{segundos(g.mediaMs)}</td>
-                        <td className="px-3 py-2">{segundos(g.p90Ms)}</td>
-                        <td className="px-3 py-2">
+                        <td>{segundos(g.mediaMs)}</td>
+                        <td>{segundos(g.p90Ms)}</td>
+                        <td>
                           {formatarReaisDeCentavos(g.custoCents)}
                           {g.semCusto > 0 && <span className="block text-micro text-warning-fg">{g.semCusto} sem custo</span>}
                         </td>
@@ -271,7 +268,7 @@ async function Acompanhamento({ tenantId, agora }: { tenantId: string; agora: Da
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
             )}
             {falhas.length > 0 && (
               <div className="flex flex-col gap-1.5">

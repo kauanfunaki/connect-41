@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { useConfirm } from "@/components/ui/useConfirm";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { ROTULO_DA_SITUACAO, type SituacaoDaGuia } from "@/lib/guias/situacao";
 import { rotaDeEnviarOArquivo, rotaDoEnvio } from "@/lib/envios/regras";
 import { excluirGuiaDoPortalAction } from "@/app/(app)/documentos-fiscais/guias/actions";
@@ -48,31 +49,32 @@ export function TabelaDeGuiasDoPortal({ companyId, guias, podeAgir = true }: { c
 
   return (
     <>
-      <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+      <TabelaPadrao>
         <table className="w-full min-w-[900px]">
           <thead>
             <tr>
-              {["Competência", "Guia", "Vencimento", "Valor", "Situação", "Ações"].map((c) => (
-                <th key={c} className="px-3 py-2">
-                  {c}
-                </th>
-              ))}
+              <th className={COLUNA_PELO_CONTEUDO}>Competência</th>
+              <th>Guia</th>
+              <th className={COLUNA_PELO_CONTEUDO}>Vencimento</th>
+              <th className={COLUNA_PELO_CONTEUDO}>Valor</th>
+              <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
+              <CabecalhoDeAcoes />
             </tr>
           </thead>
           <tbody>
             {guias.map((g) => (
               <tr key={g.id}>
-                <td className="px-3 py-2 tabular-nums whitespace-nowrap">{g.competencia}</td>
-                <td className="px-3 py-2">
+                <td className={`tabular-nums ${COLUNA_PELO_CONTEUDO}`}>{g.competencia}</td>
+                <td>
                   <span className="text-fg">{g.descricao}</span>
                   <span className="block text-micro text-fg-muted">registrada {g.registrada}</span>
                 </td>
-                <td className="px-3 py-2 tabular-nums whitespace-nowrap">{g.vencimento}</td>
-                <td className="px-3 py-2 tabular-nums whitespace-nowrap">{g.valor}</td>
-                <td className="px-3 py-2">
+                <td className={`tabular-nums ${COLUNA_PELO_CONTEUDO}`}>{g.vencimento}</td>
+                <td className={`tabular-nums ${COLUNA_PELO_CONTEUDO}`}>{g.valor}</td>
+                <td className={COLUNA_PELO_CONTEUDO}>
                   <Selo tom={TOM[g.situacao]}>{ROTULO_DA_SITUACAO[g.situacao]}</Selo>
                 </td>
-                <td className="px-3 py-2">
+                <td className={COLUNA_PELO_CONTEUDO}>
                   <div className="flex flex-wrap items-center gap-3">
                     {g.arquivoId && (
                       <a href={`/api/arquivos/${g.arquivoId}?ver=1`} target="_blank" rel="noreferrer" className="text-ui text-brand underline">
@@ -103,7 +105,7 @@ export function TabelaDeGuiasDoPortal({ companyId, guias, podeAgir = true }: { c
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       {dialog}
     </>
   );

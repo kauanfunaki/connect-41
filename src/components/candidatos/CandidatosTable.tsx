@@ -12,11 +12,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
-import { COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { COLUNA_PELO_CONTEUDO, TabelaNoDesktop, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 
 // O cabeçalho (caixa alta, 11px, cor) é o do casco (`.c41-tabela`).
-const TH = "px-4 py-3";
-const TH_CURTA = `${TH} ${COLUNA_PELO_CONTEUDO}`;
 
 type Row = {
   id: string;
@@ -180,7 +178,7 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
             {candidatos.map((c) => cartaoCandidato(c))}
           </div>
 
-          {/* Casco padrão (`.c41-tabela`, polimento de 30/09): centralizada,
+          {/* Casco padrão (`TabelaNoDesktop padrao`, polimento de 30/09): centralizada,
               cabeçalho com fundo e o fio azul no hover — o mesmo de /pessoas.
               A tag filtra no servidor, pelo painel do Filtros (era o funil da
               coluna até 07/12/2026, MEL-1206).
@@ -188,24 +186,24 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
               (MEL-1067): as colunas curtas pelo conteúdo, o e-mail numa linha
               com a dica e "Cadastrado em" só a partir de 1280px — em 768px o
               Nome virava três linhas enquanto o e-mail sobrava. */}
-          <div className="c41-tabela scroll-x overflow-x-auto hidden md:block">
+          <TabelaNoDesktop padrao className="scroll-x">
           <table className="w-full min-w-180">
             <thead>
               <tr className="border-b border-border bg-table-header-bg">
                 {canCreate && (
-                  <th className="w-10 px-4 py-3">
+                  <th className="w-10">
                     <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Selecionar todos" />
                   </th>
                 )}
-                <th className={TH}>Nome</th>
-                <th className={TH_CURTA}>Status</th>
-                <th className={TH}>
+                <th>Nome</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Status</th>
+                <th>
                   Tags
                 </th>
-                <th className={TH_CURTA}>CPF</th>
-                <th className={TH}>E-mail</th>
-                <th className={TH_CURTA}>Candidaturas</th>
-                <th className={`${TH_CURTA} hidden xl:table-cell`}>Cadastrado em</th>
+                <th className={COLUNA_PELO_CONTEUDO}>CPF</th>
+                <th>E-mail</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Candidaturas</th>
+                <th className={`${COLUNA_PELO_CONTEUDO} hidden xl:table-cell`}>Cadastrado em</th>
               </tr>
             </thead>
             <tbody>
@@ -215,30 +213,30 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
                   className={`border-b border-border last:border-0 transition-colors ${selected.has(c.id) ? "bg-selected-bg" : ""}`}
                 >
                   {canCreate && (
-                    <td className="px-4 py-3">
+                    <td>
                       <Checkbox checked={selected.has(c.id)} onChange={() => toggleOne(c.id)} aria-label={`Selecionar ${c.name}`} />
                     </td>
                   )}
-                  <td className="px-4 py-3">
+                  <td>
                     <Link href={`/candidatos/${c.id}`} className="font-semibold text-fg hover:text-brand transition-colors">
                       {c.name}
                     </Link>
                   </td>
-                  <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>{pilulaStatus(c)}</td>
-                  <td className="px-4 py-3">
+                  <td className={COLUNA_PELO_CONTEUDO}>{pilulaStatus(c)}</td>
+                  <td>
                     {tagsDoCandidato(c) ?? <span className="text-fg-muted">—</span>}
                   </td>
-                  <td className={`px-4 py-3 text-fg-muted tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(c.cpf)}</td>
-                  <td className="px-4 py-3 text-fg-muted">
+                  <td className={`text-fg-muted tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(c.cpf)}</td>
+                  <td className="text-fg-muted">
                     <TextoDaCelula largura="max-w-56" title={c.email ?? undefined}>{c.email ?? "—"}</TextoDaCelula>
                   </td>
-                  <td className={`px-4 py-3 text-fg-muted tnum ${COLUNA_PELO_CONTEUDO}`}>{c.candidaturasCount}</td>
-                  <td className={`px-4 py-3 text-fg-muted tnum hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>{c.createdAtLabel}</td>
+                  <td className={`text-fg-muted tnum ${COLUNA_PELO_CONTEUDO}`}>{c.candidaturasCount}</td>
+                  <td className={`text-fg-muted tnum hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>{c.createdAtLabel}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          </div>
+          </TabelaNoDesktop>
           </>
         )}
       </div>

@@ -6,6 +6,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
@@ -126,33 +127,33 @@ export default async function DctfwebDoMesPage({ searchParams }: { searchParams:
           icon={<FileText />}
         />
       ) : (
-        <div className="c41-tabela overflow-x-auto bg-surface border border-border rounded-lg">
+        <TabelaPadrao>
           <table className="w-full min-w-[900px]">
             <thead>
-              <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                <th className="py-2 pr-3 font-medium">Empresa</th>
-                <th className="py-2 pr-3 font-medium">Situação em {rotulo}</th>
-                <th className="py-2 pr-3 font-medium">Arquivos</th>
-                <th className="py-2 pr-3 font-medium">Custo</th>
-                <th className="py-2 font-medium">Ações</th>
+              <tr>
+                <th>Empresa</th>
+                <th>Situação em {rotulo}</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Arquivos</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Custo</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
               {tela.linhas.map((l) => (
-                <tr key={l.companyId} className="border-b border-border-soft align-top">
-                  <td className="py-2 pr-3">
+                <tr key={l.companyId}>
+                  <td>
                     <a href={`/empresas/${l.companyId}`} className="hover:underline">
                       {l.empresa}
                     </a>
                     <span className="block text-micro text-fg-muted tabular-nums">{formatCnpj(l.cnpj)}</span>
                   </td>
-                  <td className="py-2 pr-3">
+                  <td>
                     {l.situacao ? <Selo tom={TOM[l.situacao]}>{ROTULO_DA_SITUACAO_DCTFWEB[l.situacao]}</Selo> : <Selo tom="neutro">Ainda não tentada</Selo>}
                     {l.naFila && l.situacao !== "PENDENTE" && <span className="block text-micro text-fg-muted">na fila para tentar de novo</span>}
                     {l.erro && l.situacao !== "BAIXADO" && <span className="block text-micro text-fg-muted max-w-md">{l.erro}</span>}
                     {l.ultimaTentativa && <span className="block text-micro text-fg-muted">última tentativa {formatInstantDateTime(l.ultimaTentativa)}</span>}
                   </td>
-                  <td className="py-2 pr-3 whitespace-nowrap">
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <div className="flex gap-3">
                       {l.reciboArquivoId && (
                         <a href={`/api/arquivos/${l.reciboArquivoId}?ver=1`} target="_blank" rel="noreferrer" className="text-ui text-brand underline">
@@ -167,8 +168,8 @@ export default async function DctfwebDoMesPage({ searchParams }: { searchParams:
                       {!l.reciboArquivoId && !l.darfArquivoId && <span className="text-fg-muted">—</span>}
                     </div>
                   </td>
-                  <td className="py-2 pr-3 tabular-nums whitespace-nowrap">{l.custoCentavos ? reais(l.custoCentavos) : "—"}</td>
-                  <td className="py-2">
+                  <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{l.custoCentavos ? reais(l.custoCentavos) : "—"}</td>
+                  <td>
                     <div className="flex flex-wrap items-center gap-2">
                       {pode && l.situacao && !SITUACOES_RESOLVIDAS.includes(l.situacao) && (
                         <RodarAgora
@@ -186,7 +187,7 @@ export default async function DctfwebDoMesPage({ searchParams }: { searchParams:
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
 
       <NotaDeFonte>

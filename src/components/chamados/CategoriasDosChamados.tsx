@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus, Search, Trash2 } from "lucide-react";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Selo } from "@/components/ui/Selo";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { SeletorDePessoas } from "./SeletorDePessoas";
 import type { CategoriaDaTela } from "./CamposDoChamado";
 import { categoria as salvarCategoria } from "@/app/(app)/chamados/actions";
@@ -58,28 +61,33 @@ export function CategoriasDosChamados({ categorias, contagem, pessoas }: { categ
     if (n.has(chave)) n.delete(chave); else n.add(chave);
     return n;
   });
+  // A busca, a contagem e os botões da lista na barra do casco (lote 4 do
+  // design system); a busca sem resultado é o vazio no lugar da tabela.
   return <div className="space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <CampoDeBusca aria-label="Buscar categoria" placeholder="Buscar categoria" value={busca} onChange={e => setBusca(e.target.value)} className="max-w-xs" />
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-1 text-ui text-fg-muted tabular-nums">
-          {total} {total === 1 ? "categoria" : "categorias"}{comGrupo ? ` em ${comGrupo} ${comGrupo === 1 ? "grupo" : "grupos"}` : ""}
-        </p>
+    <CascoDaTabela
+      busca={<CampoDeBusca aria-label="Buscar categoria" placeholder="Buscar categoria" value={busca} onChange={e => setBusca(e.target.value)} className="max-w-xs" />}
+      contagem={`${contarItens(total, "categoria", "categorias")}${comGrupo ? ` em ${contarItens(comGrupo, "grupo", "grupos")}` : ""}`}
+      acoes={<>
         {!buscando && <Button variant="ghost" size="sm" onClick={() => setAbertos(todosAbertos ? new Set() : new Set(grupos.map(chaveDoGrupo)))}>{todosAbertos ? "Fechar todos" : "Abrir todos"}</Button>}
         <Button size="sm" onClick={() => setPainel({ id: null })}><Plus size={14} aria-hidden /> Nova categoria</Button>
-      </div>
-    </div>
-    <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full min-w-[760px]">
+      </>}
+    >
+    {achados.length === 0 ? (busca.trim()
+      ? <EmptyState icon={<Search />} title={`Nenhuma categoria com “${busca.trim()}”`} description="Tente outra busca." />
+      : <EmptyState icon={<Plus />} title="Nenhuma categoria ainda" description="Crie a primeira em Nova categoria." />) : (
+    <TabelaPadrao>
+      <table className="w-full min-w-190">
         <thead><tr>
           <th className="c41-a-esquerda">Categoria</th><th>O que a IA pergunta</th><th>Aprovação</th><th>Chamados nos últimos 90 dias</th><th>Situação</th>
         </tr></thead>
-        {achados.length === 0 && <tbody><tr><td colSpan={5} className="py-6 text-ui text-fg-muted">Nenhuma categoria com “{busca.trim()}”.</td></tr></tbody>}
         {achados.map(g => {
           const chave = chaveDoGrupo(g), aberto = buscando || abertos.has(chave), idDasLinhas = `categorias-do-grupo-${chave}`;
           return <tbody key={chave} id={idDasLinhas}>
+          {/* A linha do grupo mantém as colunas (sem célula na largura toda):
+              o grupo na primeira, as duas do meio vazias, a soma e a situação
+              nas delas. */}
           <tr className="border-b border-border bg-surface-2">
-            <th scope="rowgroup" colSpan={3} className="c41-a-esquerda py-1.5 font-semibold text-fg">
+            <th scope="rowgroup" className="c41-a-esquerda py-1.5 font-semibold text-fg">
               {/* A seta abre e fecha o grupo; buscando, todos ficam abertos. */}
               <Button variant="ghost" size="sm" aria-expanded={aberto} aria-controls={idDasLinhas} disabled={buscando} onClick={() => alternar(chave)} className="-ml-2 gap-2 px-2 text-fg disabled:opacity-100">
                 <ChevronRight size={15} aria-hidden className={`text-fg-muted transition-transform motion-reduce:transition-none ${aberto ? "rotate-90" : ""}`} />
@@ -87,6 +95,8 @@ export function CategoriasDosChamados({ categorias, contagem, pessoas }: { categ
                 <span className="font-normal text-fg-muted">{resumoDoGrupo(g)}</span>
               </Button>
             </th>
+            <td />
+            <td />
             <td className="tabular-nums font-medium text-fg">{somaDoGrupo(g, contagem)}</td>
             <td>{g.grupo && <Situacao ativa={g.grupo.active} />}</td>
           </tr>
@@ -105,7 +115,7 @@ export function CategoriasDosChamados({ categorias, contagem, pessoas }: { categ
                     : <span className="font-medium">{nome}</span>}
                 </span>
               </td>
-              <td><span className="mx-auto block max-w-[18rem] truncate" data-dica={c.formSchema.length > 3 ? c.formSchema.map(f => f.label).join(", ") : undefined}>{perguntas}</span></td>
+              <td><span className="mx-auto block max-w-72 truncate" data-dica={c.formSchema.length > 3 ? c.formSchema.map(f => f.label).join(", ") : undefined}>{perguntas}</span></td>
               <td>{resumoDaAprovacao(c, id => nomes.get(id))}</td>
               <td className="tabular-nums">{contagem[c.id] ?? 0}</td>
               <td><Situacao ativa={c.active} /></td>
@@ -114,7 +124,9 @@ export function CategoriasDosChamados({ categorias, contagem, pessoas }: { categ
           </tbody>;
         })}
       </table>
-    </div>
+    </TabelaPadrao>
+    )}
+    </CascoDaTabela>
     <SlideOver open={painel !== null} onClose={fechar} title={emEdicao ? emEdicao.name : "Nova categoria"} width="max-w-lg" fundo="leve">
       {painel && <PainelDaCategoria key={painel.id ?? "nova"} categoria={emEdicao} categorias={categorias} pessoas={pessoas} onFechar={fechar} />}
     </SlideOver>

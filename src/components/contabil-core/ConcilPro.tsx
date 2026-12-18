@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/Select";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
-import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
@@ -385,17 +385,24 @@ function DoArquivo({ empresaId, arquivoId, status, erro }: { empresaId: string; 
             contagem={fornecedores.dados ? contarItens(lista.length, "fornecedor", "fornecedores") : undefined}
             busca={<CampoDeBusca compact id={`${base}-busca`} aria-label="Buscar fornecedor" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome ou conta" className="w-64 max-w-full" />}
             filtros={
-              <FilterButton activeCount={filtro === "todos" ? 0 : 1}>
-                <FilterButtonSection label="Situação">
-                  <Select id={`${base}-status`} compact aria-label="Situação" value={filtro} onChange={(e) => setFiltro(e.target.value)} className="w-full">
-                    <option value="todos">Todos</option>
-                    <option value="EM_ABERTO">Em aberto</option>
-                    <option value="QUITADO">Quitado</option>
-                    <option value="ADIANTADO">Adiantado</option>
-                    <option value="SEM_MOVIMENTO">Sem movimento</option>
-                  </Select>
-                </FilterButtonSection>
-              </FilterButton>
+              <FiltrosDaTela
+                naBarra
+                campos={[
+                  {
+                    chave: "status",
+                    rotulo: "Situação",
+                    vazioLabel: "Todos",
+                    opcoes: [
+                      { value: "EM_ABERTO", label: "Em aberto" },
+                      { value: "QUITADO", label: "Quitado" },
+                      { value: "ADIANTADO", label: "Adiantado" },
+                      { value: "SEM_MOVIMENTO", label: "Sem movimento" },
+                    ],
+                  },
+                ]}
+                // Em estado da tela, como antes: "todos" é o sem filtro.
+                local={{ valores: { status: filtro === "todos" ? "" : filtro }, aoMudar: (_, v) => setFiltro(v || "todos") }}
+              />
             }
           >
           {fornecedores.carregando && !fornecedores.dados ? (

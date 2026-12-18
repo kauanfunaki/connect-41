@@ -133,14 +133,16 @@ describe("a divisória entre as colunas do cabeçalho", () => {
     expect(profundidadeAntes(css, SELETOR)).toBe(0);
   });
 
-  it("Empresas e a lista de tarefas, que ficam fora da `.c41-tabela`, pedem o fio pela classe", () => {
-    for (const arquivo of [
-      path.join("src", "components", "empresas", "EmpresasTable.tsx"),
-      path.join("src", "components", "kanban", "TaskListView.tsx"),
-    ]) {
-      const fonte = readFileSync(path.join(process.cwd(), arquivo), "utf8");
-      expect(fonte, arquivo).toMatch(/<thead className="[^"]*\bc41-cabecalho-dividido\b/);
-    }
+  it("a lista de tarefas, que fica fora da `.c41-tabela`, pede o fio pela classe", () => {
+    const arquivo = path.join("src", "components", "kanban", "TaskListView.tsx");
+    const fonte = readFileSync(path.join(process.cwd(), arquivo), "utf8");
+    expect(fonte, arquivo).toMatch(/<thead className="[^"]*\bc41-cabecalho-dividido\b/);
+  });
+
+  it("Empresas, desde o lote 4 (18/12/2026), tem o fio pelo casco: a tabela está no `TabelaNoDesktop padrao`", () => {
+    const arquivo = path.join("src", "components", "empresas", "EmpresasTable.tsx");
+    const fonte = readFileSync(path.join(process.cwd(), arquivo), "utf8");
+    expect(fonte, arquivo).toMatch(/<TabelaNoDesktop\b[^>]*\bpadrao\b/);
   });
 });
 
