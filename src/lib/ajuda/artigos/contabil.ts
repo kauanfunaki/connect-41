@@ -353,7 +353,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
     chave: "contabil_razao",
     titulo: "Razão e saldos",
     caminhos: ["/contabil/razao"],
-    resumo: "O balancete do mês com as sintéticas, o razão de uma conta com o saldo anterior e o saldo corrido, e os livros (Diário, Razão e balancete) em PDF e planilha, a partir dos lançamentos feitos em Lançamentos contábeis.",
+    resumo: "O balancete do mês com as sintéticas, o razão de uma conta com o saldo anterior e o saldo corrido, os livros (Diário, Razão e balancete) em PDF e planilha e o arquivo da ECD (SPED Contábil) do ano, a partir dos lançamentos feitos em Lançamentos contábeis.",
     secoes: [
       {
         titulo: "Como consultar os saldos",
@@ -378,8 +378,21 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
           "Clique em “Baixar PDF” ou “Baixar planilha (.xlsx)”. O Diário e o Razão saem com o termo de abertura na primeira folha e o de encerramento na última, com o nome empresarial, o CNPJ, o NIRE do cadastro e o número de folhas.",
         ],
       },
+      {
+        titulo: "Como gerar a ECD (SPED Contábil)",
+        passos: [
+          "Antes: feche os 12 meses do ano, apure o CMV/CPV se houver estoque e lance o zeramento do resultado em Lançamentos contábeis › Encerramento, e mapeie o plano referencial na aba Plano de contas.",
+          "Abra a aba “SPED Contábil (ECD)” e escolha um mês do ano da escrituração. Na filial, o arquivo é o da matriz, com os lançamentos das filiais.",
+          "Leia a “Conferência”: erros (lote desbalanceado, mês aberto, balanço que não fecha) impedem o arquivo; avisos (conta sem referencial, signatário sem dado) deixam baixar, mas o PVA vai apontar.",
+          "Informe o “Número do livro” (o da última ECD mais um) e clique em “Baixar arquivo da ECD (.txt)”.",
+          "No PVA da Receita, importe o arquivo, complete o que faltar (e-mail, telefone e certidão do CRC do contador), valide, assine e transmita. O Connect não assina nem transmite.",
+        ],
+      },
     ],
-    dicas: ["O razão mostra só o que foi lançado no Connect. O que está apenas na Domínio não aparece aqui."],
+    dicas: [
+      "O razão mostra só o que foi lançado no Connect. O que está apenas na Domínio não aparece aqui.",
+      "Até o fim dos testes de janeiro, a ECD da Domínio segue em paralelo: compare os totais dos dois arquivos no PVA antes de transmitir um deles.",
+    ],
   },
   {
     chave: "contabil_imobilizado",
