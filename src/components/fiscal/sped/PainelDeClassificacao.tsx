@@ -17,6 +17,9 @@ import { SlideOver } from "@/components/ui/SlideOver";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { BulkActionBar } from "@/components/shared/BulkActionBar";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { DEFINICAO_SUGERIDA, DEFINICOES_DE_CFOP, DESTINACOES_OFERECIDAS, TIPO_ITEM, type GrupoPorCfop } from "@/lib/fiscal/sped/arquivoIcms";
 import { cnpjFormatado, contagem, decimalDeCentavos, reaisDeCentavos, normalizarBusca } from "@/lib/fiscal/sped/formato";
 import { normalizarDecimal } from "@/lib/fiscal/motor/decisoes";
@@ -94,74 +97,77 @@ export function PainelDeClassificacao({ raiz, cnpjEmpresa, competencia, produtos
   return <div className="space-y-4">
     {permissao.motivo && <Aviso tom="neutro">{permissao.motivo}</Aviso>}
 
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="max-w-full overflow-x-auto"><SegmentedControl<Filtro>
-        className="w-max"
-        label="Quais produtos"
-        active={filtro}
-        onChange={(f) => { setFiltro(f); reiniciar(); }}
-        items={[
-          { key: "todos", label: "Todos", contagem: contagens.todos },
-          { key: "decidir", label: "A decidir", contagem: contagens.decidir, title: "Sem decisão gravada: vale a destinação que o de-para deu pelo CFOP." },
-          { key: "decididos", label: "Decididos", contagem: contagens.decididos },
-          { key: "simples", label: "Simples Nacional", contagem: contagens.simples, title: "CST do Simples (CSOSN): o crédito não é automático." },
-        ]}
-      /></div>
-      <CampoDeBusca compact className="w-72 max-w-full" placeholder="Produto, código, NCM ou CNPJ…" aria-label="Buscar produto" value={busca} onChange={(e) => { setBusca(e.target.value); reiniciar(); }} />
-      <Button size="sm" variant={verRegra || cfop ? "secondary" : "ghost"} onClick={() => setVerRegra((v) => !v)} aria-expanded={verRegra}>
-        <ListFilter size={14} aria-hidden /> {cfop ? `CFOP ${cfop}` : "Por CFOP"}
-      </Button>
-      {cfop && <Button size="sm" variant="link" onClick={() => { setCfop(""); reiniciar(); }}>Tirar o filtro de CFOP</Button>}
-    </div>
+    {/* O segmento fica fora da barra do casco: no `recortes` ele faria papel
+        de aba (regra `segmento-como-aba`, 18/12/2026). */}
+    <div className="max-w-full overflow-x-auto"><SegmentedControl<Filtro>
+      className="w-max"
+      label="Quais produtos"
+      active={filtro}
+      onChange={(f) => { setFiltro(f); reiniciar(); }}
+      items={[
+        { key: "todos", label: "Todos", contagem: contagens.todos },
+        { key: "decidir", label: "A decidir", contagem: contagens.decidir, title: "Sem decisão gravada: vale a destinação que o de-para deu pelo CFOP." },
+        { key: "decididos", label: "Decididos", contagem: contagens.decididos },
+        { key: "simples", label: "Simples Nacional", contagem: contagens.simples, title: "CST do Simples (CSOSN): o crédito não é automático." },
+      ]}
+    /></div>
 
-    {verRegra && <RegraPorCfop grupos={porCfop} ativo={cfop} escolher={(c) => { setCfop(c === cfop ? "" : c); setVerRegra(false); reiniciar(); }} />}
-
-    <p className="text-helper text-fg-secondary">
-      {contagem(visiveis.length)} produto(s) · {reaisDeCentavos(icmsVisivel)} de ICMS · do maior valor para o menor.
-    </p>
-
-    <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full">
-        <thead>
-          <tr>
-            {permissao.visivel && <th className="w-10 px-3"><Checkbox aria-label="Marcar os produtos mostrados" checked={todosMarcados} disabled={!permissao.pode} onChange={() => setSelecionados((s) => {
-              const n = new Set(s);
-              for (const p of mostrados) if (todosMarcados) n.delete(p.codItem); else n.add(p.codItem);
-              return n;
-            })} /></th>}
-            <th className="c41-a-esquerda px-3">Produto</th>
-            <th className="hidden px-3 md:table-cell">CFOP</th>
-            <th className="hidden px-3 sm:table-cell">Destinação</th>
-            <th className="hidden px-3 md:table-cell">Valor</th>
-            <th className="px-3">ICMS</th>
-            <th className="w-8" />
-          </tr>
-        </thead>
-        <tbody>
-          {mostrados.length === 0 && <tr><td colSpan={7} className="px-3 py-10 text-center text-fg-muted">Nenhum produto neste filtro.</td></tr>}
-          {mostrados.map((p) => <tr key={p.codItem} onClick={() => setAberto(p.codItem)} className="cursor-pointer border-b border-border-soft hover:bg-surface-hover">
-            {permissao.visivel && <td className="px-3" onClick={(e) => e.stopPropagation()}>
-              <Checkbox aria-label={`Marcar ${p.descricao || p.codProd}`} checked={selecionados.has(p.codItem)} disabled={!permissao.pode} onChange={() => alternar(p.codItem)} />
-            </td>}
-            <td className="c41-a-esquerda max-w-[13rem] px-3 sm:max-w-md">
-              <span className="block truncate font-medium text-fg" title={p.descricao}>{p.descricao || p.codProd}</span>
-              <span className="block truncate text-helper text-fg-muted">{cnpjFormatado(p.cnpjFornecedor)} · cód. {p.codProd}{p.ncm ? ` · NCM ${p.ncm}` : ""}{p.ocorrencias > 1 ? ` · ${contagem(p.ocorrencias)} notas` : ""}</span>
-              {/* No celular a destinação vem embaixo do nome: a coluna dela some. */}
-              <span className="mt-1 block sm:hidden"><Destinacao p={p} /></span>
-            </td>
-            <td className="hidden px-3 tabular-nums text-fg-secondary md:table-cell">{p.cfops.join(", ")}</td>
-            <td className="hidden px-3 sm:table-cell"><Destinacao p={p} /></td>
-            <td className="hidden px-3 tabular-nums md:table-cell">{reaisDeCentavos(p.valor)}</td>
-            <td className="px-3 tabular-nums">
-              {p.creditoIcms !== null && p.creditoIcms !== p.icms
-                ? <span title={`No arquivo: ${reaisDeCentavos(p.icms)}`}>{reaisDeCentavos(p.creditoIcms)}<span className="block text-helper text-fg-muted">decidido</span></span>
-                : reaisDeCentavos(p.icms)}
-            </td>
-            <td className="pr-3 text-fg-muted"><ChevronRight size={16} aria-hidden /></td>
-          </tr>)}
-        </tbody>
-      </table>
-    </div>
+    <CascoDaTabela
+      busca={<CampoDeBusca compact className="w-72 max-w-full" placeholder="Produto, código, NCM ou CNPJ…" aria-label="Buscar produto" value={busca} onChange={(e) => { setBusca(e.target.value); reiniciar(); }} />}
+      acoes={<>
+        <Button size="sm" variant={verRegra || cfop ? "secondary" : "ghost"} onClick={() => setVerRegra((v) => !v)} aria-expanded={verRegra}>
+          <ListFilter size={14} aria-hidden /> {cfop ? `CFOP ${cfop}` : "Por CFOP"}
+        </Button>
+        {cfop && <Button size="sm" variant="link" onClick={() => { setCfop(""); reiniciar(); }}>Tirar o filtro de CFOP</Button>}
+      </>}
+      contagem={contarItens(visiveis.length, "produto", "produtos")}
+      total={`${reaisDeCentavos(icmsVisivel)} de ICMS`}
+      fora={<span className="text-helper text-fg-muted">do maior valor para o menor</span>}
+    >
+      {/* A regra por CFOP abre entre a barra e a tabela, na faixa do casco. */}
+      {verRegra && <div className="c41-faixa-colunas mb-2"><RegraPorCfop grupos={porCfop} ativo={cfop} escolher={(c) => { setCfop(c === cfop ? "" : c); setVerRegra(false); reiniciar(); }} /></div>}
+      {mostrados.length === 0 ? <EmptyState title="Nenhum produto neste filtro" /> : <TabelaPadrao>
+        <table className="w-full">
+          <thead>
+            <tr>
+              {permissao.visivel && <th className="w-10"><Checkbox aria-label="Marcar os produtos mostrados" checked={todosMarcados} disabled={!permissao.pode} onChange={() => setSelecionados((s) => {
+                const n = new Set(s);
+                for (const p of mostrados) if (todosMarcados) n.delete(p.codItem); else n.add(p.codItem);
+                return n;
+              })} /></th>}
+              <th className="c41-a-esquerda">Produto</th>
+              <th className="hidden md:table-cell">CFOP</th>
+              <th className="hidden sm:table-cell">Destinação</th>
+              <th className={`hidden md:table-cell ${COLUNA_PELO_CONTEUDO}`}>Valor</th>
+              <th className={COLUNA_PELO_CONTEUDO}>ICMS</th>
+              <CabecalhoDeAcoes />
+            </tr>
+          </thead>
+          <tbody>
+            {mostrados.map((p) => <tr key={p.codItem} onClick={() => setAberto(p.codItem)} className="cursor-pointer border-b border-border-soft hover:bg-surface-hover">
+              {permissao.visivel && <td onClick={(e) => e.stopPropagation()}>
+                <Checkbox aria-label={`Marcar ${p.descricao || p.codProd}`} checked={selecionados.has(p.codItem)} disabled={!permissao.pode} onChange={() => alternar(p.codItem)} />
+              </td>}
+              <td className="c41-a-esquerda max-w-[13rem] sm:max-w-md">
+                <span className="block truncate font-medium text-fg" title={p.descricao}>{p.descricao || p.codProd}</span>
+                <span className="block truncate text-helper text-fg-muted">{cnpjFormatado(p.cnpjFornecedor)} · cód. {p.codProd}{p.ncm ? ` · NCM ${p.ncm}` : ""}{p.ocorrencias > 1 ? ` · ${contagem(p.ocorrencias)} notas` : ""}</span>
+                {/* No celular a destinação vem embaixo do nome: a coluna dela some. */}
+                <span className="mt-1 block sm:hidden"><Destinacao p={p} /></span>
+              </td>
+              <td className="hidden tabular-nums text-fg-secondary md:table-cell">{p.cfops.join(", ")}</td>
+              <td className="hidden sm:table-cell"><Destinacao p={p} /></td>
+              <td className={`hidden tabular-nums md:table-cell ${COLUNA_PELO_CONTEUDO}`}>{reaisDeCentavos(p.valor)}</td>
+              <td className={`tabular-nums ${COLUNA_PELO_CONTEUDO}`}>
+                {p.creditoIcms !== null && p.creditoIcms !== p.icms
+                  ? <span title={`No arquivo: ${reaisDeCentavos(p.icms)}`}>{reaisDeCentavos(p.creditoIcms)}<span className="block text-helper text-fg-muted">decidido</span></span>
+                  : reaisDeCentavos(p.icms)}
+              </td>
+              <td className={`text-fg-muted ${COLUNA_PELO_CONTEUDO}`}><ChevronRight size={16} aria-hidden /></td>
+            </tr>)}
+          </tbody>
+        </table>
+      </TabelaPadrao>}
+    </CascoDaTabela>
     {visiveis.length > limite && <div className="flex justify-center"><Button variant="secondary" size="sm" onClick={() => setLimite((l) => l + PASSO)}>Mostrar mais {contagem(Math.min(PASSO, visiveis.length - limite))} de {contagem(visiveis.length - limite)}</Button></div>}
 
     <EmLote raiz={raiz} produtos={produtos.filter((p) => selecionados.has(p.codItem))} limpar={() => setSelecionados(new Set())} />

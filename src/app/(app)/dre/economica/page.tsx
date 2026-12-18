@@ -54,6 +54,7 @@ import { porGrupoOrcado } from "@/lib/dre/orcamento/grade";
 import { mesesDoAcumulado } from "@/lib/dre/orcamento/variacao";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 export const dynamic = "force-dynamic";
 
@@ -491,14 +492,14 @@ export default async function DreEconomicaPage({
         <section className="mt-5">
           {/* A regra do rateio por centro, que ficava aqui, foi para a ajuda da tela (17/11/2026, melhoria-707). */}
           <h2 className="text-card-title font-semibold text-fg mb-2">Resultado por centro de custo — {periodo}</h2>
-          <div className="c41-tabela scroll-x overflow-x-auto bg-surface border border-border rounded-lg">
+          <TabelaPadrao className="scroll-x">
             <table className="w-full min-w-[620px]">
               <thead>
                 <tr>
-                  <th className="px-3">Centro de custo</th>
-                  <th className="px-3">Receita bruta</th>
-                  <th className="px-3">Despesas</th>
-                  <th className="px-3">Resultado do período</th>
+                  <th>Centro de custo</th>
+                  <th>Receita bruta</th>
+                  <th>Despesas</th>
+                  <th>Resultado do período</th>
                 </tr>
               </thead>
               <tbody>
@@ -507,7 +508,7 @@ export default async function DreEconomicaPage({
                   const ativo = centroNaUrl === valorDoCentro;
                   return (
                     <tr key={valorDoCentro} className={`border-b border-border-soft ${ativo ? "bg-brand/8" : ""}`}>
-                      <td className="px-3">
+                      <td>
                         <Link
                           href={`${base}${visao === "mes" ? "" : `&visao=${visao}`}&centro=${valorDoCentro}`}
                           className={`hover:underline ${l.centroId === null ? "text-fg-secondary italic" : "text-fg"}`}
@@ -517,21 +518,21 @@ export default async function DreEconomicaPage({
                         {l.codigo && <span className="text-micro text-fg-muted"> · {l.codigo}</span>}
                         {!l.ativo && <StatusDot color="var(--c41-fg-muted)" label="Inativo" className="ml-2 align-middle" />}
                       </td>
-                      <td className={`px-3 tabular-nums ${tomDoValor(l.receitaBruta)}`}>{moeda(l.receitaBruta)}</td>
-                      <td className={`px-3 tabular-nums ${tomDoValor(l.despesas)}`}>{moeda(l.despesas)}</td>
-                      <td className={`px-3 tabular-nums font-medium ${tomDoValor(l.resultado)}`}>{moeda(l.resultado)}</td>
+                      <td className={`tabular-nums ${tomDoValor(l.receitaBruta)}`}>{moeda(l.receitaBruta)}</td>
+                      <td className={`tabular-nums ${tomDoValor(l.despesas)}`}>{moeda(l.despesas)}</td>
+                      <td className={`tabular-nums font-medium ${tomDoValor(l.resultado)}`}>{moeda(l.resultado)}</td>
                     </tr>
                   );
                 })}
                 <tr className="bg-surface-2 font-semibold">
-                  <td className="px-3">Total da empresa</td>
-                  <td className={`px-3 tabular-nums ${tomDoValor(quadro.total.receitaBruta)}`}>{moeda(quadro.total.receitaBruta)}</td>
-                  <td className={`px-3 tabular-nums ${tomDoValor(quadro.total.despesas)}`}>{moeda(quadro.total.despesas)}</td>
-                  <td className={`px-3 tabular-nums ${tomDoValor(quadro.total.resultado)}`}>{moeda(quadro.total.resultado)}</td>
+                  <td>Total da empresa</td>
+                  <td className={`tabular-nums ${tomDoValor(quadro.total.receitaBruta)}`}>{moeda(quadro.total.receitaBruta)}</td>
+                  <td className={`tabular-nums ${tomDoValor(quadro.total.despesas)}`}>{moeda(quadro.total.despesas)}</td>
+                  <td className={`tabular-nums ${tomDoValor(quadro.total.resultado)}`}>{moeda(quadro.total.resultado)}</td>
                 </tr>
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         </section>
       )}
 

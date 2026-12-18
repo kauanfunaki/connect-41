@@ -2,6 +2,7 @@
 
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { ParesRotuloValor } from "@/components/ui/ParesRotuloValor";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatarReais } from "@/lib/format";
 import { classificacoesDaNota, type ParcelaDaReforma, type ReformaDaNota } from "@/lib/fiscal/reforma";
 
@@ -84,14 +85,14 @@ export function ReformaDaNotaBloco({ reforma }: { reforma: ReformaDaNota }) {
         />
 
         {itens.length > 0 && (
-          <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
+          <TabelaPadrao>
             <table className="w-full">
               <thead>
                 <tr>
                   {[ehNfe ? "Item" : null, ehNfe ? "Produto" : null, "CST", "cClassTrib", "Base", "IBS estadual", "IBS municipal", "CBS", temIs ? "Imposto Seletivo" : null]
                     .filter((c): c is string => c !== null)
                     .map((c) => (
-                      <th key={c} scope="col" className="px-3">
+                      <th key={c} scope="col">
                         {c}
                       </th>
                     ))}
@@ -100,9 +101,9 @@ export function ReformaDaNotaBloco({ reforma }: { reforma: ReformaDaNota }) {
               <tbody>
                 {itens.map((i) => (
                   <tr key={i.numero} className="border-b border-border-soft">
-                    {ehNfe && <td className="px-3 align-top tnum">{i.numero}</td>}
+                    {ehNfe && <td className="align-top tnum">{i.numero}</td>}
                     {ehNfe && (
-                      <td className="px-3 align-top">
+                      <td className="align-top">
                         <span className="block max-w-[16rem] truncate" title={i.descricao ?? undefined}>
                           {i.descricao ?? "—"}
                         </span>
@@ -111,14 +112,14 @@ export function ReformaDaNotaBloco({ reforma }: { reforma: ReformaDaNota }) {
                         </span>
                       </td>
                     )}
-                    <td className="px-3 align-top tnum">{i.cst ?? "—"}</td>
-                    <td className="px-3 align-top tnum">{i.cClassTrib ?? "—"}</td>
-                    <td className="px-3 align-top tnum whitespace-nowrap">{reais(i.base)}</td>
-                    <td className="px-3 align-top tnum whitespace-nowrap"><Parcela p={i.ibsUf} /></td>
-                    <td className="px-3 align-top tnum whitespace-nowrap"><Parcela p={i.ibsMun} /></td>
-                    <td className="px-3 align-top tnum whitespace-nowrap"><Parcela p={i.cbs} /></td>
+                    <td className="align-top tnum">{i.cst ?? "—"}</td>
+                    <td className="align-top tnum">{i.cClassTrib ?? "—"}</td>
+                    <td className="align-top tnum whitespace-nowrap">{reais(i.base)}</td>
+                    <td className="align-top tnum whitespace-nowrap"><Parcela p={i.ibsUf} /></td>
+                    <td className="align-top tnum whitespace-nowrap"><Parcela p={i.ibsMun} /></td>
+                    <td className="align-top tnum whitespace-nowrap"><Parcela p={i.cbs} /></td>
                     {temIs && (
-                      <td className="px-3 align-top tnum whitespace-nowrap">
+                      <td className="align-top tnum whitespace-nowrap">
                         {i.impostoSeletivo ? (
                           <>
                             {reais(i.impostoSeletivo.valor)}
@@ -133,7 +134,7 @@ export function ReformaDaNotaBloco({ reforma }: { reforma: ReformaDaNota }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
       </div>
     </BlocoRecolhivel>

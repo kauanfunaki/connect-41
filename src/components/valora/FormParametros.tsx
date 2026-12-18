@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { FormFooter } from "@/components/ui/FormFooter";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { useToast } from "@/components/ui/Toast";
 import { salvarParametros } from "@/app/(app)/valora/actions";
 import { custoPorMinuto, type AjusteSetor, type ParametrosPreco, type Setor } from "@/lib/valora/motor";
@@ -76,15 +77,15 @@ export function FormParametros({ setores, parametros, podeEditar }: { setores: S
         <h2 className="text-card-title font-semibold text-fg mb-3">Custo de cada setor</h2>
         {/* Casco padrão dentro do cartão (30/09). Sem funil: é uma linha por
             setor, para preencher. */}
-        <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+        <TabelaPadrao>
           <table className="w-full min-w-[640px]">
             <thead>
-              <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
-                <th className="px-3">Setor</th>
-                <th className="px-3">Custo mensal da equipe</th>
-                <th className="px-3">Capacidade (h/mês)</th>
-                <th className="px-3">Fator</th>
-                <th className="px-3">Custo por hora</th>
+              <tr>
+                <th>Setor</th>
+                <th>Custo mensal da equipe</th>
+                <th>Capacidade (h/mês)</th>
+                <th>Fator</th>
+                <th>Custo por hora</th>
               </tr>
             </thead>
             <tbody>
@@ -92,12 +93,12 @@ export function FormParametros({ setores, parametros, podeEditar }: { setores: S
                 const porHora =
                   custoPorMinuto({ codigo: l.codigo, nome: l.nome, custoMensal: numero(l.custoMensal) || 0, capacidadeHorasMes: numero(l.capacidadeHorasMes) || 0, fatorCalibracao: 1 }) * 60;
                 return (
-                  <tr key={l.codigo} className="border-b border-border">
-                    <td className="px-3 font-medium">{l.nome}</td>
+                  <tr key={l.codigo}>
+                    <td className="font-medium">{l.nome}</td>
                     {/* Largura pelo conteúdo: dinheiro mais largo, horas e fator
                         estreitos — eram as três do tamanho da coluna. O rótulo
                         de cada um é o cabeçalho, repetido para o leitor de tela. */}
-                    <td className="px-3">
+                    <td>
                       <Input
                         compact
                         prefix="R$"
@@ -109,7 +110,7 @@ export function FormParametros({ setores, parametros, podeEditar }: { setores: S
                         className="w-44 mx-auto"
                       />
                     </td>
-                    <td className="px-3">
+                    <td>
                       <Input
                         compact
                         inputMode="decimal"
@@ -120,7 +121,7 @@ export function FormParametros({ setores, parametros, podeEditar }: { setores: S
                         className="w-24 mx-auto text-right"
                       />
                     </td>
-                    <td className="px-3">
+                    <td>
                       <Input
                         compact
                         inputMode="decimal"
@@ -131,13 +132,13 @@ export function FormParametros({ setores, parametros, podeEditar }: { setores: S
                         className="w-20 mx-auto text-right"
                       />
                     </td>
-                    <td className="px-3 tabular-nums whitespace-nowrap">{porHora > 0 ? brl(porHora) : "—"}</td>
+                    <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{porHora > 0 ? brl(porHora) : "—"}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       </Card>
 
       <Card className="p-4">

@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/Select";
 import { Selo } from "@/components/ui/Selo";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { useToast } from "@/components/ui/Toast";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { ORIGENS, formatarNcm } from "@/lib/fiscal/cadastro/regras";
 import { salvarProdutoFiscal, salvarProdutosEmLote } from "@/app/(app)/documentos-fiscais/cadastro/actions";
 
@@ -180,12 +181,12 @@ export function TabelaDeProdutos({ companyId, produtos, podeAgir = true }: { com
           )}
         </div>
       )}
-      <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+      <TabelaPadrao>
         <table className="w-full min-w-[980px]">
           <thead>
             <tr>
               {podeAgir && (
-                <th className="w-8 px-3 py-2">
+                <th className="w-8">
                   <Checkbox
                     aria-label="Marcar os produtos desta página"
                     checked={todos}
@@ -193,23 +194,22 @@ export function TabelaDeProdutos({ companyId, produtos, podeAgir = true }: { com
                   />
                 </th>
               )}
-              {["Código", "Descrição", "NCM", "CEST", "Un.", "cClassTrib", "Sentido", "Notas", ...(podeAgir ? [""] : [])].map((c, i) => (
-                <th key={i} className="px-3 py-2">
-                  {c || <span className="sr-only">Ações</span>}
-                </th>
+              {["Código", "Descrição", "NCM", "CEST", "Un.", "cClassTrib", "Sentido", "Notas"].map((c) => (
+                <th key={c}>{c}</th>
               ))}
+              {podeAgir && <CabecalhoDeAcoes />}
             </tr>
           </thead>
           <tbody>
             {produtos.map((p) => (
               <tr key={p.id}>
                 {podeAgir && (
-                  <td className="px-3 py-2">
+                  <td>
                     <Checkbox aria-label={`Marcar ${p.descricao}`} checked={marcados.has(p.id)} onChange={() => marcar(p.id)} />
                   </td>
                 )}
-                <td className="px-3 py-2 break-all">{p.codigo}</td>
-                <td className="px-3 py-2">
+                <td className="break-all">{p.codigo}</td>
+                <td>
                   <span className="text-fg">{p.descricao}</span>
                   {p.editado && (
                     <Selo tom="neutro" className="ml-1">
@@ -218,10 +218,10 @@ export function TabelaDeProdutos({ companyId, produtos, podeAgir = true }: { com
                   )}
                   {p.fornecedor && <span className="block text-micro text-fg-muted">{p.fornecedor}</span>}
                 </td>
-                <td className="px-3 py-2 tabular-nums">{p.ncm ? formatarNcm(p.ncm) : <Selo tom="atencao">Sem NCM</Selo>}</td>
-                <td className="px-3 py-2 tabular-nums">{p.cest ?? "—"}</td>
-                <td className="px-3 py-2">{p.unidade ?? "—"}</td>
-                <td className="px-3 py-2 tabular-nums">
+                <td className="tabular-nums">{p.ncm ? formatarNcm(p.ncm) : <Selo tom="atencao">Sem NCM</Selo>}</td>
+                <td className="tabular-nums">{p.cest ?? "—"}</td>
+                <td>{p.unidade ?? "—"}</td>
+                <td className="tabular-nums">
                   {p.efetivo ? (
                     <>
                       {p.efetivo.cClassTrib}
@@ -231,13 +231,13 @@ export function TabelaDeProdutos({ companyId, produtos, podeAgir = true }: { com
                     <Selo tom="atencao">Sem cClassTrib</Selo>
                   )}
                 </td>
-                <td className="px-3 py-2">{p.sentido === "ENTRADA" ? "Entrada" : "Saída"}</td>
-                <td className="px-3 py-2 tabular-nums">
+                <td>{p.sentido === "ENTRADA" ? "Entrada" : "Saída"}</td>
+                <td className="tabular-nums">
                   {p.ocorrencias}
                   {p.ultimaNota && <span className="block text-micro text-fg-muted">{p.ultimaNota}</span>}
                 </td>
                 {podeAgir && (
-                  <td className="px-3 py-2 text-right">
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <Button size="xs" variant="ghost" onClick={() => setEditando(p)} aria-label={`Editar ${p.descricao}`}>
                       <Pencil size={12} aria-hidden />
                     </Button>
@@ -247,7 +247,7 @@ export function TabelaDeProdutos({ companyId, produtos, podeAgir = true }: { com
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <Modal open={editando !== null} onClose={() => setEditando(null)} title="Editar produto" maxWidth="max-w-2xl">
         {editando && <FormularioDoProduto key={editando.id} companyId={companyId} p={editando} aoFechar={() => setEditando(null)} />}

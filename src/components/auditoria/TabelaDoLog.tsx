@@ -158,10 +158,17 @@ export function TabelaDoLog({
           <tbody>
             {grupos.map((g) => (
               <Fragment key={g.dia}>
-                <tr>
-                  <th colSpan={colunas} scope="rowgroup" className="bg-surface-2 px-3 py-1.5 text-fs-2 font-semibold text-fg">
-                    {rotuloDoDia[g.dia] ?? g.dia}
+                {/* A linha do dia mantém as colunas (regra `linha-na-largura-toda`):
+                    o dia na primeira célula e as outras vazias. O rótulo tem
+                    largura zero e transborda por cima das células vazias, para
+                    não alargar a coluna Quando ("Quarta, 31 de dezembro de 2025"). */}
+                <tr className="bg-surface-2">
+                  <th scope="rowgroup" className="c41-a-esquerda px-3 py-1.5 text-fs-2 font-semibold text-fg">
+                    <span className="block w-0 whitespace-nowrap">{rotuloDoDia[g.dia] ?? g.dia}</span>
                   </th>
+                  {Array.from({ length: colunas - 1 }, (_, i) => (
+                    <td key={i} className="py-1.5!" />
+                  ))}
                 </tr>
                 {g.linhas.map((l) => (
                   <tr

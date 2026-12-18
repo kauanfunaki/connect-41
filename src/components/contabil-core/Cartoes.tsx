@@ -19,8 +19,9 @@ import { useToast } from "@/components/ui/Toast";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { CABECALHO, LINHA } from "./Tabela";
+import { CABECALHO, LINHA, SemLinhas } from "./Tabela";
 import { formatCalendarDate } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 import {
@@ -1216,17 +1217,6 @@ function Distribuicao({
       {v.aplicacao === "DESATUALIZADA" && <Aviso tom="atencao">A classificação do pagamento mudou no NEO depois da aplicação. Revise antes de continuar.</Aviso>}
       {!v.pagamentoId && <Aviso tom="info">Associe primeiro a transação que pagou a fatura para aplicar a distribuição.</Aviso>}
 
-      <CampoDeBusca
-        compact
-        aria-label="Buscar gasto por descrição, data ou valor"
-        placeholder="Descrição, data ou valor"
-        value={busca}
-        onChange={(e) => {
-          setBusca(e.target.value);
-          setPagina(0);
-        }}
-        className="w-72 max-w-full"
-      />
       {podeAgir && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-64 flex-1">
@@ -1256,71 +1246,93 @@ function Distribuicao({
         </div>
       )}
 
-      <TabelaPadrao>
-        <table className="w-full">
-          <thead>
-            <tr className={CABECALHO}>
-              <th className="w-8 py-2 pr-2">
-                {podeAgir && (
-                  <Checkbox
-                    aria-label="Selecionar os gastos filtrados"
-                    disabled={bloqueada}
-                    checked={filtrados.length > 0 && filtrados.every((i) => selecionados.has(i.id))}
-                    onChange={(e) => setSelecionados(e.target.checked ? new Set(filtrados.map((i) => i.id)) : new Set())}
-                  />
-                )}
-              </th>
-              <th className="py-2 pr-3 font-medium">Data</th>
-              <th className="py-2 pr-3 font-medium">Gasto</th>
-              <th className="py-2 pr-3 text-right font-medium">Valor</th>
-              <th className="py-2 font-medium">Distribuição</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtrados.slice(pag * POR_PAGINA, pag * POR_PAGINA + POR_PAGINA).map((i) => (
-              <tr key={i.id} className={LINHA}>
-                <td className="py-2 pr-2">
-                  {podeAgir && (
-                    <Checkbox
-                      aria-label={`Selecionar ${i.descricao}`}
-                      disabled={bloqueada}
-                      checked={selecionados.has(i.id)}
-                      onChange={() =>
-                        setSelecionados((antes) => {
-                          const nova = new Set(antes);
-                          if (nova.has(i.id)) nova.delete(i.id);
-                          else nova.add(i.id);
-                          return nova;
-                        })
-                      }
-                    />
-                  )}
-                </td>
-                <td className="py-2 pr-3 whitespace-nowrap">{diaDoCalendario(i.data)}</td>
-                <td className="py-2 pr-3">{i.descricao}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">{moeda(i.valor)}</td>
-                <td className="py-2">
-                  <p className="text-micro text-fg-muted">{(partes[i.id] ?? []).map((p) => `${rotulo(p.conta_id)}: ${moeda(textoDeCentavos(centavosDigitados(p.valor) ?? BigInt(0)))}`).join("; ") || "Não classificado"}</p>
-                  {podeAgir && (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="secondary"
-                      disabled={bloqueada}
-                      onClick={() => {
-                        setDividindo(i);
-                        setDivisao(partes[i.id] ?? [{ conta_id: "", historico: i.descricao.slice(0, 350), valor: i.valor }]);
-                      }}
-                    >
-                      Editar / dividir
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TabelaPadrao>
+      {/* A busca recorta só esta tabela: mora na barra do casco (18/12/2026, lote 4 do design system). */}
+      <CascoDaTabela
+        contagem={contarItens(filtrados.length, "gasto", "gastos")}
+        busca={
+          <CampoDeBusca
+            compact
+            aria-label="Buscar gasto por descrição, data ou valor"
+            placeholder="Descrição, data ou valor"
+            value={busca}
+            onChange={(e) => {
+              setBusca(e.target.value);
+              setPagina(0);
+            }}
+            className="w-72 max-w-full"
+          />
+        }
+      >
+        {!filtrados.length ? (
+          <SemLinhas>{termo ? "Nenhum gasto com essa busca." : "Nenhum gasto nesta fatura."}</SemLinhas>
+        ) : (
+          <TabelaPadrao>
+            <table className="w-full">
+              <thead>
+                <tr className={CABECALHO}>
+                  <th className="w-8 py-2 pr-2">
+                    {podeAgir && (
+                      <Checkbox
+                        aria-label="Selecionar os gastos filtrados"
+                        disabled={bloqueada}
+                        checked={filtrados.length > 0 && filtrados.every((i) => selecionados.has(i.id))}
+                        onChange={(e) => setSelecionados(e.target.checked ? new Set(filtrados.map((i) => i.id)) : new Set())}
+                      />
+                    )}
+                  </th>
+                  <th className="py-2 pr-3 font-medium">Data</th>
+                  <th className="py-2 pr-3 font-medium">Gasto</th>
+                  <th className="py-2 pr-3 text-right font-medium">Valor</th>
+                  <th className="py-2 font-medium">Distribuição</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtrados.slice(pag * POR_PAGINA, pag * POR_PAGINA + POR_PAGINA).map((i) => (
+                  <tr key={i.id} className={LINHA}>
+                    <td className="py-2 pr-2">
+                      {podeAgir && (
+                        <Checkbox
+                          aria-label={`Selecionar ${i.descricao}`}
+                          disabled={bloqueada}
+                          checked={selecionados.has(i.id)}
+                          onChange={() =>
+                            setSelecionados((antes) => {
+                              const nova = new Set(antes);
+                              if (nova.has(i.id)) nova.delete(i.id);
+                              else nova.add(i.id);
+                              return nova;
+                            })
+                          }
+                        />
+                      )}
+                    </td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{diaDoCalendario(i.data)}</td>
+                    <td className="py-2 pr-3">{i.descricao}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{moeda(i.valor)}</td>
+                    <td className="py-2">
+                      <p className="text-micro text-fg-muted">{(partes[i.id] ?? []).map((p) => `${rotulo(p.conta_id)}: ${moeda(textoDeCentavos(centavosDigitados(p.valor) ?? BigInt(0)))}`).join("; ") || "Não classificado"}</p>
+                      {podeAgir && (
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="secondary"
+                          disabled={bloqueada}
+                          onClick={() => {
+                            setDividindo(i);
+                            setDivisao(partes[i.id] ?? [{ conta_id: "", historico: i.descricao.slice(0, 350), valor: i.valor }]);
+                          }}
+                        >
+                          Editar / dividir
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TabelaPadrao>
+        )}
+      </CascoDaTabela>
       {paginas > 1 && (
         <div className="flex items-center gap-2 text-ui">
           <Button type="button" size="xs" variant="secondary" disabled={pag === 0} onClick={() => setPagina(pag - 1)}>

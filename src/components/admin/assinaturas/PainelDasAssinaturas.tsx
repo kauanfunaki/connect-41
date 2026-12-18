@@ -4,7 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Building2, CircleCheck, Lock, OctagonAlert, Pencil, Settings2, Wallet } from "lucide-react";
 import { salvarAssinatura, type AssinaturaState } from "@/app/(app)/admin/assinaturas/actions";
 import { AvatarImage } from "@/components/shared/AvatarImage";
-import { Cartao, CartoesNoCelular, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CabecalhoDeAcoes, Cartao, CartoesNoCelular, COLUNA_PELO_CONTEUDO, InfoDoCartao, PeDoCartao, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { CampoData } from "@/components/ui/CampoData";
@@ -147,19 +147,17 @@ export function PainelDasAssinaturas({ filtro, linhas, totais, planos, historico
             ))}
           </CartoesNoCelular>
 
-          <div className="c41-tabela scroll-x hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
-            <table className="w-full min-w-[880px]">
+          <TabelaNoDesktop padrao className="scroll-x">
+            <table className="w-full min-w-220">
               <thead>
                 <tr>
-                  <th className="c41-a-esquerda px-4">Cliente</th>
-                  <th className="px-4">Plano</th>
-                  <th className="px-4">Situação</th>
-                  <th className="px-4">Usuários</th>
-                  <th className="px-4">Renovação</th>
-                  <th className="px-4">Implantação</th>
-                  <th className="px-4">
-                    <span className="sr-only">Ações</span>
-                  </th>
+                  <th className="c41-a-esquerda">Cliente</th>
+                  <th>Plano</th>
+                  <th>Situação</th>
+                  <th>Usuários</th>
+                  <th>Renovação</th>
+                  <th>Implantação</th>
+                  <CabecalhoDeAcoes />
                 </tr>
               </thead>
               <tbody>
@@ -168,7 +166,7 @@ export function PainelDasAssinaturas({ filtro, linhas, totais, planos, historico
                     key={l.tenantId}
                     className={`border-b border-border ${l.tenantId === editando ? "bg-selected-bg" : ""}`}
                   >
-                    <td className="c41-a-esquerda px-4">
+                    <td className="c41-a-esquerda">
                       <div className="flex items-center gap-2.5">
                         <AvatarImage src={l.logoUrl} name={l.nome} size={28} shape="lg" fontSize={11} />
                         <span className="min-w-0">
@@ -181,10 +179,10 @@ export function PainelDasAssinaturas({ filtro, linhas, totais, planos, historico
                         </span>
                       </div>
                     </td>
-                    <td className="px-4">
+                    <td>
                       <Plano linha={l} />
                     </td>
-                    <td className="px-4">
+                    <td>
                       <div className="flex flex-col items-center gap-0.5">
                         <SeloDaSituacao linha={l} />
                         {emSomenteLeitura(l) && (
@@ -195,23 +193,23 @@ export function PainelDasAssinaturas({ filtro, linhas, totais, planos, historico
                         )}
                       </div>
                     </td>
-                    <td className="px-4">
+                    <td>
                       {l.assinatura ? <Usuarios linha={l} /> : <span className="text-fg-muted">—</span>}
                     </td>
-                    <td className="px-4">
+                    <td>
                       {l.assinatura ? <Renovacao linha={l} hoje={hoje} /> : <span className="text-fg-muted">—</span>}
                     </td>
-                    <td className="px-4">
+                    <td>
                       <Implantacao linha={l} />
                     </td>
-                    <td className="px-4">
+                    <td className={COLUNA_PELO_CONTEUDO}>
                       <BotaoEditar linha={l} onClick={() => setEditando(l.tenantId)} />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaNoDesktop>
         </>
       )}
 

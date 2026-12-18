@@ -6,13 +6,14 @@ import { Building2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Cartao } from "@/components/shared/ListaResponsiva";
+import { Cartao, CartoesNoCelular, COLUNA_PELO_CONTEUDO, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { ColunasPareadas, numeroCurto } from "@/components/shared/Graficos";
 import type { MesDoFluxo, Projecao, LinhaDoConsolidado } from "@/lib/financeiro/fluxo";
 import type { SaldoConsolidado } from "@/lib/financeiro/conciliacao/saldoConsolidado";
 import { moeda } from "@/lib/financeiro/formato";
 
-const CABECALHO = "text-left text-micro uppercase tracking-wide text-fg-muted border-b border-border";
+/** Coluna de valor: largura pelo conteúdo, quem cresce é a do mês/empresa. */
+const VALOR = `${COLUNA_PELO_CONTEUDO} tabular-nums`;
 
 /**
  * O realizado em texto neutro, e só o saldo negativo em vermelho (07/10,
@@ -85,7 +86,8 @@ export function TabelaDoRealizado({ meses, noPortal = false }: { meses: MesDoFlu
           rolava de lado no portal e cortava os títulos. A troca é em `md`, e o
           cartão é o `Cartao`, como nas outras listas (08/10/2026): em `sm`,
           entre 640 e 768px o fluxo mostrava a tabela rolando e as irmãs, cartões. */}
-      <ul className="md:hidden flex flex-col gap-2">
+      <CartoesNoCelular>
+      <ul className="flex flex-col gap-2">
         {meses.map((m) => (
           <li key={m.competencia}>
             <Cartao>
@@ -105,32 +107,33 @@ export function TabelaDoRealizado({ meses, noPortal = false }: { meses: MesDoFlu
           </li>
         ))}
       </ul>
-    <div className="hidden md:block c41-tabela overflow-x-auto border border-border rounded-lg bg-surface">
+      </CartoesNoCelular>
+    <TabelaNoDesktop padrao>
       {/* Sem a coluna das barrinhas desde 08/10/2026: o gráfico acima faz o
           papel delas. Entrada zerada fica em cinza, como o saldo zerado. */}
-      <table className="w-full min-w-[600px] text-ui">
+      <table className="w-full min-w-150">
         <thead>
-          <tr className={CABECALHO}>
-            <th className="py-2 pl-4 pr-3 font-medium">Mês</th>
-            <th className="py-2 pr-3 font-medium text-right">Entradas</th>
-            <th className="py-2 pr-3 font-medium text-right">Saídas</th>
-            <th className="py-2 pr-3 font-medium text-right">Saldo do mês</th>
-            <th className="py-2 pr-4 font-medium text-right">Acumulado</th>
+          <tr>
+            <th>Mês</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Entradas</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Saídas</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Saldo do mês</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Acumulado</th>
           </tr>
         </thead>
         <tbody>
           {meses.map((m) => (
             <tr key={m.competencia} className="border-b border-border-soft">
-              <td className="py-2 pl-4 pr-3 font-medium">{m.rotulo}</td>
-              <td className={`py-2 pr-3 text-right tabular-nums ${m.entradas === 0 ? "text-fg-muted" : ""}`}>{moeda(m.entradas)}</td>
-              <td className={`py-2 pr-3 text-right tabular-nums ${m.saidas === 0 ? "text-fg-muted" : ""}`}>{moeda(m.saidas)}</td>
-              <td className={`py-2 pr-3 text-right tabular-nums ${tomDoSaldo(m.saldoDoMes)}`}>{moeda(m.saldoDoMes)}</td>
-              <td className={`py-2 pr-4 text-right tabular-nums font-medium ${tomDoSaldo(m.saldoAcumulado)}`}>{moeda(m.saldoAcumulado)}</td>
+              <td className="font-medium">{m.rotulo}</td>
+              <td className={`${VALOR} ${m.entradas === 0 ? "text-fg-muted" : ""}`}>{moeda(m.entradas)}</td>
+              <td className={`${VALOR} ${m.saidas === 0 ? "text-fg-muted" : ""}`}>{moeda(m.saidas)}</td>
+              <td className={`${VALOR} ${tomDoSaldo(m.saldoDoMes)}`}>{moeda(m.saldoDoMes)}</td>
+              <td className={`${VALOR} font-medium ${tomDoSaldo(m.saldoAcumulado)}`}>{moeda(m.saldoAcumulado)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </TabelaNoDesktop>
     </>
   );
 }
@@ -305,7 +308,8 @@ export function TabelaDoConsolidado({
   return (
     <>
       {/* No celular, um cartão por empresa — ver `TabelaDoRealizado`. */}
-      <ul className="md:hidden flex flex-col gap-2">
+      <CartoesNoCelular>
+      <ul className="flex flex-col gap-2">
         {linhas.map((l) => (
           <li key={l.companyId}>
             <Cartao>
@@ -321,32 +325,33 @@ export function TabelaDoConsolidado({
           </li>
         ))}
       </ul>
-    <div className="hidden md:block c41-tabela overflow-x-auto border border-border rounded-lg bg-surface">
-      <table className="w-full min-w-[760px] text-ui">
+      </CartoesNoCelular>
+    <TabelaNoDesktop padrao>
+      <table className="w-full min-w-190">
         <thead>
-          <tr className={CABECALHO}>
-            <th className="py-2 pl-4 pr-3 font-medium">Empresa</th>
-            <th className="py-2 pr-3 font-medium text-right">Pago no mês</th>
-            <th className="py-2 pr-3 font-medium text-right">Recebido no mês</th>
-            <th className="py-2 pr-3 font-medium text-right">Saldo</th>
-            <th className="py-2 pr-3 font-medium text-right">Vencidas a pagar</th>
-            <th className="py-2 pr-4 font-medium text-right">Vencidas a receber</th>
+          <tr>
+            <th>Empresa</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Pago no mês</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Recebido no mês</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Saldo</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Vencidas a pagar</th>
+            <th className={COLUNA_PELO_CONTEUDO}>Vencidas a receber</th>
           </tr>
         </thead>
         <tbody>
           {linhas.map((l) => (
             <tr key={l.companyId} className="border-b border-border-soft">
-              <td className="py-2 pl-4 pr-3 font-medium">{nomes.get(l.companyId) ?? "—"}</td>
-              <td className="py-2 pr-3 text-right tabular-nums">{moeda(l.pago)}</td>
-              <td className="py-2 pr-3 text-right tabular-nums">{moeda(l.recebido)}</td>
-              <td className={`py-2 pr-3 text-right tabular-nums ${tomDoSaldo(l.saldo)}`}>{moeda(l.saldo)}</td>
-              <td className="py-2 pr-3 text-right tabular-nums">{vencidas(l.companyId, l.vencidasPagar, "/pagar")}</td>
-              <td className="py-2 pr-4 text-right tabular-nums">{vencidas(l.companyId, l.vencidasReceber, "/receber")}</td>
+              <td className="font-medium">{nomes.get(l.companyId) ?? "—"}</td>
+              <td className={VALOR}>{moeda(l.pago)}</td>
+              <td className={VALOR}>{moeda(l.recebido)}</td>
+              <td className={`${VALOR} ${tomDoSaldo(l.saldo)}`}>{moeda(l.saldo)}</td>
+              <td className={VALOR}>{vencidas(l.companyId, l.vencidasPagar, "/pagar")}</td>
+              <td className={VALOR}>{vencidas(l.companyId, l.vencidasReceber, "/receber")}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </TabelaNoDesktop>
     </>
   );
 }

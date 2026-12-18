@@ -3,6 +3,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Card } from "@/components/ui/Card";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { CAMPOS_E110, type Conferencia, type LeituraDaApuracao, type LinhaDoLivro, type LivroFiscal, type VerbaDoLivro } from "@/lib/fiscal/sped/arquivoIcms";
 import { aliquotaDeCentesimos, reaisDeCentavos } from "@/lib/fiscal/sped/formato";
 import { QuadroDeCfop } from "./QuadroDeCfop";
@@ -84,19 +86,18 @@ function Verbas({ titulo, verbas }: { titulo: string; verbas: VerbaDoLivro[] }) 
   </Card>;
 }
 
-/** Tabela pequena no padrão `.c41-tabela`, com rodapé de total. */
+/** Tabela pequena no casco (`TabelaPadrao`), com rodapé de total. */
 function Tabelinha({ titulo, colunas, linhas, rodape }: { titulo?: string; colunas: string[]; linhas: { id: string; celulas: string[] }[]; rodape?: string[] }) {
   return <section className="space-y-2">
     {titulo && <h3 className="text-label font-semibold text-fg">{titulo}</h3>}
-    <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
+    {linhas.length === 0 ? <EmptyState title="Sem operações" /> : <TabelaPadrao>
       <table className="w-full">
-        <thead><tr>{colunas.map((c) => <th key={c} className="px-3">{c}</th>)}</tr></thead>
+        <thead><tr>{colunas.map((c) => <th key={c}>{c}</th>)}</tr></thead>
         <tbody className="tabular-nums">
-          {linhas.length === 0 && <tr><td colSpan={colunas.length} className="px-3 text-fg-muted">Sem operações.</td></tr>}
-          {linhas.map((l) => <tr key={l.id} className="border-b border-border-soft">{l.celulas.map((c, i) => <td key={i} className="px-3 text-fg">{c}</td>)}</tr>)}
+          {linhas.map((l) => <tr key={l.id} className="border-b border-border-soft">{l.celulas.map((c, i) => <td key={i} className="text-fg">{c}</td>)}</tr>)}
         </tbody>
-        {rodape && <tfoot className="tabular-nums"><tr className="border-t border-border-strong font-semibold text-fg">{rodape.map((c, i) => <td key={i} className="px-3 py-3">{c}</td>)}</tr></tfoot>}
+        {rodape && <tfoot className="tabular-nums"><tr className="border-t border-border-strong font-semibold text-fg">{rodape.map((c, i) => <td key={i} className="py-3">{c}</td>)}</tr></tfoot>}
       </table>
-    </div>
+    </TabelaPadrao>}
   </section>;
 }

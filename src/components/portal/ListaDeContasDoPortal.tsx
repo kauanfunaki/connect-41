@@ -8,10 +8,8 @@ import { SeloDaAprovacao } from "@/components/aprovacoes/HistoricoDaAprovacao";
 import type { VarianteDoBadge } from "@/components/ui/Badge";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
-import { Select } from "@/components/ui/Select";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
-import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import type { ContaDoPortal } from "@/lib/financeiro/consultas";
 import type { SituacaoDaConta } from "@/lib/financeiro/contas";
@@ -20,6 +18,7 @@ import { moeda } from "@/lib/financeiro/formato";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { SeletorDeEmpresaQueNavega } from "@/components/shared/SeletorDeEmpresaQueNavega";
 import type { EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import {
@@ -148,59 +147,40 @@ export function ListaDeContasDoPortal({
     </button>
   );
 
+  // O painel comum dos Filtros (18/12/2026, MEL-1473, lote 4), no modo
+  // `local`: o recorte continua na URL por `history.pushState`, sem ida ao
+  // servidor — o modo de URL do `FiltrosDaTela` navegaria. Cada troca parte do
+  // endereço de agora, e não do `params` da render: o "Limpar filtros" tira os
+  // dois campos um atrás do outro, e o segundo desfaria o primeiro.
+  // As etiquetas são as do portal (`aoLado`), com 44px de alvo no celular; as
+  // do `FiltrosDaTela` (28px) ficam recolhidas.
   const filtros = (
-    <div className="flex flex-wrap items-center gap-2">
-      <FilterButton activeCount={filtrosAtivos(filtro)} width={280}>
-        {({ close }) => (
-          <div className="space-y-3">
-            <FilterButtonSection label="Situação">
-              <Select
-                aria-label="Situação"
-                value={filtro.situacao ?? ""}
-                onChange={(e) => trocar({ [PARAMETRO_DA_SITUACAO]: e.target.value || null })}
-              >
-                <option value="">Todas</option>
-                {opcoes.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            </FilterButtonSection>
-            <FilterButtonSection label="Mês do vencimento">
-              <Select
-                aria-label="Mês do vencimento"
-                value={filtro.vencimento ?? ""}
-                onChange={(e) => trocar({ [PARAMETRO_DO_VENCIMENTO]: e.target.value || null })}
-              >
-                <option value="">Todos os meses</option>
-                {meses.map((m) => (
-                  <option key={m} value={m}>
-                    {formatarCompetencia(m)}
-                  </option>
-                ))}
-              </Select>
-            </FilterButtonSection>
-            {filtrosAtivos(filtro) > 0 && (
-              <div className="flex justify-end border-t border-border pt-2">
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => {
-                    close();
-                    trocar({ [PARAMETRO_DA_SITUACAO]: null, [PARAMETRO_DO_VENCIMENTO]: null });
-                  }}
-                >
-                  Limpar filtros
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </FilterButton>
-      {rotuloDaSituacao && etiqueta("Situação", rotuloDaSituacao, () => trocar({ [PARAMETRO_DA_SITUACAO]: null }))}
-      {filtro.vencimento && etiqueta("Vencimento", formatarCompetencia(filtro.vencimento), () => trocar({ [PARAMETRO_DO_VENCIMENTO]: null }))}
-    </div>
+    <FiltrosDaTela
+      naBarra
+      campos={[
+        { chave: PARAMETRO_DA_SITUACAO, rotulo: "Situação", vazioLabel: "Todas", opcoes },
+        {
+          chave: PARAMETRO_DO_VENCIMENTO,
+          rotulo: "Mês do vencimento",
+          vazioLabel: "Todos os meses",
+          opcoes: meses.map((m) => ({ value: m, label: formatarCompetencia(m) })),
+        },
+      ]}
+      local={{
+        valores: { [PARAMETRO_DA_SITUACAO]: filtro.situacao ?? "", [PARAMETRO_DO_VENCIMENTO]: filtro.vencimento ?? "" },
+        aoMudar: (chave, valor) => {
+          if (chave !== PARAMETRO_DA_SITUACAO && chave !== PARAMETRO_DO_VENCIMENTO) return;
+          window.history.pushState(null, "", enderecoComFiltro(pathname, new URLSearchParams(window.location.search), { [chave]: valor || null }));
+        },
+      }}
+      recolherEtiquetas={() => true}
+      aoLado={
+        <>
+          {rotuloDaSituacao && etiqueta("Situação", rotuloDaSituacao, () => trocar({ [PARAMETRO_DA_SITUACAO]: null }))}
+          {filtro.vencimento && etiqueta("Vencimento", formatarCompetencia(filtro.vencimento), () => trocar({ [PARAMETRO_DO_VENCIMENTO]: null }))}
+        </>
+      }
+    />
   );
 
   return (

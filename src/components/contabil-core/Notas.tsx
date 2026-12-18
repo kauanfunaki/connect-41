@@ -14,9 +14,9 @@ import { Select } from "@/components/ui/Select";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
-import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
@@ -42,7 +42,7 @@ import {
   somarImportacoes,
   textoDoCancelamento,
   valorDigitado,
-  type FiltrosDaTela,
+  type FiltrosDaTela as FiltrosDasNotas,
   type ImportacaoDeNotas,
   type ListaDeNotas,
   type NotaDaTela,
@@ -86,9 +86,9 @@ export function Notas({ empresaId, podeAgir }: Props) {
   const arquivoRef = useRef<HTMLInputElement>(null);
   const arrastando = useRef(0);
   const [sobre, setSobre] = useState(false);
-  const [filtros, setFiltros] = useState<FiltrosDaTela>(FILTROS_VAZIOS);
+  const [filtros, setFiltros] = useState<FiltrosDasNotas>(FILTROS_VAZIOS);
   // Os campos de texto esperam a pessoa parar de digitar (400 ms), como no original.
-  const [digitados, setDigitados] = useState<FiltrosDaTela>(FILTROS_VAZIOS);
+  const [digitados, setDigitados] = useState<FiltrosDasNotas>(FILTROS_VAZIOS);
   const [pagina, setPagina] = useState(1);
   const [lista, setLista] = useState<{ chave: string; recarga: number; erro: string | null; dados: ListaDeNotas | null }>({ chave: "", recarga: 0, erro: null, dados: null });
   const [importando, setImportando] = useState(false);
@@ -125,7 +125,7 @@ export function Notas({ empresaId, podeAgir }: Props) {
   }, [consulta, recarga]);
   const carregando = lista.chave !== consulta || lista.recarga !== recarga;
 
-  const mudarFiltro = (campo: keyof FiltrosDaTela, valor: string, digitado = false) => {
+  const mudarFiltro = (campo: keyof FiltrosDasNotas, valor: string, digitado = false) => {
     setDigitados((f) => ({ ...f, [campo]: valor }));
     if (!digitado) {
       setFiltros((f) => ({ ...f, [campo]: valor }));
@@ -133,11 +133,6 @@ export function Notas({ empresaId, podeAgir }: Props) {
     }
   };
 
-  const limpar = () => {
-    setDigitados(FILTROS_VAZIOS);
-    setFiltros(FILTROS_VAZIOS);
-    setPagina(1);
-  };
 
   // ─── Importar ───────────────────────────────────────────────────────────
 
@@ -275,39 +270,31 @@ export function Notas({ empresaId, podeAgir }: Props) {
         }
         filtros={
           <>
-          <FilterButton activeCount={[digitados.tipo, digitados.status, digitados.emitente, digitados.cnpj, digitados.chave].filter(Boolean).length} width={320}>
-            <div className="space-y-3">
-              <FilterButtonSection label="Tipo">
-                <Select id={`${base}-tipo`} compact aria-label="Tipo" value={filtros.tipo} onChange={(e) => mudarFiltro("tipo", e.target.value)} className="w-full">
-                  <option value="">Todos</option>
-                  <option value="nfe">NF-e</option>
-                  <option value="nfse">NFS-e</option>
-                </Select>
-              </FilterButtonSection>
-              <FilterButtonSection label="Situação">
-                <Select id={`${base}-status`} compact aria-label="Situação" value={filtros.status} onChange={(e) => mudarFiltro("status", e.target.value)} className="w-full">
-                  <option value="">Todas</option>
-                  <option value="pendente">Pendente</option>
-                  <option value="associada">Associada</option>
-                  <option value="cancelada">Cancelada</option>
-                </Select>
-              </FilterButtonSection>
-              <FilterButtonSection label="Emitente">
-                <Input id={`${base}-emitente`} compact aria-label="Emitente" value={digitados.emitente} placeholder="Nome do emitente" onChange={(e) => mudarFiltro("emitente", e.target.value, true)} />
-              </FilterButtonSection>
-              <FilterButtonSection label="CNPJ">
-                <Input id={`${base}-cnpj`} compact aria-label="CNPJ" value={digitados.cnpj} placeholder="Emitente ou destinatário" onChange={(e) => mudarFiltro("cnpj", e.target.value, true)} />
-              </FilterButtonSection>
-              <FilterButtonSection label="Chave de acesso">
-                <Input id={`${base}-chave`} compact aria-label="Chave de acesso" value={digitados.chave} placeholder="Trecho da chave" inputMode="numeric" onChange={(e) => mudarFiltro("chave", e.target.value, true)} />
-              </FilterButtonSection>
-              {filtrosAtivos(digitados) && (
-                <Button type="button" size="xs" variant="ghost" onClick={limpar}>
-                  Limpar filtros
-                </Button>
-              )}
-            </div>
-          </FilterButton>
+          {/* O painel é o `FiltrosDaTela` em estado da tela (18/12/2026, MEL-1473, lote 4): o tipo e a situação
+              filtram na hora; emitente, CNPJ e chave vão para `digitados` a cada tecla e esperam os 400 ms. */}
+          <FiltrosDaTela
+            naBarra
+            campos={[
+              { chave: "tipo", rotulo: "Tipo", vazioLabel: "Todos", opcoes: [{ value: "nfe", label: "NF-e" }, { value: "nfse", label: "NFS-e" }] },
+              {
+                chave: "status",
+                rotulo: "Situação",
+                vazioLabel: "Todas",
+                opcoes: [
+                  { value: "pendente", label: "Pendente" },
+                  { value: "associada", label: "Associada" },
+                  { value: "cancelada", label: "Cancelada" },
+                ],
+              },
+              { chave: "emitente", rotulo: "Emitente", opcoes: [], tipo: "texto", placeholder: "Nome do emitente" },
+              { chave: "cnpj", rotulo: "CNPJ", opcoes: [], tipo: "texto", placeholder: "Emitente ou destinatário" },
+              { chave: "chave", rotulo: "Chave de acesso", opcoes: [], tipo: "texto", placeholder: "Trecho da chave" },
+            ]}
+            local={{
+              valores: { tipo: filtros.tipo, status: filtros.status, emitente: digitados.emitente, cnpj: digitados.cnpj, chave: digitados.chave },
+              aoMudar: (chave, valor) => mudarFiltro(chave as keyof FiltrosDasNotas, valor, chave !== "tipo" && chave !== "status"),
+            }}
+          />
           {/* A emissão saiu do painel (08/12/2026, MEL-1214): a pílula de Período ao lado do Filtros, sem as duas
               datas soltas. O filtro desta lista fica no navegador, então a escolha volta pela `aoEscolher`. */}
           <PilulaDePeriodo

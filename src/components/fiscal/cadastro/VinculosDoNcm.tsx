@@ -11,6 +11,7 @@ import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatarNcm } from "@/lib/fiscal/cadastro/regras";
 import { excluirVinculoDoNcm, salvarVinculoDoNcm } from "@/app/(app)/documentos-fiscais/cadastro/actions";
 
@@ -119,29 +120,28 @@ export function VinculosDoNcm({
       {vinculos.length === 0 ? (
         <EmptyState icon={<Link2 />} title="Nenhum vínculo" description="Vincule o NCM ao cClassTrib do IBS/CBS: todo produto com o NCM e sem cClassTrib próprio passa a usar este." />
       ) : (
-        <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+        <TabelaPadrao>
           <table className="w-full min-w-[680px]">
             <thead>
               <tr>
-                {["NCM", "cClassTrib", "CST", "Observação", "Atualizado", ...(podeAgir ? [""] : [])].map((c, i) => (
-                  <th key={i} className="px-3 py-2">
-                    {c || <span className="sr-only">Ações</span>}
-                  </th>
+                {["NCM", "cClassTrib", "CST", "Observação", "Atualizado"].map((c) => (
+                  <th key={c}>{c}</th>
                 ))}
+                {podeAgir && <CabecalhoDeAcoes />}
               </tr>
             </thead>
             <tbody>
               {vinculos.map((v) => (
                 <tr key={v.id}>
-                  <td className="px-3 py-2 tabular-nums">{formatarNcm(v.ncm)}</td>
-                  <td className="px-3 py-2 tabular-nums">{v.cClassTrib}</td>
-                  <td className="px-3 py-2 tabular-nums">{v.cstIbsCbs ?? "—"}</td>
-                  <td className="px-3 py-2">{v.observacao ?? "—"}</td>
-                  <td className="px-3 py-2">
+                  <td className="tabular-nums">{formatarNcm(v.ncm)}</td>
+                  <td className="tabular-nums">{v.cClassTrib}</td>
+                  <td className="tabular-nums">{v.cstIbsCbs ?? "—"}</td>
+                  <td>{v.observacao ?? "—"}</td>
+                  <td>
                     {v.atualizadoEm} · {v.atualizadoPor}
                   </td>
                   {podeAgir && (
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                    <td className={COLUNA_PELO_CONTEUDO}>
                       <Button
                         size="xs"
                         variant="ghost"
@@ -159,7 +159,7 @@ export function VinculosDoNcm({
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
 
       <Modal open={editando !== null} onClose={() => setEditando(null)} title="Vínculo do NCM com o cClassTrib" maxWidth="max-w-xl">

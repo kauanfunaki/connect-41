@@ -11,7 +11,7 @@ import {
   type Veredito,
 } from "@/lib/recrutamento/triagem";
 import { PontuarCandidatura } from "./PontuarCandidatura";
-import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 
 export type NotaParaTela = {
   id: string;
@@ -109,15 +109,15 @@ export function NotaDaTriagem({
               );
             })}
           </CartoesNoCelular>
-          {/* Casco padrão dentro do cartão (`.c41-tabela`, polimento de
+          {/* Casco padrão dentro do cartão (`TabelaNoDesktop padrao`, polimento de
               30/09): cabeçalho com fundo, respiro nas pontas e centralizada. */}
-          <div className="c41-tabela overflow-x-auto rounded-lg border border-border hidden md:block">
-            <table className="w-full min-w-[620px]">
+          <TabelaNoDesktop padrao>
+            <table className="w-full min-w-155">
               <thead>
-                <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                  <th className="py-2 px-3">Requisito</th>
-                  <th className="py-2 px-3">Veredito</th>
-                  <th className="py-2 px-3">Evidência no currículo</th>
+                <tr>
+                  <th>Requisito</th>
+                  <th>Veredito</th>
+                  <th>Evidência no currículo</th>
                 </tr>
               </thead>
               <tbody>
@@ -126,20 +126,20 @@ export function NotaDaTriagem({
                   const v: Veredito = a?.veredito ?? "SEM_EVIDENCIA";
                   return (
                     <tr key={r.id} className="border-b border-border-soft align-top">
-                      <td className="py-1.5 px-3">
+                      <td>
                         {r.texto}
                         <span className="block text-micro text-fg-muted">
                           {r.tipo === "OBRIGATORIO" ? "obrigatório" : "desejável"} · peso {r.peso}
                         </span>
                       </td>
-                      <td className={`py-1.5 px-3 font-medium whitespace-nowrap ${COR_DO_VEREDITO[v]}`}>{ROTULO_DO_VEREDITO[v]}</td>
-                      <td className="py-1.5 px-3 text-fg-secondary">{a?.evidencia || "—"}</td>
+                      <td className={`font-medium whitespace-nowrap ${COR_DO_VEREDITO[v]}`}>{ROTULO_DO_VEREDITO[v]}</td>
+                      <td className="text-fg-secondary">{a?.evidencia || "—"}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaNoDesktop>
           {anteriores.length > 0 && (
             <Accordion className="mt-3" classeDoCabecalho="text-fs-2 text-fg-muted" titulo={`Notas anteriores (${anteriores.length})`}>
               <ul className="mt-1.5 space-y-0.5 text-fs-2 text-fg-secondary">
