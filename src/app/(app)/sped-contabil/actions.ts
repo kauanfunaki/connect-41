@@ -5,7 +5,6 @@
 // enfileira no motor, que gera. Cada ação confere o módulo no nível `agir` e
 // que a empresa é do escritório — 404 de fora, nunca 403.
 
-import ExcelJS from "exceljs";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -14,7 +13,7 @@ import { getAuthContext, type AuthContext } from "@/lib/auth/context";
 import { podeExcluir, SO_ADMIN_EXCLUI } from "@/lib/auth/papeis";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { logAudit } from "@/lib/audit";
-import { parseCsv } from "@/lib/csv";
+import { linhasDaPlanilha } from "@/lib/contabil/planilhaLida";
 import { empresaContabilVisivel, painelDoContabil, type EmpresaDoContabil } from "@/lib/contabil/servidor";
 import { regraContabilSchema, conferirImportacao, dadosPersistidosDaRegra, type PreviaDeRegras } from "@/lib/contabil/regras";
 import { sugestaoEmLote } from "@/lib/contabil/sugestoesEmLote";
@@ -170,7 +169,7 @@ export async function importarRegras(dados: FormData): Promise<ResultadoDoContab
   const arquivo = dados.get("arquivo");
   if (!(arquivo instanceof File) || !/\.(csv|xlsx)$/i.test(arquivo.name) || !arquivo.size || arquivo.size > LIMITE_DO_PLANO) return falha("Envie um CSV ou XLSX de até 5 MB.");
   let linhas: string[][];
-  try { linhas = await linhasDoArquivo(arquivo); } catch { return falha("Não foi possível ler a planilha."); }
+  try { linhas = await linhasDaPlanilha(arquivo); } catch { return falha("Não foi possível ler a planilha."); }
   const contas = await getPrisma().contabilConta.findMany({ where: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId }, select: { reduzido: true, classificacao: true } });
   const previa = conferirImportacao(a.empresa.id, linhas, contas);
   previa.impressao = createHash("sha256").update(JSON.stringify(previa.regras)).digest("hex");
@@ -246,30 +245,6 @@ export async function reativarRegra(entrada: unknown): Promise<ResultadoDoContab
   return { ok: true, mensagem: "Regra reativada." };
 }
 
-async function linhasDoArquivo(arquivo: File): Promise<string[][]> {
-  const bytes = Buffer.from(await arquivo.arrayBuffer());
-  if (/\.csv$|\.txt$/i.test(arquivo.name)) {
-    // A Domínio exporta em Windows-1252; UTF-8 inválido cai para Latin-1.
-    const utf8 = bytes.toString("utf8");
-    const { headers, rows } = parseCsv(utf8.includes("�") ? bytes.toString("latin1") : utf8);
-    return [headers, ...rows];
-  }
-  const livro = new ExcelJS.Workbook();
-  await livro.xlsx.load(bytes as unknown as ArrayBuffer);
-  const aba = livro.worksheets[0];
-  const linhas: string[][] = [];
-  aba?.eachRow({ includeEmpty: false }, (linha) => {
-    linhas.push((linha.values as unknown[]).slice(1).map((v) => {
-      if (v === null || v === undefined) return "";
-      if (v instanceof Date) return v.toISOString().slice(0, 10);
-      if (typeof v === "object" && "result" in (v as object)) return String((v as { result: unknown }).result ?? "");
-      if (typeof v === "object" && "richText" in (v as object)) return (v as { richText: { text: string }[] }).richText.map((r) => r.text).join("");
-      return String(v);
-    }));
-  });
-  return linhas;
-}
-
 /** Substitui o plano de contas da empresa base pelo da planilha exportada da Domínio. */
 export async function carregarPlano(formData: FormData): Promise<ResultadoDoContabil> {
   const a = await abrir(formData.get("empresa"));
@@ -281,7 +256,7 @@ export async function carregarPlano(formData: FormData): Promise<ResultadoDoCont
   if (!/\.(xlsx|csv|txt)$/i.test(arquivo.name)) return falha("Envie o plano em .xlsx ou .csv.");
   let leitura;
   try {
-    leitura = lerPlanoDeContas(await linhasDoArquivo(arquivo));
+    leitura = lerPlanoDeContas(await linhasDaPlanilha(arquivo));
   } catch {
     return falha("Não foi possível ler a planilha. Confira se o arquivo abre no Excel.");
   }
@@ -379,4 +354,41 @@ export async function salvarContaDaSaida(entrada: unknown): Promise<ResultadoDoC
   });
   revalidatePath(CAMINHO);
   return { ok: true, mensagem: "Contas das saídas salvas." };
+}
+
+/**
+ * Subir também o que a Domínio já tem (18/12/2026, MIG-1085). Desligado (o
+ * padrão), as notas que o SPED dela ou o relatório de entradas mostram ficam
+ * fora dos lançamentos e do lote, para não duplicar lá. Vale para a matriz e as filiais.
+ */
+export async function salvarInclusaoDaDominio(entrada: unknown): Promise<ResultadoDoContabil> {
+  const e = z.object({ empresa: z.string().uuid(), incluir: z.boolean() }).safeParse(entrada);
+  if (!e.success) return falha("Pedido inválido.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  const { incluir } = e.data;
+  await getPrisma().contabilModelo.upsert({
+    where: { companyId: a.empresa.baseId },
+    create: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId, incluirOQueADominioTem: incluir, updatedById: a.ctx.userId },
+    update: { incluirOQueADominioTem: incluir, updatedById: a.ctx.userId },
+  });
+  await logAudit({ tenantId: a.ctx.tenantId, userId: a.ctx.userId, action: "contabil.dominio.inclusao", entityType: "ContabilModelo", entityId: a.empresa.baseId, metadata: { incluirOQueADominioTem: incluir } });
+  revalidatePath(CAMINHO);
+  return { ok: true, mensagem: incluir ? "O que a Domínio já tem passa a subir também." : "O que a Domínio já tem fica fora dos lançamentos." };
+}
+
+/** Tira um arquivo da Domínio enviado por engano: as notas dele deixam de contar como "já na Domínio". */
+export async function removerArquivoDaDominio(entrada: unknown): Promise<ResultadoDoContabil> {
+  const e = z.object({ empresa: z.string().uuid(), id: z.string().uuid() }).safeParse(entrada);
+  if (!e.success) return falha("Arquivo não encontrado.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  if (!podeExcluir(a.ctx)) return falha(SO_ADMIN_EXCLUI);
+  const prisma = getPrisma();
+  const arquivo = await prisma.contabilDominioArquivo.findFirst({ where: { id: e.data.id, tenantId: a.ctx.tenantId, companyId: a.empresa.id }, select: { id: true, nome: true, tipo: true } });
+  if (!arquivo) return falha("Arquivo não encontrado.");
+  await prisma.contabilDominioArquivo.delete({ where: { id: arquivo.id } });
+  await logAudit({ tenantId: a.ctx.tenantId, userId: a.ctx.userId, action: "contabil.dominio.removido", entityType: "ContabilDominioArquivo", entityId: arquivo.id, metadata: { nome: arquivo.nome, tipo: arquivo.tipo } });
+  revalidatePath(CAMINHO);
+  return { ok: true, mensagem: "Arquivo removido." };
 }

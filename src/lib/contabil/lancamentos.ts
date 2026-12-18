@@ -124,7 +124,8 @@ export type Descartado = {
   cfop: string;
 };
 
-export type SituacaoDaEntrada = "pronta" | "pendente" | "fora";
+/** "dominio": a Domínio já tem a nota e ela ficou fora dos lançamentos para não duplicar (18/12/2026, MIG-1085). */
+export type SituacaoDaEntrada = "pronta" | "pendente" | "fora" | "dominio";
 export type Relatorio = { lancamentos: Lancamento[]; pendencias: Pendencia[]; descartados: Descartado[]; situacoes: Record<string, SituacaoDaEntrada> };
 
 /** A conta de crédito do fornecedor achada no plano (CT-e e NFS-e sem regra). */

@@ -23,7 +23,9 @@ import { sugestaoEmLote } from "@/lib/contabil/sugestoesEmLote";
 import { removerRegra, deixarDeFora, reativarRegra, salvarCfopConta, confirmarSugestoes, type ResultadoDoContabil } from "@/app/(app)/sped-contabil/actions";
 
 const TIPOS = TIPOS_DA_ENTRADA.map((t) => [t, t] as const);
-const SITUACOES = [["pronta", "Prontas"], ["pendente", "Pendentes"], ["fora", "Fora dos lançamentos"]] as const;
+const SITUACOES = [["pronta", "Prontas"], ["pendente", "Pendentes"], ["fora", "Fora dos lançamentos"], ["dominio", "Já na Domínio"]] as const;
+const NA_DOMINIO = { sped: "No SPED dela", relatorio: "No relatório dela" } as const;
+const TOM_DA_SITUACAO = { pronta: "sucesso", pendente: "atencao", fora: "neutro", dominio: "marca" } as const;
 type Edicao = Partial<Regra> & { id?: string };
 export function DeparaWorkspace({ painel: p, empresaId, mes, secao, filtros: f, podeAgir, permiteExcluir, daMatriz }: { painel: PainelDoContabil; empresaId: string; mes: string; secao: string; filtros: Filtros; podeAgir: boolean; permiteExcluir: boolean; daMatriz: string | null }) {
   const [edicao, setEdicao] = useState<Edicao | null>(null);
@@ -50,7 +52,7 @@ export function DeparaWorkspace({ painel: p, empresaId, mes, secao, filtros: f, 
   return <div className="space-y-4 min-w-0">
     {daMatriz && <p className="text-helper text-fg-secondary">Regras, plano e contas compartilhados com a matriz: {daMatriz}.</p>}
     {secao === "visao" && <>
-      <dl className="grid grid-cols-2 xl:grid-cols-4 gap-4 border-y border-border py-4">{[["Notas de entrada", String(p.conferencia.entradas)], ["Prontas", String(p.conferencia.lancadas)], ["Pendentes", String(p.conferencia.pendentes)], ["Fora dos lançamentos", String(p.conferencia.fora)]].map(([nome, v]) => <div key={nome}><dt className="text-helper text-fg-secondary">{nome}</dt><dd className="mt-1 text-title tabular-nums font-semibold">{v}</dd></div>)}</dl>
+      <dl className="grid grid-cols-2 xl:grid-cols-4 gap-4 border-y border-border py-4">{[["Notas de entrada", String(p.conferencia.entradas)], ...(p.conta.incluirOQueADominioTem ? [] : [["Já na Domínio", String(p.conta.naDominioPeloSped + p.conta.naDominioPeloRelatorio)]]), ["Prontas", String(p.conferencia.lancadas)], ["Pendentes", String(p.conferencia.pendentes)], ["Fora dos lançamentos", String(p.conferencia.fora)]].map(([nome, v]) => <div key={nome}><dt className="text-helper text-fg-secondary">{nome}</dt><dd className="mt-1 text-title tabular-nums font-semibold">{v}</dd></div>)}</dl>
       <div className="grid gap-4 sm:grid-cols-2 text-label"><div><p className="text-fg-secondary">Valor das entradas</p><p className="font-semibold tabular-nums mt-1">{moeda(p.conferencia.centavos)}</p></div><div><p className="text-fg-secondary">De-para e plano</p><p className="mt-1">{p.regras.length} regras · {p.configuracao.contasNoPlano} contas</p></div></div>
       {!p.entradas.length && <Aviso tom="info">Este mês ainda não tem notas de entrada. Você pode cadastrar regras e configurar o plano de contas.</Aviso>}
       {!p.configuracao.contasNoPlano && <Aviso tom="info">Carregue o plano em Plano e contas para consultar descrições e receber sugestões.</Aviso>}
@@ -58,7 +60,7 @@ export function DeparaWorkspace({ painel: p, empresaId, mes, secao, filtros: f, 
     </>}
     {secao === "entradas" && <>
       <FiltrosContabeis filtros={[{ chave: "tipo", nome: "Documento", opcoes: TIPOS }, { chave: "cfop", nome: "CFOP", opcoes: porCfop }, { chave: "situacao", nome: "Situação", opcoes: SITUACOES }]} />
-      <TabelaContabil colunas={["Documento", "Fornecedor", "CFOP", "Data", "Valor", "Situação", ""]} linhas={entradas.map((e) => ({ id: e.chave, celulas: [e.tipo + " " + e.numero, fornecedor(e.nome, e.cnpj), e.cfops.join(", ") || "Sem CFOP", e.data.split("-").reverse().join("/"), moeda(e.centavos), <Selo key="s" tom={p.situacoes[e.chave] === "pronta" ? "sucesso" : p.situacoes[e.chave] === "pendente" ? "atencao" : "neutro"}>{e.cancelada ? "Cancelada" : e.centavos === 0 ? "Valor zero" : SITUACOES.find(([id]) => id === p.situacoes[e.chave])?.[1]}</Selo>, <Button key="abrir" size="xs" variant="link" href={"/documentos-fiscais/" + e.documentoId}>Abrir nota</Button>] }))} />
+      <TabelaContabil colunas={["Documento", "Fornecedor", "CFOP", "Data", "Valor", "Na Domínio", "Situação", ""]} linhas={entradas.map((e) => ({ id: e.chave, celulas: [e.tipo + " " + e.numero, fornecedor(e.nome, e.cnpj), e.cfops.join(", ") || "Sem CFOP", e.data.split("-").reverse().join("/"), moeda(e.centavos), p.dominio.origem[e.chave] ? NA_DOMINIO[p.dominio.origem[e.chave]] : "Não", <Selo key="s" tom={TOM_DA_SITUACAO[p.situacoes[e.chave] ?? "fora"]}>{e.cancelada ? "Cancelada" : e.centavos === 0 ? "Valor zero" : SITUACOES.find(([id]) => id === p.situacoes[e.chave])?.[1]}</Selo>, <Button key="abrir" size="xs" variant="link" href={"/documentos-fiscais/" + e.documentoId}>Abrir nota</Button>] }))} />
     </>}
     {secao === "pendencias" && <>
       <div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" href={csv("pendencias")} download>Baixar pendências</Button>{podeAgir && <><Button size="sm" variant="secondary" onClick={() => setImportando(true)}>Importar preenchidas</Button><Button size="sm" variant="secondary" onClick={() => setRevisao(true)}>Revisar sugestões em lote</Button></>}</div>
