@@ -99,6 +99,34 @@ node --env-file=.env scripts/arquivos-para-o-r2.mjs --previa
 - [ ] `--previa` de novo: "a subir" volta zerado.
 - [ ] O volume `storage/drive` só é limpo depois de uma semana sem erro, à mão.
 
+## Miniaturas da grade (18/12/2026, MEL-1478)
+
+A grade dos Arquivos mostra a primeira página do PDF e a foto reduzida. A
+miniatura é um WebP de até 320 px, gravado pelo mesmo armazenamento do arquivo
+(no bucket, `drive/<tenantId>/<uuid>.webp`; sem as variáveis, `storage/drive`),
+e a chave fica em `drive_files.thumbnailKey` (`thumbnailAt` diz quando foi
+tentada). Sai junto com o arquivo quando a lixeira vence ou a empresa é excluída.
+
+- **Arquivo novo**: `guardarArquivo` (tela, portal, API, pasta de rede e o que os
+  módulos guardam) põe a miniatura numa fila do próprio processo, uma por vez,
+  até 200 esperando; o envio responde sem esperar e não cai se ela falhar.
+- **Arquivos antigos**: rodada única, retomável, de qualquer computador com o
+  `.env` da produção (o `DATABASE_URL` e as quatro `ARQUIVOS_S3_*`):
+
+  ```
+  npx prisma generate
+  npx tsx --env-file=.env scripts/miniaturas-dos-arquivos.ts --simular
+  npx tsx --env-file=.env scripts/miniaturas-dos-arquivos.ts --limite=500
+  npx tsx --env-file=.env scripts/miniaturas-dos-arquivos.ts --limite=50000 --lote=100
+  ```
+
+  Começar pelo `--simular` (só conta) e por um `--limite` pequeno, conferir na
+  grade, e depois o resto. Parou no meio, rodou de novo: continua de onde parou.
+  `--refazer-falhas` tenta outra vez os que falharam. Imprime só contagens.
+- **Na imagem Docker** nada muda: o `sharp` e o `@napi-rs/canvas` trazem o
+  binário pronto para Linux glibc (node:26-slim) e entram no standalone pelo
+  rastreio do Next (`serverExternalPackages` no next.config.ts).
+
 ## Desfazer
 
 - Para voltar as gravações novas ao disco: apagar uma das variáveis e fazer o redeploy.

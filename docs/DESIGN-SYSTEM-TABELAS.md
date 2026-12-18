@@ -169,6 +169,68 @@ as outras, só para os Arquivos.
   empresa, no botão ao lado da "Ficha da empresa". O que a pessoa deixou de ver
   some da faixa.
 
+### Detalhes ou Grade, a grade de cartões e a prévia ao lado (18/12/2026, MEL-1478)
+
+Fase 3 do redesenho dos Arquivos, na escolha I3 do Kauan ("Detalhes e grade,
+lembrados por pasta, com grade sugerida onde há foto e PDF") e na observação
+dele: "com preview". A grade de cartões e o painel de prévia são padrões novos;
+valem para outra lista de arquivos ou de imagens que venha depois.
+
+**Para qualquer lista de arquivos:**
+
+- **O modo é um `SegmentedControl` na barra do casco**, "Detalhes | Grade", com
+  o ícone de cada um (é troca de visão: tom neutro, nunca aba). Na grade, ao
+  lado, o tamanho da miniatura em outro segmento ("P | M | G", escondido no
+  celular, onde a grade tem sempre duas colunas) e o `BotaoDeOrdenar` à vista
+  em toda largura — a grade não tem cabeçalho para clicar. O "Selecionar tudo"
+  também fica à vista, pelo mesmo motivo.
+- **A grade de cartões** (`arquivos/GradeDeArquivos`, classes
+  `.c41-grade-de-arquivos` e `.c41-cartao-do-arquivo` do globals.css): as
+  colunas que cabem na largura pelo tamanho (P 7,5 rem, M 10,5 rem, G 15 rem por
+  cartão; no celular, duas), as pastas antes dos arquivos, na ordem da lista. O
+  cartão é a miniatura em 4:3 em cima (`.c41-miniatura`; a foto cobre, o PDF
+  mostra o topo da página) e o nome em até duas linhas (`line-clamp-2`) com o
+  inteiro, o tipo, o tamanho e quem mandou na dica; embaixo, a data e o tamanho
+  em `text-helper` (no P, só o nome). Sem miniatura, o `IconeDoArquivo` grande,
+  na cor do tipo; a pasta, o ícone dela na cor da marca. A caixinha fica no
+  canto de cima à esquerda e o "⋯" (as mesmas ações da linha) à direita; os
+  dois aparecem ao passar o mouse, com o foco dentro ou com algo marcado, e
+  ficam à vista onde não há mouse. Marcado, a borda e o fundo da marca. O link
+  cobre o cartão inteiro, e as setas andam pela grade (← → de um em um, ↑ ↓ uma
+  fileira), Enter abre e Espaço marca. Cartão não é o `Card`: é peça de grade,
+  sem título nem seções, por isso tem classe própria.
+- **A prévia ao lado da lista** (`arquivos/PainelDePrevia`): o clique no
+  arquivo, nos dois modos, abre o `SlideOver` com o fundo leve (`max-w-xl` no
+  computador, a tela inteira no celular) — Ctrl/⌘ ou o botão do meio seguem
+  abrindo numa aba nova, pelo link. Em cima, "Baixar", "Abrir em nova aba", o
+  "⋯" do arquivo e "‹ 3 de 12 ›"; no meio, o PDF no visualizador do navegador
+  (num quadro) ou a foto inteira (`.c41-previa-do-arquivo`, até 62% da altura);
+  o que não é PDF nem foto mostra o ícone grande e "Baixe para abrir"; embaixo,
+  os selos do arquivo e os dados em `ParesRotuloValor` (tipo, tamanho,
+  modificado, enviado por, pasta). ← e → passam para o anterior e o seguinte da
+  mesma pasta; Esc fecha. O arquivo que sai da lista fecha a prévia.
+
+**Só nos Arquivos:**
+
+- **O modo é lembrado por pessoa em cada pasta**, como o "Exibir" do Explorador
+  (preferência `arquivos.exibicao`, regra pura em `lib/drive/exibicao.ts`): a
+  escolha numa pasta vale só para ela (as últimas 200); no primeiro nível vira
+  o padrão da pessoa para as pastas em que ela nunca escolheu. O tamanho é um só
+  para toda a grade. A troca é na hora; a gravação vai depois, sem esperar.
+- **A sugestão "Ver em grade"**: numa pasta em que a pessoa nunca escolheu, em
+  Detalhes, com 3 ou mais arquivos e pelo menos 60% deles foto ou PDF, uma linha
+  discreta em `text-helper` ao lado da contagem — "Quase tudo aqui é foto ou
+  PDF. Ver em grade · Não sugerir nesta pasta". Nunca troca sozinha; fechada,
+  não volta naquela pasta.
+- **A miniatura** é a primeira página do PDF ou a foto reduzida, em WebP de até
+  320 px, gerada quando o arquivo entra (`lib/drive/miniaturaServidor.ts`) e
+  servida pela rota `/api/arquivos/[id]/miniatura`, com a régua do arquivo. Os
+  arquivos antigos ganham a deles pelo `scripts/miniaturas-dos-arquivos.ts`.
+  Até lá, e se a imagem não vier, o ícone — a grade nunca quebra.
+- **Arrastar e soltar (G1) vale na grade**: o cartão leva os mesmos atributos da
+  linha, e a pasta acende com o contorno da marca. As pastas abertas pela
+  setinha (E1) ficam para o Detalhes; a grade mostra o nível da pasta aberta.
+
 ### Exceções (ficam fora do casco, de propósito)
 
 - **Planilha:** a DRE e seus relatórios (`TabelaDaDre`, `RelatorioAnual`,
