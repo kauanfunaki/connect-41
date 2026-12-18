@@ -157,10 +157,13 @@ function ParaADominio({ painel: p, lancamentos, exportar }: { painel: PainelDoCo
     <ul className="divide-y divide-border">
       {arquivos.map((a) => <li key={a.tipo} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
         <span className="min-w-0 flex-1 text-label"><strong className="text-fg">{a.tipo}</strong> <span className="text-fg-secondary tabular-nums">· {a.qtd} lançamento(s) · {moeda(a.centavos)}</span> <Selo tom={a.tom}>{a.frase}</Selo></span>
-        <span className="flex gap-1">
-          <Button size="xs" variant="secondary" disabled={!a.pronto} href={a.pronto ? exportar(CODIGO_DO_TIPO[a.tipo], "txt") : undefined} download>TXT</Button>
-          <Button size="xs" variant={a.pronto && a.tom === "sucesso" ? "primary" : "secondary"} disabled={!a.pronto} href={a.pronto ? exportar(CODIGO_DO_TIPO[a.tipo], "xlsx") : undefined} download>Planilha</Button>
-        </span>
+        {a.pronto ? <span className="flex gap-1">
+          <Button size="xs" variant="secondary" href={exportar(CODIGO_DO_TIPO[a.tipo], "txt")} download>TXT</Button>
+          <Button size="xs" variant={a.tom === "sucesso" ? "primary" : "secondary"} href={exportar(CODIGO_DO_TIPO[a.tipo], "xlsx")} download>Planilha</Button>
+        </span> : <span className="flex gap-1">
+          <Button size="xs" variant="secondary" disabled>TXT</Button>
+          <Button size="xs" variant="secondary" disabled>Planilha</Button>
+        </span>}
       </li>)}
     </ul>
   </section>;
