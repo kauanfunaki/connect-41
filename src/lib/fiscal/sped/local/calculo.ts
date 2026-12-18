@@ -1,38 +1,99 @@
-import { ajustaSoIbsCbs, chaveCredito, chaveProduto, decimal, mesesDoPeriodo, parametrosSchema, percentual, somar, unidades, type AjusteFiscal, type ApoioEscriturado, type Classificacao, type DecisaoFiscal, type DocumentoEscriturado, type ParametrosFiscais, type ProdutoFiscal, type Obrigacao } from "./dominio";
+import { ajustaSoIbsCbs, chaveComoBanco, chaveCredito, chaveProduto, decimal, mesesDoPeriodo, parametrosSchema, percentual, somar, unidades, type AjusteFiscal, type ApoioEscriturado, type Classificacao, type DecisaoFiscal, type DocumentoEscriturado, type ParametrosFiscais, type ProdutoFiscal, type Obrigacao } from "./dominio";
 import depara from "./depara.json";
 import desempate from "./desempate.json";
 import { motivoDoAjuste } from "@/lib/fiscal/finalidade";
 
-/** Espelha cfop_depara._prefixo_entrada: o prefixo do emitente tem precedência sobre a UF. */
-export function cfopEfetivo(cfop: string | null, ncm: string, sentido: "entrada" | "saida", fonte: "xml" | "txt", decisao: Classificacao | null): string | null {
+// Movimentação temporária (comodato, conserto, ativo usado fora): sufixo do fornecedor ->
+// sufixo da nossa entrada. Espelha cfop_depara.MOVIMENTACAO_TEMPORARIA (fiscal, 30/11/2026).
+const MOVIMENTACAO_TEMPORARIA: Record<string, string> = { "908": "908", "909": "909", "915": "915", "916": "916", "554": "555", "555": "554" };
+const SUFIXO_BONIFICACAO = "910";
+/** cfop_depara.definicao_movimentacao_temporaria: 5/6 converte, 1/2 mantém o sufixo. */
+export function definicaoMovimentacaoTemporaria(cfop: string | null): string | null {
+  const c = (cfop ?? "").trim(), sufixo = c.slice(1);
+  if (c.length !== 4 || !(sufixo in MOVIMENTACAO_TEMPORARIA)) return null;
+  return "56".includes(c[0]) ? MOVIMENTACAO_TEMPORARIA[sufixo] : "12".includes(c[0]) ? sufixo : null;
+}
+/** cfop_depara.eh_movimentacao_temporaria (entrada ou saída). */
+export const ehMovimentacaoTemporaria = (cfop: string | null) => { const c = (cfop ?? "").trim(); return c.length === 4 && "1256".includes(c[0]) && c.slice(1) in MOVIMENTACAO_TEMPORARIA; };
+/** cfop_depara.eh_bonificacao: x910 (bonificação, doação ou brinde). */
+export const ehBonificacao = (cfop: string | null) => { const c = (cfop ?? "").trim(); return c.length === 4 && "1256".includes(c[0]) && c.slice(1) === SUFIXO_BONIFICACAO; };
+// sped_writer._SUFIXOS_CFOP_ST / _entrada_com_st.
+const SUFIXOS_CFOP_ST = new Set(["401", "403", "406", "407", "408", "409", "410", "411", "414", "415"]);
+export const entradaComSt = (cfop: string | null) => { const c = (cfop ?? "").trim(); return c.length === 4 && "123".includes(c[0]) && SUFIXOS_CFOP_ST.has(c.slice(1)); };
+/**
+ * nfe_xml.IcmsItem.tem_st, pelo CST/CSOSN do item. O Python também olha o vICMSST > 0,
+ * que o item do Connect não guarda (está só na escrituração do pacote).
+ */
+export const temSt = (cst: string) => ["201", "202", "203", "500"].includes(cst) || ["10", "30", "70", "60"].includes(cst.padStart(2, "0"));
+/**
+ * O CFOP de entrada do item: a cascata de cfop_depara.Reclassificador._definicao.
+ * 1. A operação antes do produto: movimentação temporária e bonificação (x910) vencem a decisão.
+ * 2. A decisão do fiscal. 3. O de-para com resposta única. 4. O desempate por NCM do CFOP ambíguo.
+ * 5. A regra do fiscal: monofásico 653, com ST 407, senão 126 — também para o CFOP fora do de-para.
+ * A base da Domínio (item, CNPJ+NCM, NCM) que o Python consulta entre os passos 2 e 4 não
+ * existe no Connect: depende da migração de dados (MIG-1162).
+ * O prefixo é o do emitente (cfop_depara._prefixo_entrada); sem 5/6/7 o Python compara a UF
+ * do município do emitente, que o documento do Connect não tem — aí fica "a decidir".
+ * `monofasico` (adRem/qBCMono do XML) também não é guardado no item: quem não passa, não é.
+ */
+export function cfopEfetivo(cfop: string | null, ncm: string, sentido: "entrada" | "saida", fonte: "xml" | "txt", decisao: Classificacao | null, item: { cst?: string; monofasico?: boolean } = {}): string | null {
   if (!cfop) return null;
   if (sentido === "saida") return cfop;
   // CFOP que já é de entrada (a nota de entrada de emissão própria, 06/11/2026) vale como veio, como no TXT:
   // o de-para converte o CFOP de saída do fornecedor, e não tem o que converter aqui.
   const comoVeio = fonte === "txt" || /^[123]/.test(cfop);
-  const prefixo = comoVeio ? cfop[0] : ({ "5": "1", "6": "2", "7": "3" }[cfop[0]] ?? cfop[0]);
+  const prefixo = comoVeio ? cfop[0] : ({ "5": "1", "6": "2", "7": "3" } as Record<string, string>)[cfop[0]];
+  if (!prefixo) return null;
+  const temporaria = definicaoMovimentacaoTemporaria(cfop);
+  if (temporaria) return prefixo + temporaria;
+  if (ehBonificacao(cfop)) return prefixo + SUFIXO_BONIFICACAO;
   if (decisao?.definicao) return prefixo + decisao.definicao;
   if (comoVeio) return cfop;
   const candidatas = Object.entries(depara.definicoes).filter(([, v]) => (v.cfops as string[]).includes(cfop)).map(([d]) => d);
   if (candidatas.length === 1) return prefixo + candidatas[0];
-  const regras = Object.entries(desempate.definicao_por_ncm).flatMap(([d, prefixos]) => prefixos.map(p => ({ d, p }))).sort((a, b) => b.p.length - a.p.length);
-  const porNcm = regras.find(r => ncm.startsWith(r.p) && candidatas.includes(r.d));
-  const padrao = (desempate.definicao_padrao as Record<string, string>)[cfop];
-  return porNcm ? prefixo + porNcm.d : padrao && candidatas.includes(padrao) ? prefixo + padrao : null;
+  if (candidatas.length > 1) {
+    const regras = Object.entries(desempate.definicao_por_ncm).flatMap(([d, prefixos]) => prefixos.map(p => ({ d, p }))).sort((a, b) => b.p.length - a.p.length);
+    const porNcm = regras.find(r => ncm.startsWith(r.p) && candidatas.includes(r.d));
+    if (porNcm) return prefixo + porNcm.d;
+  }
+  // Regra do fiscal (cfop_depara.py, fim de _definicao), no lugar do `definicao_padrao`.
+  if (item.monofasico) return prefixo + "653";
+  return prefixo + (temSt(item.cst ?? "") ? "407" : "126");
+}
+/**
+ * O crédito decidido (total do produto na competência) repartido entre as ocorrências:
+ * proporcional ao ICMS do XML, ou ao valor quando todos são zero, ou igual quando nem isso;
+ * o resíduo dos centavos vai na última. Espelha sped_writer._aplicar_creditos_decididos.
+ */
+export function ratearCreditoNasOcorrencias(total: string, ocorrencias: { icms: string; valor: string }[]): string[] {
+  const soma = (v: bigint[]) => v.reduce((s, x) => s + x, BigInt(0));
+  let pesos = ocorrencias.map(o => unidades(o.icms));
+  if (soma(pesos) <= BigInt(0)) pesos = ocorrencias.map(o => unidades(o.valor));
+  let denominador = soma(pesos);
+  if (denominador <= BigInt(0)) { pesos = ocorrencias.map(() => BigInt(1)); denominador = BigInt(ocorrencias.length); }
+  const t = unidades(total);
+  let acumulado = BigInt(0);
+  return ocorrencias.map((_, i) => {
+    if (i === ocorrencias.length - 1) return decimal(t - acumulado);
+    const parcela = (BigInt(2) * t * pesos[i] + denominador) / (BigInt(2) * denominador);
+    acumulado += parcela;
+    return decimal(parcela);
+  });
 }
 export function produtosDaBase(documentos: DocumentoEscriturado[], decisoes: DecisaoFiscal[]): ProdutoFiscal[] {
-  const decisoesPorChave = new Map(decisoes.filter(d => d.tipo === "classificacao").map(d => [d.chave, d.dados as Classificacao]));
-  const creditos = new Map(decisoes.filter(d => d.tipo === "credito_icms").map(d => [d.chave, String(d.dados.valor)]));
+  // Procuradas como o banco do gerador compara (sem caixa e sem acento) — ver `chaveComoBanco`.
+  const decisoesPorChave = new Map(decisoes.filter(d => d.tipo === "classificacao").map(d => [chaveComoBanco(d.chave), d.dados as Classificacao]));
+  const creditos = new Map(decisoes.filter(d => d.tipo === "credito_icms").map(d => [chaveComoBanco(d.chave), String(d.dados.valor)]));
   const produtos = new Map<string, ProdutoFiscal>();
   const creditosDoProduto = new Map<string, Map<string, string>>();
   // A nota de crédito/débito (finNFe 5/6) não é compra de produto: ajusta só IBS/CBS (19/11/2026).
   for (const doc of documentos.filter(d => d.sentido === "entrada" && !d.cancelado && !ajustaSoIbsCbs(d))) for (const item of doc.itens) {
     const chave = chaveProduto(doc.emitente, item.codigo);
-    const classificacao = decisoesPorChave.get(chave) ?? null;
-    const credito = creditos.get(chaveCredito(doc.cnpjEmpresa, doc.competencia, chave));
+    const classificacao = decisoesPorChave.get(chaveComoBanco(chave)) ?? null;
+    const credito = creditos.get(chaveComoBanco(chaveCredito(doc.cnpjEmpresa, doc.competencia, chave)));
     let p = produtos.get(chave);
     if (!p) {
-      p = { chave, fornecedor: doc.emitente, codigo: item.codigo, descricao: item.descricao, ncm: item.ncm, tipoItem: classificacao?.tipoItem ?? item.tipoItem, cfop: cfopEfetivo(item.cfop, item.ncm, "entrada", doc.fonte, classificacao), valor: "0.00", icms: "0.00", decidido: !!classificacao, simples: false, ocorrencias: 0, meses: {}, documentos: [], classificacao, creditoDecidido: null };
+      p = { chave, fornecedor: doc.emitente, codigo: item.codigo, descricao: item.descricao, ncm: item.ncm, tipoItem: classificacao?.tipoItem ?? item.tipoItem, cfop: cfopEfetivo(item.cfop, item.ncm, "entrada", doc.fonte, classificacao, { cst: item.icms.cst }), valor: "0.00", icms: "0.00", decidido: !!classificacao, simples: false, ocorrencias: 0, meses: {}, documentos: [], classificacao, creditoDecidido: null };
       produtos.set(chave, p);
     }
     p.valor = somar([p.valor, item.valor]); p.icms = somar([p.icms, item.icms.valor ?? "0"]); p.ocorrencias++;
@@ -60,30 +121,50 @@ export function ajustesIbsCbsDe(documentos: DocumentoEscriturado[]): AjusteIbsCb
 export function apurarBase(documentos: DocumentoEscriturado[], decisoes: DecisaoFiscal[], ajustes: AjusteFiscal[], parametros: ParametrosFiscais, obrigacao: Obrigacao, apoios: ApoioEscriturado[] = []): ApuracaoLocal {
   const tributos = obrigacao === "icms_ipi" ? ["icms", "ipi"] as const : ["pis", "cofins"] as const;
   const linhas: LinhaFiscal[] = [], pendencias = new Set<string>();
-  const classificacoes = new Map(decisoes.filter(d => d.tipo === "classificacao").map(d => [d.chave, d.dados as Classificacao]));
-  const creditosIcms = new Map(decisoes.filter(d => d.tipo === "credito_icms").map(d => [d.chave, String(d.dados.valor)]));
-  const creditosAplicados = new Set<string>();
+  // Procuradas como o banco do gerador compara (sem caixa e sem acento) — ver `chaveComoBanco`.
+  const classificacoes = new Map(decisoes.filter(d => d.tipo === "classificacao").map(d => [chaveComoBanco(d.chave), d.dados as Classificacao]));
+  const creditosIcms = new Map(decisoes.filter(d => d.tipo === "credito_icms").map(d => [chaveComoBanco(d.chave), String(d.dados.valor)]));
   const tributacoes = new Map(decisoes.filter(d => d.tipo === "tributacao").map(d => [d.chave, d.dados]));
   const somas = Object.fromEntries(tributos.map(t => [t, { debitos: BigInt(0), creditos: BigInt(0) }]));
   const incompletos = new Set<string>();
   if (!documentos.length && !parametros.semMovimento) pendencias.add("Sem documentos fiscais importados. Confira a cobertura ou confirme o período sem movimento.");
   // Notas de crédito/débito (finNFe 5/6) ficam fora do ICMS/IPI/PIS/COFINS, das linhas e dos totais (19/11/2026).
   const escriturados = documentos.filter(d => !ajustaSoIbsCbs(d));
+  // O crédito de ICMS decidido é o TOTAL do produto na competência: repartido entre as
+  // ocorrências de entrada, como o sped_writer._aplicar_creditos_decididos (antes ia todo na 1ª).
+  const parcelasDoCredito = new Map<string, string>();
+  if (tributos[0] === "icms" && creditosIcms.size) {
+    const ocorrencias = new Map<string, { id: string; icms: string; valor: string }[]>();
+    for (const doc of escriturados.filter(d => !d.cancelado && d.sentido === "entrada")) for (const item of doc.itens) {
+      const chave = chaveComoBanco(chaveCredito(doc.cnpjEmpresa, doc.competencia, chaveProduto(doc.emitente, item.codigo)));
+      if (creditosIcms.has(chave)) ocorrencias.set(chave, [...(ocorrencias.get(chave) ?? []), { id: `${doc.id}|${item.ordem}`, icms: item.icms.valor ?? "0", valor: item.valor }]);
+    }
+    for (const [chave, lista] of ocorrencias) ratearCreditoNasOcorrencias(creditosIcms.get(chave)!, lista).forEach((parcela, i) => parcelasDoCredito.set(lista[i].id, parcela));
+  }
   for (const doc of escriturados.filter(d => !d.cancelado)) {
     if (!doc.completo) pendencias.add(`Documento ${doc.numero}: dados fiscais incompletos.`);
     for (const item of doc.itens) {
-      const produto = chaveProduto(doc.emitente, item.codigo), decisao = classificacoes.get(produto) ?? null;
-      const cfop = cfopEfetivo(item.cfop, item.ncm, doc.sentido, doc.fonte, decisao);
+      const produto = chaveProduto(doc.emitente, item.codigo), decisao = classificacoes.get(chaveComoBanco(produto)) ?? null;
+      const cfop = cfopEfetivo(item.cfop, item.ncm, doc.sentido, doc.fonte, decisao, { cst: item.icms.cst });
       if (!cfop && doc.tipo !== "NFSE") pendencias.add(`Documento ${doc.numero}, item ${item.codigo}: CFOP a decidir.`);
       for (const tributo of tributos) {
         const tributacao = tributacoes.get(`${doc.cnpjEmpresa}|${doc.competencia}|${doc.id}|${item.ordem}`);
         const decidido = tributacao?.[tributo] as typeof item.icms | undefined;
         const t = decidido ?? item[tributo];
-        let valor = t.valor;
+        let valor = t.valor, base = t.base, aliquota = t.aliquota;
         if (doc.sentido === "entrada") {
           if (tributo === "icms") {
-            const chave = chaveCredito(doc.cnpjEmpresa, doc.competencia, produto);
-            if (creditosIcms.has(chave)) { valor = creditosAplicados.has(chave) ? "0.00" : creditosIcms.get(chave)!; creditosAplicados.add(chave); }
+            const parcela = parcelasDoCredito.get(`${doc.id}|${item.ordem}`);
+            if (parcela !== undefined) valor = parcela;
+            // As regras que tiram o crédito, na ordem do sped_writer.build (depois do crédito
+            // decidido): entrada com ST (x407...), movimentação temporária e bonificação (x910)
+            // sem crédito decidido. Base e alíquota saem zeradas também, como lá — só quando
+            // havia ICMS ou base (item já zerado fica como veio).
+            if (entradaComSt(cfop) || ehMovimentacaoTemporaria(cfop) || (ehBonificacao(cfop) && parcela === undefined)) {
+              const naoZero = (v: string | null) => v !== null && unidades(v) !== BigInt(0);
+              if (naoZero(valor) || naoZero(base)) { base = "0.00"; aliquota = "0.00"; }
+              valor = "0.00";
+            }
           }
           if (["pis", "cofins"].includes(tributo) && decisao?.creditoPisCofins === "N") valor = "0.00";
           // Nunca concede crédito por simples presença de PIS/COFINS no XML do fornecedor.
@@ -94,10 +175,10 @@ export function apurarBase(documentos: DocumentoEscriturado[], decisoes: Decisao
         if (valor === null) { incompletos.add(tributo); pendencias.add(`Documento ${doc.numero}: ${tributo.toUpperCase()} não levantado.`); }
         else somas[tributo][doc.sentido === "entrada" ? "creditos" : "debitos"] += unidades(valor);
         if (tributo === tributos[0]) {
-          const fora = unidades(item.valor) - unidades(t.base ?? "0");
+          const fora = unidades(item.valor) - unidades(base ?? "0");
           const isenta = ["40", "41", "50"].includes(t.cst.slice(-2));
-          linhas.push({ documentoId: doc.id, empresaId: doc.companyId, competencia: doc.competencia, numero: doc.numero, sentido: doc.sentido, fornecedor: doc.emitente, descricao: item.descricao, cfop, cst: t.cst, aliquota: t.aliquota, valor: item.valor, base: t.base, imposto: valor, tributos: { [tributo]: valor }, bases: { [tributo]: t.base }, csts: { [tributo]: t.cst }, aliquotas: { [tributo]: t.aliquota }, isentas: decimal(isenta && fora > BigInt(0) ? fora : BigInt(0)), outras: decimal(!isenta && fora > BigInt(0) ? fora : BigInt(0)) });
-        } else { const l = linhas[linhas.length - 1]; l.tributos[tributo] = valor; l.bases[tributo] = t.base; l.csts[tributo] = t.cst; l.aliquotas[tributo] = t.aliquota; }
+          linhas.push({ documentoId: doc.id, empresaId: doc.companyId, competencia: doc.competencia, numero: doc.numero, sentido: doc.sentido, fornecedor: doc.emitente, descricao: item.descricao, cfop, cst: t.cst, aliquota: aliquota, valor: item.valor, base: base, imposto: valor, tributos: { [tributo]: valor }, bases: { [tributo]: base }, csts: { [tributo]: t.cst }, aliquotas: { [tributo]: aliquota }, isentas: decimal(isenta && fora > BigInt(0) ? fora : BigInt(0)), outras: decimal(!isenta && fora > BigInt(0) ? fora : BigInt(0)) });
+        } else { const l = linhas[linhas.length - 1]; l.tributos[tributo] = valor; l.bases[tributo] = base; l.csts[tributo] = t.cst; l.aliquotas[tributo] = aliquota; }
       }
     }
   }

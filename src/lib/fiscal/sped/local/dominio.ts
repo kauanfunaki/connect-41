@@ -155,7 +155,10 @@ export type ApoioFiscal = z.infer<typeof apoioSchema>;
 export type CategoriaDoApoio = ApoioFiscal["categoria"];
 /** O nome de cada categoria de documento sem nota, na ordem do formulário e da faixa de Contratos e recibos. */
 export const CATEGORIAS_DO_APOIO: Record<CategoriaDoApoio, string> = { rpa: "RPA", recibo: "Recibo", recibo_motorista: "Recibo de motorista", contrato_motorista: "Contrato de motorista", contrato_locacao: "Contrato de locação", contrato_locacao_imovel: "Aluguel de imóvel", fatura: "Fatura" };
-export const classificacaoSchema = z.object({ tipoItem: z.string().regex(/^\d{2}$/), definicao: z.string().regex(/^\d{3}$/).nullable(), creditoPisCofins: z.enum(["", "S", "N"]), observacao: z.string().max(500) });
+// `tipoItemDecidido` (17/12/2026): o "99" escolhido pelo fiscal e o "99" padrão de
+// quem só decidiu o CFOP eram iguais no pacote, e o motor descartava os dois. Opcional:
+// decisão gravada antes não tem o campo e segue como antes (o "99" não vale como decisão).
+export const classificacaoSchema = z.object({ tipoItem: z.string().regex(/^\d{2}$/), definicao: z.string().regex(/^\d{3}$/).nullable(), creditoPisCofins: z.enum(["", "S", "N"]), observacao: z.string().max(500), tipoItemDecidido: z.boolean().optional() });
 export type Classificacao = z.infer<typeof classificacaoSchema>;
 export const ajusteSchema = z.object({
   id: z.string().uuid(), companyId: z.string(), competencia: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), obrigacao: obrigacaoSchema,
@@ -181,6 +184,13 @@ export type ContextoLocal = { tenantId: string; companyId: string; cnpj: string;
 export type ProdutoFiscal = { chave: string; fornecedor: string; codigo: string; descricao: string; ncm: string; tipoItem: string; cfop: string | null; valor: string; icms: string; decidido: boolean; simples: boolean; ocorrencias: number; meses: Record<string, string>; documentos: string[]; classificacao: Classificacao | null; creditoDecidido: string | null };
 export const chaveProduto = (fornecedor: string, codigo: string) => `${fornecedor}|${codigo}`;
 export const chaveCredito = (cnpj: string, mes: string, produto: string) => `${cnpj}|${mes}|${produto}`;
+/**
+ * A chave como o banco do gerador compara (`db.chave_produto`/`PorProduto`, colação
+ * `utf8mb4_0900_ai_ci`): sem acento e sem caixa. O mesmo fornecedor manda "Bom" numa nota
+ * e "BOM" na outra; procurar a decisão pela chave exata deixava a segunda sem decisão.
+ * Só para PROCURAR: a chave gravada continua a de sempre.
+ */
+export const chaveComoBanco = (chave: string) => chave.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 export function mesAnterior(mes: string): string { const [a, m] = mes.split("-").map(Number); return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`; }
 export function mesesDoPeriodo(periodo: string): string[] { return periodo.length === 7 ? [periodo] : Array.from({ length: 12 }, (_, i) => `${periodo}-${String(i + 1).padStart(2, "0")}`); }
 /** Mesmo rateio do roteador Python: ICMS como peso, empate quando todos são zero, resíduo no último mês. */
