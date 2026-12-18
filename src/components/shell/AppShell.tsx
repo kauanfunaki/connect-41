@@ -73,6 +73,7 @@ import { AcademiaNoTopo } from "@/components/academia/AcademiaNoTopo";
 import { TODAS_AS_TELAS_DO_GERAL, type TelaDoGeral } from "@/lib/menuGeral";
 import { grupoContabil } from "@/lib/contabil/navegacao";
 import { menuDoFiscal, MODULOS_SPED, telaAtivaDoFiscal } from "@/lib/fiscal/menu-sped";
+import { comRecorteDoContabil, menuDoContabil, telaAtivaDoContabil } from "@/lib/contabil/menu";
 import { CAMINHO_DO_SPED } from "@/lib/fiscal/sped/etapas";
 import { agruparPorCor, areaDoGrupoDeTelas, areaDoModulo, grupoDaTelaDaEquipe } from "@/lib/aparencia/gruposDaEquipe";
 import { GRUPOS } from "@/lib/aparencia/cores";
@@ -320,6 +321,10 @@ export function AppShell({
   // O menu do Fiscal no jeito do SPED Generator (04/12/2026, MIG-1056) leva o
   // Documentos fiscais para dentro do grupo Dados: ele sai do menu comum.
   const menuFiscal = menuDoFiscal(activeSectorModules);
+  // O menu do Contábil por rotina (18/12/2026, MEL-1466): o Core, o SPED Contábil
+  // e a Revisão saem do menu comum e entram nos grupos Rotina do mês,
+  // Conciliação, Relatórios e Obrigações (`menuDoContabil`).
+  const menuContabil = menuDoContabil(activeSector?.code, activeSectorModules, { podeGerirObrigacoes: canOpenAdmin });
   // Sem as trocas do layout, as do Connect (a Tech e o Recrutamento), como antes da regra.
   const trocasDoGeral =
     trocasRecebidas ??
@@ -329,7 +334,7 @@ export function AppShell({
           return { tela: t.tela, code: m.code, label: m.label, href: m.href };
         })
       : []);
-  const telasDoSetor = activeSector ? activeSectorModules.filter((m) => !MODULOS_SPED.has(m.code) && !menuFiscal.absorvidos.includes(m.code) && !trocasDoGeral.some((t) => t.code === m.code)) : [];
+  const telasDoSetor = activeSector ? activeSectorModules.filter((m) => !MODULOS_SPED.has(m.code) && !menuFiscal.absorvidos.includes(m.code) && !menuContabil.absorvidos.includes(m.code) && !trocasDoGeral.some((t) => t.code === m.code)) : [];
   const setorDoMenu = activeSector?.code ?? null;
   // Com a ordem escolhida pelo super admin, ela vence o "cores juntas" (28/10/2026).
   // No BPO, a ordem dos módulos do Omie também vence (06/12/2026, MEL-1150):
@@ -847,7 +852,27 @@ export function AppShell({
                     </>
                   );
 
-                  return <>{itemSped}{blocosDoMenu.map((b) => {
+                  // O menu do Contábil por rotina (18/12/2026, MEL-1466): o Contábil Core
+                  // solto e os grupos Rotina do mês, Conciliação, Relatórios e Obrigações.
+                  const acesaNoContabil = telaAtivaDoContabil(menuContabil, pathname, params);
+                  const itemContabil = (
+                    <>
+                      {menuContabil.core && (
+                        <NavItem key="contabil:core" href={comRecorteDoContabil(menuContabil.core.href, params)} exact ativo={acesaNoContabil === menuContabil.core.href} icon={<Icone nome={menuContabil.core.icone} />} label={menuContabil.core.label} area={areaDe("contabil_core")} />
+                      )}
+                      {menuContabil.grupos.map((g) => (
+                        <ItemComJanela
+                          key={`contabil:${g.label}`}
+                          label={g.label}
+                          icon={<Icone nome={g.icone} />}
+                          area={areaDe("contabil_core")}
+                          telas={g.telas.map((t) => ({ label: t.label, href: comRecorteDoContabil(t.href, params), icon: <Icone nome={t.icone} />, ativa: acesaNoContabil === t.href }))}
+                        />
+                      ))}
+                    </>
+                  );
+
+                  return <>{itemSped}{itemContabil}{blocosDoMenu.map((b) => {
                     if (b.tipo === "solta") return entrada(b.entrada);
                     // O grupo: a janela com todas as telas dele, a mãe antes das filhas.
                     const telas = b.entradas.flatMap((e) => {

@@ -22,13 +22,14 @@ import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { getAllSectors } from "@/lib/sectors";
 import { getTenantModuleStates, lerSetoresLigados, lerSetoresQueVeemSalario } from "@/lib/modules";
 import { TELAS_COM_SALARIO } from "@/lib/dp2/salarioRestrito";
-import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULOS_SEM_CONFIGURACAO } from "@/lib/module-catalog";
+import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULOS_SEM_CONFIGURACAO, getModuleRoute } from "@/lib/module-catalog";
 import { RegrasDoSetor } from "@/components/admin/RegrasDoSetor";
 import { lerTrocas, trocasDoSetor } from "@/lib/setores/regrasDoSetor";
 import { alternarEmpresaPorVez, definirEmpresasDoRh, definirTrocaDoSetor, marcarEmpresaDoEscritorio, voltarTrocasAoPadrao } from "./regras-actions";
 import { lerEmpresasDoRh } from "@/lib/setores/empresasDoRh";
 import { empresasDaRegraDoRh } from "@/lib/setores/empresasDoRhServidor";
 import { MODULOS_SPED, menuDoFiscal } from "@/lib/fiscal/menu-sped";
+import { menuDoContabil } from "@/lib/contabil/menu";
 import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 import { itensDoGeralNoOlho } from "@/lib/organizarMenu";
@@ -191,13 +192,17 @@ export default async function SetoresPage({
   // O Documentos fiscais vai para dentro do grupo Dados do menu do Fiscal
   // (MIG-1056): sai daqui também, pela mesma regra do AppShell.
   const absorvidosDoFiscal = escolhido ? menuDoFiscal(modulos.filter((m) => m.enabled && m.sectorCodes.includes(escolhido.code))).absorvidos : [];
+  // E os do Contábil (18/12/2026, MEL-1466): o Core, o SPED Contábil e a Revisão ficam nos grupos por rotina.
+  const absorvidosDoContabil = escolhido
+    ? menuDoContabil(escolhido.code, modulos.filter((m) => m.enabled && m.sectorCodes.includes(escolhido.code)).map((m) => ({ code: m.code, label: m.label, href: getModuleRoute(m.code) }))).absorvidos
+    : [];
   const telasDoMenu = escolhido
     ? telasDoMenuDoSetor(modulos, escolhido.code, {
         chamadosNoSetor: chamadosDescem,
         solicitacoesLigadas: modulos.some((m) => m.code === "portal_solicitacoes" && m.enabled),
         semMenu: MODULOS_FORA_DO_MENU,
         geralNoSetor: new Set(descidas.flatMap((t) => TELAS_DO_GERAL.find((d) => d.chave === t)?.modulo ?? [])),
-      }).filter((t) => !MODULOS_SPED.has(t.code) && !absorvidosDoFiscal.includes(t.code) && !trocas.some((x) => x.modulo === t.code))
+      }).filter((t) => !MODULOS_SPED.has(t.code) && !absorvidosDoFiscal.includes(t.code) && !absorvidosDoContabil.includes(t.code) && !trocas.some((x) => x.modulo === t.code))
     : [];
   const ordemDoMenu = escolhido && ctx.role === "SUPER_ADMIN" ? await lerOrdemDoMenuDoSetor(ctx.tenantId, escolhido.code) : null;
   // O Geral do setor para o olho do "Ordem no menu" (02/12/2026, melhoria-944):
