@@ -85,6 +85,7 @@ const EMPRESA: Ligacao[] = [
   { modelo: "DreImport", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["importação da DRE", "importações da DRE"], historico: true },
   // Revisão do fechamento (05/11/2026): documentos, execuções e acompanhamento vão em cascata; os arquivos, por `arquivosDaEmpresa`.
   { modelo: "RevisaoFechamento", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["revisão do fechamento", "revisões do fechamento"], historico: true },
+  { modelo: "DominioImportacao", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["importação da Domínio", "importações da Domínio"] },
   // Contábil Core (09/11/2026): a empresa no Contábil Core leva junto plano de contas, contas bancárias,
   // extratos, regras e lançamentos, apagados em ordem por `PASSOS_DO_CONTABIL_CORE` (sem cascata no banco).
   { modelo: "CoreEmpresa", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["empresa no Contábil Core", "empresas no Contábil Core"], historico: true },
@@ -719,6 +720,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "SerproCall", coluna: "userId", tratamento: "manter", motivo: "trilha de consultas ao Serpro (cobradas por chamada)" },
   { modelo: "DigitalCertificateUse", coluna: "declaradoPorId", tratamento: "manter", motivo: "quem marcou o uso do certificado; a tela não expõe o id" },
   { modelo: "RevisaoFechamento", coluna: "criadoPorId", tratamento: "manter", motivo: "quem abriu o fechamento em revisão; a tela não mostra" },
+  { modelo: "DominioImportacao", coluna: "importadoPorId", tratamento: "manter", motivo: "quem importou o balancete ou o razão; a tela mostra o nome enquanto a pessoa existir" },
   { modelo: "RevisaoDocumento", coluna: "enviadoPorId", tratamento: "manter", motivo: "quem enviou o documento à revisão; a tela não mostra" },
   { modelo: "RevisaoExecucao", coluna: "executadaPorId", tratamento: "manter", motivo: "quem executou a análise; a tela mostra o nome só enquanto o usuário existe" },
   { modelo: "RevisaoAcompanhamento", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem atualizou o acompanhamento do achado; a tela não mostra" },

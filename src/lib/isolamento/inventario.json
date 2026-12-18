@@ -1307,6 +1307,7 @@
   "src/app/api/contabil-core/planilha-manual/route.ts#GET": "generico",
   "src/app/api/contabil-core/planilha-manual/route.ts#POST": "generico",
   "src/app/api/contabil-core/relatorios/[relatorio]/route.ts#GET": "generico",
+  "src/app/api/contabil/balancete-razao/route.ts#POST": "generico",
   "src/app/api/contabil/documentos/route.ts#GET": "generico",
   "src/app/api/contabil/lancamentos/route.ts#GET": "generico",
   "src/app/api/contabil/lote/route.ts#GET": "generico",

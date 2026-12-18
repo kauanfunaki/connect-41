@@ -3153,6 +3153,8 @@ model Company {
   movimentosDaCarteira  CompanyMovement[]
   /// As validações da cobrança da Pro Frotas salvas (17/12/2026, FUN-1437).
   proFrotasValidacoes   ProFrotasValidacao[]
+  /// O balancete e o razão exportados da Domínio, por competência (18/12/2026, FUN-1463).
+  importacoesDaDominio  DominioImportacao[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -16682,4 +16684,106 @@ model Dp2BaseDeCalculo {
 
   @@unique([tenantId, codigo])
   @@map("dp2_bases_de_calculo")
+}
+
+/// Um arquivo exportado da Domínio e importado no Connect (18/12/2026, FUN-1463):
+/// o balancete ou o razão de uma empresa numa competência. A Domínio continua o
+/// livro oficial; aqui é só a consulta. Importar de novo a mesma competência e o
+/// mesmo tipo apaga a importação anterior e grava a nova, numa transação
+/// (`gravarImportacao`, src/lib/contabil/dominio/servidor.ts).
+model DominioImportacao {
+  id             String   @id @default(uuid())
+  tenantId       String
+  companyId      String
+  /// "AAAA-MM"
+  competencia    String   @db.VarChar(7)
+  /// balancete | razao
+  tipo           String   @db.VarChar(10)
+  arquivoNome    String   @db.VarChar(255)
+  /// pdf | xlsx | xls | csv | txt
+  formato        String   @db.VarChar(10)
+  /// O período escrito no arquivo, quando ele traz ("01/03/2026 a 31/03/2026").
+  periodo        String?  @db.VarChar(40)
+  /// Contas do balancete ou lançamentos do razão gravados.
+  linhasLidas    Int
+  /// O que não foi lido: [{ onde, motivo }]. Nulo = nada ficou de fora.
+  ignoradas      Json?
+  /// Avisos da leitura que não são linha (conta com leitura incompleta).
+  avisos         Json?
+  importadoPorId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company           Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contasDoBalancete DominioBalanceteConta[]
+  contasDoRazao     DominioRazaoConta[]
+  lancamentos       DominioRazaoLancamento[]
+
+  @@unique([tenantId, companyId, competencia, tipo])
+  @@index([companyId, competencia])
+  @@map("dominio_importacoes")
+}
+
+/// Uma linha do balancete importado. Saldos com sinal: positivo devedor, negativo credor.
+model DominioBalanceteConta {
+  id            String  @id @default(uuid())
+  importacaoId  String
+  /// A ordem do arquivo.
+  ordem         Int
+  /// Código reduzido da Domínio; nulo quando o arquivo não traz.
+  codigo        String? @db.VarChar(30)
+  classificacao String  @db.VarChar(60)
+  descricao     String  @db.VarChar(255)
+  saldoAnterior Decimal @db.Decimal(15, 2)
+  debito        Decimal @db.Decimal(15, 2)
+  credito       Decimal @db.Decimal(15, 2)
+  saldoAtual    Decimal @db.Decimal(15, 2)
+
+  importacao DominioImportacao @relation(fields: [importacaoId], references: [id], onDelete: Cascade)
+
+  @@index([importacaoId, ordem])
+  @@map("dominio_balancete_contas")
+}
+
+/// Uma conta do razão importado, com o saldo anterior e os totais do arquivo.
+model DominioRazaoConta {
+  id            String   @id @default(uuid())
+  importacaoId  String
+  ordem         Int
+  /// Código reduzido da Domínio.
+  codigo        String   @db.VarChar(30)
+  classificacao String?  @db.VarChar(60)
+  descricao     String   @db.VarChar(255)
+  /// Com sinal (positivo devedor); nulo quando o arquivo não traz.
+  saldoAnterior Decimal? @db.Decimal(15, 2)
+  totalDebito   Decimal  @db.Decimal(15, 2)
+  totalCredito  Decimal  @db.Decimal(15, 2)
+
+  importacao DominioImportacao @relation(fields: [importacaoId], references: [id], onDelete: Cascade)
+
+  @@unique([importacaoId, codigo])
+  @@map("dominio_razao_contas")
+}
+
+/// Um lançamento do razão importado.
+model DominioRazaoLancamento {
+  id            String   @id @default(uuid())
+  importacaoId  String
+  ordem         Int
+  /// Código reduzido da conta do razão.
+  contaCodigo   String   @db.VarChar(30)
+  data          DateTime @db.Date
+  lote          String?  @db.VarChar(30)
+  historico     String   @db.VarChar(1000)
+  /// Código reduzido da contrapartida, quando o arquivo traz.
+  contrapartida String?  @db.VarChar(30)
+  debito        Decimal  @db.Decimal(15, 2)
+  credito       Decimal  @db.Decimal(15, 2)
+  /// O saldo depois do lançamento, com sinal (positivo devedor); nulo sem saldo no arquivo.
+  saldo         Decimal? @db.Decimal(15, 2)
+
+  importacao DominioImportacao @relation(fields: [importacaoId], references: [id], onDelete: Cascade)
+
+  @@index([importacaoId, contaCodigo, ordem])
+  @@map("dominio_razao_lancamentos")
 }

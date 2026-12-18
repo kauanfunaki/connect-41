@@ -189,6 +189,43 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "Enviar de novo o mesmo Razão que terminou com erro, ou que não trouxe nenhum fornecedor, processa de novo. O que já foi concluído com fornecedores é recusado.",
     ],
   },
+  // Balancete e razão da Domínio (18/12/2026, FUN-1463).
+  {
+    chave: "contabil_balancete",
+    titulo: "Balancete e razão",
+    caminhos: ["/balancete-razao"],
+    resumo:
+      "Consulta o saldo e o razão de cada conta sem abrir a Domínio. O balancete e o razão do mês são exportados da Domínio, que continua sendo o livro oficial, e importados aqui por empresa e competência.",
+    secoes: [
+      {
+        titulo: "Como importar da Domínio",
+        passos: [
+          "Na Domínio, exporte o balancete do mês em PDF, Excel (.xlsx ou .xls), CSV ou TXT, e o razão em PDF, Excel ou TXT.",
+          "No Connect, escolha a empresa na faixa do topo e o mês no filtro de período.",
+          "Clique em “Importar da Domínio”, escolha se o arquivo é o “Balancete” ou o “Razão” e arraste o arquivo para a área de envio.",
+          "Clique em “Importar balancete” ou “Importar razão”. A janela diz quantas contas ou lançamentos entraram e quantas linhas ficaram de fora.",
+          "Importar de novo a mesma competência substitui o balancete ou o razão que estava. Um arquivo de outro mês é recusado, com o período que está nele.",
+        ],
+      },
+      {
+        titulo: "O que fica de fora da importação",
+        passos: [
+          "Em “Importações”, abra “Linhas não lidas” para ver cada linha que não entrou e o motivo: total ou título sem código de conta, valor que não é número, cabeçalho repetido.",
+          "No razão, o débito ou crédito sai da variação do saldo. A linha em que o saldo não fecha com o anterior fica de fora, com o lugar no arquivo.",
+          "Se o razão exportado tem mais de um mês, só entram os lançamentos da competência escolhida, e o saldo anterior de cada conta é o saldo depois do último lançamento de antes.",
+        ],
+      },
+      {
+        titulo: "Como consultar uma conta",
+        passos: [
+          "A lista mostra as contas do balancete com saldo anterior, débito, crédito e saldo atual. Sem balancete importado, as contas vêm do razão.",
+          "Use a busca para achar a conta pela classificação, pelo código reduzido ou por parte da descrição.",
+          "Clique em “Ver razão” na conta para ver os lançamentos do mês: data, lote, histórico, contrapartida, débito, crédito e saldo.",
+          "Clique na contrapartida para abrir o razão dela. Se os débitos e créditos do razão não batem com os do balancete, a tela avisa.",
+        ],
+      },
+    ],
+  },
   // O SPED do Contábil (17/11/2026, melhoria-707): as frases que explicavam a
   // tela embaixo do título e de cada bloco vieram para cá.
   {
