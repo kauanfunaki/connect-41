@@ -23,6 +23,7 @@ import { contasDosPagamentos, painelDosPagamentos } from "@/lib/contabil/pagamen
 import { getPrisma } from "@/lib/prisma";
 import { SaidasDoContabil } from "@/components/contabil/SaidasDoContabil";
 import { LoteDoAno } from "@/components/contabil/LoteDoAno";
+import { oAno } from "@/lib/contabil/anoServidor";
 import { ContraADominio } from "@/components/contabil/ContraADominio";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { ArrowUpFromLine, CircleAlert, CircleCheck, FileText, CircleMinus } from "lucide-react";
@@ -106,7 +107,16 @@ async function Conteudo({ ctx, empresa, mes, aba, secao, params, daMatriz, abas,
     if (!pagamentos) return indisponivel;
     return <PagamentosSemNota key={empresa.id + mes + secao} painel={pagamentos[0]} empresaId={empresa.id} mes={mes} secao={secao} podeAgir={pagamentos[1]} permiteExcluir={podeExcluir(ctx)} daMatriz={daMatriz} />;
   }
-  if (secao === "lote") return <LoteDoAno empresaId={empresa.id} mes={mes} />;
+  if (secao === "lote") {
+    // "O ano" (MIG-1085, desenho B): os doze meses do ano da competência escolhida.
+    const ano = Number(mes.slice(0, 4));
+    const meses = await oAno(ctx.tenantId, empresa, ano, competenciaDoInstante(new Date())).catch((err) => {
+      console.error("[contabil/sped] o ano indisponível", err);
+      return null;
+    });
+    if (!meses) return indisponivel;
+    return <LoteDoAno empresaId={empresa.id} ano={ano} meses={meses} />;
+  }
   if (secao === "saidas") {
     const saidas = await Promise.all([painelDasSaidas(ctx.tenantId, empresa, mes), podeNoModulo(ctx, "contabil_sped", "agir")]).catch((err) => {
       console.error("[contabil/sped] saídas indisponíveis", err);
