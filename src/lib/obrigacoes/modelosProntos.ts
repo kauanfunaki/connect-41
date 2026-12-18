@@ -50,6 +50,8 @@ const CARTEIRA_DO_SETOR: RegraDeAplicacao = {
   exigeSetorContratado: true,
 };
 
+const soRegimes = (...regimes: string[]): RegraDeAplicacao => ({ ...CARTEIRA_DO_SETOR, regimes });
+
 /**
  * O fechamento do mês do Contábil, nas sete etapas da rotina: do extrato que o
  * cliente manda ao balancete que volta para ele. "NEO" é a classificação do
@@ -78,6 +80,56 @@ export const MODELOS_PRONTOS: readonly ModeloPronto[] = [
     // O fechamento da competência vai até o último dia útil do mês seguinte.
     datas: { periodicidade: "MENSAL", mesesAposCompetencia: 1, diaLegal: null, diasUteisAntes: 0, ajuste: "ANTECIPAR" },
     aplicacao: CARTEIRA_DO_SETOR,
+  },
+  {
+    id: "contabil-ecd",
+    setor: "contabil",
+    nome: "ECD",
+    resumo: "Escrituração Contábil Digital do ano: último dia útil de junho do ano seguinte. Lucro Real e Presumido.",
+    descricao:
+      "Escrituração Contábil Digital (SPED Contábil) do ano. Obrigadas: as empresas do Lucro Real e as do Lucro Presumido que distribuem lucro acima do presumido sem pagar o imposto sobre a diferença — confira antes de transmitir; a do Presumido que não está obrigada pode ser tirada da carteira desta obrigação.",
+    datas: { periodicidade: "ANUAL", mesesAposCompetencia: 6, diaLegal: null, diasUteisAntes: 0, ajuste: "ANTECIPAR" },
+    aplicacao: soRegimes("LUCRO_REAL", "LUCRO_PRESUMIDO"),
+  },
+  {
+    id: "contabil-ecf",
+    setor: "contabil",
+    nome: "ECF",
+    resumo: "Escrituração Contábil Fiscal do ano: último dia útil de julho do ano seguinte. Fora do Simples.",
+    descricao:
+      "Escrituração Contábil Fiscal (IRPJ e CSLL do ano). Obrigadas: as empresas fora do Simples Nacional — Lucro Real, Presumido e Arbitrado. O Arbitrado não tem regime próprio no cadastro: inclua à mão se houver.",
+    datas: { periodicidade: "ANUAL", mesesAposCompetencia: 7, diaLegal: null, diasUteisAntes: 0, ajuste: "ANTECIPAR" },
+    aplicacao: soRegimes("LUCRO_REAL", "LUCRO_PRESUMIDO"),
+  },
+  {
+    id: "contabil-defis",
+    setor: "contabil",
+    nome: "DEFIS",
+    resumo: "Declaração do Simples Nacional do ano: 31 de março do ano seguinte. Só Simples Nacional.",
+    descricao: "Declaração de Informações Socioeconômicas e Fiscais do Simples Nacional, do ano anterior.",
+    // "Até 31 de março": em fim de semana ou feriado, entrega antes.
+    datas: { periodicidade: "ANUAL", mesesAposCompetencia: 3, diaLegal: 31, diasUteisAntes: 0, ajuste: "ANTECIPAR" },
+    aplicacao: soRegimes("SIMPLES_NACIONAL"),
+  },
+  {
+    id: "contabil-irpj-csll-trimestral",
+    setor: "contabil",
+    nome: "IRPJ/CSLL trimestral",
+    resumo: "DARF do trimestre até o último dia útil do mês seguinte (abril, julho, outubro e janeiro). Presumido e Real.",
+    descricao:
+      "Apuração do IRPJ e da CSLL do trimestre e o DARF (cota única ou primeira cota) até o último dia útil do mês seguinte ao fim do trimestre. Vale para o Lucro Presumido e o Lucro Real trimestral — a empresa do Real anual (estimativa mensal) pode ser tirada da carteira desta obrigação.",
+    datas: { periodicidade: "TRIMESTRAL", mesesAposCompetencia: 1, diaLegal: null, diasUteisAntes: 0, ajuste: "ANTECIPAR" },
+    aplicacao: soRegimes("LUCRO_PRESUMIDO", "LUCRO_REAL"),
+  },
+  {
+    id: "contabil-distribuicao-de-lucros",
+    setor: "contabil",
+    nome: "Distribuição de lucros",
+    resumo: "O lucro distribuído no ano e o informe de rendimentos aos sócios até o último dia útil de fevereiro.",
+    descricao:
+      "Apurar o lucro distribuído aos sócios no ano e entregar o informe de rendimentos a cada sócio até o último dia útil de fevereiro do ano seguinte. Distribuição acima do lucro presumido pede a escrituração contábil (ECD).",
+    datas: { periodicidade: "ANUAL", mesesAposCompetencia: 2, diaLegal: null, diasUteisAntes: 0, ajuste: "ANTECIPAR" },
+    aplicacao: soRegimes("SIMPLES_NACIONAL", "LUCRO_PRESUMIDO", "LUCRO_REAL"),
   },
 ];
 

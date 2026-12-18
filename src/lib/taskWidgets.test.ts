@@ -60,7 +60,9 @@ describe("catálogo do Meu dia", () => {
     ]);
     for (const w of TASK_WIDGETS.filter((x) => x.grupo === "bloco")) expect(w.icone).toBeTruthy();
     for (const k of ["bpo-contas-hoje", "bpo-conciliacao", "bpo-aprovacoes"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["bpo"]);
-    for (const k of ["fiscal-obrigacoes", "fiscal-guias"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["fiscal"]);
+    expect(TASK_WIDGETS.find((w) => w.key === "fiscal-guias")?.setores).toEqual(["fiscal"]);
+    // As obrigações da semana também no Contábil (18/12/2026, FUN-1465).
+    expect(TASK_WIDGETS.find((w) => w.key === "fiscal-obrigacoes")?.setores).toEqual(["fiscal", "contabil"]);
     // 2C-2 (02/12/2026): o prefixo da chave é o setor do bloco — menos o
     // "dp2-folha", que é do DP desde 07/12/2026 (MIG-1173) e guardou a chave,
     // e as "Transferências a distribuir", que desde 07/12/2026 valem para os

@@ -3,6 +3,7 @@ import { feriadosNacionais } from "@/lib/datas/feriadosNacionais";
 import { datasDaCompetencia, proximasOcorrencias } from "./calendario";
 import { textoDaAtividade } from "./geracao";
 import { empresaAtende, type EmpresaDaRegra } from "./regra";
+import { prazoDaObrigacao } from "@/lib/prazosDaAgendaRegras";
 import {
   ATIVIDADES_DO_FECHAMENTO_CONTABIL,
   ATIVIDADES_NO_MAXIMO,
@@ -129,5 +130,82 @@ describe("separarAtividades", () => {
     const muitos = Array.from({ length: ATIVIDADES_NO_MAXIMO + 5 }, (_, i) => `- Item ${i + 1}`).join("\n");
     expect(separarAtividades(`Atividades:\n- ${longo}`).atividades[0]).toHaveLength(280);
     expect(separarAtividades(`Atividades:\n${muitos}`).atividades).toHaveLength(ATIVIDADES_NO_MAXIMO);
+  });
+});
+
+describe("as obrigações do ano do Contábil (FUN-1465): os prazos de 2027", () => {
+  const datas = (id: string, competencia: string) => {
+    const m = modeloPronto(id)!;
+    return datasDaCompetencia(m.datas, competencia, NACIONAIS)!;
+  };
+  const aplica = (id: string, taxRegimeKind: string | null) => empresaAtende(empresa({ taxRegimeKind }), modeloPronto(id)!.aplicacao, "contabil");
+
+  it("todas são do Contábil", () => {
+    for (const id of ["contabil-ecd", "contabil-ecf", "contabil-defis", "contabil-irpj-csll-trimestral", "contabil-distribuicao-de-lucros"]) {
+      expect(modeloPronto(id)?.setor, id).toBe("contabil");
+    }
+  });
+
+  it("ECD de 2026: último dia útil de junho de 2027 (quarta, 30/06); Real e Presumido", () => {
+    expect(datas("contabil-ecd", "2026-12").dataLegal).toBe("2027-06-30");
+    expect(aplica("contabil-ecd", "LUCRO_REAL")).toBe(true);
+    expect(aplica("contabil-ecd", "LUCRO_PRESUMIDO")).toBe(true);
+    expect(aplica("contabil-ecd", "SIMPLES_NACIONAL")).toBe(false);
+    expect(modeloPronto("contabil-ecd")!.descricao).toMatch(/distribuem lucro acima do presumido/);
+  });
+
+  it("ECF de 2026: último dia útil de julho de 2027 (31 é sábado: sexta, 30/07); fora do Simples", () => {
+    expect(datas("contabil-ecf", "2026-12").dataLegal).toBe("2027-07-30");
+    expect(aplica("contabil-ecf", "LUCRO_REAL")).toBe(true);
+    expect(aplica("contabil-ecf", "LUCRO_PRESUMIDO")).toBe(true);
+    expect(aplica("contabil-ecf", "SIMPLES_NACIONAL")).toBe(false);
+    expect(aplica("contabil-ecf", "MEI")).toBe(false);
+  });
+
+  it("DEFIS de 2026: 31/03/2027 (quarta); só o Simples Nacional", () => {
+    expect(datas("contabil-defis", "2026-12")).toMatchObject({ dataBase: "2027-03-31", dataLegal: "2027-03-31" });
+    // Em ano que 31 de março cai no domingo (2030), antecipa para sexta, 29/03.
+    expect(datasDaCompetencia(modeloPronto("contabil-defis")!.datas, "2029-12", new Set(feriadosNacionais(2030).map((f) => f.data)))?.dataLegal).toBe("2030-03-29");
+    expect(aplica("contabil-defis", "SIMPLES_NACIONAL")).toBe(true);
+    expect(aplica("contabil-defis", "MEI")).toBe(false);
+    expect(aplica("contabil-defis", "LUCRO_PRESUMIDO")).toBe(false);
+  });
+
+  it("IRPJ/CSLL trimestral: o DARF no último dia útil do mês seguinte ao trimestre, em 2027", () => {
+    // 4º trimestre de 2026 → janeiro (31 domingo, 30 sábado: 29/01).
+    expect(datas("contabil-irpj-csll-trimestral", "2026-12").dataLegal).toBe("2027-01-29");
+    // 1º trimestre → abril (30/04, sexta; 1º de maio é sábado).
+    expect(datas("contabil-irpj-csll-trimestral", "2027-03").dataLegal).toBe("2027-04-30");
+    // 2º trimestre → julho (30/07).
+    expect(datas("contabil-irpj-csll-trimestral", "2027-06").dataLegal).toBe("2027-07-30");
+    // 3º trimestre → outubro (31 domingo, 30 sábado: 29/10).
+    expect(datas("contabil-irpj-csll-trimestral", "2027-09").dataLegal).toBe("2027-10-29");
+    // Competência que não fecha trimestre não existe.
+    expect(datasDaCompetencia(modeloPronto("contabil-irpj-csll-trimestral")!.datas, "2027-02", NACIONAIS)).toBeNull();
+    expect(aplica("contabil-irpj-csll-trimestral", "LUCRO_PRESUMIDO")).toBe(true);
+    expect(aplica("contabil-irpj-csll-trimestral", "LUCRO_REAL")).toBe(true);
+    expect(aplica("contabil-irpj-csll-trimestral", "SIMPLES_NACIONAL")).toBe(false);
+  });
+
+  it("distribuição de lucros de 2026: informe aos sócios até o último dia útil de fevereiro de 2027 (sexta, 26/02)", () => {
+    expect(datas("contabil-distribuicao-de-lucros", "2026-12").dataLegal).toBe("2027-02-26");
+    expect(modeloPronto("contabil-distribuicao-de-lucros")!.descricao).toMatch(/informe de rendimentos/);
+    expect(aplica("contabil-distribuicao-de-lucros", "MEI")).toBe(false);
+  });
+
+  it("o feriado oficial conta no último dia útil", () => {
+    // Um feriado (municipal, do cadastro) no último dia útil de junho empurra a ECD para o dia útil anterior.
+    expect(datasDaCompetencia(modeloPronto("contabil-ecd")!.datas, "2026-12", new Set([...NACIONAIS, "2027-06-30"]))?.dataLegal).toBe("2027-06-29");
+  });
+
+  it("a tarefa gerada vai para a Agenda e para o Meu dia pelo caminho das outras obrigações", () => {
+    const ecd = modeloPronto("contabil-ecd")!;
+    const d = datas("contabil-ecd", "2026-12");
+    const p = prazoDaObrigacao(
+      { id: "o1", dataLegal: d.dataLegal, prazoInterno: d.prazoInterno, modelo: ecd.nome, setor: ecd.setor, empresa: "Empresa Exemplo", pipelineId: "p1", itemId: "i1" },
+      "2027-06-28",
+      NACIONAIS
+    );
+    expect(p).toMatchObject({ tipo: "obrigacao", dia: "2027-06-30", titulo: "ECD", setor: "contabil", href: "/kanban/p1/itens/i1", riscoDeMulta: true });
   });
 });
