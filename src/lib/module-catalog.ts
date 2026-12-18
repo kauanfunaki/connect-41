@@ -392,7 +392,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     // o saldo e o razão de uma conta sem abrir a Domínio.
     code: "contabil_balancete", label: "Balancete e razão", sectorCode: "contabil",
     description: "Importa o balancete e o razão exportados da Domínio, por empresa e competência, e mostra o saldo e o razão de cada conta",
-    defaultEnabled: true, icon: "Calculator", group: "Conferência", menuDireto: true,
+    defaultEnabled: true, icon: "Calculator", group: "Relatórios", menuDireto: true,
   },
   {
     // O Contábil Core (09/11/2026): extrato, regras, NEO e arquivo do Domínio,
