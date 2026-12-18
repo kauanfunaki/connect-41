@@ -13,6 +13,7 @@ import { guardarArquivo } from "@/lib/drive/servidor";
 import { pastaDoModeloDaEmpresa } from "@/lib/serpro/situacaoFiscal";
 import { pdfSimples } from "@/lib/contabil/pdfSimples";
 import { publicarPdfNoPortal } from "@/lib/contabil/envioPeloPortal";
+import { textoSimples } from "@/lib/transferencias/acessorias/plano";
 import {
   blocosDaCarta,
   CARTAS_POR_LOTE,
@@ -153,13 +154,8 @@ export async function guardarCartasAceitas(tenantId: string, userId: string, exe
     const nomeEmpresa = nomeExibicao(e);
     const cnpj = e.cnpj ? formatCnpj(e.cnpj) : "—";
     // O texto como foi enviado: o modelo pode ter mudado depois. Sai do corpo do envio, sem as tags.
-    const texto = envio.bodyHtml
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/p>/gi, "\n\n")
-      .replace(/<[^>]+>/g, "")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&amp;/g, "&")
+    // Quem tira as tags é o sanitize-html (textoSimples), não uma expressão regular.
+    const texto = textoSimples(envio.bodyHtml.replace(/<\/p>/gi, "\n\n"))
       .replace(/\n*Para concluir, confira a carta em PDF e registre o seu aceite\.\s*$/, "")
       .trim();
     const pdf = await pdfSimples(
