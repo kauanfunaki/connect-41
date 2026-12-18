@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CartaoComAbas } from "@/components/ui/CartaoComAbas";
 import type { AbaDeLink } from "@/components/ui/AbasDeLink";

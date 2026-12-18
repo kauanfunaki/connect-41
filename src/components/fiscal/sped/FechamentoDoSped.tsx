@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, CircleAlert, CircleCheck, FileText, Scale, Wallet } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";

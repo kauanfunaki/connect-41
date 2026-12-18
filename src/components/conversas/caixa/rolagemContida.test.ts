@@ -2,7 +2,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BalaoDeMensagens, ColunaDaLista, PainelDeConversa } from "./Caixa";
-import { RolarParaOFim } from "./Interativos";
+import { RolarParaOFim } from "@/components/shared/AreaDaConversa";
 
 // A tela do WhatsApp ainda rolava depois da tela fixa (relato do Kauan,
 // 14/10/2026, com print): o balão de mensagens de cada cartão leva um texto

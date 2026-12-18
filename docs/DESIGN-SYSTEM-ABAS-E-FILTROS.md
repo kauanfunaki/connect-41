@@ -122,3 +122,40 @@ Regra de 08/12/2026 (Notion 07/12, ponto 17, escolha B do tema 18, MEL-1194), na
 
 - Quem abre a tela é o módulo do setor. Os ajustes seguem com o papel que já tinham (a action confere; a tela só esconde): para quem não ajusta, o interruptor fica travado na situação de agora, o "Configurar" vira "Ver" e abre o painel sem o formulário, e a caixa de marcar fica travada com a frase de quem muda ("Só o Administrador ou o Super Admin…").
 - O que sai das Configurações deixa lá só o que é configuração rara (a chave, em Integrações), com o atalho para a tela nova ("Abrir a Ceci"), e o endereço antigo redireciona para a aba correspondente.
+
+## O segmento não é aba (18/12/2026, decisão 4, MEL-1473)
+
+Na auditoria dos componentes de 18/12/2026 o Kauan escolheu a opção A: **aba
+é `AbasDeLink`** (por endereço) **ou `Tabs`** (no lugar), as duas desenhadas
+pela `FileiraDeAbas`; no cartão da lista, o `CartaoComAbas`. O
+`SegmentedControl` fica para o que não é aba:
+
+- trocar a **visão** do mesmo conteúdo (Lista/Quadro, Dia/Semana/Mês);
+- o **escopo** da mesma configuração no cabeçalho (seção "A mesma configuração
+  para mais de um escopo");
+- gravar um valor num formulário (o destino de um documento, a prioridade).
+
+Não é segmento: o recorte de fila (seção "Recorte de fila é aba") e as partes
+de uma tela que mostram conteúdo diferente cada uma (um `role="tabpanel"`).
+A guarda (`segmento-como-aba`) pega o que dá para afirmar pelo texto: o
+`SegmentedControl` nos `recortes` do `CascoDaTabela` e o segmento num arquivo
+com `role="tabpanel"` e nenhuma aba. O legado de 18/12 ficou congelado (3, os
+recortes do Contábil Core e da classificação do SPED). O segmento por
+endereço (`href`) não conta: é como o escopo e a visão se escrevem.
+
+## Menu e painel suspenso são o Popover: o Dropdown saiu (18/12/2026, decisão 2, MEL-1473)
+
+Na auditoria dos componentes de 18/12/2026 o Kauan escolheu a opção A: fica
+só o `Popover`. As duas peças abriam o mesmo painel suspenso, com o mesmo
+fechar por fora e por Esc.
+
+- Menu de ações: `Popover` com `ItemDoMenu` (ícone, `descricao`, `danger`).
+- O "⋯" da linha ou da ficha: `MenuDeMaisAcoes`.
+- Painel novo parte do painel do `FilterButton`: rótulo em caixa alta e um
+  seletor por filtro.
+
+O `ui/Dropdown` fica marcado `@deprecated`. A guarda (`dropdown-obsoleto`)
+conta cada `<Dropdown>` fora de `ui/` e `shared/`: o legado de 18/12 ficou
+congelado (28 em 14 arquivos) e só baixa. As peças de `ui/` e `shared/` que o
+usam por dentro (`FilterButton`, `BotaoDeExportar`, `PilulasDeData`,
+`QuickCreateMenu`) trocam pelo `Popover` em PR próprio, sem mudar quem as usa.

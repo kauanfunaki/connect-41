@@ -5,12 +5,6 @@ import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { Button } from "@/components/ui/Button";
 
-// `AbasDeLink` e `FaixaDeTotais` moravam aqui até 07/10/2026 e foram para
-// `components/ui` (servem telas de todos os setores). Ficam reexportadas para
-// as ~50 telas que importam deste endereço; código novo importa de `ui/`.
-export { AbasDeLink } from "@/components/ui/AbasDeLink";
-export { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
-
 type Props = {
   /** Rota do próprio formulário. */
   acao: string;

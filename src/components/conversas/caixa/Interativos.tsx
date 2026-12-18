@@ -188,6 +188,3 @@ export function AbasDoPainel({ abas, inicial }: { abas: AbaDoPainel[]; inicial?:
     </div>
   );
 }
-
-/** A lista de mensagens que abre no fim: mora com as peças de conversa (06/12/2026, MEL-1140). */
-export { RolarParaOFim } from "@/components/shared/AreaDaConversa";

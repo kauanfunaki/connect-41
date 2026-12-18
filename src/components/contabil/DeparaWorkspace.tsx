@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Selo } from "@/components/ui/Selo";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Aviso } from "@/components/ui/Aviso";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { ConfiguracaoDoContabil } from "./ConfiguracaoDoContabil";

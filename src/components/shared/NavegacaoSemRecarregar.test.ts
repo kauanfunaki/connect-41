@@ -100,7 +100,7 @@ describe("nenhum filtro recarrega a página", () => {
       "components/ui/MetricCard.tsx",
       "components/ui/FaixaDeTotais.tsx",
       "components/fiscal/AcervoFiltros.tsx",
-      "components/shared/CompanyFilterSelect.tsx",
+      "components/shared/SeletorDeEmpresaQueNavega.tsx",
     ]) {
       const src = readFileSync(path.join(RAIZ, rel), "utf8");
       expect(src, rel).not.toMatch(/window\.location\.(assign|replace)\(|window\.location\.href\s*=/);

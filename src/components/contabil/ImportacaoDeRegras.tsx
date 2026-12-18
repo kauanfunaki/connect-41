@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Aviso } from "@/components/ui/Aviso";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { useToast } from "@/components/ui/Toast";
 import { TabelaContabil } from "./TabelaContabil";
 import { importarRegras } from "@/app/(app)/sped-contabil/actions";

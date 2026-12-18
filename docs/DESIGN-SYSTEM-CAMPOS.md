@@ -153,7 +153,7 @@ tinha um jeito: `SearchableSelect` (clicar e achar a busca dentro da lista),
 - **Barra de ação compacta** (escolher a empresa e apertar um botão `sm` ao
   lado, como "Tirar da régua"): `compact`.
 - **Fora do padrão, de propósito**: as **barras de filtro** (`FiltrosDaTela`,
-  `FiltroDePeriodo`, `CompanyFilterSelect`) e os seletores que **trocam a
+  `FiltroDePeriodo`) e os seletores que **trocam a
   empresa da tela** (`SeletorDeEmpresaQueNavega`, o contexto da Prévia fiscal)
   — não são formulário. Escolha de **várias** empresas em caixas de marcar
   (DCTFWeb) segue com a sua lista; no Acesso ao portal, o "Adicionar empresa"
@@ -197,3 +197,23 @@ contas usam.
   de onde elas chegam (o campo pedido aparece sempre). O código escolhido que
   não está na lista (veio da última OS ou de um rascunho) aparece como opção,
   com "Não está entre as lidas do Omie" embaixo.
+
+## 9. Escolher digitando é a EscolhaComBusca: o SearchableSelect saiu (18/12/2026, decisão 3, MEL-1473)
+
+Na auditoria dos componentes de 18/12/2026 o Kauan escolheu a opção A: fica a
+`EscolhaComBusca` (seção 6), e o `SearchableSelect` sai do padrão. As duas
+faziam a mesma coisa; a `EscolhaComBusca` é o campo que se digita (o texto
+escrito é a busca), com os recentes, o avatar e a busca no servidor do
+`SearchableSelect`.
+
+- Uma opção de lista longa: `EscolhaComBusca` (`buscar` quando a lista vem do
+  servidor).
+- Várias: `EscolhaMultipla`.
+- Empresa num formulário: `CampoDeEmpresa` (seção 7).
+- O seletor que troca a empresa da tela (`SeletorDeEmpresaQueNavega`) e as
+  barras de filtro seguem fora do padrão de formulário, como na seção 7.
+
+O `shared/SearchableSelect` fica marcado `@deprecated`; a `EscolhaComBusca`
+reaproveita a busca e os recentes dele, por isso o arquivo continua. A guarda
+(`searchable-select-obsoleto`) conta cada `<SearchableSelect>` fora de `ui/` e
+`shared/`: o legado de 18/12 ficou congelado (32 em 22 arquivos) e só baixa.

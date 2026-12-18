@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { PortalCabecalho } from "@/components/portal/PortalCabecalho";
 import { TituloDeSecao } from "@/components/portal/TituloDeSecao";
 import { SeletorDeEmpresaQueNavega } from "@/components/shared/SeletorDeEmpresaQueNavega";
-import { AbasDeLink } from "@/components/financeiro/FiltroDePeriodo";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { empresaDaTela } from "@/lib/portal/empresaEscolhida";

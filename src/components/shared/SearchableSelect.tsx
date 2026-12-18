@@ -134,6 +134,11 @@ export function casaComABusca(o: Opcao, termo: string): boolean {
  * e busca pelo CNPJ, filial recuada embaixo da matriz, "Recentes" no topo, ✓
  * na escolhida e teclado (setas, Enter, Esc). Desde 13/11/2026, com `buscar`,
  * a lista vem do servidor em vez de vir inteira em `options`.
+ *
+ * @deprecated Saiu do padrão em 18/12/2026 (decisão 3, MEL-1473): escolher
+ * digitando é a `EscolhaComBusca` (várias, `EscolhaMultipla`; empresa em
+ * formulário, `CampoDeEmpresa`). Uso novo fora de ui/shared cai na guarda
+ * (`searchable-select-obsoleto`); ver docs/DESIGN-SYSTEM-CAMPOS.md.
  */
 export function SearchableSelect({
   name,

@@ -14,7 +14,7 @@ import {
   Video,
   Wallet,
 } from "lucide-react";
-import { CarrosselDeEntrada, Cartao, Selo, type CorDoSelo, type SlideDeEntrada } from "@/components/entrada/CarrosselDeEntrada";
+import { CarrosselDeEntrada, CartaoDoSlide, SeloDoSlide, type CorDoSelo, type SlideDeEntrada } from "@/components/entrada/CarrosselDeEntrada";
 import { SLIDES_DA_EQUIPE, type ChaveDoSlideDaEquipe } from "./slidesDaEquipe";
 
 // O carrossel da entrada da equipe (06/10/2026): o operacional do dia a dia no
@@ -73,21 +73,21 @@ function CenaDoMeuDia() {
       titulo: "Baixa — Comércio Lima & Filhos",
       origem: "Processo",
       setor: "societario",
-      selo: <Selo cor="vermelho">Prazo vencido há 1 dia</Selo>,
+      selo: <SeloDoSlide cor="vermelho">Prazo vencido há 1 dia</SeloDoSlide>,
     },
     {
       Icone: MessageSquareWarning,
       titulo: "Extrato bancário de setembro",
       origem: "Pendência",
       setor: "bpo",
-      selo: <Selo cor="ambar">Vence hoje</Selo>,
+      selo: <SeloDoSlide cor="ambar">Vence hoje</SeloDoSlide>,
     },
     {
       Icone: ArrowRightLeft,
       titulo: "Admissão de Carla Souza",
       origem: "Transferência",
       setor: "dp",
-      selo: <Selo cor="ambar">Parado há 4 dias</Selo>,
+      selo: <SeloDoSlide cor="ambar">Parado há 4 dias</SeloDoSlide>,
     },
   ];
   const numeros: { rotulo: string; valor: string; tom: string }[] = [
@@ -98,7 +98,7 @@ function CenaDoMeuDia() {
   ];
   return (
     <>
-      <Cartao className="left-[2%] top-[3%] w-[65%] p-4 flex flex-col gap-3" entrar={0}>
+      <CartaoDoSlide className="left-[2%] top-[3%] w-[65%] p-4 flex flex-col gap-3" entrar={0}>
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-fs-6 font-semibold leading-tight">Meu dia</p>
           <p className="text-[10.5px] text-[#6B7489] truncate">Segunda-feira, 19 de outubro</p>
@@ -126,18 +126,18 @@ function CenaDoMeuDia() {
             </div>
           ))}
         </div>
-      </Cartao>
+      </CartaoDoSlide>
       {/* Os números do dia */}
-      <Cartao className="right-[2%] top-[9%] w-[31%] z-10 p-3.5 flex flex-col gap-2" entrar={200}>
+      <CartaoDoSlide className="right-[2%] top-[9%] w-[31%] z-10 p-3.5 flex flex-col gap-2" entrar={200}>
         {numeros.map((n) => (
           <span key={n.rotulo} className="flex items-baseline justify-between gap-2">
             <span className="min-w-0 truncate text-fs-1 text-[#6B7489]">{n.rotulo}</span>
             <span className={`flex-shrink-0 text-fs-7 font-semibold tabular-nums leading-none ${n.tom}`}>{n.valor}</span>
           </span>
         ))}
-      </Cartao>
+      </CartaoDoSlide>
       {/* A reunião do dia */}
-      <Cartao className="right-[3%] bottom-[6%] w-[46%] z-20 p-3 flex items-center gap-2.5" entrar={380}>
+      <CartaoDoSlide className="right-[3%] bottom-[6%] w-[46%] z-20 p-3 flex items-center gap-2.5" entrar={380}>
         <span className="inline-flex size-8 flex-shrink-0 items-center justify-center rounded-lg bg-[#1F5EEA] text-white">
           <Video size={15} />
         </span>
@@ -145,12 +145,12 @@ function CenaDoMeuDia() {
           <span className="block text-[11.5px] font-semibold truncate">Reunião de fechamento</span>
           <span className="block text-[10.5px] text-[#6B7489] truncate">hoje, 10:00 · Transportes Modelo</span>
         </span>
-      </Cartao>
+      </CartaoDoSlide>
       {/* Meu dia × Meu time, a troca do coordenador */}
-      <Cartao className="left-[5%] bottom-[4%] z-20 p-1 flex items-center gap-0.5 !rounded-full" entrar={520}>
+      <CartaoDoSlide className="left-[5%] bottom-[4%] z-20 p-1 flex items-center gap-0.5 !rounded-full" entrar={520}>
         <span className="rounded-full bg-[#1F5EEA] px-3 py-1 text-fs-1 font-semibold text-white">Meu dia</span>
         <span className="rounded-full px-3 py-1 text-fs-1 font-semibold text-[#4B5468]">Meu time</span>
-      </Cartao>
+      </CartaoDoSlide>
     </>
   );
 }
@@ -162,21 +162,21 @@ function CenaDosProcessos() {
     {
       tipo: "Alteração contratual",
       empresa: "Padaria Bom Grão",
-      selo: <Selo cor="ambar">Em exigência</Selo>,
+      selo: <SeloDoSlide cor="ambar">Em exigência</SeloDoSlide>,
       prazo: "8 de 4–7 dias úteis",
       tom: "text-[#B3372C]",
     },
     {
       tipo: "Constituição",
       empresa: "Studio Aurora Design",
-      selo: <Selo cor="azul">Aguardando órgão</Selo>,
+      selo: <SeloDoSlide cor="azul">Aguardando órgão</SeloDoSlide>,
       prazo: "3 de 4–7 dias úteis",
       tom: "text-[#4B5468]",
     },
     {
       tipo: "Baixa",
       empresa: "Comércio Lima & Filhos",
-      selo: <Selo cor="cinza">Aguardando cliente</Selo>,
+      selo: <SeloDoSlide cor="cinza">Aguardando cliente</SeloDoSlide>,
       prazo: "16 de 10–15 dias úteis",
       tom: "text-[#B3372C]",
     },
@@ -189,7 +189,7 @@ function CenaDosProcessos() {
   ];
   return (
     <>
-      <Cartao className="left-[2%] top-[3%] w-[60%] p-4 flex flex-col gap-2.5" entrar={0}>
+      <CartaoDoSlide className="left-[2%] top-[3%] w-[60%] p-4 flex flex-col gap-2.5" entrar={0}>
         <p className="text-fs-5 font-semibold leading-tight">Processos</p>
         <span className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold">
           <span className="rounded-full bg-[#141824] px-2 py-0.5 text-white">Todos 12</span>
@@ -210,9 +210,9 @@ function CenaDosProcessos() {
             </div>
           ))}
         </div>
-      </Cartao>
+      </CartaoDoSlide>
       {/* As etapas de um processo */}
-      <Cartao className="right-[2%] top-[20%] w-[38%] z-10 p-3.5 flex flex-col gap-2" entrar={260}>
+      <CartaoDoSlide className="right-[2%] top-[20%] w-[38%] z-10 p-3.5 flex flex-col gap-2" entrar={260}>
         <span className="min-w-0">
           <span className="block text-[11.5px] font-semibold truncate">Constituição</span>
           <span className="block text-[10.5px] text-[#6B7489] truncate">Studio Aurora Design</span>
@@ -233,9 +233,9 @@ function CenaDosProcessos() {
             </li>
           ))}
         </ol>
-      </Cartao>
+      </CartaoDoSlide>
       {/* A exigência do órgão */}
-      <Cartao className="left-[6%] bottom-[5%] w-[52%] z-20 p-3 flex items-start gap-2.5" entrar={460}>
+      <CartaoDoSlide className="left-[6%] bottom-[5%] w-[52%] z-20 p-3 flex items-start gap-2.5" entrar={460}>
         <span className="mt-0.5 inline-flex size-8 flex-shrink-0 items-center justify-center rounded-lg bg-[#FBF0DC] text-[#9A5B00]">
           <AlertTriangle size={15} />
         </span>
@@ -243,7 +243,7 @@ function CenaDosProcessos() {
           <span className="block text-[11.5px] font-semibold">Exigência da Junta · Padaria Bom Grão</span>
           <span className="block text-fs-1 text-[#444D61] leading-snug">Falta a assinatura de um sócio no contrato.</span>
         </span>
-      </Cartao>
+      </CartaoDoSlide>
     </>
   );
 }
@@ -267,7 +267,7 @@ export function CenaDasContas() {
   return (
     <>
       {/* Os quatro números do topo da tela */}
-      <Cartao className="left-[2%] top-[2%] w-[96%] px-4 py-3 grid grid-cols-4 gap-3" entrar={0}>
+      <CartaoDoSlide className="left-[2%] top-[2%] w-[96%] px-4 py-3 grid grid-cols-4 gap-3" entrar={0}>
         {totais.map((t) => (
           <span key={t.rotulo} className="min-w-0 flex flex-col gap-0.5">
             <span className="inline-flex items-center gap-1 text-[10.5px] text-[#6B7489] whitespace-nowrap">
@@ -276,8 +276,8 @@ export function CenaDasContas() {
             <span className={`text-fs-5 font-semibold tabular-nums tracking-[-0.01em] truncate ${t.tom}`}>{t.valor}</span>
           </span>
         ))}
-      </Cartao>
-      <Cartao className="left-[2%] top-[25%] w-[64%] z-10 p-4 flex flex-col gap-1" entrar={160}>
+      </CartaoDoSlide>
+      <CartaoDoSlide className="left-[2%] top-[25%] w-[64%] z-10 p-4 flex flex-col gap-1" entrar={160}>
         <p className="text-fs-4 font-semibold mb-1">Contas a pagar</p>
         {contas.map((c) => (
           <div key={c.fornecedor} className="flex items-center justify-between gap-3 py-1.5 border-t border-[#F0F2F6]">
@@ -287,21 +287,21 @@ export function CenaDasContas() {
             </span>
             <span className="flex flex-col items-end gap-1 flex-shrink-0">
               <span className="text-[12.5px] font-semibold tabular-nums">{c.valor}</span>
-              <Selo cor={c.cor}>{c.situacao}</Selo>
+              <SeloDoSlide cor={c.cor}>{c.situacao}</SeloDoSlide>
             </span>
           </div>
         ))}
-      </Cartao>
+      </CartaoDoSlide>
       {/* A aprovação do cliente chegando */}
-      <Cartao className="right-[2%] top-[33%] w-[32%] z-20 p-3 flex items-start gap-2" entrar={340}>
+      <CartaoDoSlide className="right-[2%] top-[33%] w-[32%] z-20 p-3 flex items-start gap-2" entrar={340}>
         <CheckCircle2 size={20} className="text-[#0E7A55] flex-shrink-0" />
         <span className="min-w-0">
           <span className="block text-[11.5px] font-semibold leading-snug">Aprovada pelo cliente</span>
           <span className="block text-[10.5px] text-[#6B7489] truncate">Oficina do Paulo</span>
         </span>
-      </Cartao>
+      </CartaoDoSlide>
       {/* A que ainda espera: o "Pagar" fica desligado, com o motivo embaixo */}
-      <Cartao className="left-[8%] bottom-[4%] w-[58%] z-20 p-3 flex flex-col gap-2" entrar={500}>
+      <CartaoDoSlide className="left-[8%] bottom-[4%] w-[58%] z-20 p-3 flex flex-col gap-2" entrar={500}>
         <span className="flex items-center justify-between gap-3">
           <span className="min-w-0 text-[11.5px] font-semibold truncate">Imobiliária Central · R$ 7.800,00</span>
           <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-lg bg-[#EEF0F5] px-2.5 py-1 text-fs-1 font-semibold text-[#8A93A6]">
@@ -311,7 +311,7 @@ export function CenaDasContas() {
         <span className="text-[10.5px] leading-snug text-[#6B7489]">
           Aguardando aprovação — a baixa só é liberada depois que a conta for aprovada.
         </span>
-      </Cartao>
+      </CartaoDoSlide>
     </>
   );
 }
@@ -341,7 +341,7 @@ function CenaDaAgenda() {
   const horas = ["09h", "11h", "14h", "16h"];
   return (
     <>
-      <Cartao className="left-[2%] top-[2%] w-[96%] p-4 flex flex-col gap-3" entrar={0}>
+      <CartaoDoSlide className="left-[2%] top-[2%] w-[96%] p-4 flex flex-col gap-3" entrar={0}>
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0">
             <span className="block text-fs-5 font-semibold leading-tight">Agenda</span>
@@ -388,16 +388,16 @@ function CenaDaAgenda() {
             </div>
           ))}
         </div>
-      </Cartao>
+      </CartaoDoSlide>
       {/* Os setores, pela cor */}
-      <Cartao className="left-[4%] bottom-[4%] z-10 px-3 py-2 flex items-center gap-2.5 !rounded-full text-[10.5px] font-medium text-[#4B5468]" entrar={300}>
+      <CartaoDoSlide className="left-[4%] bottom-[4%] z-10 px-3 py-2 flex items-center gap-2.5 !rounded-full text-[10.5px] font-medium text-[#4B5468]" entrar={300}>
         <PontoDoSetor setor="societario" />
         <PontoDoSetor setor="bpo" />
         <PontoDoSetor setor="dp" />
         <PontoDoSetor setor="recrutamento" />
-      </Cartao>
+      </CartaoDoSlide>
       {/* Uma reunião da semana, aberta */}
-      <Cartao className="right-[3%] bottom-[3%] w-[42%] z-20 p-3 flex items-center gap-2.5" entrar={480}>
+      <CartaoDoSlide className="right-[3%] bottom-[3%] w-[42%] z-20 p-3 flex items-center gap-2.5" entrar={480}>
         <span className="inline-flex size-8 flex-shrink-0 items-center justify-center rounded-lg bg-[#1F5EEA] text-white">
           <Video size={15} />
         </span>
@@ -405,7 +405,7 @@ function CenaDaAgenda() {
           <span className="block text-[11.5px] font-semibold truncate">Alinhamento com o cliente</span>
           <span className="block text-[10.5px] text-[#6B7489] truncate">qua, 14:30 · Studio Aurora Design</span>
         </span>
-      </Cartao>
+      </CartaoDoSlide>
     </>
   );
 }

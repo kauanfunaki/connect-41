@@ -25,6 +25,11 @@ const VARIANT_CLASS: Record<VarianteDoBadge, string> = {
 // ativo/inativo de cadastro é a bolinha (`StatusDot`) — ver o comentário do
 // `Selo`. Quem tem um mapa situação → variante passa a `Selo` com
 // `tomDaVariante`, sem reescrever o mapa.
+/**
+ * @deprecated Saiu do padrão em 18/12/2026 (decisão 1, MEL-1473): categoria é o
+ * `Selo` neutro com `ponto` de cor, e situação é o `Selo` com `tom`. Uso
+ * novo cai na guarda (`badge-obsoleto`); ver docs/DESIGN-SYSTEM-TABELAS.md.
+ */
 export function Badge({ variant, children, className = "" }: Props) {
   return (
     <span
