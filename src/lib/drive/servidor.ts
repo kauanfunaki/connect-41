@@ -47,6 +47,7 @@ import {
   type PastaDoDrive,
 } from "./regras";
 import {
+  ARQUIVOS_AO_EXPANDIR,
   ARQUIVOS_POR_PAGINA_DA_EQUIPE,
   ARQUIVOS_POR_PAGINA_DO_PORTAL,
   conteudoDasPastas,
@@ -55,6 +56,7 @@ import {
   type ArquivoNaTela,
   type ConteudoDaPasta,
   type DestinoNaTela,
+  type FilhosNaTela,
   type NavegadorNaTela,
   type Paginacao,
   type PastaNaTela,
@@ -430,22 +432,7 @@ export async function navegadorDaEquipe(
   ]);
 
   const rotulos = new Map(todosOsSetores.map((s) => [s.code, s.label]));
-  const arquivosPorPasta = new Map(contagem.map((c) => [c.folderId, c._count._all]));
-  const visiveis = pastas.filter(visivel);
-  const conteudo = conteudoDasPastas(filhas.map((f) => f.id), visiveis, arquivosPorPasta);
-  const maisNovo = maisNovoDasPastas(filhas.map((f) => f.id), visiveis, new Map(contagem.map((c) => [c.folderId, c._max.modifiedAt])));
-
-  const naOrdemDeSempre: PastaNaTela[] = filhas.map((p) => ({
-    id: p.id,
-    nome: p.name,
-    setores: setoresNaTela(p.setores, rotulos),
-    daCasa: ehPastaDaCasa(p),
-    enviados: p.systemKey === CHAVE_ENVIADOS,
-    compartilhada: p.sharedWithPortal,
-    conteudo: conteudo.get(p.id)!,
-    modificadoEm: maisNovo.get(p.id)?.toISOString() ?? null,
-  }));
-  const subpastas = ordenarSubpastas(naOrdemDeSempre, ordem);
+  const subpastas = ordenarSubpastas(pastasNaTela(filhas, pastas.filter(visivel), contagem, rotulos), ordem);
 
   const destinos = destinosDoEscopo(ctx, pastas, mapa);
 
@@ -524,6 +511,78 @@ export async function navegadorDaEquipe(
     regras: regrasDaPasta,
     hoje: saoPauloParts(new Date()).dateKey,
     tamanhoMaximo: tamanhoMaximoNoDrive(),
+  };
+}
+
+type ContagemDasPastas = { folderId: string; _count: { _all: number }; _max: { modifiedAt: Date | null } }[];
+
+/** As pastas `filhas` como a lista mostra, na ordem de sempre: a conta e a data mais nova descem até o fim, só pelas `visiveis`. */
+function pastasNaTela(filhas: readonly PastaDoDrive[], visiveis: readonly PastaDoDrive[], contagem: ContagemDasPastas, rotulos: ReadonlyMap<string, string>): PastaNaTela[] {
+  const ids = filhas.map((f) => f.id);
+  const conteudo = conteudoDasPastas(ids, visiveis, new Map(contagem.map((c) => [c.folderId, c._count._all])));
+  const maisNovo = maisNovoDasPastas(ids, visiveis, new Map(contagem.map((c) => [c.folderId, c._max.modifiedAt])));
+  return filhas.map((p) => ({
+    id: p.id,
+    nome: p.name,
+    setores: setoresNaTela(p.setores, rotulos),
+    daCasa: ehPastaDaCasa(p),
+    enviados: p.systemKey === CHAVE_ENVIADOS,
+    compartilhada: p.sharedWithPortal,
+    conteudo: conteudo.get(p.id)!,
+    modificadoEm: maisNovo.get(p.id)?.toISOString() ?? null,
+  }));
+}
+
+/**
+ * O que a setinha ▸ abre embaixo de uma pasta, na própria lista (18/12/2026,
+ * MEL-1477, E1): as subpastas que quem pede vê e até `ARQUIVOS_AO_EXPANDIR`
+ * arquivos a partir de `desde`, na ordem da lista — as pastas sempre antes,
+ * como em cada nível. A régua é a de abrir a pasta (`pastaParaAEquipe`): fora
+ * do alcance, na lixeira ou de outro escritório, `null`. Com `desde` (o
+ * "Mostrar mais"), só os arquivos.
+ *
+ * Diferente de abrir a pasta, não marca "Enviados pelo cliente" como visto:
+ * espiar não é abrir.
+ */
+export async function filhosDaPasta(ctx: AuthContext, pastaId: string, ordem: Ordem<ColunaDaPasta> | null, desde = 0): Promise<FilhosNaTela | null> {
+  const prisma = getPrisma();
+  const tenantId = ctx.tenantId;
+  const alvo = await pastaParaAEquipe(ctx, pastaId);
+  if (!alvo) return null;
+  const { pasta, caminho, pastas, mapa } = alvo;
+  const visivel = (p: PastaDoDrive) => equipeAlcancaCaminho(ctx, caminhoDaPasta(p.id, mapa));
+  const comPastas = desde === 0;
+  const posicao = comPastas ? posicaoDoModelo(await modeloDoEscritorio(tenantId)) : new Map<string, number>();
+  const filhas = comPastas ? ordenarPastas(pastas.filter((p) => p.parentId === pasta.id && p.deletedAt === null && visivel(p)), posicao) : [];
+  const naPasta = { tenantId, folderId: pasta.id, deletedAt: null };
+  const [total, lidos, contagem, todosOsSetores] = await Promise.all([
+    prisma.driveFile.count({ where: naPasta }),
+    prisma.driveFile.findMany({ where: naPasta, orderBy: ordemNoBanco(ordem), skip: desde, take: ARQUIVOS_AO_EXPANDIR, select: SELECT_ARQUIVO }),
+    filhas.length
+      ? prisma.driveFile.groupBy({ by: ["folderId"], where: { tenantId, deletedAt: null, folder: { companyId: pasta.companyId, deletedAt: null } }, _count: { _all: true }, _max: { modifiedAt: true } })
+      : Promise.resolve([]),
+    filhas.length ? getAllSectors(tenantId) : Promise.resolve([]),
+  ]);
+  const ids = lidos.map((a) => a.id);
+  const [acessos, comNota, situacoes, comRegra] = await Promise.all([
+    acessosDosArquivos(ids),
+    arquivosComNotaSigilosa(ctx, ids),
+    situacoesDosArquivos(tenantId, ids),
+    pastasComRegra(tenantId, filhas.map((f) => f.id)),
+  ]);
+  const rotulos = new Map(todosOsSetores.map((s) => [s.code, s.label]));
+  const subpastas = ordenarSubpastas(pastasNaTela(filhas, pastas.filter(visivel), contagem, rotulos), ordem);
+  return {
+    pastaId: pasta.id,
+    subpastas: subpastas.map((p) => ({ ...p, comRegra: comRegra.has(p.id) })),
+    arquivos: lidos.map((a) => {
+      const s = situacoes.get(a.id);
+      return { ...arquivoNaTela(a, acessos), temNotaSigilosa: comNota.has(a.id), regra: s && seloNoArquivo(s.situacao) ? s : null };
+    }),
+    desde,
+    total,
+    podeMexer: podeMexerNoCaminho(ctx, caminho),
+    clienteVe: pasta.companyId !== null && clienteVeCaminho(caminho),
   };
 }
 

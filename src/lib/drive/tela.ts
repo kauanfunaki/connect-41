@@ -201,6 +201,26 @@ export type NavegadorNaTela = {
   regras?: RegrasNaTela | null;
 };
 
+/** Quantos arquivos a setinha ▸ traz de cada vez (18/12/2026, MEL-1477, E1); o resto vem no "Mostrar mais". */
+export const ARQUIVOS_AO_EXPANDIR = 50;
+
+/**
+ * O que a setinha ▸ abre embaixo de uma pasta, na própria lista (18/12/2026,
+ * MEL-1477, E1): as subpastas, todas, e os arquivos de `desde` em diante (até
+ * `ARQUIVOS_AO_EXPANDIR`), na ordem da lista. `total` é o de arquivos da pasta.
+ */
+export type FilhosNaTela = {
+  pastaId: string;
+  subpastas: PastaNaTela[];
+  arquivos: ArquivoNaTela[];
+  desde: number;
+  total: number;
+  /** Pode enviar, mover e excluir nesta pasta (as regras de `podeMexerNoCaminho`). */
+  podeMexer: boolean;
+  /** O cliente vê esta pasta pelo portal (ela ou uma de cima está compartilhada). */
+  clienteVe: boolean;
+};
+
 /** Uma pasta do primeiro nível nos atalhos da barra (D3). `novos`: só "Enviados pelo cliente". */
 export type AtalhoDaPasta = { id: string; nome: string; daCasa: boolean; enviados: boolean; novos: number };
 

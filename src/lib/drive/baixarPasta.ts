@@ -61,14 +61,18 @@ async function montar(
   partesDoNome: (string | null | undefined)[],
   selecao: SelecaoDoZip | null = null
 ): Promise<ZipDaPasta | null> {
-  const escopo = selecao ? recortarSelecao(raiz.id, pastas, [], selecao).pastas : pastas;
+  // Os arquivos marcados podem estar em pastas de dentro (E1): a pasta de cada um decide o caminho que fica.
+  const marcados = selecao?.arquivos.size
+    ? await getPrisma().driveFile.findMany({ where: { tenantId, deletedAt: null, id: { in: [...selecao.arquivos] } }, select: { id: true, folderId: true } })
+    : [];
+  const escopo = selecao ? recortarSelecao(raiz.id, pastas, marcados, selecao).pastas : pastas;
   const alcancadas = pastasDoZip(raiz.id, escopo, alcanca);
   if (!alcancadas) return null;
   const lidos = await getPrisma().driveFile.findMany({
     where: { tenantId, deletedAt: null, folderId: { in: alcancadas.map((a) => a.pasta.id) } },
     select: SELECT_ARQUIVO_DO_ZIP,
   });
-  const arquivos = selecao ? recortarSelecao(raiz.id, [], lidos, selecao).arquivos : lidos;
+  const arquivos = selecao ? recortarSelecao(raiz.id, escopo, lidos, selecao).arquivos : lidos;
   const conteudo = montarConteudoDoZip({ raizId: raiz.id, pastas: escopo, arquivos, alcanca });
   if (!conteudo) return null;
   return { nome: nomeDoZip(partesDoNome), conteudo, problema: problemaDoZip(conteudo) };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAXIMO_NO_LOTE, contarItensDoLote, fraseDoLote, lerIds, lerLoteFeito, lerNomes, lerSelecao, marcarRepetidos, quantosNoLote, type LinhaDoLote } from "./lote";
+import { MAXIMO_NO_LOTE, contarItensDoLote, fraseDoLote, lerIds, lerLoteFeito, lerNomes, lerOrigens, lerSelecao, marcarRepetidos, pastaQueLeva, quantosNoLote, type LinhaDoLote } from "./lote";
 
 const linha = (id: string, nomeAntes: string, nomeDepois: string | null = null, motivo: string | null = null): LinhaDoLote => ({ arquivoId: id, nomeAntes, nomeDepois, motivo });
 
@@ -44,6 +44,27 @@ describe("fraseDoLote", () => {
     expect(fraseDoLote({ tipo: "mover", pastaId: "p", destinoId: "d", ids: ["1", "2"] }, "Fiscal › 2026")).toBe("2 arquivos movidos para “Fiscal › 2026”.");
     expect(fraseDoLote({ tipo: "renomear", pastaId: "p", nomes: [{ id: "1", antes: "a", depois: "b" }] }, null)).toBe("1 arquivo renomeado.");
     expect(fraseDoLote({ tipo: "lixeira", pastaId: "p", em: "", ids: ["1"] }, null)).toBe("1 arquivo na lixeira.");
+  });
+});
+
+// A setinha ▸ (18/12/2026, MEL-1477, E1): itens de pastas diferentes no mesmo lote.
+describe("o lote de pastas diferentes", () => {
+  it("as origens só dos ids do lote, cada uma com texto", () => {
+    expect(lerOrigens(undefined, ["1"])).toEqual({});
+    expect(lerOrigens({ "1": "p2" }, ["1"])).toEqual({ "1": "p2" });
+    expect(lerOrigens({ "9": "p2" }, ["1"])).toBeNull();
+    expect(lerOrigens({ "1": 3 }, ["1"])).toBeNull();
+    expect(lerOrigens(["p2"], ["1"])).toBeNull();
+    expect(lerLoteFeito({ tipo: "mover", pastaId: "p", destinoId: "d", ids: ["1"], origens: { "1": "sub" } })).toMatchObject({ origens: { "1": "sub" } });
+    expect(lerLoteFeito({ tipo: "mover", pastaId: "p", destinoId: "d", ids: ["1"], origens: { "2": "sub" } })).toBeNull();
+  });
+
+  it("a pasta marcada que leva o item junto, parando na pasta aberta", () => {
+    const pai = (id: string) => ({ "12": "2026", "2026": "fiscal", fiscal: null })[id] ?? null;
+    expect(pastaQueLeva("12", new Set(["2026"]), pai, "fiscal")).toBe("2026");
+    expect(pastaQueLeva("12", new Set(["12"]), pai, "fiscal")).toBe("12");
+    expect(pastaQueLeva("12", new Set(["fiscal"]), pai, "fiscal")).toBeNull();
+    expect(pastaQueLeva("2026", new Set(), pai, "fiscal")).toBeNull();
   });
 });
 

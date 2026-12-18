@@ -180,6 +180,63 @@ describe("mover pastas em lote", () => {
   });
 });
 
+// A setinha ▸ (18/12/2026, MEL-1477, E1): a seleção junta itens de pastas de dentro da aberta.
+describe("o lote com itens de pastas diferentes", () => {
+  beforeEach(() => {
+    (m.pastas as PastaDoDrive[]).push(
+      pasta("2026", { parentId: "origem" }),
+      pasta("12", { parentId: "2026" }),
+      pasta("soDp", { parentId: "origem", setores: ["dp"] })
+    );
+    (m.arquivos as Arquivo[]).push(arquivo("n1", "n1.pdf", { folderId: "12" }), arquivo("n2", "n2.pdf", { folderId: "2026" }), arquivo("dp1", "dp.pdf", { folderId: "soDp" }));
+  });
+
+  it("move de pastas diferentes, cada um com a pasta de onde saiu, e o desfazer devolve cada um", async () => {
+    const r = await moverEmLote("origem", ["1", "n1", "n2", "dp1"], "destino", ["12"]);
+    if ("error" in r) throw new Error(r.error);
+    // O n1 vai junto com a pasta "12"; o dp1 está numa pasta que este setor não vê.
+    expect(r.feito).toEqual({ tipo: "mover", pastaId: "origem", destinoId: "destino", ids: ["1", "n2"], pastas: ["12"], origens: { "12": "2026", n2: "2026" } });
+    const doze = (m.pastas as PastaDoDrive[]).find((p) => p.id === "12")!;
+    expect([de("1").folderId, de("n1").folderId, de("n2").folderId, doze.parentId, de("dp1").folderId]).toEqual(["destino", "12", "destino", "destino", "soDp"]);
+
+    expect(await desfazerLote(r.feito)).toEqual({ ok: true, aviso: null });
+    expect([de("1").folderId, de("n2").folderId, doze.parentId]).toEqual(["origem", "2026", "2026"]);
+  });
+
+  it("a prévia diz o que vai junto com a pasta marcada", async () => {
+    const r = await verPreviaDoLote("origem", ["n1"], { tipo: "mover", destinoId: "destino" }, ["2026"]);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.linhas.map((l) => [l.arquivoId, l.motivo])).toEqual([["2026", null], ["n1", "Vai junto com a pasta “2026”."]]);
+  });
+
+  it("o desfazer não devolve para uma pasta fora do lote (a origem trocada na tela)", async () => {
+    const r = await moverEmLote("origem", ["n2"], "destino");
+    if ("error" in r) throw new Error(r.error);
+    expect(await desfazerLote({ ...r.feito, origens: { n2: "doDp" } } as never)).toHaveProperty("error");
+    expect(de("n2").folderId).toBe("destino");
+  });
+
+  it("manda para a lixeira de pastas diferentes e desfaz", async () => {
+    const r = await excluirEmLote("origem", ["1", "n1", "dp1"]);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.feito).toMatchObject({ ids: ["1", "n1"] });
+    expect(de("dp1").deletedAt).toBeNull();
+    expect(await desfazerLote(r.feito)).toMatchObject({ ok: true });
+    expect([de("1").deletedAt, de("n1").deletedAt]).toEqual([null, null]);
+  });
+
+  it("renomeia de pastas diferentes, conferindo o nome repetido em cada pasta", async () => {
+    (m.arquivos as Arquivo[]).push(arquivo("ocupa", "NF 1.pdf", { folderId: "12" }));
+    const r = await renomearEmLote("origem", [
+      { id: "1", antes: "a.pdf", depois: "NF 1.pdf" },
+      { id: "n1", antes: "n1.pdf", depois: "NF 1.pdf" },
+    ]);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.feito).toMatchObject({ nomes: [{ id: "1" }] });
+    expect([de("1").name, de("n1").name]).toEqual(["NF 1.pdf", "n1.pdf"]);
+  });
+});
+
 describe("lixeira em lote", () => {
   it("manda, registra e desfaz só o que este lote mandou", async () => {
     const antes = new Date(0);

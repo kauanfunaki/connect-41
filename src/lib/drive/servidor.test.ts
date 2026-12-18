@@ -347,6 +347,67 @@ describe("arquivos da pasta aberta, por página", () => {
   });
 });
 
+// A setinha ▸ (18/12/2026, MEL-1477, E1): o que abre embaixo de uma pasta, com a régua de abrir a pasta.
+describe("filhosDaPasta", () => {
+  const linha = (i: number) => ({
+    id: `f${i}`,
+    name: `f-${i}.pdf`,
+    sizeBytes: 1,
+    mimeType: "application/pdf",
+    createdAt: new Date("2026-12-18T12:00:00Z"),
+    modifiedAt: null,
+    expiresAt: null,
+    folderId: "guias",
+    uploadedByPortalUserId: null,
+    uploadedByUser: null,
+    uploadedByPortal: null,
+  });
+
+  beforeEach(() => {
+    estado.pastas.push(pasta("so-do-dp", "guias", { setores: ["dp"] }), pasta("apagada", "guias", { deletedAt: new Date() }));
+    banco.total = 120;
+    banco.count.mockReset().mockImplementation(async () => banco.total);
+    banco.findMany.mockReset().mockImplementation(async ({ skip, take }: { skip: number; take: number }) =>
+      Array.from({ length: Math.max(0, Math.min(take, banco.total - skip)) }, (_, i) => linha(skip + i))
+    );
+    banco.acessos.mockReset().mockImplementation(async () => []);
+  });
+
+  it("traz as subpastas que a pessoa vê e os 50 primeiros arquivos, na ordem pedida", async () => {
+    estado.pasta = pasta("guias", null, { sharedWithPortal: true });
+    const { filhosDaPasta } = await import("./servidor");
+    const doFiscal = await filhosDaPasta(ctx("SECTOR_USER", ["fiscal"]), "guias", { por: "data", sentido: "desc" });
+    expect(doFiscal?.subpastas.map((p) => p.id)).toEqual(["2026"]);
+    expect(doFiscal).toMatchObject({ pastaId: "guias", total: 120, desde: 0, podeMexer: true, clienteVe: true });
+    expect(doFiscal?.arquivos).toHaveLength(50);
+    expect(banco.findMany.mock.calls[0][0]).toMatchObject({ skip: 0, take: 50, orderBy: [{ modifiedAt: "desc" }, { name: "asc" }, { id: "asc" }] });
+
+    const doDp = await filhosDaPasta(ctx("SECTOR_USER", ["dp"]), "guias", null);
+    expect(doDp?.subpastas.map((p) => p.id).sort()).toEqual(["2026", "so-do-dp"]);
+  });
+
+  it("o “Mostrar mais” traz só os arquivos seguintes, sem as pastas", async () => {
+    estado.pasta = pasta("guias", null, { sharedWithPortal: true });
+    const { filhosDaPasta } = await import("./servidor");
+    const mais = await filhosDaPasta(ctx("ADMIN"), "guias", null, 100);
+    expect(mais?.subpastas).toEqual([]);
+    expect(mais?.arquivos.map((a) => a.id)).toEqual(Array.from({ length: 20 }, (_, i) => `f${100 + i}`));
+  });
+
+  it("pasta de outro setor, na lixeira ou que não existe: nada", async () => {
+    const { filhosDaPasta } = await import("./servidor");
+    estado.pasta = pasta("dp", null, { setores: ["dp"] });
+    expect(await filhosDaPasta(ctx("SECTOR_USER", ["fiscal"]), "dp", null)).toBeNull();
+    estado.pasta = pasta("velha", null);
+    expect(await filhosDaPasta(ctx("ADMIN"), "velha", null)).toBeNull();
+    estado.pasta = null;
+    expect(await filhosDaPasta(ctx("ADMIN"), "nada", null)).toBeNull();
+    // Quem só lê vê o que está dentro, mas não mexe.
+    estado.pasta = pasta("fiscal", null);
+    expect(await filhosDaPasta(ctx("READONLY"), "fiscal", null)).toMatchObject({ podeMexer: false, clienteVe: false });
+  });
+});
+
 describe("gravarSetoresDaPasta (MIG-1120, passo B)", () => {
   const tx = () => {
     const chamadas: string[] = [];
