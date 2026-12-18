@@ -8,7 +8,7 @@ vi.mock("@/lib/prisma", () => ({ getPrisma: () => m.prisma }));
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true }));
 vi.mock("@/lib/auth/modulo", () => ({ podeNoModulo: m.podeNoModulo }));
 vi.mock("@/lib/drive/buscaServidor", () => ({ buscarEmTodasAsEmpresas: m.buscar }));
-vi.mock("@/lib/drive/doConnect", () => ({ anexosDoConnect: m.anexos }));
+vi.mock("@/lib/drive/doConnect", () => ({ buscarNoDoConnect: m.anexos, ROTULO_DA_ORIGEM: { transferencias: "Transferências entre setores" } }));
 vi.mock("@/lib/drive/servidor", () => ({ pastasDoEscopo: m.pastas }));
 vi.mock("@/lib/busca/buscaGeral", () => ({ buscarNoConnect: vi.fn() }));
 
@@ -27,7 +27,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.prisma.company.findMany.mockResolvedValue([{ id: EMPRESA, name: "TRANSPORTADORA", displayName: null }]);
   m.buscar.mockResolvedValue({ itens: [], temMais: false });
-  m.anexos.mockResolvedValue([]);
+  m.anexos.mockResolvedValue({ itens: [], temMais: false });
   m.podeNoModulo.mockResolvedValue(false);
 });
 
@@ -73,6 +73,20 @@ describe("buscar_nos_arquivos", () => {
     await expect(usar("buscar_nos_arquivos", { termo: "x1" }, { ...ctx, pessoa: undefined })).rejects.toThrow(/pessoa da equipe/);
     await expect(usar("buscar_nos_arquivos", { termo: "x1" }, { ...ctx, pessoa: { ...pessoa, tenantId: "outro" } })).rejects.toThrow(/pessoa da equipe/);
     expect(m.buscar).not.toHaveBeenCalled();
+  });
+});
+
+describe("buscar_nos_arquivos nos anexos das telas", () => {
+  it("acha o anexo de uma transferência sem citar a empresa, e com ela citada, só o dela", async () => {
+    const item = (empresa: string) => ({ origem: "transferencias", id: "a" + empresa, nome: "contrato.pdf", tamanho: 1, enviadoEm: "2026-12-10T12:00:00.000Z", enviadoPor: null, peloCliente: false, contexto: "Transferência nº 3 · Abertura", baixar: "/x", abrirNaOrigem: "/transferencias/tra-3", previa: true, empresa: { id: empresa, nome: "Empresa " + empresa } });
+    m.anexos.mockResolvedValue({ itens: [item(EMPRESA), item(OUTRA)], temMais: false });
+    m.prisma.company.findMany.mockResolvedValueOnce([]);
+    const semEmpresa = await usar("buscar_nos_arquivos", { termo: "contrato" });
+    expect((semEmpresa.anexosNasTelas as unknown[]).length).toBe(2);
+    expect(semEmpresa.anexosNasTelas).toContainEqual(expect.objectContaining({ onde: "Transferências entre setores › Transferência nº 3 · Abertura", link: "[Abrir em Transferências entre setores](/transferencias/tra-3)" }));
+    const comEmpresa = await usar("buscar_nos_arquivos", { termo: "contrato transportadora" });
+    expect((comEmpresa.anexosNasTelas as { empresa: string }[]).map((a) => a.empresa)).toEqual(["Empresa " + EMPRESA]);
+    expect(m.anexos).toHaveBeenCalledWith(pessoa, ["contrato", "transportadora"], 40);
   });
 });
 

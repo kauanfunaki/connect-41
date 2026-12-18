@@ -137,12 +137,16 @@ const GUARDA_DO_CHAT =
   "ler_tela. Responda com o que está nela, e não com o que você supõe. Se a pessoa não tiver acesso, diga isso.\n" +
   "- Quem é ou onde está algo citado pelo nome, sem saber a tela: buscar_no_connect.\n" +
   "- Como fazer algo no Connect: buscar_na_ajuda, em qualquer setor, e responda com os passos e o link.\n" +
+  // O desempenho (17/12/2026): "como estou indo?", "onde posso melhorar?".
+  "- Desempenho (\"como estou indo?\", \"onde posso melhorar?\", e, para a coordenação, \"como está fulano?\"): " +
+  "desempenho_da_pessoa. Responda com os números do período, a régua da equipe ao lado e um conselho prático para cada " +
+  "ponto de atenção que ela devolveu; sem ponto de atenção, diga que está dentro do esperado. Nunca compare com outro setor.\n" +
   "Antes de dizer que não consegue ou que não sabe, tente uma destas. Só então diga o que procurou e não achou.\n" +
-  "Se a pergunta é sobre os DADOS de outro setor que tem a sua Ceci (Societário, Recrutamento, Fiscal, BPO, DP), não " +
+  "Se a pergunta é sobre os DADOS de outro setor que tem a sua Ceci (Societário, Recrutamento, Fiscal, BPO, DP, Contábil), não " +
   "responda — nem em parte, nem com os dados que você tem, que são de outro assunto e dariam uma resposta errada: " +
   "chame encaminhar_pergunta com o setor certo e escreva só uma frase dizendo para qual setor a pergunta foi passada. " +
-  "Não encaminhe pergunta de arquivo, da tela aberta, de como usar o Connect nem de tela de todos os setores; do " +
-  "Contábil, da Controladoria e da Gestão, leia a tela antes de encaminhar. Nunca encaminhe para o seu próprio setor.\n" +
+  "Não encaminhe pergunta de arquivo, da tela aberta, de como usar o Connect, de desempenho nem de tela de todos os " +
+  "setores; da Controladoria e da Gestão, leia a tela antes de encaminhar. Nunca encaminhe para o seu próprio setor.\n" +
   // Respostas rápidas (02/10/2026): botões embaixo da resposta.
   "Quando a próxima resposta da pessoa for uma escolha curta — confirmar, escolher entre poucas opções ou o " +
   "próximo passo óbvio —, chame sugerir_respostas com 2 a 4 opções curtas, escritas como a pessoa diria. Não " +
@@ -242,7 +246,22 @@ const DP =
   "Salário e motivo de afastamento só aparecem se a ferramenta os devolver; se ela avisar que o dado foi omitido, " +
   "diga que o perfil da pessoa não tem acesso — nunca tente deduzir. Você só lê: lançar e aprovar é nas telas.";
 
+const CONTABIL =
+  "Você atende o Contábil de um escritório de contabilidade. A Domínio continua sendo o livro oficial: no Connect, o " +
+  "Contábil importa e classifica os extratos (Contábil Core: Importações, Extrato, NEO, Regras), confere a conciliação, " +
+  "monta o de-para e os lançamentos das notas e da folha e exporta tudo para importar na Domínio, e revisa o fechamento.\n" +
+  "Você só lê. Para os dados, leia a tela certa com ler_tela (ache-a com listar_minhas_telas), passando o empresaId nas " +
+  "telas de uma empresa por vez; para uma empresa, ache o id com buscar_empresa. Para documentos e extratos guardados, " +
+  "buscar_nos_arquivos. Nunca invente saldo, lançamento ou conta: se a tela não mostra, diga que não está no Connect e " +
+  "que fica na Domínio.";
+
 const CONFIGS: Config[] = [
+  {
+    code: "assistente_do_contabil",
+    modulo: "contabil_sped",
+    sistema: CONTABIL,
+    sugestoes: ["Quais extratos ainda não foram classificados?", "O que falta no fechamento deste mês?", "Como estou indo este mês?"],
+  },
   {
     code: "assistente_do_dp",
     modulo: "dp2_colaboradores",
@@ -418,7 +437,12 @@ export async function escopoDoAgente(
   // por elas que `listar_minhas_telas` e `buscar_na_ajuda` respondem.
   const base = { ...doAgente, ...doTech, telas: [...abre].join(","), configura: abreConfiguracoes(ctx) ? "1" : "" };
   const modulo = configDoChat(agentCode)?.modulo ?? null;
-  if (!modulo || !ctx.tenantId) return base;
+  if (!ctx.tenantId) return base;
+  // A Ajuda não é de um setor (17/12/2026): a coordenação vê, por ela, a equipe dos setores que coordena.
+  if (!modulo) {
+    const recorte = (await isModuleEnabled(ctx.tenantId, MODULO_GESTAO)) ? recorteDaGestao(ctx) : null;
+    return { ...base, equipe: (recorte === "todos" ? todosOsSetores : (recorte ?? [])).join(",") };
+  }
   const setorDoAgente = (await setorDoModulo(ctx.tenantId, modulo)) ?? getModuleDef(modulo)?.sectorCode ?? null;
   const gestaoLigada = await isModuleEnabled(ctx.tenantId, MODULO_GESTAO);
   return { ...base, equipe: setoresDaEquipe(recorteDaGestao(ctx), setorDoAgente, gestaoLigada).join(",") };
@@ -644,6 +668,7 @@ const MODULO_DO_SETOR: Partial<Record<SetorDoEncaminhamento, string>> = {
   fiscal: "fiscal_documentos",
   bpo: "bpo_contas_pagar",
   dp: "dp2_colaboradores",
+  contabil: "contabil_sped",
 };
 
 /**

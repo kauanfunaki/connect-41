@@ -39,7 +39,7 @@ describe("o conjunto", () => {
     const liberadas = [...agenteDoCatalogo("assistente_do_societario")!.ferramentas];
     const doChat = ["encaminhar_pergunta", "sugerir_respostas", "atividade_da_equipe", "sistemas_do_ops_center", "categorias_de_chamado", "propor_abrir_chamado",
       // O Connect inteiro, em toda Ceci (`ferramentas-connect.ts`, FUN-1441).
-      "buscar_nos_arquivos", "ver_pasta_dos_arquivos", "buscar_no_connect", "ler_tela", "listar_minhas_telas", "buscar_na_ajuda"];
+      "buscar_nos_arquivos", "ver_pasta_dos_arquivos", "buscar_no_connect", "ler_tela", "listar_minhas_telas", "buscar_na_ajuda", "desempenho_da_pessoa"];
     const deOutroSetor = ["buscar_empresa"];
     expect(liberadas.sort()).toEqual([...Object.keys(FERRAMENTAS_DE_SOCIETARIO), ...doChat, ...deOutroSetor].sort());
   });

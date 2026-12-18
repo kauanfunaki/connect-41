@@ -1507,6 +1507,39 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── Produtividade, o GitHub do time (17/12/2026: a única rota sem artigo) ──
+  {
+    chave: "tech_github_contributions",
+    titulo: "Produtividade",
+    caminhos: ["/produtividade"],
+    resumo:
+      "A atividade do time da Tech no GitHub: commits, pull requests, issues e revisões nos repositórios escolhidos, por dia e por pessoa, com o calendário de cada um.",
+    secoes: [
+      {
+        titulo: "Como ver o que o time fez",
+        passos: [
+          "Abra Produtividade, no menu da Tech. A tela mostra os totais do período, o gráfico de cadência e as atividades mais recentes.",
+          "Escolha o período em “De” e “Até” e, se quiser, digite o login de uma pessoa na busca.",
+          "Clique num dia do calendário para ver as atividades dele, com o link de cada uma no GitHub.",
+          "Em “Ver repositórios”, veja cada repositório, do mais ativo ao menos, com a contribuição de cada pessoa.",
+        ],
+      },
+      {
+        titulo: "Como entrar na contagem",
+        passos: [
+          "Em Sua conta, abra GitHub e clique em “Vincular conta GitHub”.",
+          "Autorize no GitHub. Daí em diante, as suas contribuições aparecem com o seu nome do Connect.",
+          "Por padrão a tela conta só quem vinculou a conta; “Mostrar todos” inclui os outros autores dos repositórios.",
+        ],
+      },
+    ],
+    dicas: [
+      "A conexão com o GitHub e a escolha dos repositórios ficam em Configurações › Integrações › GitHub, com quem administra.",
+      "Quem coordena a Tech organiza os times e as cores em “Times e cores”.",
+      "O que cada pessoa entregou, junto com as contribuições dela, aparece também no Resumo do Controle interno.",
+    ],
+  },
+
   // ─── Ceci (17/11/2026, melhoria-707) ───────────────────────────────────────
   {
     chave: "tech_ceci",

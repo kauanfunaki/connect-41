@@ -407,3 +407,110 @@ function MostrarMais({ parametro, leva, quantos }: { parametro: string; leva: nu
     </Button>
   );
 }
+
+/** Um anexo de outra tela achado pela busca (o tipo de `buscarNoDoConnect`, sem importar o servidor). */
+export type AnexoDasTelasNaTela = {
+  id: string;
+  nome: string;
+  contexto: string;
+  origem: string;
+  enviadoEm: string;
+  enviadoPor: string | null;
+  peloCliente: boolean;
+  baixar: string;
+  abrirNaOrigem: string | null;
+  empresa: { id: string; nome: string } | null;
+};
+
+/**
+ * Os anexos das outras telas com o termo no nome (17/12/2026): o contrato que
+ * foi numa transferência, o comprovante de uma pendência. Eles moram na tela de
+ * origem e aparecem na pasta "Do Connect" de cada empresa; aqui, sem precisar
+ * saber de que empresa são. Baixar é pela rota da própria tela, que confere o
+ * acesso de novo.
+ */
+export function AnexosDasTelasAchados({ itens, temMais, termo }: { itens: AnexoDasTelasNaTela[]; temMais: boolean; termo: string }) {
+  if (itens.length === 0) return null;
+  const onde = (a: AnexoDasTelasNaTela) =>
+    a.abrirNaOrigem ? (
+      <Link href={a.abrirNaOrigem} className="block line-clamp-2 break-words text-fg-secondary hover:text-brand transition-colors">
+        {a.origem} › {a.contexto}
+      </Link>
+    ) : (
+      <span className="block line-clamp-2 break-words text-fg-secondary">
+        {a.origem} › {a.contexto}
+      </span>
+    );
+  const empresa = (a: AnexoDasTelasNaTela) =>
+    a.empresa ? (
+      <Link href={`/arquivos/empresa/${a.empresa.id}?pasta=do-connect`} className="block truncate text-fg hover:text-brand transition-colors">
+        {a.empresa.nome}
+      </Link>
+    ) : (
+      <span className="text-fg-muted">—</span>
+    );
+  return (
+    <>
+      <TituloDoGrupo comFioEmCima>Nas outras telas do Connect</TituloDoGrupo>
+      <TabelaNoDesktop padrao>
+        <table className="w-full table-fixed text-ui">
+          <colgroup>
+            <col />
+            <col className="w-1/5" />
+            <col className="w-3/10" />
+            <col className="w-32" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th className="px-4 py-2.5 c41-a-esquerda">Arquivo</th>
+              <th className="px-4 py-2.5 c41-a-esquerda">Empresa</th>
+              <th className="px-4 py-2.5 c41-a-esquerda">Onde está</th>
+              <th className="px-4 py-2.5 c41-a-esquerda">Enviado em</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border bg-surface">
+            {itens.map((a) => (
+              <tr key={`${a.origem}-${a.id}`}>
+                <td className="px-4 py-3 c41-a-esquerda">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <IconeDoArquivo nome={a.nome} />
+                    <a href={a.baixar} className="truncate font-medium text-fg hover:text-brand transition-colors" data-dica="Baixar">
+                      {a.nome}
+                    </a>
+                  </div>
+                </td>
+                <td className="px-4 py-3 c41-a-esquerda">{empresa(a)}</td>
+                <td className="px-4 py-3 c41-a-esquerda">{onde(a)}</td>
+                <td className="px-4 py-3 whitespace-nowrap text-fg-secondary c41-a-esquerda" data-dica={a.peloCliente ? "Enviado pelo cliente" : (a.enviadoPor ?? undefined)}>
+                  {formatInstantDateTime(new Date(a.enviadoEm), DATA)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TabelaNoDesktop>
+      <CartoesNoCelular>
+        {itens.map((a) => (
+          <Cartao key={`${a.origem}-${a.id}`}>
+            <div className="flex items-start gap-2.5">
+              <IconeDoArquivo nome={a.nome} />
+              <div className="min-w-0 flex-1">
+                <a href={a.baixar} className="block break-words font-medium text-fg hover:text-brand">
+                  {a.nome}
+                </a>
+                <InfoDoCartao>{a.empresa?.nome ?? "—"}</InfoDoCartao>
+                <InfoDoCartao>{onde(a)}</InfoDoCartao>
+                <InfoDoCartao className="tabular-nums">{formatInstantDateTime(new Date(a.enviadoEm), DATA_E_HORA)}</InfoDoCartao>
+              </div>
+            </div>
+          </Cartao>
+        ))}
+      </CartoesNoCelular>
+      {temMais && (
+        <p className="mt-3 md:mt-0 text-fs-2 text-fg-muted">
+          Mostrando os mais recentes. Para achar o resto, junte mais uma palavra a “{termo}”, como o nome da empresa.
+        </p>
+      )}
+    </>
+  );
+}

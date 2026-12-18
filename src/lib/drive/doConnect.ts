@@ -28,6 +28,7 @@ import { enderecoDe } from "@/lib/enderecoCurto";
 import { podeVerOTipo } from "@/lib/financeiro/acessoDaConta";
 import { armazenamentoDosAnexos } from "@/lib/financeiro/anexos";
 import { tituloDaTransferencia } from "@/lib/handoffs";
+import { nomeExibicao } from "@/lib/companyName";
 import { armazenamentoDoDrive, temPrevia } from "./servidor";
 
 export const ORIGENS_DO_CONNECT = ["documentos", "solicitacoes", "pendencias", "processos", "envios", "conversa", "transferencias", "tarefas", "contas"] as const;
@@ -550,4 +551,198 @@ export async function lerDoConnect(
       return conteudo ? { nome: a.fileName, mime: a.mimeType, conteudo, companyId: a.entry.companyId } : null;
     }
   }
+}
+
+// ─── Busca pelo nome em todas as empresas (17/12/2026) ──────────────────────
+
+/** Um anexo achado pela busca, com a empresa dele: a busca não parte de uma pasta. */
+export type ItemDoConnectAchado = ItemDoConnect & { empresa: { id: string; nome: string } | null };
+
+/** Quantos de cada origem a busca lê do banco antes de juntar as listas e cortar. */
+const POR_ORIGEM_NA_BUSCA = 25;
+
+/**
+ * Os anexos dos módulos com todas as `palavras` no nome, em qualquer empresa,
+ * com a mesma régua de `anexosDoConnect` (a da rota de download de cada
+ * origem). Mais novos primeiro, até `limite`.
+ *
+ * Até aqui a pasta "Do Connect" só aparecia dentro de uma empresa: a busca dos
+ * Arquivos e a Ceci não achavam o anexo de uma transferência ou de uma
+ * solicitação sem saber de que empresa ele era.
+ */
+export async function buscarNoDoConnect(ctx: AuthContext, palavras: readonly string[], limite = 30): Promise<{ itens: ItemDoConnectAchado[]; temMais: boolean }> {
+  if (palavras.length === 0) return { itens: [], temMais: false };
+  const prisma = getPrisma();
+  const t = ctx.tenantId;
+  const { ok, pendencias: regua, contas: tiposDeConta } = await origensAoAlcance(ctx);
+  const nome = { AND: palavras.map((p) => ({ fileName: { contains: p } })) };
+  const take = POR_ORIGEM_NA_BUSCA;
+  const desc = { createdAt: "desc" as const };
+
+  const [documentos, solicitacoes, pendencias, processos, envios, conversa, transferencias, docsDeCartao, contas] = await Promise.all([
+    prisma.document.findMany({
+      where: { tenantId: t, entityType: "COMPANY", ...nome },
+      orderBy: desc,
+      take,
+      select: { id: true, entityId: true, fileName: true, fileSize: true, createdAt: true, uploadedBy: { select: { name: true } } },
+    }),
+    ok.has("solicitacoes")
+      ? prisma.serviceRequestAttachment.findMany({
+          where: { request: { tenantId: t }, ...nome },
+          orderBy: desc,
+          take,
+          select: {
+            id: true, fileName: true, sizeBytes: true, mimeType: true, createdAt: true, uploadedByPortalUserId: true,
+            uploadedByUser: { select: { name: true } }, uploadedByPortal: { select: { name: true } },
+            request: { select: { id: true, number: true, companyId: true, sectorCode: true, assigneeId: true, subject: { select: { label: true } } } },
+          },
+        })
+      : Promise.resolve([]),
+    ok.has("pendencias")
+      ? prisma.clientRequestAttachment.findMany({
+          where: { request: { tenantId: t }, ...nome },
+          orderBy: desc,
+          take,
+          select: {
+            id: true, fileName: true, sizeBytes: true, mimeType: true, createdAt: true, uploadedByPortalUserId: true,
+            uploadedByUser: { select: { name: true } }, uploadedByPortal: { select: { name: true } },
+            request: { select: { id: true, title: true, companyId: true, tenantId: true, sectorCode: true } },
+          },
+        })
+      : Promise.resolve([]),
+    ok.has("processos")
+      ? prisma.processDocument.findMany({
+          where: { tenantId: t, ...nome },
+          orderBy: desc,
+          take,
+          select: {
+            id: true, fileName: true, sizeBytes: true, mimeType: true, createdAt: true, uploadedByPortalUserId: true, description: true,
+            uploadedByUser: { select: { name: true } }, uploadedByPortal: { select: { name: true } },
+            process: { select: { id: true, companyId: true, title: true, type: { select: { name: true } } } },
+          },
+        })
+      : Promise.resolve([]),
+    ok.has("envios")
+      ? prisma.clientDocument.findMany({
+          where: { tenantId: t, fileUrl: { not: null }, AND: palavras.map((p) => ({ OR: [{ fileName: { contains: p } }, { title: { contains: p } }] })) },
+          orderBy: desc,
+          take,
+          select: { id: true, companyId: true, title: true, fileName: true, fileSize: true, createdAt: true, createdBy: { select: { name: true } } },
+        })
+      : Promise.resolve([]),
+    ok.has("conversa")
+      ? prisma.companyMessageAttachment.findMany({
+          where: { tenantId: t, ...nome },
+          orderBy: desc,
+          take,
+          select: {
+            id: true, fileName: true, sizeBytes: true, createdAt: true,
+            message: { select: { companyId: true, authorPortalUserId: true, authorUser: { select: { name: true } }, authorPortal: { select: { name: true } } } },
+          },
+        })
+      : Promise.resolve([]),
+    prisma.handoffAttachment.findMany({
+      where: { tenantId: t, handoff: { AND: [scopedHandoffWhere(ctx), { entityType: "COMPANY" }] }, ...nome },
+      orderBy: desc,
+      take,
+      select: {
+        id: true, fileName: true, sizeBytes: true, mimeType: true, createdAt: true, uploadedByUser: { select: { name: true } },
+        handoff: { select: { id: true, number: true, subject: true, entityId: true } },
+      },
+    }),
+    prisma.document.findMany({
+      where: { tenantId: t, entityType: "PIPELINE_ITEM", ...nome },
+      orderBy: desc,
+      take,
+      select: { id: true, entityId: true, fileName: true, fileSize: true, createdAt: true, uploadedBy: { select: { name: true } } },
+    }),
+    ok.has("contas")
+      ? prisma.financeEntryAttachment.findMany({
+          where: { tenantId: t, entry: { kind: { in: tiposDeConta } }, ...nome },
+          orderBy: desc,
+          take,
+          select: {
+            id: true, fileName: true, sizeBytes: true, createdAt: true, uploadedByUser: { select: { name: true } },
+            entry: { select: { companyId: true, description: true, kind: true } },
+          },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  // O cartão do quadro: só o que a pessoa alcança, e da empresa dele (ou da tarefa-mãe).
+  const cartoes = docsDeCartao.length
+    ? await prisma.pipelineItem.findMany({
+        where: { tenantId: t, id: { in: [...new Set(docsDeCartao.map((d) => d.entityId))] }, pipeline: accessiblePipelineWhere(ctx) },
+        select: { id: true, number: true, title: true, entityType: true, entityId: true, parent: { select: { entityType: true, entityId: true } } },
+      })
+    : [];
+  const cartaoPorId = new Map(cartoes.map((c) => [c.id, c]));
+
+  type Bruto = ItemDoConnect & { companyId: string | null };
+  const brutos: Bruto[] = [
+    ...documentos.map((d) => ({
+      origem: "documentos" as const, id: d.id, nome: d.fileName, tamanho: d.fileSize, enviadoEm: iso(d.createdAt), enviadoPor: d.uploadedBy?.name ?? null,
+      peloCliente: false, contexto: "Aba Documentos da ficha", baixar: `/api/documents/${d.id}`, abrirNaOrigem: null, previa: false, companyId: d.entityId,
+    })),
+    ...solicitacoes.filter((a) => podeVerSolicitacao(ctx, a.request)).map((a) => ({
+      origem: "solicitacoes" as const, id: a.id, nome: a.fileName, tamanho: a.sizeBytes, enviadoEm: iso(a.createdAt),
+      enviadoPor: a.uploadedByPortal?.name ?? a.uploadedByUser?.name ?? null, peloCliente: a.uploadedByPortalUserId !== null,
+      contexto: `Solicitação nº ${a.request.number} · ${a.request.subject.label}`, baixar: `/api/solicitacoes/anexos/${a.id}`,
+      abrirNaOrigem: `/solicitacoes/${a.request.id}`, previa: temPrevia(a.mimeType, a.fileName), companyId: a.request.companyId,
+    })),
+    ...pendencias.filter((a) => podeAbrirPendencia(ctx, regua, a.request)).map((a) => ({
+      origem: "pendencias" as const, id: a.id, nome: a.fileName, tamanho: a.sizeBytes, enviadoEm: iso(a.createdAt),
+      enviadoPor: a.uploadedByPortal?.name ?? a.uploadedByUser?.name ?? null, peloCliente: a.uploadedByPortalUserId !== null,
+      contexto: `Pendência · ${a.request.title}`, baixar: `/api/pendencias/anexos/${a.id}`, abrirNaOrigem: `/pendencias/${a.request.id}`,
+      previa: temPrevia(a.mimeType, a.fileName), companyId: a.request.companyId,
+    })),
+    ...processos.map((a) => ({
+      origem: "processos" as const, id: a.id, nome: a.fileName, tamanho: a.sizeBytes, enviadoEm: iso(a.createdAt),
+      enviadoPor: a.uploadedByPortal?.name ?? a.uploadedByUser?.name ?? null, peloCliente: a.uploadedByPortalUserId !== null,
+      contexto: [a.process.title || a.process.type.name, a.description].filter(Boolean).join(" · "), baixar: `/api/processos/documentos/${a.id}`,
+      abrirNaOrigem: `/processos/${a.process.id}#documentos-do-processo`, previa: temPrevia(a.mimeType, a.fileName), companyId: a.process.companyId,
+    })),
+    ...envios.map((d) => ({
+      origem: "envios" as const, id: d.id, nome: d.fileName ?? "arquivo", tamanho: d.fileSize, enviadoEm: iso(d.createdAt), enviadoPor: d.createdBy?.name ?? null,
+      peloCliente: false, contexto: `Envio · ${d.title}`, baixar: `/solicitacoes/envios/${d.id}/arquivo`, abrirNaOrigem: `/solicitacoes/envios/${d.id}`,
+      previa: false, companyId: d.companyId,
+    })),
+    ...conversa.map((a) => ({
+      origem: "conversa" as const, id: a.id, nome: a.fileName, tamanho: a.sizeBytes, enviadoEm: iso(a.createdAt),
+      enviadoPor: a.message.authorPortal?.name ?? a.message.authorUser?.name ?? null, peloCliente: a.message.authorPortalUserId !== null,
+      contexto: "Conversa com o cliente", baixar: `/api/comunicacao/anexos/${a.id}`, abrirNaOrigem: `/comunicacao?empresa=${a.message.companyId}`,
+      previa: false, companyId: a.message.companyId,
+    })),
+    ...transferencias.map((a) => ({
+      origem: "transferencias" as const, id: a.id, nome: a.fileName, tamanho: a.sizeBytes, enviadoEm: iso(a.createdAt), enviadoPor: a.uploadedByUser?.name ?? null,
+      peloCliente: false, contexto: `Transferência nº ${a.handoff.number} · ${tituloDaTransferencia(a.handoff)}`, baixar: `/api/transferencias/anexos/${a.id}`,
+      abrirNaOrigem: enderecoDe("transferencia", a.handoff), previa: temPrevia(a.mimeType, a.fileName), companyId: a.handoff.entityId,
+    })),
+    ...docsDeCartao.flatMap((d) => {
+      const c = cartaoPorId.get(d.entityId);
+      if (!c) return [];
+      const companyId = c.entityType === "COMPANY" ? c.entityId : c.parent?.entityType === "COMPANY" ? c.parent.entityId : null;
+      return [{
+        origem: "tarefas" as const, id: d.id, nome: d.fileName, tamanho: d.fileSize, enviadoEm: iso(d.createdAt), enviadoPor: d.uploadedBy?.name ?? null,
+        peloCliente: false, contexto: `Tarefa nº ${c.number}${c.title ? ` · ${c.title}` : ""}`, baixar: `/api/documents/${d.id}`,
+        abrirNaOrigem: enderecoDe("tarefa", c), previa: false, companyId,
+      }];
+    }),
+    ...contas.map((a) => ({
+      origem: "contas" as const, id: a.id, nome: a.fileName, tamanho: a.sizeBytes, enviadoEm: iso(a.createdAt), enviadoPor: a.uploadedByUser?.name ?? null,
+      peloCliente: false, contexto: [a.entry.kind === "PAGAR" ? "Conta a pagar" : "Conta a receber", a.entry.description].filter(Boolean).join(" · "),
+      baixar: `/api/financeiro/anexos/${a.id}`, abrirNaOrigem: a.entry.kind === "PAGAR" ? "/pagar" : "/receber", previa: false, companyId: a.entry.companyId,
+    })),
+  ];
+  brutos.sort((a, b) => b.enviadoEm.localeCompare(a.enviadoEm));
+  const vistos = brutos.slice(0, limite);
+  const ids = [...new Set(vistos.map((b) => b.companyId).filter((c): c is string => !!c))];
+  const empresas = ids.length
+    ? await prisma.company.findMany({ where: { tenantId: t, id: { in: ids } }, select: { id: true, name: true, displayName: true } })
+    : [];
+  const nomeDa = new Map(empresas.map((e) => [e.id, nomeExibicao(e)]));
+  return {
+    temMais: brutos.length > limite,
+    itens: vistos.map(({ companyId, ...item }) => ({ ...item, empresa: companyId ? { id: companyId, nome: nomeDa.get(companyId) ?? "Empresa" } : null })),
+  };
 }

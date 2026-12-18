@@ -29,6 +29,7 @@ export const NOME_DA_ASSISTENTE = "Ceci";
 const ESPECIALIDADE_DO_AGENTE: Readonly<Record<string, string>> = {
   assistente_do_bpo: "BPO",
   assistente_do_dp: "Departamento Pessoal",
+  assistente_do_contabil: "Contábil",
   assistente_do_fiscal: "Fiscal",
   assistente_do_recrutamento: "Recrutamento",
   assistente_do_societario: "Societário",

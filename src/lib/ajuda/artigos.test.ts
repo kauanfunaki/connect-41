@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { chaveDoCaminho } from "./caminho";
 import { ARTIGOS, artigoDoCaminho, PARES_DE_CAMINHO } from "./artigos";
-import { getModuleDef, getModuleRoute } from "@/lib/module-catalog";
+import { MODULE_ROUTES, MODULOS_FORA_DO_MENU, getModuleDef, getModuleRoute } from "@/lib/module-catalog";
 
 describe("qual artigo explica a tela", () => {
   const pares = [
@@ -49,6 +49,17 @@ describe("os artigos", () => {
       expect(caminho.startsWith("/"), chave).toBe(true);
       expect(existsSync(path.join("src", "app", "(app)", ...caminho.split("/").filter(Boolean))), `${chave}: ${caminho}`).toBe(true);
     }
+  });
+
+  // 17/12/2026: a Ceci responde pelos artigos, então tela nova sem artigo é tela que ela não explica.
+  it("toda rota de módulo do catálogo tem artigo", () => {
+    const comArtigo = new Set(ARTIGOS.map((a) => a.chave));
+    // Módulo fora do menu cujo endereço já é caminho de outro artigo fica de fora:
+    // `/dp/tabelas` (dp2_tabelas) só redireciona para a aba Tabelas dos Cálculos, e
+    // o artigo `dp2_calculos` já explica esse endereço — um segundo artigo seria duplicado.
+    const caminhosComArtigo = new Set(PARES_DE_CAMINHO.map((p) => p.caminho));
+    const coberto = (code: string) => MODULOS_FORA_DO_MENU.has(code) && caminhosComArtigo.has(MODULE_ROUTES[code]);
+    expect(Object.keys(MODULE_ROUTES).filter((code) => !comArtigo.has(code) && !coberto(code))).toEqual([]);
   });
 
   it("o \"?\" de cada rota de módulo acha o seu artigo", () => {

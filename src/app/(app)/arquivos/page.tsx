@@ -14,10 +14,11 @@ import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { ListaDeEmpresas } from "@/components/arquivos/ListaDeEmpresas";
 import { SeloSemExClientes } from "@/components/arquivos/SeloSemExClientes";
-import { ArquivosAchados, CampoDaBuscaNosArquivos, EmpresasAchadas, ProcurandoNosArquivos } from "@/components/arquivos/BuscaEmTodasAsEmpresas";
+import { AnexosDasTelasAchados, ArquivosAchados, CampoDaBuscaNosArquivos, EmpresasAchadas, ProcurandoNosArquivos } from "@/components/arquivos/BuscaEmTodasAsEmpresas";
 import { empresasDaBusca, empresasDosArquivos, type EmpresaDosArquivos } from "@/lib/drive/empresas";
 import { buscaAtiva, lerFiltroDaBusca, urlDaBuscaAntigaDeEmpresa, type FiltroDaBusca } from "@/lib/drive/busca";
 import { buscarEmTodasAsEmpresas, opcoesDoTipoDoEscritorio } from "@/lib/drive/buscaServidor";
+import { ROTULO_DA_ORIGEM, buscarNoDoConnect } from "@/lib/drive/doConnect";
 import { COLUNAS_DAS_EMPRESAS, type ColunaDasEmpresas } from "@/lib/drive/listaDeEmpresas";
 import { NOME_DOS_ARQUIVOS } from "@/lib/drive/nome";
 import { lerOrdem, parametrosDaOrdem, proximaOrdem, type Ordem } from "@/lib/drive/ordem";
@@ -141,9 +142,22 @@ export default async function ArquivosPage({ searchParams }: { searchParams: Pro
 }
 
 async function ResultadoDosArquivos({ ctx, filtro, termo, rotuloDoTipo }: { ctx: AuthContext; filtro: FiltroDaBusca; termo: string; rotuloDoTipo: string | null }) {
-  const { itens, temMais } = await buscarEmTodasAsEmpresas(ctx, filtro);
+  // Os anexos das outras telas entram na busca pelo nome (17/12/2026); com um tipo escolhido, não: o tipo é de pasta.
+  const [{ itens, temMais }, nasTelas] = await Promise.all([
+    buscarEmTodasAsEmpresas(ctx, filtro),
+    termo && !filtro.tipo ? buscarNoDoConnect(ctx, filtro.palavras, 20) : Promise.resolve({ itens: [], temMais: false }),
+  ]);
   if (itens.length === 0 && !termo) return <EmptyState icon={<SearchX />} title="Nenhum arquivo deste tipo" />;
-  return <ArquivosAchados itens={itens} temMais={temMais} pagina={filtro.pagina} termo={termo} comTipo={filtro.tipo !== null} rotuloDoTipo={rotuloDoTipo} />;
+  return (
+    <>
+      <ArquivosAchados itens={itens} temMais={temMais} pagina={filtro.pagina} termo={termo} comTipo={filtro.tipo !== null} rotuloDoTipo={rotuloDoTipo} />
+      <AnexosDasTelasAchados
+        itens={nasTelas.itens.map((a) => ({ ...a, origem: ROTULO_DA_ORIGEM[a.origem] }))}
+        temMais={nasTelas.temMais}
+        termo={termo}
+      />
+    </>
+  );
 }
 
 /** O início, sem busca: as pastas do escritório e as empresas. */

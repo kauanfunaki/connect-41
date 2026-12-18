@@ -16,7 +16,7 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { buscarNoConnect } from "@/lib/busca/buscaGeral";
-import { anexosDoConnect } from "@/lib/drive/doConnect";
+import { ROTULO_DA_ORIGEM, buscarNoDoConnect } from "@/lib/drive/doConnect";
 import { empresasDaPalavra, palavrasDaBusca } from "@/lib/drive/busca";
 import { buscarEmTodasAsEmpresas } from "@/lib/drive/buscaServidor";
 import { NOME_DOS_ARQUIVOS } from "@/lib/drive/nome";
@@ -68,9 +68,6 @@ export function termosParaOsArquivos(bruto: string): { termos: string[]; numeros
 
 const dia = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 
-/** Até quantas empresas têm a pasta "Do Connect" (anexos dos módulos) olhada junto. */
-const EMPRESAS_COM_ANEXOS = 3;
-
 async function empresasCitadas(tenantId: string, palavras: readonly string[]) {
   if (palavras.length === 0) return [];
   return getPrisma().company.findMany({
@@ -100,7 +97,7 @@ export const FERRAMENTAS_DO_CONNECT: Record<string, FerramentaRegistrada> = {
     def: {
       nome: "buscar_nos_arquivos",
       descricao:
-        `Acha arquivos guardados na tela ${NOME_DOS_ARQUIVOS} pelo nome: notas, contratos, guias, certidões, balancetes, qualquer documento. Devolve a pasta exata de cada um, com o link. Use sempre que a pessoa perguntar onde está um documento ou arquivo, mesmo que ele seja de outro setor. Ponha no termo o que deve estar no nome do arquivo e, se souber, a empresa (ex.: '1234 modelo', 'contrato social padaria').`,
+        `Acha arquivos guardados na tela ${NOME_DOS_ARQUIVOS} pelo nome: notas, contratos, guias, certidões, balancetes, qualquer documento. Devolve a pasta exata de cada um, com o link, e também os anexos das outras telas (transferências, solicitações, pendências, processos, contas, tarefas), dizendo onde cada um está. Use sempre que a pessoa perguntar onde está um documento ou arquivo, mesmo que ele seja de outro setor. Ponha no termo o que deve estar no nome do arquivo e, se souber, a empresa (ex.: '1234 modelo', 'contrato social padaria').`,
       parametros: {
         type: "object",
         properties: { termo: { type: "string", description: "O número ou as palavras do nome do arquivo e, se houver, o nome da empresa" } },
@@ -130,16 +127,15 @@ export const FERRAMENTAS_DO_CONNECT: Record<string, FerramentaRegistrada> = {
         }
       }
 
-      const palavras = palavrasDaBusca(numeros.length > 0 ? numeros.join(" ") : termos[0]!).map((p) => p.toLocaleLowerCase("pt-BR"));
-      const anexos = empresas.length > 0 && empresas.length <= EMPRESAS_COM_ANEXOS
-        ? (await Promise.all(empresas.map(async (e) => (await anexosDoConnect(pessoa, e.id)).flatMap((g) => g.itens.map((i) => ({ i, g, e }))))))
-            .flat()
-            .filter(({ i, e }) => {
-              const onde = `${i.nome} ${i.contexto} ${numeros.length > 0 ? "" : nomeExibicao(e)}`.toLocaleLowerCase("pt-BR");
-              return palavras.every((p) => onde.includes(p));
-            })
-            .slice(0, 10)
-        : [];
+      // Os anexos dos módulos (transferências, solicitações, pendências, processos, contas, tarefas):
+      // pelo nome, em qualquer empresa, e só os da empresa citada quando ela foi citada.
+      const peloNome = palavrasDaBusca(numeros.length > 0 ? numeros.join(" ") : termos[0]!);
+      let nosModulos = await buscarNoDoConnect(pessoa, peloNome, 40);
+      // "contrato social padaria": a empresa raramente está no nome do anexo; sem ela, o resto.
+      if (nosModulos.itens.length === 0 && numeros.length === 0 && empresa.length > 1) {
+        nosModulos = await buscarNoDoConnect(pessoa, palavrasDaBusca(empresa.slice(0, -1).join(" ")), 40);
+      }
+      const anexos = nosModulos.itens.filter((i) => doPedido.size === 0 || (i.empresa && doPedido.has(i.empresa.id))).slice(0, 10);
 
       const nosDocumentos = achados.itens.length + anexos.length === 0 ? await notaNosDocumentosFiscais(pessoa, numeros, [...doPedido]) : [];
       return {
@@ -153,7 +149,16 @@ export const FERRAMENTAS_DO_CONNECT: Record<string, FerramentaRegistrada> = {
         })),
         ...(achados.temMais ? { haMais: linkDaTela("Ver todos os arquivos achados", `/arquivos?q=${encodeURIComponent(procurado)}`) } : {}),
         ...(anexos.length > 0
-          ? { anexosNaPastaDoConnect: anexos.map(({ i, g, e }) => ({ nome: i.nome, empresa: nomeExibicao(e), pasta: `Do Connect › ${g.rotulo}`, onde: i.contexto, link: linkDaTela(`Abrir os arquivos de ${nomeExibicao(e)}`, `/arquivos/empresa/${e.id}?pasta=do-connect`) })) }
+          ? {
+              anexosNasTelas: anexos.map((i) => ({
+                nome: i.nome,
+                empresa: i.empresa?.nome ?? null,
+                onde: `${ROTULO_DA_ORIGEM[i.origem]} › ${i.contexto}`,
+                enviadoEm: dia(i.enviadoEm),
+                ...(i.abrirNaOrigem ? { link: linkDaTela(`Abrir em ${ROTULO_DA_ORIGEM[i.origem]}`, i.abrirNaOrigem) } : {}),
+                ...(i.empresa ? { pastaDoConnect: linkDaTela(`Do Connect, nos Arquivos de ${i.empresa.nome}`, `/arquivos/empresa/${i.empresa.id}?pasta=do-connect`) } : {}),
+              })),
+            }
           : {}),
         ...(achados.itens.length + anexos.length === 0
           ? {
