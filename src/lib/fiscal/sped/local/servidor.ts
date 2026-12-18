@@ -132,7 +132,8 @@ export async function registrarDecisao(tx: Prisma.TransactionClient, ctx: AuthCo
   await tx.auditLog.create({ data: { tenantId: ctx.tenantId, userId: ctx.userId, actorName: autor, action: `fiscal.sped.local.${tipo}`, entityType: "SpedFiscalDecision", entityId: existente?.id ?? id, metadata: json({ chave, antes: existente?.data ?? null, depois: dados }) } });
 }
 export async function salvarClassificacao(ctx: AuthContext, c: ContextoLocal, chaves: string[], entrada: unknown, credito: string | null, documentos: DocumentoEscriturado[], restaurarCredito = false) {
-  const dados = classificacaoSchema.partial().parse(entrada);
+  // `tipoItemDecidido` não vem de fora: é o servidor que marca quando a destinação foi escolhida.
+  const dados = classificacaoSchema.omit({ tipoItemDecidido: true }).partial().parse(entrada);
   if (!Object.keys(dados).length && credito === null && !restaurarCredito) throw new ErroFiscal("Escolha ao menos um campo para alterar.");
   const produtos = produtosDaBase(documentos, []);
   if (!chaves.length || chaves.length > 1000 || chaves.some(k => !produtos.some(p => p.chave === k))) throw new ErroFiscal("Selecione produtos desta empresa e período.");
@@ -142,7 +143,8 @@ export async function salvarClassificacao(ctx: AuthContext, c: ContextoLocal, ch
       if (Object.keys(dados).length) {
         const anterior = await tx.spedFiscalDecision.findUnique({ where: { tenantId_raiz_type_key: { tenantId: ctx.tenantId, raiz: c.raiz, type: "classificacao", key: chave } } });
         const atual: Classificacao = classificacaoSchema.parse(anterior?.data ?? { tipoItem: p.tipoItem, definicao: null, creditoPisCofins: "", observacao: "" });
-        await registrarDecisao(tx, ctx, c.raiz, "classificacao", chave, { ...atual, ...dados });
+        // A destinação enviada é escolha do fiscal, inclusive o "99" (o lote com "manter" não envia).
+        await registrarDecisao(tx, ctx, c.raiz, "classificacao", chave, { ...atual, ...dados, ...(dados.tipoItem !== undefined ? { tipoItemDecidido: true } : {}) });
       }
       if (credito !== null) {
         const rateio = ratearCredito(credito, p.meses);
