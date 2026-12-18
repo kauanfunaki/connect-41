@@ -260,8 +260,13 @@ exportados de `src/components`. Decidir entre reautorar ou apagar o preview.
   that adapter, diff it against the fork before adopting (per the base
   skill's fork-diff guidance) rather than blindly overwriting.
 - Only `src/components/{ui,shared,shell}` is synced (`cfg.srcDir`, a list).
-  A reusable piece that lives in a domain folder (e.g. `empresas/FiltroDaEmpresa`)
-  is invisible to Claude Design until it moves to ui/shared — that is the point.
+  A reusable piece that lives in a domain folder (e.g. `empresas/InfoRow` before
+  it gave way to `ui/ParesRotuloValor`) is invisible to Claude Design until it
+  moves to ui/shared — that is the point. Since 18/12/2026 (MEL-1473, lote 3)
+  `shared/FiltroDaEmpresa` is in the kit; it imports `empresas/BotoesDoFoco` and
+  `FaixaDoFoco`, which call Server Actions — the source-kit filter only sees
+  direct `@/app` imports, so the `serverActionsShim` in the bundle has to cover
+  this indirect one. Check it on the next sync.
 - Authored previews use hand-written stub data/actions (server actions are
   never actually invoked in the static preview harness) — if real action
   signatures change, previews still compile (esbuild doesn't type-check) but

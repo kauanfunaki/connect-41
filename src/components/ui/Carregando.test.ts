@@ -15,7 +15,7 @@ describe("Carregando", () => {
   });
 
   it("no bloco: a caixa de apoio com o giro escondido do leitor de tela", () => {
-    const h = renderToStaticMarkup(React.createElement(Carregando, { aparencia: "bloco" }, "Lendo o arquivo."));
+    const h = renderToStaticMarkup(React.createElement(Carregando, Object.assign({ aparencia: "bloco" as const }, { children: "Lendo o arquivo." })));
     expect(h.startsWith('<div role="status" aria-live="polite" class="flex items-center gap-3 rounded-md border border-border bg-surface-2')).toBe(true);
     expect(h).toContain("animate-spin motion-reduce:animate-none");
     expect(h).toContain('aria-hidden="true"');
@@ -23,7 +23,7 @@ describe("Carregando", () => {
   });
 
   it("aceita classe de quem monta", () => {
-    const h = renderToStaticMarkup(React.createElement(Carregando, { className: "py-6" }, "x"));
+    const h = renderToStaticMarkup(React.createElement(Carregando, Object.assign({ className: "py-6" }, { children: "x" })));
     expect(h).toContain('class="text-ui text-fg-secondary py-6"');
   });
 });

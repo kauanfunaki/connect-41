@@ -32,7 +32,7 @@ const formulario = React.createElement("form", null, "campos");
 // 18/12/2026, MEL-1473 (lote 3): o PainelDeCadastro (admin) entrou aqui.
 describe("JanelaDeCadastro pelo endereço (voltarPara)", () => {
   it("abre ao lado por padrão, aberto, sem botão, no painel estreito de fundo leve", () => {
-    const h = renderToStaticMarkup(React.createElement(JanelaDeCadastro, { titulo: "Nova tag", voltarPara: "/setor/x/tags" }, formulario));
+    const h = renderToStaticMarkup(React.createElement(JanelaDeCadastro, Object.assign({ titulo: "Nova tag", voltarPara: "/setor/x/tags" }, { children: formulario })));
     expect(h).toContain('data-casca="lado"');
     expect(h).toContain('data-aberta="true"');
     expect(h).toContain('data-largura="max-w-lg"');
@@ -43,23 +43,23 @@ describe("JanelaDeCadastro pelo endereço (voltarPara)", () => {
   });
 
   it("largo ao lado é o max-w-2xl", () => {
-    const h = renderToStaticMarkup(React.createElement(JanelaDeCadastro, { titulo: "Novo usuário", voltarPara: "/admin/usuarios", largo: true }, formulario));
+    const h = renderToStaticMarkup(React.createElement(JanelaDeCadastro, Object.assign({ titulo: "Novo usuário", voltarPara: "/admin/usuarios", largo: true }, { children: formulario })));
     expect(h).toContain('data-largura="max-w-2xl"');
   });
 
   it("no centro é o Modal: max-w-2xl, ou max-w-5xl quando largo", () => {
-    const normal = renderToStaticMarkup(React.createElement(JanelaDeCadastro, { titulo: "Novo treinamento", voltarPara: "/treinamentos", lugar: "centro" }, formulario));
+    const normal = renderToStaticMarkup(React.createElement(JanelaDeCadastro, Object.assign({ titulo: "Novo treinamento", voltarPara: "/treinamentos", lugar: "centro" as const }, { children: formulario })));
     expect(normal).toContain('data-casca="modal"');
     expect(normal).toContain('data-aberta="true"');
     expect(normal).toContain('data-largura="max-w-2xl"');
-    const largo = renderToStaticMarkup(React.createElement(JanelaDeCadastro, { titulo: "Omie", voltarPara: "/admin/integracoes", lugar: "centro", largo: true }, formulario));
+    const largo = renderToStaticMarkup(React.createElement(JanelaDeCadastro, Object.assign({ titulo: "Omie", voltarPara: "/admin/integracoes", lugar: "centro" as const, largo: true }, { children: formulario })));
     expect(largo).toContain('data-largura="max-w-5xl"');
   });
 
   it("fechar volta ao endereço da lista sem rolar", () => {
     fechamentos.length = 0;
     push.mockClear();
-    renderToStaticMarkup(React.createElement(JanelaDeCadastro, { titulo: "Editar tag", voltarPara: "/setor/x/tags?pagina=2" }, formulario));
+    renderToStaticMarkup(React.createElement(JanelaDeCadastro, Object.assign({ titulo: "Editar tag", voltarPara: "/setor/x/tags?pagina=2" }, { children: formulario })));
     fechamentos.at(-1)?.();
     expect(push).toHaveBeenCalledWith("/setor/x/tags?pagina=2", { scroll: false });
   });

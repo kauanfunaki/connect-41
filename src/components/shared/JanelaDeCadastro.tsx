@@ -27,6 +27,9 @@ type PropsDoBotao = {
   voltarPara?: never;
 };
 
+/** O desenho do botão que abre o cadastro (variante, tamanho, classe). */
+export type BotaoDoCadastro = PropsDoBotao["botao"];
+
 /**
  * O cadastro que mora no endereço (`?novo=1`, `?editar=<id>`): a página da
  * lista o desenha quando o endereço pede, sem botão, e fechar volta ao

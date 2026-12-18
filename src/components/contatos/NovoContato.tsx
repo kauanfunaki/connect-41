@@ -1,6 +1,6 @@
 "use client";
 
-import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
+import { JanelaDeCadastro, type BotaoDoCadastro } from "@/components/shared/JanelaDeCadastro";
 import { ContatoForm, type EmpresaDaEscolha } from "@/components/contatos/ContatoForm";
 import type { ActionState } from "@/lib/actionState";
 
@@ -20,7 +20,7 @@ export function NovoContato({
   empresas: EmpresaDaEscolha[];
   empresaInicial: string | null;
   abertaDeInicio?: boolean;
-  botao?: React.ComponentProps<typeof JanelaDeCadastro>["botao"];
+  botao?: BotaoDoCadastro;
 }) {
   return (
     <JanelaDeCadastro rotulo="Novo contato" maxWidth="max-w-2xl" abertaDeInicio={abertaDeInicio} botao={botao}>
