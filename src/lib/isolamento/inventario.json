@@ -1328,6 +1328,7 @@
   "src/app/api/contabil/pagamentos/enviar/route.ts#POST": "generico",
   "src/app/api/contabil/pagamentos/route.ts#GET": "generico",
   "src/app/api/contabil/razao/exportar/route.ts#GET": "generico",
+  "src/app/api/contabil/razao/livro/route.ts#GET": "generico",
   "src/app/api/contabil/regras/route.ts#GET": "generico",
   "src/app/api/contabil/saidas/route.ts#GET": "generico",
   "src/app/api/cron/alerts/route.ts#POST": "revisado: agendador com o CRON_SERVICE_TOKEN, comum à infraestrutura e não a um escritório; percorre todos por desenho e não recebe id",

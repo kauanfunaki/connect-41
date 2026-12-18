@@ -352,6 +352,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.razao.lote.editado": e("editou no razão o"),
   "contabil.razao.lote.excluido": x("excluiu do razão o"),
   "contabil.razao.exportado": o("baixou o arquivo do razão para a Domínio", { comNome: false }),
+  "contabil.razao.livro.emitido": o("emitiu um livro do razão próprio", { comNome: false }),
   "contabil.dominio.enviado": o("enviou ao Contábil o arquivo da Domínio", { chaveDoNome: "nome" }),
   "contabil.dominio.removido": x("removeu do Contábil o arquivo da Domínio"),
   "contabil.dominio.inclusao": e("mudou se o que a Domínio já tem sobe nos lançamentos", { comNome: false }),

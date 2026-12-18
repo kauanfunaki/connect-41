@@ -325,12 +325,12 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
     chave: "contabil_razao",
     titulo: "Razão e saldos",
     caminhos: ["/contabil/razao"],
-    resumo: "O saldo de cada conta no mês e o razão de uma conta, com o saldo anterior e o saldo corrido, a partir dos lançamentos feitos em Lançamentos contábeis.",
+    resumo: "O balancete do mês com as sintéticas, o razão de uma conta com o saldo anterior e o saldo corrido, e os livros (Diário, Razão e balancete) em PDF e planilha, a partir dos lançamentos feitos em Lançamentos contábeis.",
     secoes: [
       {
         titulo: "Como consultar os saldos",
         passos: [
-          "Escolha a empresa e o mês. A aba “Saldos do mês” mostra cada conta com saldo ou movimento: saldo anterior, débitos, créditos e saldo final.",
+          "Escolha a empresa e o mês. A aba “Saldos do mês” é o balancete: cada conta com saldo ou movimento (saldo anterior, débitos, créditos e saldo final) e, em negrito, as sintéticas com a soma das de baixo.",
           "O saldo sai com D (devedor) ou C (credor), como no razão da Domínio.",
           "Clique em “Ver razão” para abrir os lançamentos da conta.",
         ],
@@ -340,6 +340,14 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
         passos: [
           "Abra a aba “Razão da conta” e escolha a conta pela classificação, pelo nome ou pelo código reduzido.",
           "Confira o saldo anterior, cada lançamento do mês com a contrapartida e o saldo depois de cada um.",
+        ],
+      },
+      {
+        titulo: "Como emitir os livros",
+        passos: [
+          "Abra a aba “Livros” e escolha o livro: Livro Diário, Livro Razão ou Balancete.",
+          "Escolha o período em “De” e “Até” (até 12 meses) e, no Diário e no Razão, o “Número do livro”.",
+          "Clique em “Baixar PDF” ou “Baixar planilha (.xlsx)”. O Diário e o Razão saem com o termo de abertura na primeira folha e o de encerramento na última, com o nome empresarial, o CNPJ, o NIRE do cadastro e o número de folhas.",
         ],
       },
     ],

@@ -120,6 +120,11 @@ export async function cadastrosDoRazao(tenantId: string, baseId: string): Promis
 /** Os lotes da empresa no mês, com as partidas e as contas. */
 export async function lotesDoMes(tenantId: string, companyId: string, mes: string): Promise<LoteNaTela[]> {
   const { inicio, fim } = intervaloDoMes(mes);
+  return lotesDoIntervalo(tenantId, companyId, inicio, fim);
+}
+
+/** Os lotes da empresa em [início, fim), com as partidas e as contas. */
+export async function lotesDoIntervalo(tenantId: string, companyId: string, inicio: Date, fim: Date): Promise<LoteNaTela[]> {
   const lotes = await getPrisma().contabilLote.findMany({
     where: { tenantId, companyId, data: { gte: inicio, lt: fim } },
     orderBy: [{ data: "asc" }, { numero: "asc" }],
@@ -139,7 +144,7 @@ export async function lotesDoMes(tenantId: string, companyId: string, mes: strin
 // ─── Razão e saldos ─────────────────────────────────────────────────────────
 
 /** O saldo de cada conta antes de uma data (débitos menos créditos), só das contas com movimento. */
-async function saldosAntes(tenantId: string, companyId: string, antes: Date, contaId?: string): Promise<Map<string, number>> {
+export async function saldosAntes(tenantId: string, companyId: string, antes: Date, contaId?: string): Promise<Map<string, number>> {
   const grupos = await getPrisma().contabilPartida.groupBy({
     by: ["contaId", "natureza"],
     where: { tenantId, data: { lt: antes }, lote: { companyId }, ...(contaId ? { contaId } : {}) },
@@ -185,6 +190,11 @@ export async function razaoNoMes(tenantId: string, companyId: string, contaId: s
 /** O saldo de cada conta com movimento até o fim do mês: anterior, débitos e créditos do mês e final. */
 export async function saldosNoMes(tenantId: string, companyId: string, mes: string): Promise<SaldoDaConta[]> {
   const { inicio, fim } = intervaloDoMes(mes);
+  return saldosNoIntervalo(tenantId, companyId, inicio, fim);
+}
+
+/** O saldo de cada conta com movimento até o fim do intervalo [início, fim). */
+export async function saldosNoIntervalo(tenantId: string, companyId: string, inicio: Date, fim: Date): Promise<SaldoDaConta[]> {
   const [anteriores, doMes] = await Promise.all([
     saldosAntes(tenantId, companyId, inicio),
     getPrisma().contabilPartida.groupBy({ by: ["contaId", "natureza"], where: { tenantId, data: { gte: inicio, lt: fim }, lote: { companyId } }, _sum: { valor: true } }),
