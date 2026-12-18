@@ -328,7 +328,7 @@ export function RichTextEditorTiptap({
       className={`${
         bare
           ? "relative"
-          : "relative border border-border-strong rounded-md bg-input-bg overflow-hidden focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)]"
+          : "relative border border-border-strong rounded-md bg-input-bg overflow-hidden focus-within:border-brand focus-within:shadow-foco"
       }${linha !== null ? " select-none cursor-grabbing" : ""}`}
     >
       {!bare && (

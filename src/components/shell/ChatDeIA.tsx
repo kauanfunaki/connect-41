@@ -948,7 +948,7 @@ export function ChatDeIA({
                   </Button>
                 </div>
               )}
-              <div className="rounded-lg border border-border-strong bg-surface focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)] transition-colors">
+              <div className="rounded-lg border border-border-strong bg-surface focus-within:border-brand focus-within:shadow-foco transition-colors">
                 {arquivos.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2.5">
                     {arquivos.map((f, i) => (

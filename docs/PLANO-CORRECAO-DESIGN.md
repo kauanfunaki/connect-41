@@ -71,6 +71,24 @@ Todos os demais mantiveram o valor. `--fs-body` segue em 15px.
 `vitest run` 18 arquivos / 125 testes passando · `npm run build` completo.
 Conferência visual pendente com o usuário.
 
+### Papel `text-meta` (18/12/2026, MEL-1473, lote 3)
+
+A auditoria dos componentes contou 622 `text-fs-2` (12px) usados como texto
+miúdo de apoio — a data, o autor, a meta da linha —, porque nenhum papel
+cobria esse uso: 12px só existia como selo (`--fs-badge`), meta do Quadro e
+botão compacto. Entrou o papel `--fs-meta` (`text-meta`), no primitivo
+`--fs-2`.
+
+É o primeiro papel com o par de altura de linha (`--text-meta--line-height`,
+16px, o par de 12px na escala do Tailwind): sem ele, a linha de 12px herdava a
+altura do `<body>`, folgada para o tamanho. Por isso a troca do `text-fs-2` não
+é idêntica pixel a pixel — o texto numa linha só fica um pouco mais baixo — e
+vai por tela, no lote 7 da padronização, não por substituição cega. Até lá:
+
+- texto miúdo de apoio novo usa `text-meta`;
+- selo e status seguem em `text-badge`, botão compacto em `text-button-sm`;
+- o `text-fs-2` que já existe fica como está.
+
 ---
 
 ## Etapa 2 — Escala de raio + documentação ✅ EXECUTADA (31/07/2026)

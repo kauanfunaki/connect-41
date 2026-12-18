@@ -193,6 +193,6 @@ export function classesDaCaixa({ compact, erro, disabled }: { compact: boolean; 
   return `flex items-center ${compact ? "h-8 text-ui" : "h-9 text-input"} rounded-md border bg-input-bg transition-colors ${
     erro
       ? "border-danger focus-within:shadow-[0_0_0_3px_var(--c41-danger-bg)]"
-      : "border-border-strong focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)]"
+      : "border-border-strong focus-within:border-brand focus-within:shadow-foco"
   } ${disabled ? "opacity-[var(--c41-disabled-op)] pointer-events-none" : ""}`;
 }
