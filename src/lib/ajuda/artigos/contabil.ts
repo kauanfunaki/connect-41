@@ -80,6 +80,8 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
         passos: [
           "Na aba “Configurações”, confira se a conta bancária está cadastrada e ligada à conta contábil do banco.",
           "Na aba “Importações”, escolha a conta bancária e o arquivo (OFX, PDF ou planilha) e clique em “Importar”.",
+          "Se o extrato já está nos Arquivos da empresa, clique em “Importar dos Arquivos”, escolha a conta e marque um ou mais arquivos: o Connect lê o arquivo de lá, sem baixar. Só aparecem os arquivos das pastas que você vê nos Arquivos, e o que já foi importado vem marcado.",
+          "O extrato que o cliente mandou pelo portal (OFX, ou PDF e planilha com “extrato” no nome do arquivo ou da pasta) aparece em “Enviados pelo cliente para importar”: escolha a conta, se houver mais de uma, e clique em “Importar” no arquivo.",
           "Se o arquivo for de outra conta, ele é recusado. Se não disser todos os dados da conta, confira e clique em “É desta conta: importar”.",
           "Confira o resultado: importadas, já existentes e recusadas por valor suspeito. O aviso de saldo aparece quando o fechamento não bate com o extrato anterior da conta.",
         ],

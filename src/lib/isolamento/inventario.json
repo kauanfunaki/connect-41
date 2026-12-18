@@ -356,6 +356,8 @@
   "src/app/(app)/contabil-core/actions.ts#excluirContaAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#excluirContasEmLoteAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#excluirRegraAction": "generico",
+  "src/app/(app)/contabil-core/actions.ts#extratosNosArquivosAction": "generico",
+  "src/app/(app)/contabil-core/actions.ts#importarDosArquivosAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#liberarParaAutomaticoAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#ligarEmpresaAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#mudarAtivaDaAgenciaAction": "generico",
