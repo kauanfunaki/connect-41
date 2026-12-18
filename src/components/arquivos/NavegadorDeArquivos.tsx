@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition, type KeyboardEvent } from "react";
-import { ChevronsDownUp, Download, Eye, FolderDown, FolderOpen, FolderPlus, Lock, MoveRight, Pencil, Search, Share2, Star, StarOff, Trash2, Upload, Wand2 } from "lucide-react";
+import { useCallback, useMemo, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronsDownUp, Download, Eye, FolderDown, FolderOpen, FolderPlus, LayoutGrid, List, Lock, MoveRight, Pencil, Search, Share2, Star, StarOff, Trash2, Upload, Wand2 } from "lucide-react";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import type { ModoDeExibicao, MudancaDeExibicao, TamanhoDaGrade } from "@/lib/drive/exibicao";
+import { guardarExibicao } from "@/app/(app)/arquivos/exibicaoActions";
+import { GradeDeArquivos, type ItemDaGrade } from "./GradeDeArquivos";
+import { PainelDePrevia, type ArquivoDaPrevia } from "./PainelDePrevia";
 import type { BreadcrumbItem } from "@/components/shared/Breadcrumb";
 import { BotaoDeOrdenar, CabecalhoQueOrdena } from "@/components/shared/CabecalhoQueOrdena";
 import { BarraDoCasco } from "@/components/shared/CascoDaTabela";
@@ -157,6 +162,50 @@ function teclaDaLista(e: KeyboardEvent<HTMLElement>, alternar: (pastaId: string,
   else focar(linhas.find((l) => l.dataset.linha === DA_PASTA + linha.dataset.pai));
 }
 
+const MODOS_DE_EXIBICAO: { key: ModoDeExibicao; label: string; icon: ReactNode; title: string }[] = [
+  { key: "detalhes", label: "Detalhes", icon: <List size={14} aria-hidden />, title: "A lista com as colunas, como o Detalhes do Explorador" },
+  { key: "grade", label: "Grade", icon: <LayoutGrid size={14} aria-hidden />, title: "Cartões com a miniatura: a primeira página do PDF, a foto reduzida" },
+];
+const TAMANHOS_DA_GRADE: { key: TamanhoDaGrade; label: string; title: string }[] = [
+  { key: "p", label: "P", title: "Miniaturas pequenas: mais por fileira, sem a data" },
+  { key: "m", label: "M", title: "Miniaturas médias" },
+  { key: "g", label: "G", title: "Miniaturas grandes, para ler a foto" },
+];
+
+/**
+ * O modo de exibição da pasta aberta (I3): começa no que veio do servidor
+ * (lembrado pela pessoa nesta pasta) e muda na hora ao escolher — a gravação
+ * vai depois, sem esperar. A tela não remonta ao abrir outra pasta (a navegação
+ * é sem recarregar): ao mudar de pasta, recomeça pelo que o servidor mandou.
+ */
+function useExibicao(dados: NavegadorNaTela) {
+  const lugar = dados.pasta?.id ?? null;
+  const vindo = dados.exibicao;
+  const inicial = () => ({ lugar, modo: vindo?.modo ?? ("detalhes" as ModoDeExibicao), sugerir: !!vindo?.sugerirGrade });
+  const [estado, setEstado] = useState(inicial);
+  const [tamanho, setTamanho] = useState<TamanhoDaGrade>(vindo?.tamanho ?? "m");
+  if (estado.lugar !== lugar) setEstado(inicial());
+  const guardar = (m: MudancaDeExibicao) => void guardarExibicao(m).catch(() => undefined);
+  return {
+    disponivel: !!vindo,
+    modo: vindo ? estado.modo : ("detalhes" as ModoDeExibicao),
+    tamanho,
+    sugerir: estado.sugerir && estado.modo === "detalhes",
+    escolherModo(modo: ModoDeExibicao) {
+      setEstado({ lugar, modo, sugerir: false });
+      guardar({ tipo: "modo", pastaId: lugar, modo });
+    },
+    escolherTamanho(t: TamanhoDaGrade) {
+      setTamanho(t);
+      guardar({ tipo: "tamanho", tamanho: t });
+    },
+    dispensar() {
+      setEstado((e) => ({ ...e, sugerir: false }));
+      if (lugar) guardar({ tipo: "dispensar", pastaId: lugar });
+    },
+  };
+}
+
 /** Onde se troca quem vê, para a dica do selo dentro da pasta. */
 const ONDE_TROCAR = "Para trocar, use “⋯ › Compartilhar”.";
 
@@ -225,6 +274,10 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
     [dados, naEmpresa, aPastaNoPortal]
   );
   const arvore = useArvoreDaLista({ escopo: dados.empresa?.id ?? null, raiz, ordem: dados.ordem });
+  // Detalhes ou Grade (18/12/2026, MEL-1478, I3) e a prévia do arquivo aberto ao lado da lista.
+  const exibicao = useExibicao(dados);
+  const [previa, setPrevia] = useState<string | null>(null);
+  const fecharPrevia = useCallback(() => setPrevia(null), []);
 
   // As ações em lote (FUN-1400): a seleção é das pastas e dos arquivos desta
   // página (as pastas desde 18/12/2026, MEL-1476, F1) e, desde a setinha (E1),
@@ -431,6 +484,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
     onVencimento: () => abrir({ tipo: "vencimento", arquivo: a }),
     onMover: () => l.paiId && abrir({ tipo: "moverArquivo", arquivo: { ...a, pastaId: l.paiId } }),
     onExcluir: () => confirmarExclusao("arquivo", a.id, a.nome),
+    onAbrir: () => setPrevia(a.id),
     onTentarDeNovo: a.regra
       ? () =>
           startTransition(async () => {
@@ -489,6 +543,22 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
   const comArrastar = (l: LinhaDaArvore) => (l.tipo === "pasta" || l.tipo === "arquivo" ? { ...atributosDaLinha(l), ...arrastar.daLinha(l) } : atributosDaLinha(l));
 
   const alcance = totalDePaginas(dados.paginacao) > 1 ? "nesta página" : alcanceDaSelecao(escolhidos, arvore.onde) ?? undefined;
+
+  // A grade (I3) mostra só o nível da pasta aberta — as pastas abertas pela setinha ficam para o Detalhes.
+  const itensDaGrade: ItemDaGrade[] = exibicao.modo !== "grade" ? [] : arvore.linhas.flatMap((l): ItemDaGrade[] =>
+    // O cartão leva o arrastar e soltar (G1), sem o nível e o "aberta" do `treegrid`, que não valem num item de lista.
+    l.nivel !== 1 ? [] : l.tipo === "pasta" ? [{ tipo: "pasta", chave: chaveDaLinha(l), p: { ...daPasta(l), linha: { "data-linha": chaveDaLinha(l), ...arrastar.daLinha(l) } } }] : l.tipo === "arquivo" ? [{ tipo: "arquivo", chave: chaveDaLinha(l), p: { ...doArquivo(l), linha: { "data-linha": chaveDaLinha(l), ...arrastar.daLinha(l) } } }] : []
+  );
+  // A prévia passa pelos arquivos da mesma pasta do aberto, na ordem da lista (← e →).
+  const arquivosDaPrevia: ArquivoDaPrevia[] = (() => {
+    if (!previa) return [];
+    const aberta = arvore.linhas.find((l) => l.tipo === "arquivo" && l.arquivo.id === previa);
+    if (!aberta) return [];
+    const paiId = aberta.paiId;
+    const daLista = arvore.linhas.find((l) => l.tipo === "pasta" && l.pasta.id === paiId);
+    const pastaNome = paiId === (pasta?.id ?? null) ? pasta?.nome ?? rotuloDaRaiz : daLista?.tipo === "pasta" ? daLista.pasta.nome : "";
+    return arvore.linhas.flatMap((l) => (l.tipo === "arquivo" && l.paiId === paiId ? [{ p: doArquivo(l), pastaNome }] : []));
+  })();
 
   return (
     <div className="flex flex-col gap-4">
@@ -645,14 +715,36 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
                 Regra de {regras.herdada.pastaNome}
               </Selo>
             )}
-              {!vazio && (
-                <BotaoDeOrdenar
-                  className="ml-auto md:hidden"
-                  opcoes={COLUNAS.map((c) => ({ chave: c.chave, rotulo: c.rotulo, sentido: sentidoDa(c.chave), href: hrefDaOrdem(c.chave) }))}
-                  deSempre={dados.ordem ? { href: enderecoDaPasta(base, pasta?.id ?? null, { ordem: ORDEM_DE_SEMPRE }) } : undefined}
-                />
+              {exibicao.sugerir && (
+                // A sugestão discreta (I3): a maioria aqui é foto ou PDF. Nunca troca sozinha.
+                <span className="inline-flex flex-wrap items-center gap-x-1.5 text-helper text-fg-muted">
+                  <LayoutGrid size={13} aria-hidden /> Quase tudo aqui é foto ou PDF.
+                  <Button type="button" variant="linkMuted" size="xs" onClick={() => exibicao.escolherModo("grade")}>
+                    Ver em grade
+                  </Button>
+                  <span aria-hidden>·</span>
+                  <Button type="button" variant="linkMuted" size="xs" onClick={exibicao.dispensar}>
+                    Não sugerir nesta pasta
+                  </Button>
+                </span>
               )}
-              {comSelecao && <span className="md:hidden">{escolherTodos("arquivos-escolher-todos-celular", { label: nomeDaSelecao })}</span>}
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                {!vazio && (
+                  <BotaoDeOrdenar
+                    // A grade não tem cabeçalho para clicar: o "Ordenar" fica à vista em todo tamanho de tela.
+                    className={exibicao.modo === "grade" ? undefined : "md:hidden"}
+                    opcoes={COLUNAS.map((c) => ({ chave: c.chave, rotulo: c.rotulo, sentido: sentidoDa(c.chave), href: hrefDaOrdem(c.chave) }))}
+                    deSempre={dados.ordem ? { href: enderecoDaPasta(base, pasta?.id ?? null, { ordem: ORDEM_DE_SEMPRE }) } : undefined}
+                  />
+                )}
+                {exibicao.disponivel && exibicao.modo === "grade" && !vazio && (
+                  // No celular são sempre duas por fileira: o tamanho não muda nada lá.
+                  <SegmentedControl className="max-sm:hidden" label="Tamanho da miniatura" active={exibicao.tamanho} items={TAMANHOS_DA_GRADE} onChange={exibicao.escolherTamanho} />
+                )}
+                {exibicao.disponivel && !vazio && <SegmentedControl label="Modo de exibição" active={exibicao.modo} items={MODOS_DE_EXIBICAO} onChange={exibicao.escolherModo} />}
+              </div>
+              {/* Na grade não há cabeçalho: o "Selecionar tudo" fica à vista também no computador. */}
+              {comSelecao && <span className={exibicao.modo === "grade" ? undefined : "md:hidden"}>{escolherTodos("arquivos-escolher-todos-celular", { label: nomeDaSelecao })}</span>}
             </div>
           )}
           </>
@@ -667,6 +759,14 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
             icon={<FolderOpen />}
             title={pasta ? "Pasta vazia" : "Nenhuma pasta ainda"}
             description={!podeMexer ? "Nada por aqui ainda." : pasta ? "Use “Enviar arquivos” ou “Nova pasta”, aqui em cima, para encher esta pasta." : "Use “Nova pasta”, aqui em cima, para criar a primeira e organizar os arquivos."}
+          />
+        ) : exibicao.modo === "grade" ? (
+          <GradeDeArquivos
+            itens={itensDaGrade}
+            tamanho={exibicao.tamanho}
+            comSelecao={!comSelecao ? "nenhuma" : escolhidos.size > 0 ? "com-itens" : "vazia"}
+            doConnect={doConnect}
+            rotulo={pasta ? `Pastas e arquivos de “${pasta.nome}”` : "Pastas"}
           />
         ) : (
           <>
@@ -873,6 +973,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
           }}
         />
       )}
+      {previa && <PainelDePrevia arquivos={arquivosDaPrevia} id={previa} onTrocar={setPrevia} onFechar={fecharPrevia} />}
       {confirmacao}
     </div>
   );

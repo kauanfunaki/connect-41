@@ -17,6 +17,9 @@ import { armazenamentoDoDrive } from "./servidor";
 const LOTE_DE_ARQUIVOS = 500;
 const LOTE_DE_PASTAS = 50;
 
+/** O arquivo e a miniatura dele (18/12/2026, MEL-1478), quando tem: saem juntos. */
+const chavesDoArquivo = (a: { storageKey: string; thumbnailKey: string | null }) => (a.thumbnailKey ? [a.storageKey, a.thumbnailKey] : [a.storageKey]);
+
 export async function esvaziarLixeiraVencida(agora = new Date()): Promise<{ arquivos: number; pastas: number }> {
   const prisma = getPrisma();
   const limite = new Date(agora.getTime() - DIAS_NA_LIXEIRA * 86_400_000);
@@ -24,12 +27,12 @@ export async function esvaziarLixeiraVencida(agora = new Date()): Promise<{ arqu
   // Arquivos excluídos um a um.
   const arquivos = await prisma.driveFile.findMany({
     where: { deletedAt: { lt: limite } },
-    select: { id: true, storageKey: true },
+    select: { id: true, storageKey: true, thumbnailKey: true },
     take: LOTE_DE_ARQUIVOS,
   });
   if (arquivos.length > 0) {
     await prisma.driveFile.deleteMany({ where: { id: { in: arquivos.map((a) => a.id) } } });
-    await armazenamentoDoDrive.apagarArquivos(arquivos.map((a) => a.storageKey));
+    await armazenamentoDoDrive.apagarArquivos(arquivos.flatMap(chavesDoArquivo));
   }
 
   // Pastas excluídas: a subárvore vai junto (o banco apaga em cascata as
@@ -59,10 +62,10 @@ export async function esvaziarLixeiraVencida(agora = new Date()): Promise<{ arqu
     }
     const dentro = await prisma.driveFile.findMany({
       where: { folderId: { in: subarvore } },
-      select: { storageKey: true },
+      select: { storageKey: true, thumbnailKey: true },
     });
     await prisma.driveFolder.delete({ where: { id: raiz.id } }).catch(() => undefined);
-    await armazenamentoDoDrive.apagarArquivos(dentro.map((a) => a.storageKey));
+    await armazenamentoDoDrive.apagarArquivos(dentro.flatMap(chavesDoArquivo));
     pastasApagadas++;
   }
 

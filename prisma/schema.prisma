@@ -13917,6 +13917,13 @@ model DriveFile {
   sigilosaCifrada String?   @db.Text
   /// Quando a nota foi gravada pela última vez.
   sigilosaEm      DateTime?
+  /// A miniatura da grade dos Arquivos (18/12/2026, MEL-1478): WebP de até
+  /// 320 px, gravada no mesmo armazenamento do arquivo ("s3:<tenantId>/<uuid>.webp"
+  /// ou "<tenantId>/<uuid>.webp" sob storage/drive). Nula enquanto não há.
+  thumbnailKey    String?   @db.VarChar(255)
+  /// Quando a miniatura foi tentada. Com `thumbnailKey` nula, não deu (tipo sem
+  /// miniatura, arquivo grande demais ou falha): o script não tenta de novo.
+  thumbnailAt     DateTime?
 
   tenant           Tenant            @relation(fields: [tenantId], references: [id])
   folder           DriveFolder       @relation(fields: [folderId], references: [id], onDelete: Cascade)
