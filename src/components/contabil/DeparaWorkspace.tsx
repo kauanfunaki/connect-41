@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Selo } from "@/components/ui/Selo";
@@ -151,7 +152,7 @@ function ParaADominio({ painel: p, lancamentos, exportar }: { painel: PainelDoCo
   const plano = p.contas.length ? new Set(p.contas.map((c) => c.reduzido)) : null;
   const historicos = p.historicos.length ? new Set(p.historicos.map((h) => h.codigo)) : null;
   const arquivos = arquivosParaADominio(lancamentos, p.pendencias, plano, historicos);
-  return <section aria-label="Para a Domínio" className="rounded-lg border border-border bg-surface p-4 space-y-3">
+  return <Card as="section" aria-label="Para a Domínio" className="p-4 space-y-3">
     <h3 className="text-card-title font-semibold">Para a Domínio</h3>
     {!p.configuracao.modelos.codigoFilial && <Aviso tom="atencao">A empresa não tem o código da filial na Domínio (cadastro da empresa, aba SPED): a coluna Matriz/Filial vai em branco.</Aviso>}
     <ul className="divide-y divide-border">
@@ -166,5 +167,5 @@ function ParaADominio({ painel: p, lancamentos, exportar }: { painel: PainelDoCo
         </span>}
       </li>)}
     </ul>
-  </section>;
+  </Card>;
 }

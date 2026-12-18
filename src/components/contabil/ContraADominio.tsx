@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
@@ -86,7 +87,7 @@ function ArquivoDaDominio({ titulo, tipo, arquivo, vazio, descricao, aceita, emp
       if (entrada.current) entrada.current.value = "";
     }
   }
-  return <div className="rounded-lg border border-border bg-surface p-4 space-y-2">
+  return <Card className="p-4 space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-card-title font-semibold">{titulo}</h3>
       {arquivo ? <Selo tom="sucesso">Enviado</Selo> : <Selo>Não enviado</Selo>}
@@ -97,5 +98,5 @@ function ArquivoDaDominio({ titulo, tipo, arquivo, vazio, descricao, aceita, emp
       <Button size="sm" variant="secondary" loading={enviando} onClick={() => entrada.current?.click()}><Upload size={14} aria-hidden />{arquivo ? "Enviar de novo" : tipo === "sped" ? "Enviar o SPED da Domínio" : "Enviar o relatório de entradas"}</Button>
       {arquivo && remover && <Button size="sm" variant="ghost" onClick={() => remover(arquivo)}>Remover</Button>}
     </div>}
-  </div>;
+  </Card>;
 }
