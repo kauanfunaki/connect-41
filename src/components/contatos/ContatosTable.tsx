@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { AcoesDeLinha } from "@/components/shared/AcoesDeLinha";
-import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TextoDaCelula, CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaNoDesktop, TextoDaCelula, CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { Selo } from "@/components/ui/Selo";
 import { Modal } from "@/components/ui/Modal";
@@ -196,12 +196,12 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
         ))}
       </CartoesNoCelular>
 
-      <div className="c41-tabela scroll-x overflow-x-auto hidden md:block">
+      <TabelaNoDesktop padrao className="scroll-x">
         <table className="w-full min-w-180">
           <thead>
             <tr className="border-b border-border bg-table-header-bg">
               {podeEditar && (
-                <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
+                <th className={COLUNA_PELO_CONTEUDO}>
                   <Checkbox
                     aria-label="Marcar todos os contatos desta página"
                     checked={marcados.size === linhas.length && linhas.length > 0}
@@ -209,39 +209,39 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
                   />
                 </th>
               )}
-              <th className="px-4 py-3">Nome</th>
-              <th className="px-4 py-3">Empresa</th>
-              <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>Papel</th>
-              <th className="px-4 py-3">Contato</th>
-              {podeEditar && <CabecalhoDeAcoes className="px-4 py-3 sticky right-0 z-10 bg-table-header-bg" />}
+              <th>Nome</th>
+              <th>Empresa</th>
+              <th className={COLUNA_PELO_CONTEUDO}>Papel</th>
+              <th>Contato</th>
+              {podeEditar && <CabecalhoDeAcoes className="sticky right-0 z-10 bg-table-header-bg" />}
             </tr>
           </thead>
           <tbody>
             {linhas.map((c) => (
               <tr key={c.id} className="border-b border-border last:border-0 transition-colors hover:bg-surface-hover">
                 {podeEditar && (
-                  <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <Checkbox aria-label={`Marcar ${c.name}`} checked={marcados.has(c.id)} onChange={(e) => marcar(c.id, e.target.checked)} />
                   </td>
                 )}
-                <td className="px-4 py-3">
+                <td>
                   <span className="block font-medium text-fg">{c.name}</span>
                   {principal(c)?.cargo && <span className="block text-helper text-fg-muted">{principal(c)?.cargo}</span>}
                   {!c.active && <Selo className="mt-1">Inativo</Selo>}
                 </td>
-                <td className="px-4 py-3">{empresaDaLinha(c)}</td>
-                <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
+                <td>{empresaDaLinha(c)}</td>
+                <td className={COLUNA_PELO_CONTEUDO}>
                   <Papeis papeis={principal(c)?.papeis ?? []} />
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   {contatoDe(c) ? <TextoDaCelula>{contatoDe(c)}</TextoDaCelula> : <span className="text-fg-muted">—</span>}
                 </td>
-                {podeEditar && <td className={`px-4 py-3 sticky right-0 bg-surface ${COLUNA_PELO_CONTEUDO}`}>{acoes(c)}</td>}
+                {podeEditar && <td className={`sticky right-0 bg-surface ${COLUNA_PELO_CONTEUDO}`}>{acoes(c)}</td>}
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaNoDesktop>
 
       <BulkActionBar count={marcados.size} onClear={limparMarcados} alcance={empresaDoFiltro ? "nesta página, só na empresa do filtro" : `nesta página, em todas as empresas deles (${empresasDosMarcados})`}>
         <Select aria-label="Papel" value={papelDoLote} onChange={(e) => setPapelDoLote(e.target.value)} disabled={gravando} className="w-44">

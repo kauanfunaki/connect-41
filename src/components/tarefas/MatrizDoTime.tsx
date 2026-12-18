@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { UserX, Users } from "lucide-react";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { SITUACOES_DO_TIME, type LinhaDoTime, type SituacaoDoTime } from "@/lib/meuDia";
 
 /**
@@ -116,9 +117,10 @@ export function MatrizDoTime({
         <span className="text-fs-2 text-fg-muted">Clique num número para ver os itens</span>
       </header>
       {/* No celular a tabela rola de lado dentro do cartão, sem empurrar a
-          página; sem a sombra própria da tabela padrão, que já está no cartão. */}
-      <div className="c41-tabela scroll-x overflow-x-auto" style={{ boxShadow: "none" }}>
-        <table className="w-full min-w-[720px]">
+          página; sem a borda própria da tabela padrão, que já está no cartão
+          (a sombra dela fica cortada pelo `overflow-hidden` do cartão). */}
+      <TabelaPadrao className="scroll-x rounded-t-none border-0">
+        <table className="w-full min-w-180">
           <thead>
             <tr>
               <th scope="col">Pessoa</th>
@@ -136,7 +138,7 @@ export function MatrizDoTime({
             {linhas.map((l) => linha(l, false))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
     </section>
   );
 }

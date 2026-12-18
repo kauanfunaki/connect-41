@@ -15,7 +15,7 @@ import { AvatarImage } from "@/components/shared/AvatarImage";
 import { maskCpf } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { enderecoDe } from "@/lib/enderecoCurto";
-import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaNoDesktop, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 
 type Row = {
   id: string;
@@ -40,15 +40,9 @@ type Props = {
   canCreate: boolean;
   showLinkedUser?: boolean;
   definirAtivoPessoasEmMassa: (ids: string[], ativo: boolean) => Promise<{ error: string } | void>;
-  /**
-   * Dentro do `CascoDaTabela` (Colaboradores de clientes, 07/10/2026): no
-   * computador quem desenha a moldura é o casco, junto com a barra; no celular
-   * a barra é um cartão próprio, e a lista de cartões ganha o seu.
-   */
-  noCasco?: boolean;
 };
 
-export function PessoasTable({ people, canCreate, showLinkedUser = false, definirAtivoPessoasEmMassa, noCasco = false }: Props) {
+export function PessoasTable({ people, canCreate, showLinkedUser = false, definirAtivoPessoasEmMassa }: Props) {
   const [selected, setSelected] = useSelecaoDasLinhas(people.map((linha) => linha.id));
   // Um diálogo só, servindo a ação em massa e a da linha — duas confirmações separadas
   // divergiriam no texto na primeira alteração.
@@ -186,16 +180,14 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
 
   return (
     <>
-      {/* `c41-tabela`: dentro do `CascoDaTabela`, no computador, o casco é o
-          cartão e este perde borda, fundo e sombra (globals.css). */}
-      <div className={noCasco ? "" : `c41-tabela ${MOLDURA}`}>
-        {people.length === 0 ? (
+      {people.length === 0 ? (
           <EmptyState icon={<Users />} title="Nenhuma pessoa encontrada" />
         ) : (
           <>
           {/* Abaixo de md, cartões; de md para cima, a tabela. As duas
-              compartilham a seleção — quem esconde uma delas é o CSS. */}
-          <div className={`md:hidden ${noCasco ? MOLDURA : ""}`.trim()}>
+              compartilham a seleção — quem esconde uma delas é o CSS. No
+              celular o casco não desenha nada: a pilha leva a moldura dela. */}
+          <div className={`md:hidden ${MOLDURA}`}>
             {canCreate && (
               <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-border bg-table-header-bg">
                 <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Selecionar todas" />
@@ -210,7 +202,9 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
           {/* Sem funil nas colunas: a lista é paginada (20 por página), e o funil
               do navegador filtraria só a página aberta. O de tabela paginada é o
               `FiltroDaColunaNaUrl`, que depende da página filtrar no servidor. */}
-          <div className="c41-tabela scroll-x overflow-x-auto hidden md:block">
+          {/* `TabelaNoDesktop padrao`: dentro do `CascoDaTabela`, no computador, o
+              casco é o cartão e a tabela perde borda, fundo e sombra (globals.css). */}
+          <TabelaNoDesktop padrao className="scroll-x">
           {/* Pente fino de 05/12/2026 (BUG-1077), no padrão de Tabelas (MEL-1067):
               colunas curtas pelo conteúdo, e-mail e empresa numa linha com a
               dica, "Criada em" só a partir de 1280px e as ações fixas à
@@ -220,19 +214,19 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
             <thead>
               <tr className="border-b border-border bg-table-header-bg">
                 {canCreate && (
-                  <th className="w-10 px-4 py-3">
+                  <th className="w-10">
                     <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Selecionar todas" />
                   </th>
                 )}
-                <th className="px-4 py-3">Nome</th>
-                <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>Status</th>
-                <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>CPF</th>
-                <th className="px-4 py-3">E-mail</th>
-                <th className="px-4 py-3">
+                <th>Nome</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Status</th>
+                <th className={COLUNA_PELO_CONTEUDO}>CPF</th>
+                <th>E-mail</th>
+                <th>
                   {showLinkedUser ? "Conta de acesso" : "Empresa"}
                 </th>
-                <th className={`px-4 py-3 hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>Criada em</th>
-                <CabecalhoDeAcoes className="px-4 py-3 sticky right-0 z-10 bg-table-header-bg" />
+                <th className={`hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>Criada em</th>
+                <CabecalhoDeAcoes className="sticky right-0 z-10 bg-table-header-bg" />
               </tr>
             </thead>
             <tbody>
@@ -244,27 +238,27 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
                   }`}
                 >
                   {canCreate && (
-                    <td className="px-4 py-3">
+                    <td>
                       <Checkbox checked={selected.has(p.id)} onChange={() => toggleOne(p.id)} aria-label={`Selecionar ${p.name}`} />
                     </td>
                   )}
-                  <td className="px-4 py-3">
+                  <td>
                     <Link href={enderecoDe("pessoa", p)} className="flex items-center gap-2.5 font-medium text-fg hover:text-brand transition-colors">
                       <AvatarImage src={p.photoUrl} name={p.name} size={28} shape="circle" fontSize={11} />
                       {p.name}
                     </Link>
                   </td>
-                  <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <StatusDot
                       color={p.active ? "var(--c41-success)" : "var(--c41-fg-muted)"}
                       label={p.active ? "Ativo" : "Inativo"}
                     />
                   </td>
-                  <td className={`px-4 py-3 text-fg-secondary tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(p.cpf)}</td>
-                  <td className="px-4 py-3 text-fg-secondary">
+                  <td className={`text-fg-secondary tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(p.cpf)}</td>
+                  <td className="text-fg-secondary">
                     <TextoDaCelula largura="max-w-56" title={p.email ?? undefined}>{p.email ?? "—"}</TextoDaCelula>
                   </td>
-                  <td className="px-4 py-3 text-fg-secondary">
+                  <td className="text-fg-secondary">
                     {showLinkedUser ? (
                       p.linkedUserName ? (
                         <TextoDaCelula largura="max-w-48" title={p.linkedUserName}>{p.linkedUserName}</TextoDaCelula>
@@ -281,9 +275,9 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
                       "—"
                     )}
                   </td>
-                  <td className={`px-4 py-3 text-fg-secondary tnum hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>{p.createdAtLabel}</td>
+                  <td className={`text-fg-secondary tnum hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>{p.createdAtLabel}</td>
                   <td
-                    className={`px-4 py-3 sticky right-0 z-10 ${COLUNA_PELO_CONTEUDO} ${
+                    className={`sticky right-0 z-10 ${COLUNA_PELO_CONTEUDO} ${
                       selected.has(p.id) ? "bg-selected-bg" : "bg-surface"
                     }`}
                   >
@@ -299,10 +293,9 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
               ))}
             </tbody>
           </table>
-          </div>
+          </TabelaNoDesktop>
           </>
         )}
-      </div>
 
       <BulkActionBar count={selected.size} onClear={() => setSelected(new Set())}>
         <Button

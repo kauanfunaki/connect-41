@@ -4,6 +4,7 @@ import { formatCalendarDate } from "@/lib/format";
 import { DeleteEntityMenu } from "@/components/kanban/DeleteEntityMenu";
 import { SeloAutomatico } from "@/components/kanban/SeloAutomatico";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { confirmacaoDaExclusaoDaTarefa } from "@/lib/kanban/exclusaoDeTarefa";
 import type { PipelineState } from "@/app/(app)/kanban/actions";
 
@@ -52,7 +53,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
  *
  * Era uma pilha de linhas-link sem cabeçalho (até 30/09) — as duas datas
  * apareciam lado a lado sem dizer qual era qual. Virou tabela no casco padrão
- * (`.c41-tabela`), com o nome como link e o "…" na última célula; antes o menu
+ * (`TabelaPadrao`), com o nome como link e o "…" na última célula; antes o menu
  * flutuava por cima da linha, porque a linha inteira era um <Link> e botão
  * dentro de link é HTML inválido. No celular ficam só o nome e o menu, como antes.
  *
@@ -77,29 +78,27 @@ export function ListsTable({ lists, basePath, deleteAction, pastaBasePath }: Pro
         },
       }))}
     >
-      <div className="c41-tabela overflow-x-auto bg-surface border border-border rounded-lg">
+      <TabelaPadrao>
         <table className="w-full">
           <thead>
-            <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
-              <th className="px-4 py-3">
+            <tr>
+              <th>
                 <FiltroDaColuna rotulo="Tarefa" chave="lista" />
               </th>
               {comPasta && (
-                <th className="px-4 py-3 w-48 hidden sm:table-cell">
+                <th className="w-48 hidden sm:table-cell">
                   <FiltroDaColuna rotulo="Pasta" chave="pasta" />
                 </th>
               )}
-              <th className="px-4 py-3 w-44 hidden sm:table-cell">Progresso</th>
-              <th className="px-4 py-3 w-28 hidden md:table-cell">
+              <th className="w-44 hidden sm:table-cell">Progresso</th>
+              <th className="w-28 hidden md:table-cell">
                 <FiltroDaColuna rotulo="Início" chave="inicio" tipo="data" />
               </th>
-              <th className="px-4 py-3 w-28 hidden md:table-cell">
+              <th className="w-28 hidden md:table-cell">
                 <FiltroDaColuna rotulo="Término" chave="termino" tipo="data" align="right" />
               </th>
               {deleteAction && (
-                <th className="px-4 py-3 w-28">
-                  <span className="sr-only">Ações</span>
-                </th>
+                <CabecalhoDeAcoes />
               )}
             </tr>
           </thead>
@@ -108,20 +107,20 @@ export function ListsTable({ lists, basePath, deleteAction, pastaBasePath }: Pro
               const pct = l.total > 0 ? Math.round((l.done / l.total) * 100) : 0;
               return (
                 <LinhaFiltravel key={l.id} id={l.id} className="border-b border-border">
-                  <td className="px-4 py-2.5">
+                  <td>
                     <Link
                       href={`${basePath}/${l.id}`}
                       className="inline-flex items-center gap-2 max-w-full font-medium text-fg hover:text-brand transition-colors"
                     >
-                      <span className="w-[9px] h-[9px] rounded-full flex-shrink-0" style={{ background: l.color ?? "var(--c41-sector-gestao)" }} />
-                      <span className="truncate max-w-[28rem]" title={l.name}>
+                      <span className="size-2.25 rounded-full flex-shrink-0" style={{ background: l.color ?? "var(--c41-sector-gestao)" }} />
+                      <span className="truncate max-w-112" title={l.name}>
                         {l.name}
                       </span>
                     </Link>
                     {l.automatica && <SeloAutomatico className="ml-2 align-middle" />}
                   </td>
                   {comPasta && (
-                    <td className="px-4 py-2.5 hidden sm:table-cell">
+                    <td className="hidden sm:table-cell">
                       {l.pasta ? (
                         <Link
                           href={`${pastaBasePath}/${l.pasta.id}`}
@@ -137,7 +136,7 @@ export function ListsTable({ lists, basePath, deleteAction, pastaBasePath }: Pro
                       )}
                     </td>
                   )}
-                  <td className="px-4 py-2.5 hidden sm:table-cell">
+                  <td className="hidden sm:table-cell">
                     {l.total > 0 ? (
                       <div className="flex items-center gap-2">
                         <div className="w-24 h-1.5 rounded-full bg-surface-hover overflow-hidden">
@@ -151,14 +150,14 @@ export function ListsTable({ lists, basePath, deleteAction, pastaBasePath }: Pro
                       <span className="text-fg-muted">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-fg-muted whitespace-nowrap hidden md:table-cell">
+                  <td className="text-fg-muted whitespace-nowrap hidden md:table-cell">
                     {l.startDate ? formatCalendarDate(l.startDate, DATA_CURTA) : "—"}
                   </td>
-                  <td className="px-4 py-2.5 text-fg-muted whitespace-nowrap hidden md:table-cell">
+                  <td className="text-fg-muted whitespace-nowrap hidden md:table-cell">
                     {l.endDate ? formatCalendarDate(l.endDate, DATA_CURTA) : "—"}
                   </td>
                   {deleteAction && (
-                    <td className="px-4 py-2.5">
+                    <td className={COLUNA_PELO_CONTEUDO}>
                       {/* A lista automática não se exclui: desliga-se a abertura automática. */}
                       {!l.automatica && <DeleteEntityMenu
                         kind="tarefa"
@@ -173,7 +172,7 @@ export function ListsTable({ lists, basePath, deleteAction, pastaBasePath }: Pro
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
     </TabelaFiltravel>
   );
 }
