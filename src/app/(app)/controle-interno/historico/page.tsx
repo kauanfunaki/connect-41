@@ -7,7 +7,7 @@ import { formatInstantDate } from "@/lib/format";
 import { historicoTech, opcoesTech } from "@/lib/tech-interno/servidor";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Button } from "@/components/ui/Button";
+import { Pagination } from "@/components/shared/Pagination";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CascoDaTabela } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -84,9 +84,6 @@ export default async function HistoricoTechPage({ searchParams }: { searchParams
           </table></TabelaNoDesktop>
         </>}
     </CascoDaTabela>
-    {pages > 1 && <nav aria-label="Paginação" className="mt-4 flex flex-wrap items-center justify-end gap-3 text-helper">
-      {page > 1 && <Button variant="secondary" size="sm" href={hrefPagina(page - 1)}>Anterior</Button>}
-      <span>Página {page} de {pages}</span>{page < pages && <Button variant="secondary" size="sm" href={hrefPagina(page + 1)}>Próxima</Button>}
-    </nav>}
+    <Pagination page={page} totalPages={pages} buildHref={hrefPagina} />
   </PageContainer>;
 }

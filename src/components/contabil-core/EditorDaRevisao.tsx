@@ -12,6 +12,7 @@ import { RadioGroup } from "@/components/ui/RadioGroup";
 import { Selo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { Pagination } from "@/components/shared/Pagination";
 import { dataBr, moedaDoRelatorio as moeda, plural } from "@/lib/contabil-core/conciliacao/telaDaConciliacao";
 import {
   TODAS_AS_CONTAS,
@@ -56,22 +57,12 @@ type Props = {
 
 const CARTAO = "flex gap-3 rounded-md border p-3 text-ui";
 
+/**
+ * O `Pagination` local, compacto (18/12/2026, MEL-1473): era um "Anterior / Próxima" à mão. A página do
+ * `paginaDe` conta do zero; a do `Pagination`, do um. Com uma página só, a linha some, como em toda lista.
+ */
 function Paginacao({ total, pagina, paginas, onPagina, rotulo }: { total: number; pagina: number; paginas: number; onPagina: (p: number) => void; rotulo: string }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-micro text-fg-muted">
-      <span>
-        {plural(total, "lançamento", "lançamentos")} · Página {pagina + 1} de {paginas}
-      </span>
-      <div className="flex gap-1" role="group" aria-label={`Páginas: ${rotulo}`}>
-        <Button type="button" size="xs" variant="secondary" disabled={pagina === 0} onClick={() => onPagina(pagina - 1)}>
-          Anterior
-        </Button>
-        <Button type="button" size="xs" variant="secondary" disabled={pagina + 1 >= paginas} onClick={() => onPagina(pagina + 1)}>
-          Próxima
-        </Button>
-      </div>
-    </div>
-  );
+  return <Pagination compacta page={pagina + 1} totalPages={paginas} total={total} rotulo="lançamentos" aoMudar={(p) => onPagina(p - 1)} rotuloDaNavegacao={`Páginas: ${rotulo}`} />;
 }
 
 export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistrar }: Props) {

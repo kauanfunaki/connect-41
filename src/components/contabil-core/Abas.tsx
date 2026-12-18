@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Pagination } from "@/components/shared/Pagination";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
@@ -115,15 +115,8 @@ function Paginacao({ c, aba, total, pagina = c.pagina, porPagina = POR_PAGINA }:
     if (aba === "extrato" && c.porPagina) q.set("por", String(c.porPagina));
     return `/contabil-core?${q}`;
   };
-  return (
-    <nav className="mt-3 flex items-center gap-3 text-ui" aria-label="Páginas">
-      {pagina > 1 && <Link href={href(pagina - 1)} className="text-brand hover:underline">Anterior</Link>}
-      <span className="text-fg-muted">
-        Página {pagina} de {paginas} · {total} itens
-      </span>
-      {pagina < paginas && <Link href={href(pagina + 1)} className="text-brand hover:underline">Próxima</Link>}
-    </nav>
-  );
+  // O `Pagination` do app (18/12/2026, MEL-1473): eram dois links soltos em volta do texto.
+  return <Pagination page={pagina} totalPages={paginas} total={total} buildHref={href} />;
 }
 
 // ─── Painel ───────────────────────────────────────────────────────────────

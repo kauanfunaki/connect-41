@@ -1,10 +1,8 @@
 "use client";
-import { isValidElement, useState } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { Button } from "@/components/ui/Button";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
-import { TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
+import { TabelaDeDados, type LinhaDaTabela } from "@/components/shared/TabelaDeDados";
 
 export function hrefContabil(params: URLSearchParams, mudar: Record<string, string | undefined>) {
   const q = new URLSearchParams(params);
@@ -32,29 +30,21 @@ export function FiltrosContabeis({ filtros = [], children }: { filtros?: { chave
     {children}
   </div>;
 }
-function textoDaCelula(v: React.ReactNode): string {
-  if (typeof v === "string" || typeof v === "number") return String(v);
-  if (Array.isArray(v)) return v.map(textoDaCelula).join(" ");
-  if (isValidElement<{ children?: React.ReactNode }>(v)) return textoDaCelula(v.props.children);
-  return "";
-}
-type PropsTabela = { colunas: string[]; linhas: { id: string; celulas: React.ReactNode[] }[]; vazio?: string; descricaoVazio?: string; pesquisar?: boolean; local?: boolean };
+type PropsTabela = { colunas: string[]; linhas: LinhaDaTabela[]; vazio?: string; descricaoVazio?: string; pesquisar?: boolean; local?: boolean };
+/**
+ * A tabela do Contábil: desde 18/12/2026 (MEL-1473, lote 3) é a `TabelaDeDados`
+ * com a barra do casco — a busca nas linhas carregadas (`pesquisar`) e a
+ * contagem —, de 50 em 50. A página mora na URL (`?pagina=`), ou no estado da
+ * tela com `local`. Era a busca solta em cima, uma moldura à mão em volta da
+ * `TabelaFiscal` e o "Anterior / Próxima" escrito à mão embaixo.
+ */
 export function TabelaContabil({ colunas, linhas, vazio = "Nenhum registro neste filtro.", pesquisar = false, local = false }: PropsTabela) {
   const params = useSearchParams();
-  const [busca, setBusca] = useState("");
-  const [paginaLocal, setPaginaLocal] = useState(1);
-  const filtradas = pesquisar && busca.trim() ? linhas.filter((l) => l.celulas.map(textoDaCelula).join(" ").toLowerCase().includes(busca.trim().toLowerCase())) : linhas;
-  const paginas = Math.max(1, Math.ceil(filtradas.length / 50));
-  const pagina = Math.min(paginas, local ? paginaLocal : Math.max(1, Math.trunc(Number(params.get("pagina"))) || 1));
-  return <div className="space-y-3">
-    {/* A busca do app, com lupa e o "limpar" (02/12/2026, melhoria-977): era um rótulo de 12px sobre um `Input` cru. */}
-    {pesquisar && <CampoDeBusca compact value={busca} onChange={(e) => { setBusca(e.target.value); setPaginaLocal(1); }} aria-label="Buscar nos registros carregados" placeholder="Buscar nesta lista" className="w-72 max-w-full" />}
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface"><TabelaFiscal colunas={colunas} linhas={filtradas.slice((pagina - 1) * 50, pagina * 50)} vazio={vazio} descricaoVazio="" /></div>
-    <div className="flex flex-wrap justify-between items-center gap-2 text-helper text-fg-secondary">
-      <span>{filtradas.length} registro(s) · Página {pagina} de {paginas}</span>
-      {paginas > 1 && <span className="flex gap-2"><Button variant="secondary" size="sm" disabled={pagina <= 1} onClick={local ? () => setPaginaLocal(pagina - 1) : undefined} href={!local && pagina > 1 ? hrefContabil(new URLSearchParams(params.toString()), { pagina: String(pagina - 1) }) : undefined}>Anterior</Button><Button variant="secondary" size="sm" disabled={pagina >= paginas} onClick={local ? () => setPaginaLocal(pagina + 1) : undefined} href={!local && pagina < paginas ? hrefContabil(new URLSearchParams(params.toString()), { pagina: String(pagina + 1) }) : undefined}>Próxima</Button></span>}
-    </div>
-  </div>;
+  const paginaNoEndereco = local ? undefined : {
+    atual: Math.max(1, Math.trunc(Number(params.get("pagina"))) || 1),
+    buildHref: (n: number) => hrefContabil(new URLSearchParams(params.toString()), { pagina: String(n) }),
+  };
+  return <TabelaDeDados colunas={colunas} linhas={linhas} vazio={vazio} rotulo={{ um: "registro", varios: "registros" }} busca={pesquisar ? {} : undefined} paginaNoEndereco={paginaNoEndereco} />;
 }
 
 export function TabelaContabilDoMotor(props: PropsTabela) {

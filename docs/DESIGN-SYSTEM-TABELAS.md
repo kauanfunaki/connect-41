@@ -323,3 +323,39 @@ Filtros, contagem) e sem o vazio no lugar certo. Desde 18/12/2026 a guarda não
 a aceita mais como casco: a `<table>` num arquivo que só tem a `.c41-tabela`
 cai no `tabela-fora-do-casco` (o legado do dia ficou congelado: 72 em 60
 arquivos). Use o `CascoDaTabela` com o `TabelaPadrao`, como na receita da lista.
+
+## Paginação na memória e a `TabelaDeDados` (18/12/2026, MEL-1473, lote 3)
+
+**A paginação é sempre o `Pagination`** (`shared/Pagination`). Ele tem dois
+modos:
+
+- **Pelo endereço** (`buildHref`): a lista que o servidor pagina. A página mora
+  na URL e cada botão é um link.
+- **Local** (`aoMudar`): a lista que já veio inteira e se pagina na memória. A
+  página é um estado da tela e cada botão chama `aoMudar(pagina)`.
+
+Nada de "Anterior / Próxima" escrito à mão. Com uma página só, o `Pagination`
+some. `compacta` serve a um painel estreito (a revisão da conciliação, com duas
+colunas lado a lado). O "Voltar ao início / Próxima página" das listas do motor
+SPED (`PaginacaoDoMotor`) fica: o motor só devolve o cursor da próxima, não há
+número de página. O "Anterior / Próxima" do holerite também fica: troca de
+pessoa, não de página.
+
+**A tabela "colunas + linhas" de dado lido é a `TabelaDeDados`**
+(`shared/TabelaDeDados`). Ela recebe as colunas e as linhas (`{ id, celulas }`)
+e cuida do resto:
+
+| Prop | O que faz |
+|---|---|
+| `busca`, `rotulo` | Põem a tabela no `CascoDaTabela`, com a busca nas linhas carregadas e a contagem na barra. Sem eles, só a moldura (para dentro de um casco, de um `Card` ou de um bloco com título). |
+| `porPagina` | Linhas por página (50). A página é local, ou da URL com `paginaNoEndereco`. |
+| `paginacao="mostrar-mais"` | Para fila de decisão (os pagamentos a conferir, até 2000): o "Mostrar mais" traz o lote seguinte sem tirar as linhas de cima. |
+| `noCelular="rolar"` | A tabela rola de lado no celular, em vez de virar cartões. |
+| `alinhamento="topo"`, `marcada` | Célula de várias linhas; a linha aberta no painel ao lado. |
+| `vazio`, `descricaoVazio`, `vazioComMoldura` | O `EmptyState`. Na barra, é filho direto do casco; sem barra, a moldura é a de fora (ou a borda da tabela, com `vazioComMoldura`). |
+
+Ela substitui as quatro cascas por módulo: a `TabelaContabil` (Contábil), a
+`Tabela` do SPED local, a `TabelaFiscal` da prévia e a `TabelaLivre` do motor.
+Os nomes antigos ficam como uma linha que chama a `TabelaDeDados`, porque dezenas
+de telas os usam. Tabela com a linha que abre a ficha, ordenação ou filtro por
+coluna continua montada com o `CascoDaTabela` e o `TabelaPadrao`.
