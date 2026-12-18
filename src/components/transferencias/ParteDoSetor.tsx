@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
+import Link from "next/link";
 import { Check, CornerUpLeft, Lock, Play, RotateCcw } from "lucide-react";
 import type { HandoffSectorStatus } from "@/generated/prisma/enums";
 import { Card } from "@/components/ui/Card";
@@ -42,6 +43,8 @@ type Props = {
   doMeuSetor: boolean;
   /** Uma frase sobre a situação, quando não há botão a mostrar (a parte devolvida). */
   nota?: string | null;
+  /** A tarefa que a parte abriu no quadro do setor (18/12/2026, FUN-1472), quando há. */
+  tarefaNoQuadro?: { href: string; numero: number } | null;
   /** As tarefas do setor (17/11/2026, melhoria-705); lista vazia nas transferências de antes. */
   tarefas?: TarefaDaParte[];
   podeMarcarTarefas?: boolean;
@@ -259,6 +262,15 @@ export function ParteDoSetor(p: Props) {
       </div>
 
       {p.nota && <p className="text-helper text-fg-muted">{p.nota}</p>}
+      {p.tarefaNoQuadro && (
+        <p className="text-helper text-fg-muted">
+          Esta parte virou a{" "}
+          <Link href={p.tarefaNoQuadro.href} className="text-brand hover:underline">
+            tarefa nº {p.tarefaNoQuadro.numero}
+          </Link>{" "}
+          no Quadro do setor. Finalizar a parte conclui a tarefa.
+        </p>
+      )}
 
       {p.acoes.length > 0 && (
         <div className="flex flex-col gap-2">

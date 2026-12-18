@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Briefcase, CalendarClock, Inbox, Repeat } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Briefcase, CalendarClock, Inbox, Repeat, Ticket } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { CabecalhoDasConfiguracoesDoQuadro } from "@/components/kanban/CabecalhoDasConfiguracoesDoQuadro";
 import { contagensDasConfiguracoes } from "@/lib/kanban/configuracoesDoQuadroServidor";
@@ -17,7 +17,7 @@ import { formatInstantDate, formatarNumero } from "@/lib/format";
 import { boardPath } from "@/lib/kanbanPaths";
 import { saoPauloParts } from "@/lib/agenda";
 import { painelDaAbertura } from "@/lib/kanban/aberturaAutomaticaServidor";
-import { NOME_DA_LISTA_DOS_PROCESSOS, NOME_DO_ESPACO_DOS_PROCESSOS, resumoDoDestino } from "@/lib/kanban/aberturaAutomatica";
+import { DESCRICAO_DA_ORIGEM_RECEBIDA, NOME_DA_LISTA_DOS_PROCESSOS, NOME_DO_ESPACO_DOS_PROCESSOS, ORIGENS_RECEBIDAS, ROTULO_DA_ORIGEM_RECEBIDA, resumoDoDestino } from "@/lib/kanban/aberturaAutomatica";
 import { quadrosComGatilhos } from "@/lib/kanban/gatilhosServidor";
 import { seloDosGatilhos } from "@/lib/kanban/gatilhos";
 import { feriadosDaTela, sugestoesDoQuadro } from "@/lib/kanban/gatilhoPorDataServidor";
@@ -26,7 +26,7 @@ import { agentesDoChat } from "@/lib/ia/chat/agentes";
 import { getSectorUsers } from "@/lib/sectorUsers";
 import { GatilhosDoQuadro } from "@/components/kanban/GatilhosDoQuadro";
 import { atualizarEstagios } from "@/app/(app)/kanban/actions";
-import { alternarGatilho, criarGatilho, excluirGatilho, salvarAberturaDosProcessos } from "./actions";
+import { alternarGatilho, criarGatilho, excluirGatilho, salvarAberturaDaOrigemRecebida, salvarAberturaDosProcessos } from "./actions";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
@@ -214,6 +214,54 @@ export default async function AberturaAutomaticaPage({
             </>
           )}
         </Origem>
+
+        {/* Transferência e chamado recebidos (18/12/2026, FUN-1472): desligadas por padrão. */}
+        {ORIGENS_RECEBIDAS.map((origem) => {
+          const r = painel.recebidas[origem];
+          return (
+            <Origem
+              key={origem}
+              id={origem === "TRANSFERENCIA_RECEBIDA" ? "transferencia-recebida" : "chamado-recebido"}
+              icone={origem === "TRANSFERENCIA_RECEBIDA" ? <ArrowLeftRight size={16} aria-hidden /> : <Ticket size={16} aria-hidden />}
+              nome={ROTULO_DA_ORIGEM_RECEBIDA[origem]}
+              estado={<Selo tom={r.ligada ? "sucesso" : "neutro"}>{r.ligada ? "Ligada" : "Desligada"}</Selo>}
+            >
+              <p className="text-fs-2 text-fg-muted">{DESCRICAO_DA_ORIGEM_RECEBIDA[origem]}</p>
+              {r.ligada && r.nomeDaLista && <p className="text-fs-2 text-fg-secondary">Ligada: a tarefa nasce em {r.nomeDaLista}.</p>}
+              {coordena ? (
+                painel.listasDoSetor.length === 0 ? (
+                  <VazioDeSecao>O setor ainda não tem lista no Quadro de tarefas. Crie uma para ligar esta opção.</VazioDeSecao>
+                ) : (
+                  <FormularioDaAberturaDosProcessos
+                    action={salvarAberturaDaOrigemRecebida.bind(null, code, origem)}
+                    ligada={r.ligada}
+                    pipelineId={r.pipelineId}
+                    grupos={painel.listasDoSetor.map((g) => ({ espaco: g.espaco, listas: g.listas.map((l) => ({ id: l.id, nome: l.nome })) }))}
+                    nomeDaPadrao={null}
+                    rotuloDaLista="Lista onde a tarefa nasce"
+                    idDoCampo={`lista-${origem.toLowerCase()}`}
+                  />
+                )
+              ) : (
+                <p className="text-fs-2 text-fg-muted">Quem muda é a coordenação do setor.</p>
+              )}
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-fs-2 text-fg-muted">
+                <span>
+                  {formatarNumero(r.tarefas, 0)} {r.tarefas === 1 ? "tarefa aberta por esta opção" : "tarefas abertas por esta opção"}
+                </span>
+                {r.atualizadoEm && (
+                  <span>
+                    Mudou em {formatInstantDate(r.atualizadoEm)}
+                    {r.atualizadoPor ? ` por ${r.atualizadoPor}` : ""}
+                  </span>
+                )}
+              </p>
+              <p className="text-fs-1 text-fg-muted">
+                Vale para o que chegar depois de ligar. Concluir a tarefa no quadro não fecha a origem: a parte e o chamado se fecham na tela deles.
+              </p>
+            </Origem>
+          );
+        })}
 
         <Origem
           icone={<Inbox size={16} aria-hidden />}

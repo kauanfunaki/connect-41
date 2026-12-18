@@ -633,6 +633,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No Comercial, “Lead novo” abre uma tarefa por lead que entrar, com a origem (por exemplo, a ficha do portal).",
           "Embaixo, em “Outras origens do setor”, ficam os processos societários, as solicitações do cliente e as obrigações recorrentes e por regime, uma por linha, com a situação ao lado. Clique na linha para ver o que ela faz e o detalhe.",
           "Abra “Processos societários” para ligar ou desligar a abertura e escolher a “Lista onde o processo vira cartão”. Clique em “Salvar”.",
+          "“Transferência recebida vira tarefa” e “Chamado recebido vira tarefa” começam desligadas. Abra a linha, ligue, escolha a “Lista onde a tarefa nasce” e clique em “Salvar”. Daí em diante, cada transferência (ou chamado) que chegar ao setor vira uma tarefa, com o responsável, o prazo e o link de volta; a tela da transferência e a do chamado mostram o link da tarefa. Finalizar a parte, ou resolver ou cancelar o chamado, conclui a tarefa. Concluir a tarefa no quadro não fecha a transferência nem o chamado. Uma origem nunca vira duas tarefas, nem com o gatilho do quadro ligado junto.",
           "Trocar a lista vale para os processos novos; os cartões que já existem ficam onde estão. Desligar não apaga cartão: os que já existem seguem acompanhando os processos.",
           "As outras origens se configuram na tela de cada uma. Use “Configurar os assuntos”, “Ver as obrigações” ou “Ver os modelos” para chegar até ela.",
         ],

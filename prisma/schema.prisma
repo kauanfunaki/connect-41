@@ -1108,6 +1108,8 @@ model HelpdeskTicket {
   checklist HelpdeskChecklistItem[]
   cycles HelpdeskSlaCycle[]
   events HelpdeskEvent[]
+  /// A tarefa do quadro aberta por este chamado (18/12/2026, FUN-1472).
+  tarefaDoQuadro PipelineItem?
   approvals HelpdeskApproval[]
   reopenRequests HelpdeskReopenRequest[]
   views HelpdeskTicketView[]
@@ -3534,6 +3536,11 @@ model PipelineStage {
 /// aparecem na mesma tela.
 enum OrigemDaAbertura {
   PROCESSO_SOCIETARIO
+  /// A parte de uma transferência que chega ao setor (18/12/2026, FUN-1472).
+  /// Sem linha = desligada.
+  TRANSFERENCIA_RECEBIDA
+  /// O chamado que chega ao setor que atende (18/12/2026, FUN-1472). Sem linha = desligada.
+  CHAMADO_RECEBIDO
 }
 
 /// A abertura automática de tarefas de um setor, por origem (27/11/2026,
@@ -3697,6 +3704,13 @@ model PipelineItem {
   /// prioridade (ver src/lib/kanban/cartaoDoProcesso.ts). Cartão com processo
   /// não conta na Gestão, no Meu dia nem nos alertas: o processo já conta.
   processId            String?             @unique
+  /// A parte da transferência que abriu esta tarefa (18/12/2026, FUN-1472).
+  /// Única: a mesma parte nunca vira duas tarefas, pela abertura automática ou
+  /// pelo gatilho do quadro. Finalizar a parte conclui a tarefa.
+  handoffSectorId      String?             @unique
+  /// O chamado que abriu esta tarefa (18/12/2026, FUN-1472). Único, como a
+  /// parte da transferência. Encerrar o chamado conclui a tarefa.
+  helpdeskTicketId     String?             @unique
   /// Quando a tarefa chegou à coluna concluída (17/12/2026, FUN-1430). Nula
   /// enquanto aberta; reabrir limpa. Antes a conclusão era lida do `updatedAt`,
   /// que muda a cada edição. Toda gravação de `stageId` grava esta data junto
@@ -3709,6 +3723,8 @@ model PipelineItem {
   pipeline    Pipeline               @relation(fields: [pipelineId], references: [id])
   serviceRequest ServiceRequest?     @relation(fields: [serviceRequestId], references: [id], onDelete: SetNull)
   processo    Process?               @relation(fields: [processId], references: [id], onDelete: SetNull)
+  parteDaTransferencia HandoffSector? @relation(fields: [handoffSectorId], references: [id], onDelete: SetNull)
+  chamado     HelpdeskTicket?        @relation(fields: [helpdeskTicketId], references: [id], onDelete: SetNull)
   stage       PipelineStage          @relation(fields: [stageId], references: [id])
   parent      PipelineItem?          @relation("SubTasks", fields: [parentItemId], references: [id], onDelete: Cascade)
   subtasks    PipelineItem[]         @relation("SubTasks")
@@ -8965,6 +8981,8 @@ model HandoffSector {
   assignees HandoffSectorAssignee[]
   tasks     HandoffSectorTask[]
   events    HandoffEvent[]
+  /// A tarefa do quadro aberta por esta parte (18/12/2026, FUN-1472).
+  tarefaDoQuadro PipelineItem?
 
   @@unique([handoffId, sectorCode])
   @@index([tenantId, sectorCode, status])

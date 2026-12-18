@@ -201,6 +201,19 @@ async function abrirTarefa(
   },
 ): Promise<boolean> {
   const responsaveis = tarefa.responsaveis?.length ? tarefa.responsaveis : destino.responsavelId ? [destino.responsavelId] : [];
+  // A parte da transferência e o chamado têm a coluna única na tarefa (18/12/2026,
+  // FUN-1472): a mesma origem nunca vira duas tarefas, pelo gatilho ou pela
+  // abertura automática do setor. A que já tem tarefa só registra o disparo.
+  const colunaDaOrigem = origem.tipo === "HandoffSector" ? { handoffSectorId: origem.id } : origem.tipo === "HelpdeskTicket" ? { helpdeskTicketId: origem.id } : null;
+  if (colunaDaOrigem) {
+    const ja = await getPrisma().pipelineItem.findFirst({ where: { tenantId: g.tenantId, ...colunaDaOrigem }, select: { id: true } });
+    if (ja) {
+      await getPrisma()
+        .disparoDoGatilho.create({ data: { tenantId: g.tenantId, gatilhoId: g.id, origemTipo: origem.tipo, origemId: origem.id, pipelineItemId: ja.id } })
+        .catch(() => {});
+      return false;
+    }
+  }
   try {
     await criarComNumero("tarefa", g.tenantId, async (tx, number) => {
       const item = await tx.pipelineItem.create({
@@ -216,6 +229,7 @@ async function abrirTarefa(
           tags: tarefa.tagIds && tarefa.tagIds.length > 0 ? { create: tarefa.tagIds.map((tagId) => ({ tagId })) } : undefined,
           assignees: responsaveis.length > 0 ? { create: responsaveis.map((userId) => ({ userId })) } : undefined,
           ...(tarefa.entidade ? { entityType: tarefa.entidade.tipo, entityId: tarefa.entidade.id } : {}),
+          ...(colunaDaOrigem ?? {}),
         },
         select: { id: true },
       });
