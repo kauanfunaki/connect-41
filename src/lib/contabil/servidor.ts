@@ -13,6 +13,9 @@ import {
   type ContaDoPlano, type Entrada, type Lancamento, type Modelos, type Pendencia, type Regra, type Relatorio, type TipoDaEntrada,
 } from "./lancamentos";
 import { criarSugestor, type Sugestao } from "./sugestao";
+import { codigoDaFilial } from "./historicos";
+export { codigoDaFilial };
+import { compararComADominio, contaFecha, mesConferivel, numeroSemZeros, type ContaDoMes, type DocumentoDaDominio, type OrigemNaDominio } from "./dominio";
 import { contasDaEmpresa, linhasDasSaidas, saidasPorDia, type ContasDasSaidas, type DiaDeSaidas, type TipoDeSaida } from "./saidas";
 import type { AuthContext } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
@@ -59,25 +62,81 @@ export async function entradasDoMes(tenantId: string, empresa: EmpresaDoContabil
 }
 
 export type ConfiguracaoDoContabil = {
+  /** `codigoFilial` é o da empresa (cadastro › SPED), um campo só desde 18/12/2026 (MIG-1085). */
   modelos: Modelos & { prefixoFornecedores: string; codigoFilial: string };
   planoCarregadoEm: Date | null;
   contasNoPlano: number;
+  /** De onde veio o código da filial: o cadastro da empresa ou, enquanto ele não tem, o que o Contábil guardava antes. */
+  origemDoCodigoFilial: "empresa" | "contabil" | null;
+  historicosCarregadosEm: Date | null;
+  incluirOQueADominioTem: boolean;
 };
 
 async function lerBase(tenantId: string, baseId: string) {
   const prisma = getPrisma();
-  const [regras, contas, modelo, cfopContas] = await Promise.all([
+  const [regras, contas, modelo, cfopContas, historicos] = await Promise.all([
     prisma.contabilRegra.findMany({ where: { tenantId, companyId: baseId }, orderBy: [{ nomeFornecedor: "asc" }, { cfop: "asc" }] }),
     prisma.contabilConta.findMany({ where: { tenantId, companyId: baseId }, select: { reduzido: true, classificacao: true, nome: true, analitica: true }, orderBy: { classificacao: "asc" } }),
     prisma.contabilModelo.findUnique({ where: { companyId: baseId } }),
     prisma.contabilCfopConta.findMany({ where: { tenantId, companyId: baseId }, orderBy: { cfop: "asc" } }),
+    prisma.contabilHistorico.findMany({ where: { tenantId, companyId: baseId }, select: { codigo: true, descricao: true } }),
   ]);
-  return { regras, contas, modelo, cfopContas };
+  return { regras, contas, modelo, cfopContas, historicos: historicos.sort((a, b) => Number(a.codigo) - Number(b.codigo)) };
 }
 
 export type LancamentoNaTela = Lancamento & { debitoNome: string; creditoNome: string };
 export type PendenciaNaTela = Pendencia & { sugestao: Sugestao | null };
-export type RegraNaTela = Regra & { id: string; debitoNome: string; creditoNome: string; foraDoPlano: boolean; atualizadaEm: string };
+export type RegraNaTela = Regra & { id: string; debitoNome: string; creditoNome: string; foraDoPlano: boolean; atualizadaEm: string; atualizadaPor: string };
+
+/** Um arquivo da Domínio enviado pela tela, como a tela o mostra. */
+export type ArquivoDaDominioNaTela = { id: string; nome: string; enviadoEm: string; documentos: number; de: string; ate: string };
+
+/** O que a Domínio já tem no mês (passo 1, MIG-1085): a comparação e os arquivos que a sustentam. */
+export type DominioDoMes = {
+  incluirOQueADominioTem: boolean;
+  origem: Record<string, OrigemNaDominio>;
+  soDominio: DocumentoDaDominio[];
+  sped: ArquivoDaDominioNaTela | null;
+  relatorio: ArquivoDaDominioNaTela | null;
+  conferivel: boolean;
+};
+
+const CAMPOS_DO_DOCUMENTO_DA_DOMINIO = { chave: true, numero: true, serie: true, valor: true, competencia: true, fornecedor: true, cfop: true, data: true } as const;
+const documentoDaDominio = (d: { chave: string; numero: string; serie: string; valor: Parameters<typeof centavosDeDecimal>[0]; competencia: string; fornecedor: string; cfop: string; data: string }): DocumentoDaDominio => ({
+  chave: d.chave, numero: d.numero, serie: d.serie, centavos: centavosDeDecimal(d.valor), competencia: d.competencia, fornecedor: d.fornecedor, cfop: d.cfop, data: d.data,
+});
+
+/**
+ * O SPED da Domínio do mês e as linhas do relatório de entradas dela que podem
+ * casar com as nossas (pelo número). Ficam no estabelecimento, não na matriz:
+ * cada um tem o seu SPED e o seu relatório.
+ */
+export async function dominioDoMes(tenantId: string, empresa: EmpresaDoContabil, competencia: string, entradas: readonly Entrada[], incluirOQueADominioTem: boolean): Promise<DominioDoMes> {
+  const prisma = getPrisma();
+  const numeros = [...new Set(entradas.map((e) => numeroSemZeros(e.numero)))];
+  const lotes: string[][] = [];
+  for (let i = 0; i < numeros.length; i += 1000) lotes.push(numeros.slice(i, i + 1000));
+  const arquivo = (tipo: "sped" | "entradas") => prisma.contabilDominioArquivo.findFirst({
+    where: { tenantId, companyId: empresa.id, tipo, ...(tipo === "sped" ? { competencia } : {}) },
+    orderBy: { createdAt: "desc" }, select: { id: true, nome: true, createdAt: true, documentos: true },
+  });
+  const [doSped, doRelatorio, sped, relatorio, faixa] = await Promise.all([
+    prisma.contabilDominioDocumento.findMany({ where: { tenantId, companyId: empresa.id, tipo: "sped", competencia }, select: CAMPOS_DO_DOCUMENTO_DA_DOMINIO }),
+    Promise.all(lotes.map((numero) => prisma.contabilDominioDocumento.findMany({ where: { tenantId, companyId: empresa.id, tipo: "entradas", numero: { in: numero } }, select: CAMPOS_DO_DOCUMENTO_DA_DOMINIO }))).then((l) => l.flat()),
+    arquivo("sped"),
+    arquivo("entradas"),
+    prisma.contabilDominioDocumento.aggregate({ where: { tenantId, companyId: empresa.id, tipo: "entradas" }, _min: { competencia: true }, _max: { competencia: true }, _count: { _all: true } }),
+  ]);
+  const comparacao = compararComADominio(entradas, doSped.map(documentoDaDominio), doRelatorio.map(documentoDaDominio));
+  const temRelatorio = faixa._count._all > 0;
+  return {
+    incluirOQueADominioTem,
+    ...comparacao,
+    sped: sped ? { id: sped.id, nome: sped.nome, enviadoEm: sped.createdAt.toISOString(), documentos: sped.documentos, de: competencia, ate: competencia } : null,
+    relatorio: relatorio && temRelatorio ? { id: relatorio.id, nome: relatorio.nome, enviadoEm: relatorio.createdAt.toISOString(), documentos: faixa._count._all, de: faixa._min.competencia ?? "", ate: faixa._max.competencia ?? "" } : null,
+    conferivel: mesConferivel({ incluirOQueADominioTem, temSpedDoMes: !!sped, temRelatorio }),
+  };
+}
 
 export type PainelDoContabil = Omit<Relatorio, "lancamentos" | "pendencias"> & {
   entradas: Entrada[];
@@ -87,13 +146,33 @@ export type PainelDoContabil = Omit<Relatorio, "lancamentos" | "pendencias"> & {
   pendencias: PendenciaNaTela[];
   regras: RegraNaTela[];
   configuracao: ConfiguracaoDoContabil;
+  /** A relação de históricos da Domínio enviada (MIG-1085). */
+  historicos: { codigo: string; descricao: string }[];
   /** A conta das notas, que fecha por construção: entradas = lançadas + pendentes + fora. */
   conferencia: { entradas: number; centavos: number; porTipo: Record<TipoDaEntrada, number>; lancadas: number; pendentes: number; fora: number; semCfop: number };
+  /** O que a Domínio já tem (passo 1, MIG-1085). */
+  dominio: DominioDoMes;
+  /** A conta do passo 1, com o que a Domínio tem: entradas = já na Domínio + vão subir + não vão subir + fora. */
+  conta: ContaDoMes & { fecha: boolean };
 };
 
 /** Tudo o que a tela do De-para e lançamentos mostra de uma empresa e um mês. */
 export async function painelDoContabil(tenantId: string, empresa: EmpresaDoContabil, competencia: string, opcoes: { entradas?: boolean; sugestoes?: boolean } = {}): Promise<PainelDoContabil> {
-  const [entradas, base] = await Promise.all([opcoes.entradas === false ? Promise.resolve([] as Entrada[]) : entradasDoMes(tenantId, empresa, competencia), lerBase(tenantId, empresa.baseId)]);
+  const [entradas, base, daEmpresa] = await Promise.all([
+    opcoes.entradas === false ? Promise.resolve([] as Entrada[]) : entradasDoMes(tenantId, empresa, competencia),
+    lerBase(tenantId, empresa.baseId),
+    getPrisma().company.findFirst({ where: { id: empresa.id, tenantId }, select: { dominioBranchCode: true } }),
+  ]);
+  const filial = codigoDaFilial(daEmpresa?.dominioBranchCode, base.modelo?.codigoFilial);
+  // Quem gravou cada regra é quem estava logado (não há "Informado por" digitado).
+  const autores = [...new Set(base.regras.map((r) => r.updatedById).filter((id): id is string => !!id))];
+  const nomesDosAutores = new Map((autores.length ? await getPrisma().user.findMany({ where: { id: { in: autores } }, select: { id: true, name: true } }) : []).map((u) => [u.id, u.name ?? ""]));
+  // Sobe tudo por padrão, como no SPED Generator desde 02/10/2026: quem migra não
+  // perde lançamento por não saber que precisava marcar. Desmarcado em Contra a
+  // Domínio, o que ela já tem fica fora dos lançamentos, para não duplicar lá.
+  const incluirOQueADominioTem = base.modelo?.incluirOQueADominioTem ?? true;
+  const dominio = await dominioDoMes(tenantId, empresa, competencia, entradas, incluirOQueADominioTem);
+  const paraLancar = incluirOQueADominioTem ? entradas : entradas.filter((e) => !dominio.origem[e.chave]);
   const regras = base.regras.map((r) => ({ ...r, valorCentavos: r.valor === null ? null : centavosDeDecimal(r.valor) }));
   const modelos = base.modelo ?? { ...MODELOS_VAZIOS, prefixoFornecedores: "", codigoFilial: "", planoCarregadoEm: null };
   const prefixo = modelos.prefixoFornecedores.trim();
@@ -101,12 +180,26 @@ export async function painelDoContabil(tenantId: string, empresa: EmpresaDoConta
   // sugestão das pendências. Sem o prefixo, nenhuma das duas: casar nome contra
   // o plano inteiro acharia conta de despesa com nome de gente.
   const fornecedores: ContaDoPlano[] = prefixo ? base.contas.filter((c) => c.analitica && c.classificacao.startsWith(prefixo)) : [];
-  const relatorio = montarRelatorio(entradas, regras, modelos, fornecedores.length ? contaNoPlano(fornecedores) : undefined);
+  const montado = montarRelatorio(paraLancar, regras, modelos, fornecedores.length ? contaNoPlano(fornecedores) : undefined);
+  const situacoes = { ...montado.situacoes };
+  if (!incluirOQueADominioTem) for (const chave of Object.keys(dominio.origem)) situacoes[chave] = "dominio";
+  const relatorio = { ...montado, situacoes };
   const nomes = new Map(base.contas.map((c) => [c.reduzido, `${c.classificacao} — ${c.nome}`]));
   const nomeDa = (conta: string) => nomes.get(conta) ?? "";
   const sugerir = opcoes.sugestoes === false ? () => null : criarSugestor(fornecedores);
   const comPlano = base.contas.length > 0;
   const porTipo = Object.fromEntries(TIPOS_DA_ENTRADA.map((t) => [t, entradas.filter((e) => e.tipo === t).length])) as Record<TipoDaEntrada, number>;
+  const origens = Object.values(dominio.origem);
+  const conta: ContaDoMes = {
+    entradas: entradas.length,
+    naDominioPeloSped: origens.filter((o) => o === "sped").length,
+    naDominioPeloRelatorio: origens.filter((o) => o === "relatorio").length,
+    vaoSubir: relatorio.lancamentos.length,
+    naoVaoSubir: relatorio.pendencias.reduce((s, p) => s + p.qtd, 0),
+    fornecedoresSemDePara: relatorio.pendencias.length,
+    fora: relatorio.descartados.reduce((s, d) => s + d.qtd, 0),
+    incluirOQueADominioTem,
+  };
   return {
     ...relatorio,
     entradas, contas: base.contas, cfopContas: base.cfopContas.map(({ id, cfop, contaDebito, observacao }) => ({ id, cfop, contaDebito, observacao })),
@@ -114,21 +207,26 @@ export async function painelDoContabil(tenantId: string, empresa: EmpresaDoConta
     pendencias: relatorio.pendencias.map((p) => ({ ...p, sugestao: sugerir(p.nomeFornecedor) })),
     regras: regras.map((r) => ({
       id: r.id, cnpjFornecedor: r.cnpjFornecedor, cfop: r.cfop, nomeFornecedor: r.nomeFornecedor, contaDebito: r.contaDebito, contaCredito: r.contaCredito,
-      codigoHistorico: r.codigoHistorico, historico: r.historico, desconsiderar: r.desconsiderar,
+      codigoHistorico: r.codigoHistorico, historico: r.historico, desconsiderar: r.desconsiderar, motivoDesconsiderar: r.motivoDesconsiderar,
       observacao: r.observacao, dataLancamento: r.dataLancamento, valorCentavos: r.valorCentavos,
       iniciaLote: r.iniciaLote, codigoFilial: r.codigoFilial, centroCustoDebito: r.centroCustoDebito, centroCustoCredito: r.centroCustoCredito,
       debitoNome: nomeDa(r.contaDebito), creditoNome: nomeDa(r.contaCredito),
       // A conta fora do plano vira marca na regra, não recusa no cadastro: some sozinha quando o plano é recarregado.
       foraDoPlano: comPlano && [r.contaDebito, r.contaCredito].some((c) => c && !nomes.has(c)),
       atualizadaEm: r.updatedAt.toISOString(),
+      atualizadaPor: (r.updatedById && nomesDosAutores.get(r.updatedById)) || "",
     })),
+    historicos: base.historicos,
     configuracao: {
       modelos: {
         debitoCte: modelos.debitoCte, debitoNfse: modelos.debitoNfse, contaImobilizado: modelos.contaImobilizado,
-        historicoImobilizado: modelos.historicoImobilizado, prefixoFornecedores: modelos.prefixoFornecedores, codigoFilial: modelos.codigoFilial,
+        historicoImobilizado: modelos.historicoImobilizado, prefixoFornecedores: modelos.prefixoFornecedores, codigoFilial: filial.codigo,
       },
       planoCarregadoEm: modelos.planoCarregadoEm,
       contasNoPlano: base.contas.length,
+      origemDoCodigoFilial: filial.origem,
+      historicosCarregadosEm: base.modelo?.historicosCarregadosEm ?? null,
+      incluirOQueADominioTem,
     },
     conferencia: {
       entradas: entradas.length,
@@ -139,6 +237,8 @@ export async function painelDoContabil(tenantId: string, empresa: EmpresaDoConta
       fora: relatorio.descartados.reduce((s, d) => s + d.qtd, 0),
       semCfop: entradas.filter((e) => e.tipo !== NFSE && !e.cfops.length).length,
     },
+    dominio,
+    conta: { ...conta, fecha: contaFecha(conta) },
   };
 }
 
@@ -176,6 +276,6 @@ export async function painelDasSaidas(tenantId: string, empresa: EmpresaDoContab
     cancelada: d.situation === "CANCELADA",
   })));
   const contas = contasDaEmpresa(gravadas);
-  const codigoFilial = company?.dominioBranchCode?.trim() || modelo?.codigoFilial || "";
+  const codigoFilial = codigoDaFilial(company?.dominioBranchCode, modelo?.codigoFilial).codigo;
   return { dias, contas, gravadas: gravadas.map((g) => g.chave).filter((c): c is TipoDeSaida => c === "cte" || c === "nfse"), codigoFilial, linhas: linhasDasSaidas(dias, contas, codigoFilial) };
 }

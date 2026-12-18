@@ -646,6 +646,7 @@ Achados sobre o original (reproduzidos):
 
 - **Código:** `contabil_core`, setor `contabil`.
 - **Rótulo:** "Contábil Core", o nome que o time já conhece. A rota é `/contabil-core` e as abas ficam dentro dela.
+- **Menu do setor Contábil (18/12/2026, MEL-1466):** as abas de trabalho do mês têm entrada própria no menu, nos grupos Rotina do mês (Importações e extrato, NEO, Comprovantes, Cartões e os Lançamentos Domínio do SPED Contábil), Conciliação (bancária e fornecedores/ConcilPro), Relatórios (Balancete, DRE e a Revisão do fechamento) e Obrigações; o "Contábil Core" fica solto e abre o Painel. A regra está em `src/lib/contabil/menu.ts` (`menuDoContabil`), no jeito do menu do Fiscal. Tela nova do Contábil com o grupo `Relatórios` no catálogo entra sozinha no grupo Relatórios.
 - **Registro:** nos mesmos pontos do `contabil_revisao`:
   - `src/lib/module-catalog.ts`;
   - `gruposDaEquipe.ts`;

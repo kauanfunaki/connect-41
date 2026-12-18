@@ -195,6 +195,10 @@ const EMPRESA: Ligacao[] = [
   { modelo: "ContabilPagamentoNome", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["conta de fornecedor sem CPF/CNPJ", "contas de fornecedor sem CPF/CNPJ"] },
   { modelo: "ContabilContaPagamento", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["conta dos pagamentos sem nota", "contas dos pagamentos sem nota"] },
   { modelo: "ContabilContaSaida", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["conta das saídas", "contas das saídas"] },
+  // O que a Domínio já tem e os históricos dela (18/12/2026, MIG-1085): da empresa, vão junto.
+  { modelo: "ContabilDominioArquivo", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["arquivo da Domínio enviado ao Contábil", "arquivos da Domínio enviados ao Contábil"] },
+  { modelo: "ContabilDominioDocumento", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["nota que a Domínio já tem", "notas que a Domínio já tem"] },
+  { modelo: "ContabilHistorico", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["histórico da Domínio", "históricos da Domínio"] },
   { modelo: "Guia", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["guia emitida", "guias emitidas"] },
   // O fechamento da EFD-Reinf (30/11/2026, funcionalidade-902): o recibo é da empresa e vai junto.
   { modelo: "FiscalReinfFechamento", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["fechamento da EFD-Reinf", "fechamentos da EFD-Reinf"], historico: true },
@@ -666,6 +670,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "ContabilPagamentoCategoria", coluna: "updatedById", tratamento: "manter", motivo: "autor da regra da categoria de pagamento" },
   { modelo: "ContabilPagamentoNome", coluna: "updatedById", tratamento: "manter", motivo: "quem confirmou a conta do fornecedor sem CPF/CNPJ" },
   { modelo: "ContabilContaPagamento", coluna: "updatedById", tratamento: "manter", motivo: "quem gravou as contas dos pagamentos sem nota" },
+  { modelo: "ContabilDominioArquivo", coluna: "enviadoPorId", tratamento: "manter", motivo: "quem enviou o SPED ou o relatório de entradas da Domínio; a tela não expõe o id" },
   { modelo: "ContabilContaSaida", coluna: "updatedById", tratamento: "manter", motivo: "quem gravou as contas das saídas" },
   { modelo: "Guia", coluna: "pagaPorId", tratamento: "manter", motivo: "quem marcou a guia como paga; a tela não expõe o id" },
   { modelo: "SectorQuadrosBloqueados", coluna: "createdById", tratamento: "manter", motivo: "quem bloqueou o Quadro de tarefas do setor; a tela não expõe o id, e a auditoria guarda o nome" },

@@ -220,7 +220,10 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     slot: "main",
     grupo: "bloco",
     icone: "obrigacao",
-    setores: ["fiscal"],
+    // Também no Contábil (18/12/2026, FUN-1465): ECD, ECF, DEFIS, IRPJ/CSLL e o
+    // fechamento do mês saem dos modelos de obrigação, como as do Fiscal. A
+    // consulta é a mesma: a obrigação com a pessoa entre os responsáveis.
+    setores: ["fiscal", "contabil"],
   },
   {
     key: "fiscal-guias",

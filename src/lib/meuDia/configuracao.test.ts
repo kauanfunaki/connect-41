@@ -108,6 +108,13 @@ describe("blocoDisponivel", () => {
     expect(blocoDisponivel(def("agora"), bpo, ligados())).toBe(true);
   });
 
+  // As obrigações do ano do Contábil (18/12/2026, FUN-1465): o mesmo bloco das do Fiscal.
+  it("as obrigações da semana também para quem é do Contábil", () => {
+    expect(blocoDisponivel(def("fiscal-obrigacoes"), { role: "SECTOR_USER", sectors: ["contabil"] }, ligados())).toBe(true);
+    expect(blocoDisponivel(def("fiscal-obrigacoes"), { role: "SECTOR_USER", sectors: ["fiscal"] }, ligados())).toBe(true);
+    expect(blocoDisponivel(def("fiscal-obrigacoes"), { role: "SECTOR_USER", sectors: ["dp"] }, ligados())).toBe(false);
+  });
+
   // A galeria (07/12/2026, MEL-1185): os blocos da equipe são de quem coordena.
   it("bloco da equipe só para quem tem o Meu time; os pessoais, para todos", () => {
     const colaborador = { role: "SECTOR_USER" as const, sectors: ["contabil"] };

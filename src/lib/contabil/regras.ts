@@ -24,6 +24,8 @@ export const regraContabilSchema = z.object({
   centroCustoDebito: z.string().trim().max(40).default(""),
   centroCustoCredito: z.string().trim().max(40).default(""),
   desconsiderar: z.boolean().default(false),
+  /** Por que ficou de fora (18/12/2026, MIG-1085). Só vale com `desconsiderar`. */
+  motivoDesconsiderar: z.string().trim().max(500, "O motivo tem até 500 caracteres.").default(""),
 }).superRefine((v, ctx) => {
   if (!v.cnpjFornecedor && !(v.desconsiderar && v.cfop)) ctx.addIssue({ code: "custom", path: ["cnpjFornecedor"], message: "Informe o fornecedor; exclusão geral exige CFOP." });
   if (!v.desconsiderar && !v.contaCredito) ctx.addIssue({ code: "custom", path: ["contaCredito"], message: "Informe a conta de crédito." });
@@ -36,7 +38,7 @@ export function dadosPersistidosDaRegra(r: DadosDaRegra) {
     contaDebito: r.contaDebito, contaCredito: r.contaCredito, codigoHistorico: r.codigoHistorico, historico: r.historico,
     observacao: r.observacao, dataLancamento: r.dataLancamento, valor: r.valor ? r.valor.replace(",", ".") : null,
     iniciaLote: r.iniciaLote, codigoFilial: r.codigoFilial, centroCustoDebito: r.centroCustoDebito, centroCustoCredito: r.centroCustoCredito,
-    desconsiderar: r.desconsiderar,
+    desconsiderar: r.desconsiderar, motivoDesconsiderar: r.desconsiderar ? r.motivoDesconsiderar : "",
   };
 }
 
@@ -46,7 +48,7 @@ export const COLUNAS_DE_REGRAS = {
   observacao: "observacao", codigo_historico: "codigoHistorico", data_lancamento: "dataLancamento",
   valor: "valor", inicia_lote: "iniciaLote", codigo_filial: "codigoFilial",
   centro_custo_debito: "centroCustoDebito", centro_custo_credito: "centroCustoCredito",
-  desconsiderar: "desconsiderar",
+  desconsiderar: "desconsiderar", motivo_desconsiderar: "motivoDesconsiderar",
 } as const;
 
 export type PreviaDeRegras = { regras: DadosDaRegra[]; erros: { linha: number; mensagem: string }[]; ignoradas: number; impressao?: string };

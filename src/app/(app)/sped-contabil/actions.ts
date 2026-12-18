@@ -5,7 +5,6 @@
 // enfileira no motor, que gera. Cada ação confere o módulo no nível `agir` e
 // que a empresa é do escritório — 404 de fora, nunca 403.
 
-import ExcelJS from "exceljs";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -14,11 +13,12 @@ import { getAuthContext, type AuthContext } from "@/lib/auth/context";
 import { podeExcluir, SO_ADMIN_EXCLUI } from "@/lib/auth/papeis";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { logAudit } from "@/lib/audit";
-import { parseCsv } from "@/lib/csv";
+import { linhasDaPlanilha } from "@/lib/contabil/planilhaLida";
 import { empresaContabilVisivel, painelDoContabil, type EmpresaDoContabil } from "@/lib/contabil/servidor";
 import { regraContabilSchema, conferirImportacao, dadosPersistidosDaRegra, type PreviaDeRegras } from "@/lib/contabil/regras";
 import { sugestaoEmLote } from "@/lib/contabil/sugestoesEmLote";
 import { lerPlanoDeContas } from "@/lib/contabil/plano";
+import { lerHistoricos } from "@/lib/contabil/historicos";
 import { chaveSchema, doErro, prepararEscrita, recusa, recusado, type ResultadoDoMotor } from "@/lib/fiscal/motor/acoes";
 import { estabelecimentosDaRaiz } from "@/lib/fiscal/motor/servidor";
 import { corpoDeExecucao } from "@/lib/fiscal/previa/doMotor";
@@ -77,6 +77,9 @@ const foraSchema = z.object({
   cnpjFornecedor: z.string().regex(/^(\d{11}|\d{14})?$/),
   cfop: z.string().regex(/^(\d{4})?$/),
   nomeFornecedor: z.string().trim().max(180).default(""),
+  /** "fornecedor": só este par; "cfop": o CFOP inteiro, de qualquer fornecedor (18/12/2026, MIG-1085). */
+  escopo: z.enum(["fornecedor", "cfop"]).optional(),
+  motivo: z.string().trim().max(500).default(""),
 });
 
 /** Tira um fornecedor (ou um CFOP de todos) da contabilidade: as notas saem contadas, sem lançamento. */
@@ -85,12 +88,19 @@ export async function deixarDeFora(entrada: unknown): Promise<ResultadoDoContabi
   if (!e.success) return falha("Confira o fornecedor e o CFOP.");
   const a = await abrir(e.data.empresa);
   if (recusou(a)) return a;
-  const { cnpjFornecedor, cfop, nomeFornecedor } = e.data;
+  const { motivo, escopo } = e.data;
+  // "Todo o CFOP" vale para qualquer fornecedor: a regra fica sem fornecedor.
+  const todoOCfop = escopo === "cfop";
+  if (todoOCfop && !e.data.cfop) return falha("Sem CFOP não dá para tirar o CFOP inteiro. Tire só este fornecedor.");
+  if (escopo === "fornecedor" && !e.data.cnpjFornecedor) return falha("Este fornecedor não tem CPF/CNPJ. Tire o CFOP inteiro.");
+  const cnpjFornecedor = todoOCfop ? "" : e.data.cnpjFornecedor;
+  const nomeFornecedor = todoOCfop ? "" : e.data.nomeFornecedor;
+  const cfop = e.data.cfop;
   if (!cnpjFornecedor && !cfop) return falha("Escolha o fornecedor ou o CFOP.");
   const regra = await getPrisma().contabilRegra.upsert({
     where: { companyId_cnpjFornecedor_cfop: { companyId: a.empresa.baseId, cnpjFornecedor, cfop } },
-    create: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId, cnpjFornecedor, cfop, nomeFornecedor, desconsiderar: true, updatedById: a.ctx.userId },
-    update: { desconsiderar: true, updatedById: a.ctx.userId },
+    create: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId, cnpjFornecedor, cfop, nomeFornecedor, desconsiderar: true, motivoDesconsiderar: motivo, updatedById: a.ctx.userId },
+    update: { desconsiderar: true, motivoDesconsiderar: motivo, updatedById: a.ctx.userId },
   });
   await logAudit({
     tenantId: a.ctx.tenantId,
@@ -98,10 +108,10 @@ export async function deixarDeFora(entrada: unknown): Promise<ResultadoDoContabi
     action: "contabil.regra.desconsiderada",
     entityType: "ContabilRegra",
     entityId: regra.id,
-    metadata: { nome: nomeFornecedor || cnpjFornecedor || `CFOP ${cfop}`, cnpjFornecedor, cfop },
+    metadata: { nome: nomeFornecedor || cnpjFornecedor || `CFOP ${cfop}`, cnpjFornecedor, cfop, motivo: motivo || null },
   });
   revalidatePath(CAMINHO);
-  return { ok: true, mensagem: "Deixado de fora da contabilidade." };
+  return { ok: true, mensagem: todoOCfop ? `O CFOP ${cfop} inteiro ficou fora da contabilidade.` : "Deixado de fora da contabilidade." };
 }
 
 /** Desfaz uma regra — volta a pendência, ou volta a lançar o que estava de fora. */
@@ -134,7 +144,6 @@ const modelosSchema = z.object({
   contaImobilizado: conta.default(""),
   historicoImobilizado: z.string().trim().regex(/^\d{0,10}$/, "O código do histórico é só números.").default(""),
   prefixoFornecedores: z.string().trim().regex(/^[\d.]{0,40}$/, "O prefixo é a classificação, como 2.1.3.01.").default(""),
-  codigoFilial: z.string().trim().regex(/^\d{0,10}$/, "O código da filial é só números.").default(""),
 });
 
 /** As contas fixas da empresa: débito do frete, do serviço tomado e do imobilizado. */
@@ -143,8 +152,9 @@ export async function salvarModelos(entrada: unknown): Promise<ResultadoDoContab
   if (!e.success) return falha(e.error.issues[0]?.message ?? "Confira as contas.");
   const a = await abrir(e.data.empresa);
   if (recusou(a)) return a;
-  const { debitoCte, debitoNfse, contaImobilizado, historicoImobilizado, prefixoFornecedores, codigoFilial } = e.data;
-  const dados = { debitoCte, debitoNfse, contaImobilizado, historicoImobilizado, prefixoFornecedores, codigoFilial };
+  // O código da filial saiu daqui (18/12/2026, MIG-1085): é o do cadastro da empresa, um campo só.
+  const { debitoCte, debitoNfse, contaImobilizado, historicoImobilizado, prefixoFornecedores } = e.data;
+  const dados = { debitoCte, debitoNfse, contaImobilizado, historicoImobilizado, prefixoFornecedores };
   await getPrisma().contabilModelo.upsert({
     where: { companyId: a.empresa.baseId },
     create: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId, ...dados, updatedById: a.ctx.userId },
@@ -170,7 +180,7 @@ export async function importarRegras(dados: FormData): Promise<ResultadoDoContab
   const arquivo = dados.get("arquivo");
   if (!(arquivo instanceof File) || !/\.(csv|xlsx)$/i.test(arquivo.name) || !arquivo.size || arquivo.size > LIMITE_DO_PLANO) return falha("Envie um CSV ou XLSX de até 5 MB.");
   let linhas: string[][];
-  try { linhas = await linhasDoArquivo(arquivo); } catch { return falha("Não foi possível ler a planilha."); }
+  try { linhas = await linhasDaPlanilha(arquivo); } catch { return falha("Não foi possível ler a planilha."); }
   const contas = await getPrisma().contabilConta.findMany({ where: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId }, select: { reduzido: true, classificacao: true } });
   const previa = conferirImportacao(a.empresa.id, linhas, contas);
   previa.impressao = createHash("sha256").update(JSON.stringify(previa.regras)).digest("hex");
@@ -246,30 +256,6 @@ export async function reativarRegra(entrada: unknown): Promise<ResultadoDoContab
   return { ok: true, mensagem: "Regra reativada." };
 }
 
-async function linhasDoArquivo(arquivo: File): Promise<string[][]> {
-  const bytes = Buffer.from(await arquivo.arrayBuffer());
-  if (/\.csv$|\.txt$/i.test(arquivo.name)) {
-    // A Domínio exporta em Windows-1252; UTF-8 inválido cai para Latin-1.
-    const utf8 = bytes.toString("utf8");
-    const { headers, rows } = parseCsv(utf8.includes("�") ? bytes.toString("latin1") : utf8);
-    return [headers, ...rows];
-  }
-  const livro = new ExcelJS.Workbook();
-  await livro.xlsx.load(bytes as unknown as ArrayBuffer);
-  const aba = livro.worksheets[0];
-  const linhas: string[][] = [];
-  aba?.eachRow({ includeEmpty: false }, (linha) => {
-    linhas.push((linha.values as unknown[]).slice(1).map((v) => {
-      if (v === null || v === undefined) return "";
-      if (v instanceof Date) return v.toISOString().slice(0, 10);
-      if (typeof v === "object" && "result" in (v as object)) return String((v as { result: unknown }).result ?? "");
-      if (typeof v === "object" && "richText" in (v as object)) return (v as { richText: { text: string }[] }).richText.map((r) => r.text).join("");
-      return String(v);
-    }));
-  });
-  return linhas;
-}
-
 /** Substitui o plano de contas da empresa base pelo da planilha exportada da Domínio. */
 export async function carregarPlano(formData: FormData): Promise<ResultadoDoContabil> {
   const a = await abrir(formData.get("empresa"));
@@ -281,7 +267,7 @@ export async function carregarPlano(formData: FormData): Promise<ResultadoDoCont
   if (!/\.(xlsx|csv|txt)$/i.test(arquivo.name)) return falha("Envie o plano em .xlsx ou .csv.");
   let leitura;
   try {
-    leitura = lerPlanoDeContas(await linhasDoArquivo(arquivo));
+    leitura = lerPlanoDeContas(await linhasDaPlanilha(arquivo));
   } catch {
     return falha("Não foi possível ler a planilha. Confira se o arquivo abre no Excel.");
   }
@@ -379,4 +365,79 @@ export async function salvarContaDaSaida(entrada: unknown): Promise<ResultadoDoC
   });
   revalidatePath(CAMINHO);
   return { ok: true, mensagem: "Contas das saídas salvas." };
+}
+
+/**
+ * Subir também o que a Domínio já tem (18/12/2026, MIG-1085). Ligado é o padrão,
+ * como no SPED Generator. Desligado, as notas que o SPED dela ou o relatório de
+ * entradas mostram ficam fora dos lançamentos e do lote, para não duplicar lá.
+ * Vale para a matriz e as filiais.
+ */
+export async function salvarInclusaoDaDominio(entrada: unknown): Promise<ResultadoDoContabil> {
+  const e = z.object({ empresa: z.string().uuid(), incluir: z.boolean() }).safeParse(entrada);
+  if (!e.success) return falha("Pedido inválido.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  const { incluir } = e.data;
+  await getPrisma().contabilModelo.upsert({
+    where: { companyId: a.empresa.baseId },
+    create: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId, incluirOQueADominioTem: incluir, updatedById: a.ctx.userId },
+    update: { incluirOQueADominioTem: incluir, updatedById: a.ctx.userId },
+  });
+  await logAudit({ tenantId: a.ctx.tenantId, userId: a.ctx.userId, action: "contabil.dominio.inclusao", entityType: "ContabilModelo", entityId: a.empresa.baseId, metadata: { incluirOQueADominioTem: incluir } });
+  revalidatePath(CAMINHO);
+  return { ok: true, mensagem: incluir ? "O que a Domínio já tem passa a subir também." : "O que a Domínio já tem fica fora dos lançamentos." };
+}
+
+/** Tira um arquivo da Domínio enviado por engano: as notas dele deixam de contar como "já na Domínio". */
+export async function removerArquivoDaDominio(entrada: unknown): Promise<ResultadoDoContabil> {
+  const e = z.object({ empresa: z.string().uuid(), id: z.string().uuid() }).safeParse(entrada);
+  if (!e.success) return falha("Arquivo não encontrado.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  if (!podeExcluir(a.ctx)) return falha(SO_ADMIN_EXCLUI);
+  const prisma = getPrisma();
+  const arquivo = await prisma.contabilDominioArquivo.findFirst({ where: { id: e.data.id, tenantId: a.ctx.tenantId, companyId: a.empresa.id }, select: { id: true, nome: true, tipo: true } });
+  if (!arquivo) return falha("Arquivo não encontrado.");
+  await prisma.contabilDominioArquivo.delete({ where: { id: arquivo.id } });
+  await logAudit({ tenantId: a.ctx.tenantId, userId: a.ctx.userId, action: "contabil.dominio.removido", entityType: "ContabilDominioArquivo", entityId: arquivo.id, metadata: { nome: arquivo.nome, tipo: arquivo.tipo } });
+  revalidatePath(CAMINHO);
+  return { ok: true, mensagem: "Arquivo removido." };
+}
+
+/**
+ * A relação de históricos padrões da Domínio (18/12/2026, MIG-1085), enviada
+ * pela tela no lugar do script da TI. Substitui a relação inteira da empresa
+ * base; a descrição do código passa a aparecer na regra e no relatório.
+ */
+export async function carregarHistoricos(formData: FormData): Promise<ResultadoDoContabil> {
+  const a = await abrir(formData.get("empresa"));
+  if (recusou(a)) return a;
+  const arquivo = formData.get("arquivo");
+  if (!(arquivo instanceof File) || !arquivo.size) return falha("Escolha a planilha dos históricos.");
+  if (arquivo.size > LIMITE_DO_PLANO) return falha("A planilha deve ter até 5 MB.");
+  if (/\.xls$/i.test(arquivo.name)) return falha("Abra o .xls da Domínio no Excel e salve como .xlsx ou .csv antes de enviar.");
+  if (!/\.(xlsx|csv|txt)$/i.test(arquivo.name)) return falha("Envie os históricos em .xlsx ou .csv.");
+  let leitura;
+  try {
+    leitura = lerHistoricos(await linhasDaPlanilha(arquivo));
+  } catch {
+    return falha("Não foi possível ler a planilha. Confira se o arquivo abre no Excel.");
+  }
+  if (!leitura.ok) return falha(leitura.erro);
+  const { tenantId, userId } = a.ctx;
+  const companyId = a.empresa.baseId;
+  const historicos = leitura.historicos;
+  await getPrisma().$transaction([
+    getPrisma().contabilHistorico.deleteMany({ where: { tenantId, companyId } }),
+    getPrisma().contabilHistorico.createMany({ data: historicos.map((h) => ({ tenantId, companyId, ...h })) }),
+    getPrisma().contabilModelo.upsert({
+      where: { companyId },
+      create: { tenantId, companyId, historicosCarregadosEm: new Date(), updatedById: userId },
+      update: { historicosCarregadosEm: new Date(), updatedById: userId },
+    }),
+  ]);
+  await logAudit({ tenantId, userId, action: "contabil.historicos.carregados", entityType: "ContabilModelo", entityId: companyId, metadata: { arquivo: arquivo.name, historicos: historicos.length, ignoradas: leitura.ignoradas } });
+  revalidatePath(CAMINHO);
+  return { ok: true, mensagem: `${historicos.length} históricos carregados${leitura.ignoradas ? `; ${leitura.ignoradas} linhas sem código ou descrição ficaram de fora` : ""}.` };
 }

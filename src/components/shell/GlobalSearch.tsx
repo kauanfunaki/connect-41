@@ -68,7 +68,7 @@ function montarGrupos(telas: TelaNavegavel[], r: SearchResults, termo: string): 
   return [
     {
       rotulo: "Telas",
-      opcoes: telas.map((t) => ({ chave: `tela-${t.code}`, href: t.href, rotulo: t.label, detalhe: t.setor, icone: <ModuleIcon code={t.code} /> })),
+      opcoes: telas.map((t) => ({ chave: `tela-${t.code}-${t.href}`, href: t.href, rotulo: t.label, detalhe: t.setor, icone: <ModuleIcon code={t.code} /> })),
     },
     { rotulo: "Empresas", opcoes: r.companies.map((c) => ({ chave: `empresa-${c.id}`, href: enderecoDe("empresa", c), rotulo: c.name, icone: ic(Building2) })) },
     {

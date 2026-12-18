@@ -28,6 +28,7 @@ import { GatilhosDoQuadro } from "@/components/kanban/GatilhosDoQuadro";
 import { atualizarEstagios } from "@/app/(app)/kanban/actions";
 import { alternarGatilho, criarGatilho, excluirGatilho, salvarAberturaDosProcessos } from "./actions";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { modelosProntosDosSetores } from "@/lib/obrigacoes/modelosProntos";
 
 /**
  * "Abertura automática" do setor (27/11/2026, funcionalidade-872): de onde as
@@ -279,6 +280,12 @@ export default async function AberturaAutomaticaPage({
               ? "Nenhum modelo de obrigação por regime deste setor."
               : `${contagem(painel.porRegime.ativos, "modelo ativo", "modelos ativos")} de ${painel.porRegime.total} deste setor.`}
           </p>
+          {modelosProntosDosSetores([code]).length > 0 && (
+            // Os modelos prontos do setor (18/12/2026, FUN-1464): o Fechamento do mês do Contábil e as obrigações do ano.
+            <p className="text-fs-2 text-fg-muted">
+              Há modelos prontos para este setor ({modelosProntosDosSetores([code]).map((m) => m.nome).join(", ")}): use em Obrigações por regime, escolha o kanban e salve.
+            </p>
+          )}
         </Origem>
       </div>
     </PageContainer>

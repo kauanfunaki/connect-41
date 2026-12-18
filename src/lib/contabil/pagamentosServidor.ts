@@ -13,7 +13,7 @@ import {
   CONTAS_DO_MOTOR, PlanoDeFornecedores, entraNoLancamento, montarPagamentos,
   type ContasDosPagamentos, type LancamentoDoPagamento, type Pagamento, type PendenciaDoPagamento, type RegraDaCategoria, type RelatorioDosPagamentos, type Retencao,
 } from "./pagamentos";
-import type { EmpresaDoContabil } from "./servidor";
+import { codigoDaFilial, type EmpresaDoContabil } from "./servidor";
 
 /** As contas dos lançamentos-modelo da empresa: as gravadas por cima das do motor. */
 export async function contasDosPagamentos(tenantId: string, baseId: string): Promise<ContasDosPagamentos> {
@@ -62,13 +62,14 @@ export async function pagamentosDoMes(tenantId: string, baseId: string, competen
 
 async function lerBaseDosPagamentos(tenantId: string, baseId: string) {
   const prisma = getPrisma();
-  const [regras, contas, modelo, categorias, nomes, contasDoModelo] = await Promise.all([
+  const [regras, contas, modelo, categorias, nomes, contasDoModelo, matriz] = await Promise.all([
     prisma.contabilRegra.findMany({ where: { tenantId, companyId: baseId, desconsiderar: false }, select: { cnpjFornecedor: true, cfop: true, contaCredito: true }, orderBy: [{ cnpjFornecedor: "asc" }, { cfop: "asc" }] }),
     prisma.contabilConta.findMany({ where: { tenantId, companyId: baseId }, select: { reduzido: true, classificacao: true, nome: true, analitica: true } }),
     prisma.contabilModelo.findUnique({ where: { companyId: baseId }, select: { prefixoFornecedores: true, codigoFilial: true } }),
     prisma.contabilPagamentoCategoria.findMany({ where: { tenantId, companyId: baseId } }),
     prisma.contabilPagamentoNome.findMany({ where: { tenantId, companyId: baseId }, orderBy: { nome: "asc" } }),
     contasDosPagamentos(tenantId, baseId),
+    prisma.company.findFirst({ where: { id: baseId, tenantId }, select: { dominioBranchCode: true } }),
   ]);
   // O crédito sai do mesmo de-para das notas: a conta da pessoa a quem se paga.
   // A regra padrão do fornecedor (CFOP vazio) vem primeiro, pela ordem.
@@ -77,7 +78,8 @@ async function lerBaseDosPagamentos(tenantId: string, baseId: string) {
   const prefixo = (modelo?.prefixoFornecedores ?? "").trim();
   const fornecedores: ContaDoPlano[] = prefixo ? contas.filter((c) => c.analitica && c.classificacao.startsWith(prefixo)) : [];
   return {
-    contas, codigoFilial: modelo?.codigoFilial ?? "", prefixo, contasDoModelo, nomes,
+    // O código da filial é o da matriz no cadastro (MIG-1085); o do Contábil fica de reserva.
+    contas, codigoFilial: codigoDaFilial(matriz?.dominioBranchCode, modelo?.codigoFilial).codigo, prefixo, contasDoModelo, nomes,
     categorias: Object.fromEntries(categorias.map((c) => [c.categoria, { codigoDebito: c.codigoDebito, contaCredito: c.contaCredito }])) as Record<string, RegraDaCategoria>,
     categoriasGravadas: categorias,
     entradas: {
@@ -103,7 +105,7 @@ export async function relatorioDosPagamentos(tenantId: string, empresa: EmpresaD
  */
 export async function linhasDosPagamentosDoMes(tenantId: string, empresa: EmpresaDoContabil, competencia: string): Promise<{ linhas: LinhaDaDominio[]; pendencias: number }> {
   const r = await relatorioDosPagamentos(tenantId, empresa, competencia);
-  if (r.lancamentos.length && !r.codigoFilial.trim()) throw new Error("A matriz não tem o Código Matriz/Filial da Domínio em Plano e contas: sem ele a planilha não diz onde lançar.");
+  if (r.lancamentos.length && !r.codigoFilial.trim()) throw new Error("A matriz não tem o código da filial na Domínio no cadastro (Empresas › SPED): sem ele a planilha não diz onde lançar.");
   return { linhas: linhasDosPagamentos(r.lancamentos, r.codigoFilial), pendencias: r.documentosPendentes };
 }
 

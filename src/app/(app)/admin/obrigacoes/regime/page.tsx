@@ -4,6 +4,8 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Badge } from "@/components/ui/Badge";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { AcoesDoItem } from "@/components/admin/AcoesDoItem";
@@ -19,6 +21,7 @@ import { descreverRegraDeData } from "@/lib/obrigacoes/calendario";
 import { REGIMES_DO_FILTRO } from "@/lib/obrigacoes/formulario";
 import { regrasDoModelo } from "@/lib/obrigacoes/geracao";
 import type { RegraDeAplicacao } from "@/lib/obrigacoes/regra";
+import { MODELOS_PRONTOS, descricaoDoModeloPronto, jaCadastrado, modeloPronto, type ModeloPronto } from "@/lib/obrigacoes/modelosProntos";
 import { alternarModelo, atualizarModelo, criarModelo, previaDaRegra } from "./actions";
 
 // Obrigações por regime (22/10/2026): o modelo cadastrado uma vez por setor e
@@ -51,11 +54,25 @@ const DESCRICOES_DO_INTERRUPTOR = {
   reativar: "As atividades das próximas competências voltam a ser geradas para as empresas da regra.",
 };
 
-export default async function ObrigacoesPorRegimePage({ searchParams }: { searchParams: Promise<{ novo?: string; editar?: string }> }) {
+/** O formulário de "Nova obrigação" já preenchido com o modelo pronto; o kanban sugerido é a primeira lista de empresas do setor. */
+function valoresDoPronto(m: ModeloPronto, pipelines: readonly { id: string; sectorCode: string }[]): ValoresDoModelo {
+  return {
+    nome: m.nome,
+    descricao: descricaoDoModeloPronto(m),
+    pipelineId: pipelines.find((p) => p.sectorCode === m.setor)?.id ?? "",
+    ...m.datas,
+    ...m.aplicacao,
+    regimes: [...m.aplicacao.regimes],
+    estados: [...m.aplicacao.estados],
+    cidades: [...m.aplicacao.cidades],
+  };
+}
+
+export default async function ObrigacoesPorRegimePage({ searchParams }: { searchParams: Promise<{ novo?: string; editar?: string; pronto?: string }> }) {
   const ctx = await getAuthContext();
   const podeAlgum = isFullWrite(ctx.role) || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.length > 0);
   if (!podeAlgum) notFound();
-  const { novo, editar } = await searchParams;
+  const { novo, editar, pronto } = await searchParams;
 
   const prisma = getPrisma();
   const { labels } = await getSectorMaps(ctx.tenantId);
@@ -101,6 +118,11 @@ export default async function ObrigacoesPorRegimePage({ searchParams }: { search
       }
     : null;
 
+  // Os modelos prontos (18/12/2026, FUN-1464 e FUN-1465) dos setores que a pessoa gere.
+  const prontos = MODELOS_PRONTOS.filter((m) => canManageSector(ctx, m.setor));
+  const prontoEscolhido = modeloPronto(pronto);
+  const valoresDoNovo = prontoEscolhido && canManageSector(ctx, prontoEscolhido.setor) ? valoresDoPronto(prontoEscolhido, pipelines) : MODELO_EM_BRANCO;
+
   return (
     <PageContainer>
       <PageHeader
@@ -117,7 +139,7 @@ export default async function ObrigacoesPorRegimePage({ searchParams }: { search
           <EmptyState
             icon={<Layers />}
             title="Nenhuma obrigação por regime cadastrada"
-            description="Use “+ Nova obrigação”, no alto da tela, para cadastrar o DAS, a DCTFWeb, a DEFIS… com a regra das empresas a que cada uma se aplica."
+            description="Use “+ Nova obrigação”, no alto da tela, para cadastrar o DAS, a DCTFWeb, a DEFIS… com a regra das empresas a que cada uma se aplica — ou parta de um dos modelos prontos, logo abaixo."
           />
         </Card>
       ) : (
@@ -189,15 +211,44 @@ export default async function ObrigacoesPorRegimePage({ searchParams }: { search
         </>
       )}
 
+      {prontos.length > 0 && (
+        <SecaoDaTela
+          titulo="Modelos prontos"
+          descricao="As obrigações de cada setor já com as datas e a regra. Usar abre o formulário preenchido: escolha o kanban, confira e salve. Depois de salvo, o modelo é do escritório e se edita aqui."
+          className="mt-4"
+        >
+          <ul className="divide-y divide-border">
+            {prontos.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="font-medium text-fg">
+                    {m.nome} <span className="text-fs-1 font-normal text-fg-muted">· {sectorLabel(labels, m.setor)} · {PERIODICIDADE[m.datas.periodicidade]}</span>
+                  </p>
+                  <p className="text-helper text-fg-muted">{m.resumo}</p>
+                </div>
+                {jaCadastrado(m, modelos) ? (
+                  <Badge variant="neutral">Já cadastrado</Badge>
+                ) : (
+                  <Button href={`${LISTA}?novo=1&pronto=${m.id}`} variant="secondary" size="sm">
+                    Usar modelo
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </SecaoDaTela>
+      )}
+
       {novo === "1" && (
-        <PainelDeCadastro titulo="Nova obrigação por regime" voltarPara={LISTA} largo>
+        <PainelDeCadastro titulo={prontoEscolhido ? `Nova obrigação: ${prontoEscolhido.nome}` : "Nova obrigação por regime"} voltarPara={LISTA} largo>
           <ModeloDeObrigacaoForm
+            key={prontoEscolhido?.id ?? "em-branco"}
             action={criarModelo}
             previa={previaDaRegra}
             cancelHref={LISTA}
             pipelines={opcoesDeKanban}
             regimes={opcoesDeRegime}
-            valores={MODELO_EM_BRANCO}
+            valores={valoresDoNovo}
           />
         </PainelDeCadastro>
       )}

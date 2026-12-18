@@ -25,6 +25,7 @@ import { apagarAtividadeComAnexos } from "@/lib/kanban/exclusaoDeAtividade";
 import { jornadaDosPrazos } from "@/lib/empresas/jornada";
 import { datasDaCompetencia, datasDaEmpresa, proximasOcorrencias, rotuloDaCompetencia, type DatasDaObrigacao, type Feriados, type RegraDeData } from "./calendario";
 import { empresaAtende, lerListaJson, planejarGeracao, type EmpresaDaRegra, type RegraDeAplicacao } from "./regra";
+import { separarAtividades } from "./modelosProntos";
 
 export type EmpresaDaCarteira = EmpresaDaRegra & {
   nome: string;
@@ -136,7 +137,13 @@ export type ResultadoDaGeracao = { modelos: number; criadas: number; removidas: 
 
 const instante = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
-function textoDaAtividade(nome: string, descricao: string | null, periodicidade: RegraDeData["periodicidade"], datas: DatasDaObrigacao) {
+/**
+ * O título, o texto e o checklist da tarefa. A seção "Atividades:" da
+ * descrição (18/12/2026, FUN-1464 — as etapas do fechamento do Contábil) sai do
+ * texto e vira o checklist (`separarAtividades`).
+ */
+export function textoDaAtividade(nome: string, descricaoDoModelo: string | null, periodicidade: RegraDeData["periodicidade"], datas: DatasDaObrigacao) {
+  const { texto: descricao, atividades } = separarAtividades(descricaoDoModelo);
   const linhas = [
     `Competência ${rotuloDaCompetencia(periodicidade, datas.competencia)}.`,
     `Vencimento legal: ${dataBR(datas.dataLegal)}. Prazo interno: ${dataBR(datas.prazoInterno)}.`,
@@ -145,6 +152,7 @@ function textoDaAtividade(nome: string, descricao: string | null, periodicidade:
   return {
     title: `${nome} — ${rotuloDaCompetencia(periodicidade, datas.competencia)}`.slice(0, 200),
     description: linhas.join("\n"),
+    atividades,
   };
 }
 
@@ -280,6 +288,11 @@ export async function gerarObrigacoesPorRegime(
                 assignees: responsavel ? { create: [{ userId: responsavel }] } : undefined,
               },
             });
+            if (texto.atividades.length > 0) {
+              await tx.checklistItem.createMany({
+                data: texto.atividades.map((text, order) => ({ tenantId: m.tenantId, pipelineItemId: item.id, text, order })),
+              });
+            }
             await tx.obrigacaoGerada.update({ where: { id: linha.id }, data: { pipelineItemId: item.id } });
           }));
           r.criadas++;
