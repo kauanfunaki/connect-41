@@ -197,7 +197,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
     titulo: "Lançamentos Domínio e SPED Contribuições",
     caminhos: ["/sped-contabil"],
     resumo:
-      "O grupo “Lançamentos Domínio” do menu tem os sete passos do SPED Generator: das notas de entrada à planilha da Domínio, com o que ela já tem, os pagamentos sem nota, as saídas e o ano inteiro num ZIP. “SPED Contribuições”, ao lado, manda gerar a EFD Contribuições no motor do SPED.",
+      "O grupo “Lançamentos Domínio” do menu tem os sete passos do SPED Generator: das notas de entrada à planilha da Domínio, com o que ela já tem, os pagamentos sem nota, as saídas e o ano inteiro num ZIP. “SPED Contribuições”, em Obrigações, manda gerar a EFD Contribuições no motor do SPED.",
     secoes: [
       {
         titulo: "Preparar a empresa uma vez",
@@ -256,7 +256,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       {
         titulo: "Gerar o SPED Contribuições",
         passos: [
-          "No menu, abra “SPED Contribuições”, ao lado do grupo Lançamentos Domínio.",
+          "No menu, abra “SPED Contribuições”, no grupo Obrigações.",
           "Confira as seções de fechamento, apuração e parâmetros. A escrituração reúne a matriz e as filiais da mesma raiz de CNPJ.",
           "Em “Gerar e acompanhar”, escolha a escrituração (original ou retificadora, com o recibo anterior) e clique em “Gerar no motor”.",
         ],

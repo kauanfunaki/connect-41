@@ -116,8 +116,8 @@ export function ModeloDeObrigacaoForm({ action, previa, cancelHref, pipelines, r
             ))}
           </Select>
         </CampoForm>
-        <CampoForm label="Descrição" htmlFor="descricao" dica="Vai na atividade, embaixo das datas.">
-          <Textarea id="descricao" name="descricao" defaultValue={valores.descricao} rows={2} />
+        <CampoForm label="Descrição" htmlFor="descricao" dica="Vai na atividade, embaixo das datas. As linhas com “- ” logo abaixo de “Atividades:” viram o checklist da atividade.">
+          <Textarea id="descricao" name="descricao" defaultValue={valores.descricao} rows={valores.descricao.includes("\n") ? 8 : 2} />
         </CampoForm>
       </FormSection>
 

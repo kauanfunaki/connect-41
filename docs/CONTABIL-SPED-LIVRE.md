@@ -148,9 +148,13 @@ transmissão nem teste de um motor real.
 
 O item SPED do Contábil virou o grupo **Lançamentos Domínio** no menu, com os
 sete passos do `/contabil` do SPED Generator como telas, nos nomes e na ordem de
-lá, e o **SPED Contribuições** solto ao lado (menu B). Cada passo tem endereço
-próprio (`/sped-contabil?secao=…`) e entra na busca. A lista mora em
-`src/lib/contabil/menu.ts`; o menu do setor (`AppShell`) só a desenha.
+lá (menu B). No menu do Contábil por rotina (MEL-1466) o grupo vem logo depois
+de "Rotina do mês", e o **SPED Contribuições** fica em "Obrigações", junto dos
+prazos: é a EFD que o escritório entrega. Cada passo tem endereço próprio
+(`/sped-contabil?secao=…`) e entra na busca. A lista mora em
+`src/lib/contabil/menu.ts` (`menuDoContabil`); o menu do setor (`AppShell`) só
+a desenha. Em outro setor com o módulo compartilhado, o grupo e o SPED
+Contribuições aparecem soltos (`telasDoContabil`).
 
 1. **O que sobe e o que não sobe** (desenho B): a conta do mês em documentos no
    alto — entradas = já na Domínio + vão subir + não vão subir + fora do
