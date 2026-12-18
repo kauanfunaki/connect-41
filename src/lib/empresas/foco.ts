@@ -112,6 +112,12 @@ export const TELAS_DO_FOCO = [
   // Balancete e razão da Domínio (18/12/2026, FUN-1463): uma empresa por vez.
   "/balancete-razao",
   "/contabil-core",
+  // O Imobilizado do Contábil (18/12/2026, FUN-1469): uma empresa por vez.
+  "/imobilizado",
+  // A Distribuição de lucros do Contábil (18/12/2026, FUN-1470): uma empresa por vez.
+  "/distribuicao-de-lucros",
+  // A Conciliação de contas do Contábil (18/12/2026, FUN-1471): uma empresa por vez.
+  "/conciliacao-de-contas",
 ] as const;
 
 /**
@@ -188,6 +194,9 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   // 18/12/2026 (FUN-1463): o Balancete e razão também.
   "contabil_balancete",
   "contabil_core",
+  "contabil_imobilizado",
+  "contabil_lucros",
+  "contabil_conciliacao_contas",
 ]);
 
 /**

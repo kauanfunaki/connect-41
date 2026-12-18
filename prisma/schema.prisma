@@ -3133,6 +3133,17 @@ model Company {
   revisaoFechamentos       RevisaoFechamento[]
   // Contábil Core: a empresa do Contábil Core ligada a esta (no máximo uma).
   coreEmpresa              CoreEmpresa?
+  /// Os bens do imobilizado da empresa (18/12/2026, FUN-1469).
+  imobilizadoBens       ImobilizadoBem[]
+  /// A distribuição de lucros aos sócios e o limite isento informado por ano (18/12/2026, FUN-1470).
+  distribuicoesDeLucro  DistribuicaoLucro[]
+  limitesDeLucro        DistribuicaoLucroLimite[]
+  /// As cartas de responsabilidade da administração, uma por exercício (18/12/2026, FUN-1468).
+  cartasDeResponsabilidade CartaResponsabilidade[]
+  /// A conciliação das contas patrimoniais: saldo do Razão × suporte (18/12/2026, FUN-1471).
+  conciliacoesDeConta   ConciliacaoConta[]
+  /// As apurações trimestrais de IRPJ e CSLL (18/12/2026, FUN-900).
+  apuracoesIrpjCsll     ApuracaoIrpjCsll[]
 
   // Casar documento fiscal com empresa pelo CNPJ do XML exige que o par seja
   // único: com duas empresas do mesmo tenant sob o mesmo CNPJ o casamento é
@@ -16668,6 +16679,211 @@ model CompanyMovement {
   @@index([tenantId, tipo, data])
   @@index([companyId, data])
   @@map("company_movements")
+}
+
+/// Um bem do imobilizado de uma empresa (18/12/2026, FUN-1469): o cadastro que
+/// dá a depreciação mensal linear e o lançamento do mês no leiaute da Domínio
+/// (src/lib/contabil/imobilizado/regras.ts). A depreciação não é gravada: sai
+/// da data de aquisição, do valor, da taxa e da baixa, a cada consulta.
+model ImobilizadoBem {
+  id                 String    @id @default(uuid())
+  tenantId           String
+  companyId          String
+  descricao          String    @db.VarChar(180)
+  /// A categoria da tabela de taxas sugeridas (`CATEGORIAS_DO_IMOBILIZADO`).
+  categoria          String    @db.VarChar(40)
+  /// Os códigos reduzidos das contas na Domínio (só dígitos).
+  contaBem           String    @db.VarChar(20)
+  contaDepreciacao   String    @db.VarChar(20)
+  contaDespesa       String    @db.VarChar(20)
+  dataAquisicao      DateTime  @db.Date
+  valor              Decimal   @db.Decimal(14, 2)
+  /// A taxa anual de depreciação, em porcento (a sugerida vem da categoria e é editável).
+  taxaAnual          Decimal   @db.Decimal(5, 2)
+  /// A baixa: a depreciação para a partir do mês seguinte.
+  dataBaixa          DateTime? @db.Date
+  motivoBaixa        String?   @db.VarChar(180)
+  observacao         String?   @db.VarChar(500)
+  criadoPorId        String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, companyId])
+  @@map("imobilizado_bens")
+}
+
+/// Um pagamento de lucros a um sócio (18/12/2026, FUN-1470). O sócio vem do
+/// quadro societário; o nome e o documento ficam gravados, porque o sócio que
+/// sai da sociedade (ou é apagado do cadastro) continua no informe do ano.
+model DistribuicaoLucro {
+  id             String    @id @default(uuid())
+  tenantId       String
+  companyId      String
+  /// O `CompanyPartner` de quando foi registrado; nulo se o sócio foi apagado.
+  partnerId      String?
+  socioNome      String    @db.VarChar(180)
+  /// Só dígitos: CPF (11) ou CNPJ (14). A retenção da Lei 15.270/2025 é só de pessoa física.
+  socioDocumento String?   @db.VarChar(14)
+  /// "AAAA-MM": o mês do pagamento, que é o que a retenção soma.
+  competencia    String    @db.VarChar(7)
+  dataPagamento  DateTime? @db.Date
+  valor          Decimal   @db.Decimal(14, 2)
+  /// Lucro de resultado até 2025 com a distribuição aprovada até 31/12/2025
+  /// (Lei 15.270/2025, art. 6º-A, § 3º): fora da retenção.
+  foraDaRetencao Boolean   @default(false)
+  observacao     String?   @db.VarChar(500)
+  criadoPorId    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, companyId, competencia])
+  @@map("distribuicoes_de_lucro")
+}
+
+/// O limite isento informado para o ano (18/12/2026, FUN-1470): lucro
+/// presumido menos os impostos, ou o lucro contábil. Só dá o aviso na tela.
+model DistribuicaoLucroLimite {
+  id            String   @id @default(uuid())
+  tenantId      String
+  companyId     String
+  ano           Int
+  /// "PRESUMIDO" ou "CONTABIL".
+  base          String   @db.VarChar(20)
+  valor         Decimal  @db.Decimal(14, 2)
+  observacao    String?  @db.VarChar(500)
+  atualizadoPorId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, ano])
+  @@index([tenantId, companyId])
+  @@map("distribuicao_lucro_limites")
+}
+
+/// Os parâmetros da retenção sobre lucros e dividendos do escritório
+/// (18/12/2026, FUN-1470): sem linha, valem os da Lei 15.270/2025 (R$ 50.000,00
+/// no mês, 10% sobre o total). Ficam aqui para quem configura ajustar se a lei mudar.
+model DistribuicaoLucroParametro {
+  id              String   @id @default(uuid())
+  tenantId        String   @unique
+  limiteMensal    Decimal  @db.Decimal(14, 2)
+  aliquota        Decimal  @db.Decimal(5, 2)
+  atualizadoPorId String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("distribuicao_lucro_parametros")
+}
+
+/// O modelo da carta de responsabilidade da administração do escritório
+/// (18/12/2026, FUN-1468). Sem linha, vale o texto padrão do código
+/// (src/lib/contabil/carta/regras.ts). Campos: {empresa}, {cnpj}, {exercicio},
+/// {data}, {responsavel}.
+model CartaResponsabilidadeModelo {
+  id              String   @id @default(uuid())
+  tenantId        String   @unique
+  titulo          String   @db.VarChar(180)
+  texto           String   @db.Text
+  atualizadoPorId String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("carta_responsabilidade_modelos")
+}
+
+/// A carta de responsabilidade de uma empresa num exercício (18/12/2026,
+/// FUN-1468): o PDF gerado nos Arquivos da empresa, o envio ao portal que pede
+/// o aceite (`ClientDocument`) e, depois do aceite, o PDF com o registro do
+/// aceite guardado também nos Arquivos.
+model CartaResponsabilidade {
+  id                String   @id @default(uuid())
+  tenantId          String
+  companyId         String
+  exercicio         Int
+  /// Quem assina pela empresa, como foi escrito na carta.
+  responsavel       String   @db.VarChar(180)
+  /// O envio publicado no portal (`ClientDocument.id`).
+  clientDocumentId  String?  @unique
+  /// O PDF gerado e o PDF com o aceite, nos Arquivos (`DriveFile.id`).
+  arquivoId         String?
+  arquivoAssinadoId String?
+  geradaPorId       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, exercicio])
+  @@index([tenantId, exercicio])
+  @@map("cartas_de_responsabilidade")
+}
+
+/// A conciliação de uma conta patrimonial numa competência (18/12/2026,
+/// FUN-1471): o saldo do Razão, o valor do suporte (extrato, relatório,
+/// inventário) e, na tela, a diferença.
+model ConciliacaoConta {
+  id              String   @id @default(uuid())
+  tenantId        String
+  companyId       String
+  /// "AAAA-MM"
+  competencia     String   @db.VarChar(7)
+  /// O código da conta (reduzido ou classificação).
+  conta           String   @db.VarChar(30)
+  descricao       String   @db.VarChar(180)
+  saldoRazao      Decimal  @db.Decimal(14, 2)
+  valorSuporte    Decimal  @db.Decimal(14, 2)
+  /// De onde vem o valor do suporte ("extrato do banco", "relatório de estoque").
+  suporte         String?  @db.VarChar(180)
+  observacao      String?  @db.VarChar(500)
+  atualizadoPorId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, competencia, conta])
+  @@index([tenantId, companyId, competencia])
+  @@map("conciliacoes_de_conta")
+}
+
+/// A apuração trimestral de IRPJ e CSLL de uma empresa (18/12/2026, FUN-900):
+/// lucro presumido ou real trimestral. Uma por empresa e trimestre; apurar de
+/// novo substitui e soma a revisão. A entrada é o que a pessoa informou e o
+/// resultado é o que o servidor calculou com ela (src/lib/apuracao-irpj-csll),
+/// com a memória de cálculo e os DARFs — guardados como saíram, para a lei
+/// mudar depois sem mudar o que foi apurado. Nenhum DARF é emitido daqui.
+model ApuracaoIrpjCsll {
+  id             String   @id @default(uuid())
+  tenantId       String
+  companyId      String
+  ano            Int
+  /// 1 a 4.
+  trimestre      Int
+  /// PRESUMIDO | REAL
+  regime         String   @db.VarChar(12)
+  /// `EntradaDaApuracao` (src/lib/apuracao-irpj-csll/calculo.ts).
+  entrada        Json
+  /// `ResultadoDaApuracao`: memória de cálculo, DARFs e avisos.
+  resultado      Json
+  /// Os valores a pagar, para a lista sem abrir o JSON.
+  irpjCentavos   BigInt
+  csllCentavos   BigInt
+  revisao        Int      @default(1)
+  apuradoPorId   String?
+  /// O nome de quem apurou, como estava no dia.
+  apuradoPorNome String?  @db.VarChar(180)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, companyId, ano, trimestre])
+  @@index([tenantId, ano, trimestre])
+  @@map("apuracoes_irpj_csll")
 }
 
 /// Uma validação da cobrança da Pro Frotas salva (17/12/2026, FUN-1437): a
