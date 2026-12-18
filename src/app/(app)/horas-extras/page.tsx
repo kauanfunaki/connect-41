@@ -95,12 +95,12 @@ export default async function HorasExtrasPage({
       },
     }),
     // As pessoas e as empresas do Filtros: as que têm hora extra no período, no alcance de quem abre.
-    prisma.overtimeEntry.findMany({
-      where: { tenantId: ctx.tenantId, ...periodo, person: escopo },
-      distinct: ["personId"],
-      take: 3000,
-      select: { person: { select: { id: true, name: true, currentCompanyId: true, dp2Vinculo: { select: { companyId: true } } } } },
-    }),
+    // groupBy, não `distinct`: o distinct do Prisma lê todas as horas extras do
+    // período para tirar as repetidas na memória (18/12/2026, MEL-1480).
+    prisma.overtimeEntry
+      .groupBy({ by: ["personId"], where: { tenantId: ctx.tenantId, ...periodo, person: escopo } })
+      .then((g) => (g.length === 0 ? [] : prisma.person.findMany({ where: { tenantId: ctx.tenantId, id: { in: g.map((x) => x.personId) } }, select: { id: true, name: true, currentCompanyId: true, dp2Vinculo: { select: { companyId: true } } } })))
+      .then((pessoas) => pessoas.map((person) => ({ person }))),
   ]);
   const limitada = entradas.length > TETO;
   const linhasDoBanco = entradas.slice(0, TETO);
