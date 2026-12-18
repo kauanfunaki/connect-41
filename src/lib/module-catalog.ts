@@ -380,6 +380,14 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "Landmark", group: "Apuração", menuDireto: true,
   },
   {
+    // A apuração trimestral de IRPJ e CSLL (18/12/2026, FUN-900): presumido e
+    // real trimestral, com a memória de cálculo e o DARF calculado (não emite).
+    // Nasce desligado; o escritório liga em Configurações › Setores e módulos.
+    code: "contabil_apuracao_irpj_csll", label: "Apuração de IRPJ e CSLL", sectorCode: "contabil",
+    description: "Apura o IRPJ e a CSLL do trimestre pelo lucro presumido ou pelo lucro real, com a memória de cálculo e os DARFs a pagar",
+    defaultEnabled: false, icon: "Calculator", group: "Apuração", menuDireto: true,
+  },
+  {
     // A revisão do fechamento (05/11/2026): o AudTool dentro do Connect, com o
     // motor em src/lib/revisao-contabil e o desenho em docs/REVISAO-CONTABIL.md.
     code: "contabil_revisao", label: "Revisão do fechamento", sectorCode: "contabil",
@@ -1444,6 +1452,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   financeiro_contratos: "/contratos",
   contabil_sped: "/sped-contabil",
   contabil_planejamento: "/planejamento-tributario",
+  contabil_apuracao_irpj_csll: "/apuracao-irpj-csll",
   contabil_revisao: "/revisao-contabil",
   contabil_core: "/contabil-core",
   contabil_imobilizado: "/imobilizado",

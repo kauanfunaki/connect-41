@@ -336,6 +336,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.sped.contribuicoes.solicitada": c("pediu ao motor SPED o EFD Contribuições"),
   "contabil.regra.reativada": e("reativou a regra do de-para contábil"),
   "contabil.regras.importadas": e("importou regras do de-para contábil", { comNome: false }),
+  // A apuração trimestral de IRPJ e CSLL (18/12/2026, FUN-900).
+  "contabil.apuracao_irpj_csll.salvar": e("gravou a apuração de IRPJ e CSLL da empresa"),
   "contabil.sugestoes.confirmadas": e("confirmou sugestões de contas do Contábil", { comNome: false }),
   "contabil.cfop.salvo": e("atualizou a sugestão de débito por CFOP", { comNome: false }),
   "contabil.cfop.removido": x("removeu a sugestão de débito por CFOP", { comNome: false }),
@@ -1151,6 +1153,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   AccessAuthorization: "autorização de acesso",
   AccessAuthorizationGrantee: "quem recebe as autorizações",
   AvaliacaoTributaria: "avaliação tributária",
+  ApuracaoIrpjCsll: "apuração de IRPJ e CSLL",
   SimulacaoDePreco: "simulação de preço da reforma",
   SerproMensagem: "mensagem da Caixa Postal",
   SerproTermo: "termo de autorização do Serpro",
