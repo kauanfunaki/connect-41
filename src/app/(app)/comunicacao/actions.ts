@@ -9,7 +9,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
 import { logAudit } from "@/lib/audit";
@@ -19,6 +19,7 @@ import { arquivosDoFormulario } from "@/lib/financeiro/pendencias/armazenamento"
 import { usuariosDoPortalDaEmpresa } from "@/lib/financeiro/pendencias/avisos";
 import { anexosDaConversa } from "@/lib/financeiro/comunicacao/armazenamento";
 import { CONVERSA_SO_PARA_CONSULTA, MODULO_DE_COMUNICACAO } from "@/lib/financeiro/comunicacao/regras";
+import { cursorDoNavegador, mensagensAnterioresDaEmpresa, type PaginaDaConversa } from "@/lib/financeiro/comunicacao/consultas";
 import { sendMensagemAoClienteEmail } from "@/lib/email/sendMail";
 import { avisarClientePorPush } from "@/lib/portal/avisos";
 
@@ -114,4 +115,24 @@ export async function enviarMensagemEquipe(formData: FormData): Promise<Resultad
             ? `${envio.falhas} aviso(s) por e-mail falharam. O cliente vê a mensagem ao entrar no portal.`
             : null,
   };
+}
+
+/**
+ * O "Carregar mensagens anteriores" da conversa (18/12/2026, MEL-1480): só
+ * leitura, com a permissão de ver a tela — vale também com a conversa virada
+ * histórico. A empresa é conferida no tenant pelo próprio `where`.
+ */
+export async function mensagensAnterioresDaConversa(
+  companyId: string,
+  cursor: { em: Date | string; id: string }
+): Promise<{ error: string } | PaginaDaConversa> {
+  const ctx = await getAuthContext();
+  if (!ctx.tenantId) return { error: "Não autenticado." };
+  const setores = (await setoresDoModulo(ctx.tenantId, MODULO_DE_COMUNICACAO)) ?? [getModuleDef(MODULO_DE_COMUNICACAO)!.sectorCode];
+  if (!canViewSector(ctx, setores) || !(await isModuleEnabled(ctx.tenantId, MODULO_DE_COMUNICACAO))) {
+    return { error: "Sem permissão na conversa com o cliente." };
+  }
+  const conferido = cursorDoNavegador(cursor);
+  if (typeof companyId !== "string" || !companyId || !conferido) return { error: "Não deu para saber de onde continuar. Recarregue a conversa." };
+  return mensagensAnterioresDaEmpresa({ tenantId: ctx.tenantId, companyIds: null }, companyId, conferido);
 }

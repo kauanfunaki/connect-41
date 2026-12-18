@@ -90,7 +90,7 @@ vi.mock("@/lib/prisma", () => ({
   }),
 }));
 
-const { empresasComConversa, conversasEsperandoEscritorio } = await import("./consultas");
+const { empresasComConversa, conversasEsperandoEscritorio, conversaDaEmpresa, mensagensAnterioresDaEmpresa, cursorDoNavegador, MENSAGENS_DA_CONVERSA_POR_VEZ } = await import("./consultas");
 
 const T = "t1";
 const INICIO = new Date("2026-01-01T12:00:00Z").getTime();
@@ -176,5 +176,39 @@ describe("empresasComConversa (BUG-1481)", () => {
     expect(r.itens[0]!.resumo.esperandoEscritorio).toBe(true);
     expect(await conversasEsperandoEscritorio({ tenantId: T, companyIds: null })).toBe(2);
     expect((await empresasComConversa({ tenantId: T, companyIds: [] })).total).toBe(0);
+  });
+});
+
+describe("conversaDaEmpresa com cursor (MEL-1480)", () => {
+  it("abre nas mais novas e o carregar anteriores chega à primeira sem repetir nem pular, com empate de instante", async () => {
+    empresa("a");
+    // 250 mensagens, de duas em duas no mesmo instante.
+    for (let i = 0; i < 250; i++) mensagem("a", minuto(Math.floor(i / 2)));
+    const escopo = { tenantId: T, companyIds: null };
+
+    const aberta = await conversaDaEmpresa(escopo, "a");
+    expect(aberta.total).toBe(250);
+    expect(aberta.mensagens).toHaveLength(MENSAGENS_DA_CONVERSA_POR_VEZ);
+    expect(aberta.temAnteriores).toBe(true);
+    expect(aberta.mensagens.at(-1)!.id).toBe("m000249");
+
+    const vistas = [...aberta.mensagens];
+    let temAnteriores = aberta.temAnteriores;
+    while (temAnteriores) {
+      const primeira = vistas[0]!;
+      const r = await mensagensAnterioresDaEmpresa(escopo, "a", { em: primeira.criadaEm, id: primeira.id });
+      vistas.unshift(...r.mensagens);
+      temAnteriores = r.temAnteriores;
+    }
+    expect(vistas.map((m) => m.id)).toEqual(estado.mensagens.map((m) => m.id));
+    // Fora do alcance, a página vem vazia.
+    expect((await mensagensAnterioresDaEmpresa({ tenantId: T, companyIds: ["b"] }, "a", { em: minuto(999), id: "z" })).mensagens).toEqual([]);
+  });
+
+  it("recusa cursor sem data válida ou sem id", () => {
+    expect(cursorDoNavegador({ em: "não é data", id: "x" })).toBeNull();
+    expect(cursorDoNavegador({ em: new Date(), id: "" })).toBeNull();
+    expect(cursorDoNavegador(null)).toBeNull();
+    expect(cursorDoNavegador({ em: "2026-01-01T00:00:00Z", id: "x" })?.id).toBe("x");
   });
 });

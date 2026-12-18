@@ -19,6 +19,8 @@ import { setorDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
 import { validarResposta } from "@/lib/financeiro/pendencias/regras";
 import { arquivosDoFormulario } from "@/lib/financeiro/pendencias/armazenamento";
+import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
+import { cursorDoNavegador, mensagensAnterioresDaEmpresa, type PaginaDaConversa } from "@/lib/financeiro/comunicacao/consultas";
 import { anexosDaConversa } from "@/lib/financeiro/comunicacao/armazenamento";
 import { CONVERSA_SO_PARA_CONSULTA, MODULO_DE_COMUNICACAO as MODULO } from "@/lib/financeiro/comunicacao/regras";
 
@@ -88,4 +90,24 @@ export async function enviarMensagemCliente(formData: FormData): Promise<Resulta
   revalidatePath("/portal/comunicacao");
   revalidatePath("/comunicacao");
   return { ok: true };
+}
+
+/**
+ * O "Carregar mensagens anteriores" do lado do cliente (18/12/2026, MEL-1480):
+ * só leitura, dentro do alcance dele — vale também com a conversa virada
+ * histórico, que é justamente quando ela só serve para consulta.
+ */
+export async function mensagensAnterioresDoCliente(
+  companyId: string,
+  cursor: { em: Date | string; id: string }
+): Promise<{ error: string } | PaginaDaConversa> {
+  const cliente = await clienteAtivoDoPortal();
+  if (!cliente) return { error: "Sessão expirada. Entre de novo no portal." };
+  if (!cliente.modulos.has(MODULO) || (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/comunicacao", { conta: cliente.usuario.id }))) {
+    return { error: "A conversa não está habilitada." };
+  }
+  const conferido = cursorDoNavegador(cursor);
+  if (typeof companyId !== "string" || !companyId || !conferido) return { error: "Não deu para saber de onde continuar. Recarregue a conversa." };
+  // O alcance no escopo: empresa de outro grupo devolve uma página vazia.
+  return mensagensAnterioresDaEmpresa({ tenantId: cliente.tenantId, companyIds: cliente.companyIds }, companyId, conferido);
 }

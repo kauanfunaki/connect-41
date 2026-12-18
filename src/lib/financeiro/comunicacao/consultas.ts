@@ -9,6 +9,7 @@
 import { getPrisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { nomeExibicao } from "@/lib/companyName";
+import { anterioresAo, paginaDeMensagens, type CursorDeMensagem } from "@/lib/whatsapp/conversas";
 import { ordenarConversas, type Lado, type MensagemDaConversa, type ResumoDaConversa } from "./regras";
 
 export type EscopoDaConversa = { tenantId: string; companyIds: string[] | null };
@@ -47,25 +48,56 @@ export async function temConversa(escopo: EscopoDaConversa): Promise<boolean> {
   return (await getPrisma().companyMessage.findFirst({ where: whereDoEscopo(escopo), select: { id: true } })) !== null;
 }
 
-/** Teto de mensagens carregadas de uma vez. Conversa mais longa que isso mostra o fim. */
-const LIMITE_DA_CONVERSA = 300;
+// ── A conversa aberta (18/12/2026, MEL-1480) ─────────────────────────────────
+//
+// Lia as 300 mais recentes e avisava "Mostrando as 300 mensagens mais
+// recentes", sem caminho para as anteriores. Agora abre nas mais novas e traz
+// as anteriores sob pedido, por cursor — o mesmo jeito de /whatsapp/[id].
 
-/** A conversa de uma empresa, da mais antiga para a mais recente. */
-export async function conversaDaEmpresa(
-  escopo: EscopoDaConversa,
-  companyId: string
-): Promise<{ mensagens: MensagemDaConversa[]; limitada: boolean }> {
-  const where = { ...whereDoEscopo(escopo), companyId };
-  const [total, linhas] = await Promise.all([
+/** Quantas mensagens a conversa traz de cada vez. */
+export const MENSAGENS_DA_CONVERSA_POR_VEZ = 100;
+
+export type PaginaDaConversa = { mensagens: MensagemDaConversa[]; temAnteriores: boolean };
+
+/** A conversa de uma empresa: as mais novas, da mais antiga para a mais recente, e o total. */
+export async function conversaDaEmpresa(escopo: EscopoDaConversa, companyId: string): Promise<PaginaDaConversa & { total: number }> {
+  // Em AND, e não espalhado: `{ ...escopo, companyId }` trocava o `companyId: { in }`
+  // do alcance do cliente pela empresa pedida.
+  const where = { AND: [whereDoEscopo(escopo), { companyId }] };
+  const [total, maisNovas] = await Promise.all([
     getPrisma().companyMessage.count({ where }),
     getPrisma().companyMessage.findMany({
       where,
       select: SELECAO,
-      orderBy: { createdAt: "desc" },
-      take: LIMITE_DA_CONVERSA,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: MENSAGENS_DA_CONVERSA_POR_VEZ + 1,
     }),
   ]);
-  return { mensagens: linhas.reverse().map(paraMensagem), limitada: total > LIMITE_DA_CONVERSA };
+  const { mensagens, temAnteriores } = paginaDeMensagens(maisNovas, MENSAGENS_DA_CONVERSA_POR_VEZ);
+  return { mensagens: mensagens.map(paraMensagem), temAnteriores, total };
+}
+
+/** As mensagens imediatamente anteriores ao cursor (a mais antiga na tela), em ordem crescente. */
+export async function mensagensAnterioresDaEmpresa(
+  escopo: EscopoDaConversa,
+  companyId: string,
+  cursor: CursorDeMensagem
+): Promise<PaginaDaConversa> {
+  const maisNovas = await getPrisma().companyMessage.findMany({
+    where: { AND: [whereDoEscopo(escopo), { companyId }, anterioresAo(cursor)] },
+    select: SELECAO,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: MENSAGENS_DA_CONVERSA_POR_VEZ + 1,
+  });
+  const { mensagens, temAnteriores } = paginaDeMensagens(maisNovas, MENSAGENS_DA_CONVERSA_POR_VEZ);
+  return { mensagens: mensagens.map(paraMensagem), temAnteriores };
+}
+
+/** O cursor que veio do navegador, conferido: data válida e id. */
+export function cursorDoNavegador(cursor: { em: Date | string; id: string } | null | undefined): CursorDeMensagem | null {
+  const em = new Date(cursor?.em ?? Number.NaN);
+  if (Number.isNaN(em.getTime()) || typeof cursor?.id !== "string" || !cursor.id) return null;
+  return { em, id: cursor.id };
 }
 
 // ── A lista de empresas (18/12/2026, BUG-1481) ───────────────────────────────

@@ -12,7 +12,7 @@ import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { lerEmpresaEmFoco } from "@/lib/empresas/focoServidor";
-import { ConversaDaPendencia } from "@/components/pendencias/ConversaDaPendencia";
+import { ConversaComAnteriores } from "@/components/pendencias/ConversaComAnteriores";
 import { ResponderPendencia } from "@/components/pendencias/ResponderPendencia";
 import {
   AcaoRapida,
@@ -30,7 +30,7 @@ import { Pagination } from "@/components/shared/Pagination";
 import { conversaDaEmpresa, empresasComConversa } from "@/lib/financeiro/comunicacao/consultas";
 import { previa, MODULO_DE_COMUNICACAO } from "@/lib/financeiro/comunicacao/regras";
 import { quandoCurto, vizinhas } from "@/lib/conversas/caixa";
-import { enviarMensagemEquipe } from "./actions";
+import { enviarMensagemEquipe, mensagensAnterioresDaConversa } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -101,7 +101,7 @@ export default async function ComunicacaoPage({
             </Selo>
           ) : null,
           <span key="m">
-            {conversa.mensagens.length} {conversa.mensagens.length === 1 ? "mensagem" : "mensagens"}
+            {conversa.total} {conversa.total === 1 ? "mensagem" : "mensagens"}
           </span>,
         ]}
         titulo={selecionada.nome}
@@ -120,7 +120,7 @@ export default async function ComunicacaoPage({
         infos={
           <LinhasDeInfo
             itens={[
-              { icone: <MessagesSquare />, rotulo: "Mensagens", valor: <span className="tabular-nums">{conversa.mensagens.length}</span> },
+              { icone: <MessagesSquare />, rotulo: "Mensagens", valor: <span className="tabular-nums">{conversa.total}</span> },
               { icone: <Paperclip />, rotulo: "Anexos", valor: <span className="tabular-nums">{resumo?.anexos ?? 0}</span> },
               {
                 icone: <Clock />,
@@ -139,10 +139,13 @@ export default async function ComunicacaoPage({
               description={podeAgir ? "Escreva abaixo: o cliente recebe um aviso por e-mail e lê no portal." : "Esta empresa não tem conversa."}
             />
           ) : (
-            <>
-              {conversa.limitada && <p className="text-micro text-fg-muted">Mostrando as 300 mensagens mais recentes.</p>}
-              <ConversaDaPendencia mensagens={conversa.mensagens} baseDoDownload="/api/comunicacao/anexos" ladoDeQuemVe="EQUIPE" />
-            </>
+            <ConversaComAnteriores
+              key={selecionada.id}
+              inicial={conversa}
+              carregar={mensagensAnterioresDaConversa.bind(null, selecionada.id)}
+              baseDoDownload="/api/comunicacao/anexos"
+              ladoDeQuemVe="EQUIPE"
+            />
           )}
           {podeAgir && (
             <div className="rounded-lg border border-border p-4">
