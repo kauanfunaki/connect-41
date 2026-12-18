@@ -27,6 +27,7 @@ import { ContraADominio } from "@/components/contabil/ContraADominio";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { ArrowUpFromLine, CircleAlert, CircleCheck, FileText, CircleMinus } from "lucide-react";
 import type { PainelDoContabil } from "@/lib/contabil/servidor";
+import { formatarNumero } from "@/lib/format";
 import type { AuthContext } from "@/lib/auth/context";
 import { podeExcluir } from "@/lib/auth/papeis";
 
@@ -132,7 +133,7 @@ async function Conteudo({ ctx, empresa, mes, aba, secao, params, daMatriz, abas,
   </>;
 }
 
-const numero = (n: number) => n.toLocaleString("pt-BR");
+const numero = (n: number) => formatarNumero(n, 0);
 
 /** A conta do mês em documentos, no alto do passo 1: entradas = já na Domínio + vão subir + não vão subir + fora. */
 function FaixaDoQueSobe({ painel: p, hrefPendencias }: { painel: PainelDoContabil; hrefPendencias: string }) {

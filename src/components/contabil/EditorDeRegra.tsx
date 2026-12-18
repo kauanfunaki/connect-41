@@ -44,9 +44,8 @@ function CampoHistorico({ valor, mudar, historicos }: { valor: string; mudar: (v
   const achado = valor ? historicos.find((h) => h.codigo === String(Number(valor))) : undefined;
   return <div className="space-y-1">
     <label htmlFor={id} className="block text-label text-fg-secondary">Código do histórico (opcional)</label>
-    <Input id={id} aria-describedby={id + "-descricao"} list={historicos.length ? id + "-lista" : undefined} value={valor} inputMode="numeric" maxLength={10} onChange={(e) => mudar(e.target.value.replace(/\D/g, ""))} />
-    {historicos.length > 0 && <datalist id={id + "-lista"}>{historicos.map((h) => <option key={h.codigo} value={h.codigo}>{h.descricao}</option>)}</datalist>}
-    <p id={id + "-descricao"} className="text-helper text-fg-muted">{achado ? achado.descricao : valor && historicos.length ? "Código fora da relação de históricos enviada." : historicos.length ? "Da relação de históricos da Domínio." : "Envie a relação em De-para contábil › Históricos da Domínio para ver a descrição."}</p>
+    <Input id={id} aria-describedby={id + "-descricao"} value={valor} inputMode="numeric" maxLength={10} onChange={(e) => mudar(e.target.value.replace(/\D/g, ""))} />
+    <p id={id + "-descricao"} className="text-helper text-fg-muted">{achado ? achado.descricao : valor && historicos.length ? "Código fora da relação de históricos enviada." : historicos.length ? "Consulte os códigos em De-para contábil › Históricos da Domínio." : "Envie a relação em De-para contábil › Históricos da Domínio para ver a descrição."}</p>
   </div>;
 }
 

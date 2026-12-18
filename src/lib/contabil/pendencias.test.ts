@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chaveDaPendencia, escoposParaTirar, percentualDaSemelhanca, proximaPendencia } from "./pendencias";
+import { chaveDaPendencia, escoposParaTirar, percentualDaSemelhanca, proximaPendencia, proximoDaLista, resolucaoDoPagamento } from "./pendencias";
 import { regraContabilSchema, dadosPersistidosDaRegra } from "./regras";
 
 const p = (cnpjFornecedor: string, cfop: string) => ({ cnpjFornecedor, cfop });
@@ -31,5 +31,22 @@ describe("pendências do passo 2", () => {
     expect(dadosPersistidosDaRegra(fora).motivoDesconsiderar).toBe("reembolso");
     const ativa = regraContabilSchema.parse({ ...base, contaCredito: "2101" });
     expect(dadosPersistidosDaRegra(ativa).motivoDesconsiderar).toBe("");
+  });
+});
+
+
+describe("pagamentos sem nota com o documento ao lado", () => {
+  it("anda pela lista pela chave", () => {
+    const lista = [{ k: "a" }, { k: "b" }];
+    expect(proximoDaLista(lista, "a", (x) => x.k)).toEqual({ k: "b" });
+    expect(proximoDaLista(lista, "b", (x) => x.k)).toBeNull();
+    expect(proximoDaLista(lista, "z", (x) => x.k)).toBeNull();
+  });
+
+  it("diz o que o painel resolve em cada falta", () => {
+    expect(resolucaoDoPagamento({ falta: "conta_credito", temDocumento: true })).toBe("credito_do_fornecedor");
+    expect(resolucaoDoPagamento({ falta: "conta_credito", temDocumento: false })).toBe("credito_pelo_nome");
+    expect(resolucaoDoPagamento({ falta: "codigo_debito", temDocumento: true })).toBe("debito_da_categoria");
+    expect(resolucaoDoPagamento({ falta: "retencao", temDocumento: true })).toBe("corrigir_documento");
   });
 });

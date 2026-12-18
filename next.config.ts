@@ -208,6 +208,15 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
       },
+      // O documento dos pagamentos sem nota ao lado da pendência (18/12/2026,
+      // MIG-1085, desenho C): o PDF abre num quadro do Contábil, como o anexo do chamado.
+      {
+        source: "/api/contabil/pagamentos/documento",
+        headers: [
+          { key: "Content-Security-Policy", value: "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
       // Sem isto, qualquer cache intermediário (CDN/proxy na frente do domínio,
       // fora do controle deste app) pode servir HTML de um deploy anterior —
       // e como a referência de Server Action embutida no HTML é específica de

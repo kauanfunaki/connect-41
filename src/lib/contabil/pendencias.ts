@@ -24,3 +24,17 @@ export function escoposParaTirar(p: Pick<Pendencia, "cnpjFornecedor" | "cfop">):
 
 /** A semelhança da conta sugerida, como a tela mostra: "87%". */
 export const percentualDaSemelhanca = (semelhanca: number) => `${Math.round(semelhanca * 100)}%`;
+
+/** O item depois do atual numa lista qualquer, pela chave dele (Pagamentos sem nota, desenho C). */
+export function proximoDaLista<T>(lista: readonly T[], atual: string, chaveDe: (item: T) => string): T | null {
+  const i = lista.findIndex((x) => chaveDe(x) === atual);
+  return i < 0 ? null : lista[i + 1] ?? null;
+}
+
+/** O que o painel ao lado deixa resolver numa pendência dos pagamentos sem nota. */
+export type ResolucaoDoPagamento = "credito_do_fornecedor" | "credito_pelo_nome" | "debito_da_categoria" | "corrigir_documento";
+export function resolucaoDoPagamento(p: { falta: string; temDocumento: boolean }): ResolucaoDoPagamento {
+  if (p.falta === "conta_credito") return p.temDocumento ? "credito_do_fornecedor" : "credito_pelo_nome";
+  if (p.falta === "codigo_debito") return "debito_da_categoria";
+  return "corrigir_documento";
+}

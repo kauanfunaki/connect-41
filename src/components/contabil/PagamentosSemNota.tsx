@@ -3,8 +3,11 @@
 // lançados e pendências, documentos lidos para conferir, o envio dos PDFs e
 // da planilha do BPO, e as regras por categoria e por nome.
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CircleAlert, CircleCheck, Upload, UserRoundX } from "lucide-react";
+import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -14,14 +17,15 @@ import { SlideOver } from "@/components/ui/SlideOver";
 import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
-import { EditorDeRegra, CampoConta } from "./EditorDeRegra";
-import { TabelaContabil } from "./TabelaContabil";
+import { CampoConta } from "./EditorDeRegra";
+import { TabelaContabil, hrefContabil } from "./TabelaContabil";
+import { proximoDaLista, resolucaoDoPagamento } from "@/lib/contabil/pendencias";
 import { moeda } from "@/lib/financeiro/formato";
 import { formatCnpj, formatInstantDateTime } from "@/lib/format";
 import type { PainelDosPagamentos, DocumentoLido } from "@/lib/contabil/pagamentosServidor";
 import { CATEGORIAS, CATEGORIAS_COM_MODELO, TIPOS_DE_PAGAMENTO, rotuloDaCategoria, tipoDaCategoria, type PendenciaDoPagamento } from "@/lib/contabil/pagamentos";
 import { TIPOS_DE_ENVIO, type TipoDeEnvio } from "@/lib/contabil/envioDePagamentos";
-import type { Regra } from "@/lib/contabil/lancamentos";
+import { salvarRegra } from "@/app/(app)/sped-contabil/actions";
 import {
   corrigirPagamento, decidirPagamento, preencherPagina, removerContaPorNome, removerDocumentoDePagamento, salvarContaPorNome, salvarRegraDaCategoria,
   type ResultadoDosPagamentos,
@@ -42,57 +46,59 @@ export function PagamentosSemNota({ painel: p, empresaId, mes, secao, podeAgir, 
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   const { dialog, requestConfirm } = useConfirm();
-  const [regra, setRegra] = useState<Partial<Regra> | null>(null);
   const [nome, setNome] = useState<{ nome: string; conta: string } | null>(null);
   const [categoria, setCategoria] = useState<string | null>(null);
   const [correcao, setCorrecao] = useState<DocumentoLido | null>(null);
   const [preencher, setPreencher] = useState<{ arquivoId: string; arquivo: string; pagina: string } | null>(null);
+  // O fora da regra aberto ao lado, com o documento (18/12/2026, MIG-1085, desenho C).
+  const [aoLado, setAoLado] = useState<string | null>(null);
+  const params = useSearchParams();
+  const chaveDoFora = (x: PendenciaDoPagamento) => x.falta + "|" + x.chave;
+  const foraAberto = aoLado ? p.pendencias.find((x) => chaveDoFora(x) === aoLado) ?? null : null;
+  const seguinte = aoLado ? proximoDaLista(p.pendencias, aoLado, chaveDoFora) : null;
   const resultado = (r: ResultadoDosPagamentos) => { if (r.ok) { toast.success(r.mensagem); router.refresh(); } else toast.error(r.erro); };
   const agir = (fn: () => Promise<ResultadoDosPagamentos>) => iniciar(async () => resultado(await fn()));
   const baixar = (formato: string) => "/api/contabil/pagamentos?" + new URLSearchParams({ empresa: empresaId, mes, formato });
   const abrir = (arquivoId: string, pagina = 0) => "/api/contabil/pagamentos/documento?" + new URLSearchParams({ empresa: empresaId, id: arquivoId }) + (pagina ? "#page=" + pagina : "");
-
-  function resolver(x: PendenciaDoPagamento) {
-    if (x.falta === "codigo_debito") return setCategoria(x.categoria);
-    if (x.falta !== "conta_credito") return;
-    // Com CPF/CNPJ a conta vai para a regra do fornecedor no de-para (etapa 3); sem, para o nome.
-    if (x.temDocumento) return setRegra({ cnpjFornecedor: x.chave, cfop: "", nomeFornecedor: x.rotulo, contaCredito: x.sugestao?.reduzido ?? "" });
-    setNome({ nome: x.rotulo, conta: x.sugestao?.reduzido ?? "" });
-  }
+  const downloads = <div className="flex flex-wrap gap-2 items-center">
+    {p.lancamentos.length && p.codigoFilial ? <>
+      <Button size="sm" href={baixar("xlsx")} download>Planilha da Domínio</Button>
+      <Button size="sm" variant="secondary" href={baixar("txt")} download>TXT</Button>
+    </> : <Button size="sm" disabled>Planilha da Domínio</Button>}
+    <Button size="sm" variant="secondary" href={baixar("lancamentos")} download>CSV dos lançamentos</Button>
+    <Button size="sm" variant="secondary" href={baixar("pendencias")} download>CSV das pendências</Button>
+  </div>;
+  const avisoDaFilial = !p.codigoFilial && !!p.lancamentos.length && <Aviso tom="atencao">A matriz não tem o código da filial na Domínio no cadastro da empresa (aba SPED). Sem ele a planilha não diz onde lançar.</Aviso>;
 
   return <div className="space-y-4 min-w-0">
     {daMatriz && <p className="text-helper text-fg-secondary">Os pagamentos sem nota são da matriz, {daMatriz}, e lançados nela.</p>}
     {!p.planoCarregado && <Aviso tom="info">Carregue o plano de contas em De-para › Plano e contas: sem ele não há crédito pelo nome do fornecedor nem sugestão.</Aviso>}
 
     {secao === "pagamentos" && <>
-      <dl className="grid grid-cols-2 xl:grid-cols-4 gap-4 border-y border-border py-4">{[
-        ["Documentos lançados", String(p.documentosLancados), moeda(p.centavosLancados)],
-        ["Documentos pendentes", String(p.documentosPendentes), moeda(p.centavosPendentes)],
-        ["Cadastros faltando", String(p.pendencias.length), ""],
-        ["Para conferir", String(p.conferir.filter((c) => !c.decisao).length), "em Documentos lidos"],
-      ].map(([rotulo, v, sub]) => <div key={rotulo}><dt className="text-helper text-fg-secondary">{rotulo}</dt><dd className="mt-1 text-title tabular-nums font-semibold">{v}</dd>{sub && <dd className="text-helper text-fg-muted tabular-nums">{sub}</dd>}</div>)}</dl>
-      <div className="flex flex-wrap gap-2 items-center">
-        {p.lancamentos.length && p.codigoFilial ? <>
-          <Button size="sm" href={baixar("xlsx")} download>Planilha da Domínio</Button>
-          <Button size="sm" variant="secondary" href={baixar("txt")} download>TXT</Button>
-        </> : <Button size="sm" disabled>Planilha da Domínio</Button>}
-        <Button size="sm" variant="secondary" href={baixar("lancamentos")} download>CSV dos lançamentos</Button>
-        <Button size="sm" variant="secondary" href={baixar("pendencias")} download>CSV das pendências</Button>
-      </div>
-      {!p.codigoFilial && !!p.lancamentos.length && <Aviso tom="atencao">A matriz não tem o código da filial na Domínio no cadastro da empresa (aba SPED). Sem ele a planilha não diz onde lançar.</Aviso>}
-      <h3 className="text-card-title font-semibold">Cadastros faltando</h3>
-      <TabelaContabil local pesquisar vazio="Nada faltando: todos os pagamentos do mês viraram lançamento." colunas={["Tipo", "Quem", "Falta", "Docs", "Valor", "Por que está fora", ""]} linhas={p.pendencias.map((x) => ({
-        id: x.falta + "|" + x.chave,
+      <FaixaDeTotais itens={[
+        { rotulo: "Lançados", valor: moeda(p.centavosLancados), icone: <CircleCheck />, tom: "text-success-fg", detalhe: `${p.documentosLancados} documento(s)` },
+        { rotulo: "Para ajuste manual", valor: moeda(p.centavosPendentes), icone: <CircleAlert />, tom: p.documentosPendentes ? "text-warning-fg" : undefined, detalhe: `${p.documentosPendentes} documento(s) fora da regra` },
+        { rotulo: "Cadastros faltando", valor: String(p.pendencias.length), icone: <UserRoundX />, tom: p.pendencias.length ? "text-danger" : undefined, detalhe: "cada um destrava vários documentos" },
+        { rotulo: "Para conferir", valor: String(p.conferir.filter((c) => !c.decisao).length), detalhe: "em Documentos", href: hrefContabil(new URLSearchParams(params.toString()), { secao: "documentos-lidos" }) },
+      ]} />
+      {downloads}
+      {avisoDaFilial}
+      <TabelaContabil local pesquisar vazio="Nada fora da regra: todos os pagamentos do mês viraram lançamento." colunas={["O que falta", "Quem / o quê", "Tipo", "Por que está fora", "Docs", "Valor", ""]} linhas={p.pendencias.map((x) => ({
+        id: chaveDoFora(x),
         celulas: [
-          <span key="t" className="block max-w-40">{x.categorias.map(tipo).join(" / ")}</span>,
+          <Selo key="f" tom={x.falta === "conta_credito" || x.falta === "codigo_debito" ? "perigo" : "atencao"}>{FALTA[x.falta]}</Selo>,
           <span key="q" className="block max-w-56"><span className="block font-medium">{x.rotulo}</span><span className="block text-helper text-fg-muted">{x.temDocumento ? documentoFormatado(x.chave) : x.falta === "conta_credito" ? "Sem CPF/CNPJ" : x.chave}</span></span>,
-          FALTA[x.falta], String(x.documentos), moeda(x.centavos),
-          <span key="m" className="block min-w-64 max-w-md text-helper">{x.motivo}{x.homonimos.length > 1 && podeAgir && <span className="mt-1 flex flex-wrap gap-1">{x.homonimos.map((h) => <Button key={h.reduzido} size="xs" variant="secondary" onClick={() => setNome({ nome: x.rotulo, conta: h.reduzido })}>{h.reduzido} · {h.nome}</Button>)}</span>}
-            {x.exemplos.length > 0 && <span className="mt-1 block text-fg-muted">{x.exemplos.map((e, i) => <span key={i} className="block">{e.arquivoId ? <a className="underline" href={abrir(e.arquivoId, e.pagina)} target="_blank" rel="noreferrer">{e.fonte}</a> : e.fonte}</span>)}</span>}</span>,
-          podeAgir && (x.falta === "conta_credito" || x.falta === "codigo_debito") && <Button key="r" size="xs" variant="secondary" onClick={() => resolver(x)}>Definir regra</Button>,
+          <span key="t" className="block max-w-40">{x.categorias.map(tipo).join(" / ")}</span>,
+          <span key="m" className="block min-w-48 max-w-md text-helper">{x.motivo}</span>,
+          String(x.documentos), moeda(x.centavos),
+          <Button key="r" size="xs" variant="secondary" onClick={() => setAoLado(chaveDoFora(x))}>{podeAgir && resolucaoDoPagamento(x) !== "corrigir_documento" ? "Ver documento e regra" : "Ver documento"}</Button>,
         ],
       }))} />
-      <h3 className="text-card-title font-semibold">Lançamentos</h3>
+    </>}
+
+    {secao === "pagamentos-lancados" && <>
+      {downloads}
+      {avisoDaFilial}
       <TabelaContabil local pesquisar vazio="Nenhum pagamento sem nota lançado no mês." colunas={["Data", "Tipo", "Débito", "Crédito", "Valor", "Histórico", "Origem do documento"]} linhas={p.lancamentos.map((l, i) => ({
         id: String(i),
         celulas: [dataBr(l.data), tipo(l.categoria), <span key="d" title={l.debitoNome}>{l.debito}</span>,
@@ -102,7 +108,9 @@ export function PagamentosSemNota({ painel: p, empresaId, mes, secao, podeAgir, 
       }))} />
     </>}
 
-    {secao === "documentos-lidos" && <>
+    {(secao === "documentos-lidos" || secao === "enviar-pagamentos") && <>
+      {podeAgir && <BlocoRecolhivel titulo="Enviar documentos" resumo="RPA, recibos, contratos e a planilha do BPO" abertoInicial={secao === "enviar-pagamentos"}><div className="pt-2"><Envio empresaId={empresaId} /></div></BlocoRecolhivel>}
+      <h3 className="text-card-title font-semibold">Para conferir</h3>
       {/* Menos texto (MEL-979): o que entra nesta lista foi para o artigo de ajuda do SPED contábil. */}
       <p className="text-helper text-fg-muted">{Object.entries(p.situacoes).map(([s, n]) => `${SITUACAO[s]?.[0] ?? s}: ${n}`).join(" · ") || "Nenhum documento lido neste mês."}</p>
       <TabelaContabil local pesquisar vazio="Nada para conferir neste mês." colunas={["Documento", "Quem", "Valor", "Data / competência", "Situação", ""]} linhas={p.conferir.map((c) => ({
@@ -121,10 +129,6 @@ export function PagamentosSemNota({ painel: p, empresaId, mes, secao, podeAgir, 
           </span>,
         ],
       }))} />
-    </>}
-
-    {secao === "enviar-pagamentos" && <>
-      {podeAgir ? <Envio empresaId={empresaId} /> : <Aviso tom="info">Seu perfil só consulta. O envio de documentos exige permissão para agir no Contábil.</Aviso>}
       <h3 className="text-card-title font-semibold">Documentos enviados</h3>
       <TabelaContabil local pesquisar vazio="Nenhum documento enviado ainda." colunas={["Arquivo", "Tipo", "Páginas", "Linhas lidas", "Enviado em", ""]} linhas={p.arquivos.map((a) => ({
         id: a.id,
@@ -146,7 +150,7 @@ export function PagamentosSemNota({ painel: p, empresaId, mes, secao, podeAgir, 
       <TabelaContabil local pesquisar vazio="Nenhuma conta confirmada por nome." colunas={["Nome", "Conta de crédito", ""]} linhas={p.nomes.map((n) => ({ id: n.id, celulas: [n.nome, <span key="c">{n.contaCredito}<span className="block text-helper text-fg-muted">{n.contaNome || "fora do plano carregado"}</span></span>, <span key="a" className="flex gap-1">{podeAgir && <Button size="xs" variant="secondary" onClick={() => setNome({ nome: n.nome, conta: n.contaCredito })}>Editar</Button>}{permiteExcluir && <Button size="xs" variant="ghost" disabled={pendente} onClick={() => agir(() => removerContaPorNome({ empresa: empresaId, id: n.id }))}>Remover</Button>}</span>] }))} />
     </>}
 
-    {regra && <EditorDeRegra empresaId={empresaId} mes={mes} inicial={regra} contas={p.contasDoPlano} notas={[]} fechar={() => setRegra(null)} />}
+    {foraAberto && <ForaDaRegraAoLado key={aoLado} empresaId={empresaId} fora={foraAberto} painel={p} podeAgir={podeAgir} abrir={abrir} fechar={() => setAoLado(null)} proximo={seguinte ? () => setAoLado(chaveDoFora(seguinte)) : undefined} corrigir={() => { setAoLado(null); router.push(hrefContabil(new URLSearchParams(params.toString()), { secao: "documentos-lidos" })); }} />}
     {nome && <ContaPorNome empresaId={empresaId} inicial={nome} contas={p.contasDoPlano} fechar={() => setNome(null)} />}
     {categoria && <RegraDaCategoria empresaId={empresaId} categoria={categoria} atual={p.categorias.find((x) => x.categoria === categoria)} contas={p.contasDoPlano} fechar={() => setCategoria(null)} />}
     {correcao && <Correcao empresaId={empresaId} linha={correcao} fechar={() => setCorrecao(null)} />}
@@ -282,4 +286,54 @@ function Envio({ empresaId }: { empresaId: string }) {
     <Button size="sm" loading={enviando} onClick={() => arquivo.current?.click()}><Upload size={14} aria-hidden /> {planilha ? "Escolher a planilha (.xlsx)" : "Escolher os PDFs"}</Button>
     {resultados.length > 0 && <ul className="space-y-1 text-helper" aria-live="polite">{resultados.map((r, i) => <li key={i} className={r.ok ? "text-fg" : "text-danger"}>{r.ok ? "✓ " : "✗ "}{r.ok ? r.mensagem : `${r.nome}: ${r.mensagem}`}</li>)}</ul>}
   </div>;
+}
+
+/**
+ * O fora da regra com o documento ao lado (18/12/2026, MIG-1085, desenho C dos
+ * Pagamentos sem nota): o PDF na tela, no lugar do "copiar caminho" e do
+ * "copiar pasta" do SPED Generator, e a regra que falta. "Definir regra" grava
+ * e leva ao próximo; quem grava é quem está logado.
+ */
+function ForaDaRegraAoLado({ empresaId, fora: x, painel: p, podeAgir, abrir, fechar, proximo, corrigir }: { empresaId: string; fora: PendenciaDoPagamento; painel: PainelDosPagamentos; podeAgir: boolean; abrir: (arquivoId: string, pagina?: number) => string; fechar: () => void; proximo?: () => void; corrigir: () => void }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState("");
+  const comArquivo = x.exemplos.filter((e) => e.arquivoId);
+  const [exemplo, setExemplo] = useState(0);
+  const atual = comArquivo[exemplo];
+  const resolucao = resolucaoDoPagamento(x);
+  const regraDaCategoria = p.categorias.find((c) => c.categoria === x.categoria);
+  const [conta, setConta] = useState(resolucao === "debito_da_categoria" ? regraDaCategoria?.codigoDebito ?? "" : x.sugestao?.reduzido ?? "");
+  const gravar = () => iniciar(async () => {
+    setErro("");
+    const r = resolucao === "credito_do_fornecedor" ? await salvarRegra({ empresa: empresaId, cnpjFornecedor: x.chave, cfop: "", nomeFornecedor: x.rotulo, contaCredito: conta })
+      : resolucao === "credito_pelo_nome" ? await salvarContaPorNome({ empresa: empresaId, nome: x.rotulo, contaCredito: conta })
+      : await salvarRegraDaCategoria({ empresa: empresaId, categoria: x.categoria, codigoDebito: conta, contaCredito: regraDaCategoria?.contaCredito ?? "", observacao: regraDaCategoria?.observacao ?? "" });
+    if (!r.ok) { setErro(r.erro); return; }
+    toast.success(r.mensagem);
+    router.refresh();
+    (proximo ?? fechar)();
+  });
+  const podeDefinir = podeAgir && resolucao !== "corrigir_documento";
+  return <SlideOver open onClose={() => { if (!pendente) fechar(); }} title={`${x.rotulo} · ${x.categorias.map(tipo).join(" / ")}`} width="max-w-3xl">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 text-label"><Selo tom="perigo">{FALTA[x.falta]}</Selo><span className="text-fg-secondary">{x.motivo}</span></div>
+      <p className="text-helper text-fg-muted">{x.documentos} documento(s) · {moeda(x.centavos)}{x.temDocumento ? ` · ${documentoFormatado(x.chave)}` : ""}</p>
+      {atual?.arquivoId ? <div className="space-y-2">
+        {comArquivo.length > 1 && <div className="flex flex-wrap gap-1">{comArquivo.map((e, i) => <Button key={i} size="xs" variant={i === exemplo ? "secondary" : "ghost"} onClick={() => setExemplo(i)}>{e.fonte}</Button>)}</div>}
+        <iframe src={abrir(atual.arquivoId, atual.pagina)} title={atual.fonte} className="h-96 w-full rounded-md border border-border bg-surface" />
+        <Button size="xs" variant="link" href={abrir(atual.arquivoId, atual.pagina)} target="_blank">Abrir inteiro</Button>
+      </div> : <Aviso tom="info">{x.exemplos.length ? `Sem o arquivo no Connect: ${x.exemplos.map((e) => e.fonte).join("; ")}.` : "Sem documento em arquivo."}</Aviso>}
+      {resolucao === "corrigir_documento" && <Aviso tom="atencao">O que falta está no documento: confira e corrija a leitura em Documentos. <Button variant="link" onClick={corrigir}>Ir para Documentos</Button></Aviso>}
+      {podeDefinir && <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); gravar(); }}>
+        {resolucao === "debito_da_categoria" && <p className="text-helper text-fg-secondary">O débito vale para toda a categoria {rotuloDaCategoria(x.categoria)}: resolve todos os documentos dela.</p>}
+        {resolucao === "credito_pelo_nome" && x.homonimos.length > 1 && <div className="flex flex-wrap gap-1"><span className="text-helper text-fg-secondary">Contas com este nome no plano:</span>{x.homonimos.map((h) => <Button key={h.reduzido} type="button" size="xs" variant={conta === h.reduzido ? "secondary" : "ghost"} onClick={() => setConta(h.reduzido)}>{h.reduzido} · {h.nome}</Button>)}</div>}
+        <CampoConta nome={resolucao === "debito_da_categoria" ? "Código de débito da categoria" : "Conta de crédito"} valor={conta} mudar={setConta} contas={p.contasDoPlano} />
+        <FormFooter fixo="lateral" pending={pendente} submitLabel={proximo ? "Definir regra e ir ao próximo" : "Definir regra"} onCancel={fechar} erro={erro || undefined} submitDisabled={!conta}
+          secundaria={proximo ? { rotulo: "Próximo", onClick: proximo, variant: "ghost" } : undefined} />
+      </form>}
+      {!podeDefinir && proximo && <div className="flex justify-end"><Button variant="secondary" size="sm" onClick={proximo}>Próximo</Button></div>}
+    </div>
+  </SlideOver>;
 }
