@@ -251,4 +251,78 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "Em “Importar regras”, use o arquivo de regras ou de pendências exportado na própria tela. Reenviar atualiza fornecedor + CFOP, e as linhas ainda sem contas são ignoradas.",
     ],
   },
+  {
+    chave: "contabil_lancamentos",
+    titulo: "Lançamentos contábeis",
+    caminhos: ["/contabil/lancamentos"],
+    resumo:
+      "O razão próprio do Connect: o plano de contas único da empresa, os lançamentos manuais em lote com débito e crédito, os históricos e lançamentos padrão e o arquivo do mês para a Domínio, que segue recebendo tudo até o fim dos testes dos setores.",
+    secoes: [
+      {
+        titulo: "Como carregar o plano de contas",
+        passos: [
+          "Abra a aba “Plano de contas” e escolha a empresa. Na filial, o plano é o da matriz e vale para as filiais.",
+          "Na Domínio, exporte o plano de contas e salve o .xls como .xlsx ou .csv no Excel.",
+          "Clique em “Enviar plano da Domínio” e escolha o arquivo. A mesma carga atualiza o plano do de-para do SPED.",
+          "Confira a máscara, a natureza (devedora ou credora) de cada conta e as analíticas sem código reduzido. Corrija pelo “Editar” da linha; a carga seguinte não desfaz natureza nem situação.",
+          "Para inativar várias contas, marque as linhas, informe a data em “A partir de” e clique em “Inativar”.",
+        ],
+      },
+      {
+        titulo: "Como lançar um lote",
+        passos: [
+          "Na aba “Lançamentos”, escolha o mês e clique em “Novo lote”.",
+          "Informe a data. Se houver, escolha um “Lançamento padrão” para trazer as partidas do modelo.",
+          "Em cada partida, escolha a conta, D ou C, o valor e o histórico. O “Hist. padrão” preenche o texto; troque {documento} e {complemento} pelo valor.",
+          "Use “Adicionar partida” para quantas contas precisar e confira a “Diferença D×C”. “Completar a diferença” cria a partida que falta para fechar.",
+          "Clique em “Lançar”. O lote só grava com a soma dos débitos igual à dos créditos e com contas analíticas ativas na data.",
+          "Para repetir um lote, abra o “⋯” da linha e clique em “Novo a partir deste”.",
+        ],
+      },
+      {
+        titulo: "Como cadastrar históricos e lançamentos padrão",
+        passos: [
+          "Na aba “Históricos padrão”, clique em “Novo histórico”, informe o código e o texto e clique em “Salvar histórico”. O texto aceita {data}, {mes}, {documento} e {complemento}.",
+          "Na aba “Lançamentos padrão”, clique em “Novo lançamento padrão”, dê um nome e monte as partidas. O valor pode ficar vazio para ser preenchido ao lançar.",
+        ],
+      },
+      {
+        titulo: "Como mandar o mês para a Domínio",
+        passos: [
+          "Abra a aba “Exportar para a Domínio” e escolha o mês.",
+          "Se aparecer “Contas sem código reduzido”, informe o código dessas contas no plano: os lotes com elas ficam fora do arquivo inteiros.",
+          "Clique em “Baixar planilha (.xlsx)” ou “Baixar texto (.txt)” e importe na Domínio como os outros arquivos de lançamentos.",
+        ],
+      },
+    ],
+    dicas: [
+      "O lote de um débito e um crédito sai numa linha do arquivo; o de várias partidas sai uma linha por partida, com “S” em Inicia Lote na primeira.",
+      "Centro de custo e filial são opcionais. Sem filial na partida, vai o código da filial das contas fixas do SPED.",
+      "Excluir um lote tira as partidas do razão e dos saldos; se ele já foi importado na Domínio, exclua lá também.",
+    ],
+  },
+  {
+    chave: "contabil_razao",
+    titulo: "Razão e saldos",
+    caminhos: ["/contabil/razao"],
+    resumo: "O saldo de cada conta no mês e o razão de uma conta, com o saldo anterior e o saldo corrido, a partir dos lançamentos feitos em Lançamentos contábeis.",
+    secoes: [
+      {
+        titulo: "Como consultar os saldos",
+        passos: [
+          "Escolha a empresa e o mês. A aba “Saldos do mês” mostra cada conta com saldo ou movimento: saldo anterior, débitos, créditos e saldo final.",
+          "O saldo sai com D (devedor) ou C (credor), como no razão da Domínio.",
+          "Clique em “Ver razão” para abrir os lançamentos da conta.",
+        ],
+      },
+      {
+        titulo: "Como ver o razão de uma conta",
+        passos: [
+          "Abra a aba “Razão da conta” e escolha a conta pela classificação, pelo nome ou pelo código reduzido.",
+          "Confira o saldo anterior, cada lançamento do mês com a contrapartida e o saldo depois de cada um.",
+        ],
+      },
+    ],
+    dicas: ["O razão mostra só o que foi lançado no Connect. O que está apenas na Domínio não aparece aqui."],
+  },
 ];
