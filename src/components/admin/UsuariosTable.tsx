@@ -18,7 +18,7 @@ import type { UserRole } from "@/generated/prisma/enums";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { Select } from "@/components/ui/Select";
 import { useConfirm } from "@/components/ui/useConfirm";
-import { MenuDeMaisAcoes } from "@/components/admin/AcoesDoItem";
+import { MenuDaLinhaDoAdmin } from "@/components/admin/AcoesDoItem";
 import { ExcluirCadastro } from "@/components/exclusao/ExcluirCadastro";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
@@ -120,7 +120,7 @@ export function UsuariosTable({
           <Pencil size={11} /> Editar
         </Button>
         {!isSelf && (
-          <MenuDeMaisAcoes rotulo={`Mais ações de ${u.name}`}>
+          <MenuDaLinhaDoAdmin rotulo={`Mais ações de ${u.name}`}>
             {(fechar) => (
               <>
                 <ItemDoMenu
@@ -147,7 +147,7 @@ export function UsuariosTable({
                 )}
               </>
             )}
-          </MenuDeMaisAcoes>
+          </MenuDaLinhaDoAdmin>
         )}
       </span>
     );

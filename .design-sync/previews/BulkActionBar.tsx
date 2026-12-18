@@ -1,21 +1,11 @@
-import { BulkActionBar } from 'connect-41';
+import { BulkActionBar, Button } from 'connect-41';
 
 export function Default() {
   return (
-    <div style={{ position: 'relative', height: 160 }}>
+    <div className="relative h-40">
       <BulkActionBar count={3} onClear={() => {}}>
-        <button
-          type="button"
-          className="h-8 px-3 rounded-md bg-brand text-on-brand text-[12px] font-medium hover:bg-brand-hover transition-colors"
-        >
-          Alterar status
-        </button>
-        <button
-          type="button"
-          className="h-8 px-3 rounded-md border border-danger/30 text-[12px] font-medium text-danger hover:bg-danger/8 transition-colors"
-        >
-          Excluir
-        </button>
+        <Button size="sm">Alterar situação</Button>
+        <Button size="sm" variant="danger">Excluir</Button>
       </BulkActionBar>
     </div>
   );

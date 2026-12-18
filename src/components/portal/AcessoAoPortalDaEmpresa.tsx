@@ -19,7 +19,7 @@ import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSele
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
-import { MenuDeMaisAcoes } from "@/components/admin/AcoesDoItem";
+import { MenuDaLinhaDoAdmin } from "@/components/admin/AcoesDoItem";
 import { FormularioDoAcesso, useAcoesDoAcesso, type AcoesDaLinha } from "@/components/portal/PortalAcessosList";
 import type { AcessoNaFicha, ContaParaLigar } from "@/lib/portal/acessoNaFicha";
 import type { EstadoDoAcesso, ResultadoDoAcesso } from "@/app/(app)/admin/portal/actions";
@@ -122,7 +122,7 @@ export function AcessoAoPortalDaEmpresa({
         <Button variant="secondary" size="xs" disabled={ocupado || !a.ativo} onClick={() => enviarLink(a)}>
           <Send size={14} /> Enviar link
         </Button>
-        <MenuDeMaisAcoes rotulo={`Mais ações de ${a.nome}`}>
+        <MenuDaLinhaDoAdmin rotulo={`Mais ações de ${a.nome}`}>
           {(fechar) => (
             <>
               {direto && temFiliais && (
@@ -175,7 +175,7 @@ export function AcessoAoPortalDaEmpresa({
               )}
             </>
           )}
-        </MenuDeMaisAcoes>
+        </MenuDaLinhaDoAdmin>
       </span>
     );
   }

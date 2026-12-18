@@ -1,7 +1,7 @@
 "use client";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { reaisExatos, somar } from "@/lib/fiscal/sped/local/dominio";
 import type { AjusteIbsCbs } from "@/lib/fiscal/sped/local/calculo";
 import { FINALIDADE_LABEL, chaveFormatada } from "@/lib/fiscal/finalidade";

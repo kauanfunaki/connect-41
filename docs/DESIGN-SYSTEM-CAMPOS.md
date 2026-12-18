@@ -153,7 +153,7 @@ tinha um jeito: `SearchableSelect` (clicar e achar a busca dentro da lista),
 - **Barra de ação compacta** (escolher a empresa e apertar um botão `sm` ao
   lado, como "Tirar da régua"): `compact`.
 - **Fora do padrão, de propósito**: as **barras de filtro** (`FiltrosDaTela`,
-  `FiltroDePeriodo`, `CompanyFilterSelect`) e os seletores que **trocam a
+  `FiltroDePeriodo`) e os seletores que **trocam a
   empresa da tela** (`SeletorDeEmpresaQueNavega`, o contexto da Prévia fiscal)
   — não são formulário. Escolha de **várias** empresas em caixas de marcar
   (DCTFWeb) segue com a sua lista; no Acesso ao portal, o "Adicionar empresa"

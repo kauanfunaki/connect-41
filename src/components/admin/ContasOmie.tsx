@@ -18,7 +18,7 @@ import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
-import { MenuDeMaisAcoes } from "@/components/admin/AcoesDoItem";
+import { MenuDaLinhaDoAdmin } from "@/components/admin/AcoesDoItem";
 import {
   contasDoOmieAction,
   desfazerViradaAction,
@@ -636,9 +636,9 @@ function EmpresaAberta({
             </div>
             <p className="text-ui text-fg-muted tnum">App Key {c.appKey || "—"}</p>
           </div>
-          <MenuDeMaisAcoes rotulo={`Mais ações de ${c.empresa}`} largura={260}>
+          <MenuDaLinhaDoAdmin rotulo={`Mais ações de ${c.empresa}`} largura={260}>
             {maisAcoes}
-          </MenuDeMaisAcoes>
+          </MenuDaLinhaDoAdmin>
         </div>
       </div>
 

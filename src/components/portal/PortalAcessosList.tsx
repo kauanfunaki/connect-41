@@ -11,7 +11,7 @@ import { ItemDoMenu } from "@/components/ui/Popover";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { MenuDeMaisAcoes } from "@/components/admin/AcoesDoItem";
+import { MenuDaLinhaDoAdmin } from "@/components/admin/AcoesDoItem";
 import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { Modal } from "@/components/ui/Modal";
 import { FormFooter } from "@/components/ui/FormFooter";
@@ -443,7 +443,7 @@ export function PortalAcessosList({ acessos: todos, empresas, editarAction, pode
         <Button variant="secondary" size="xs" disabled={pendente || !a.ativo} onClick={() => enviarLink(a)}>
           <Send size={14} /> Enviar link
         </Button>
-        <MenuDeMaisAcoes rotulo={`Mais ações de ${a.nome}`}>
+        <MenuDaLinhaDoAdmin rotulo={`Mais ações de ${a.nome}`}>
           {(fechar) => (
             <>
               <ItemDoMenu
@@ -482,7 +482,7 @@ export function PortalAcessosList({ acessos: todos, empresas, editarAction, pode
               )}
             </>
           )}
-        </MenuDeMaisAcoes>
+        </MenuDaLinhaDoAdmin>
       </span>
     );
   }

@@ -1,42 +1,22 @@
-import { CampoForm } from 'connect-41';
+import { CampoForm, Input, Select } from 'connect-41';
 
-const sectorOptions = [
-  { value: 'contabil', label: 'Contábil' },
-  { value: 'fiscal', label: 'Fiscal' },
-  { value: 'societario', label: 'Societário' },
-  { value: 'dprh', label: 'DP/RH' },
-];
-
-async function criarCampo(prev: unknown) {
-  return prev;
-}
-
-export function Novo() {
+// O rótulo, a ajuda e o erro em volta de um campo (docs/DESIGN-SYSTEM-CAMPOS.md).
+export function Padrao() {
   return (
-    <div style={{ maxWidth: 640, padding: 24 }}>
-      <CampoForm action={criarCampo as never} cancelHref="/admin/campos" sectorOptions={sectorOptions} />
-    </div>
-  );
-}
-
-export function Edicao() {
-  return (
-    <div style={{ maxWidth: 640, padding: 24 }}>
-      <CampoForm
-        action={criarCampo as never}
-        cancelHref="/admin/campos"
-        sectorOptions={sectorOptions}
-        defaultValues={{
-          id: 'cmp_1',
-          sectorCode: 'fiscal',
-          entityType: 'COMPANY' as never,
-          label: 'Regime tributário',
-          fieldType: 'SELECT' as never,
-          options: ['Simples Nacional', 'Lucro Presumido', 'Lucro Real'],
-          required: true,
-          order: 2,
-        }}
-      />
+    <div className="flex max-w-md flex-col gap-4 p-6">
+      <CampoForm label="Nome da empresa" htmlFor="nome" required>
+        <Input id="nome" name="nome" />
+      </CampoForm>
+      <CampoForm label="Regime tributário" htmlFor="regime" helper="Muda as obrigações do mês.">
+        <Select id="regime" name="regime" defaultValue="presumido">
+          <option value="simples">Simples Nacional</option>
+          <option value="presumido">Lucro presumido</option>
+          <option value="real">Lucro real</option>
+        </Select>
+      </CampoForm>
+      <CampoForm label="CNPJ" htmlFor="cnpj" error="CNPJ inválido.">
+        <Input id="cnpj" name="cnpj" error />
+      </CampoForm>
     </div>
   );
 }

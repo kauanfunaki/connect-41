@@ -113,7 +113,7 @@ export function CarrosselDeEntrada({ rotulo, slides }: { rotulo: string; slides:
 // ─── Peças das cenas ──────────────────────────────────────────────────────────
 
 /** Cartão claro das cenas. `entrar` dá o atraso da entrada quando o slide fica ativo. */
-export function Cartao({ className = "", style, entrar = 0, children }: { className?: string; style?: React.CSSProperties; entrar?: number; children: React.ReactNode }) {
+export function CartaoDoSlide({ className = "", style, entrar = 0, children }: { className?: string; style?: React.CSSProperties; entrar?: number; children: React.ReactNode }) {
   return (
     <div
       className={`absolute rounded-2xl bg-white text-[#141824] shadow-[0_28px_60px_-18px_rgba(4,12,40,0.6)] ring-1 ring-black/5 transition-[opacity,translate] duration-700 ease-out motion-reduce:transition-none opacity-0 translate-y-4 group-data-[ativo=true]/slide:opacity-100 group-data-[ativo=true]/slide:translate-y-0 ${className}`}
@@ -126,7 +126,7 @@ export function Cartao({ className = "", style, entrar = 0, children }: { classN
 
 export type CorDoSelo = "azul" | "verde" | "ambar" | "vermelho" | "violeta" | "cinza";
 
-export function Selo({ cor, children }: { cor: CorDoSelo; children: React.ReactNode }) {
+export function SeloDoSlide({ cor, children }: { cor: CorDoSelo; children: React.ReactNode }) {
   const cores = {
     azul: "bg-[#E8EFFD] text-[#1F5EEA]",
     verde: "bg-[#E2F5EC] text-[#0E7A55]",

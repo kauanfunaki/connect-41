@@ -11,7 +11,7 @@ import { ItemDoMenu } from "@/components/ui/Popover";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { FileDropzone, type ArquivoNaFila } from "@/components/ui/FileDropzone";
 import { Input } from "@/components/ui/Input";

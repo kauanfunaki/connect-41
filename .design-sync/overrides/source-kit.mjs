@@ -20,6 +20,9 @@ import { resolveDistEntry } from '../../.ds-sync/lib/bundle.mjs';
 import { exportedNames, isComponentName } from '../../.ds-sync/lib/dts.mjs';
 
 const NON_IMPL_RX = /\.(stories|test|spec)\./;
+// forked: a value import from the Next.js app tree (`import { x } from
+// "@/app/..."`), not `import type`.
+const IMPORTA_O_APP_RX = /^\s*import\s+(?!type\b)[^;]*?\bfrom\s+["']@\/app\//m;
 const SRC_IMPL_RX = /\.(tsx|jsx)$/;
 // Dir names that don't usefully group components — skip so the emitted path
 // is `components/<group>/<Name>` not `components/components/<Name>`.
@@ -93,10 +96,29 @@ export async function resolvePackage(ctx) {
 
   // ── 1. src/ discovery (best-effort; feeds enrichment + synth-entry fallback).
   // ASSUMPTION: source root is first of src/ | lib/ | components/. Override: cfg.srcDir.
-  const srcRoot = [cfg.srcDir, 'src', 'lib', 'components']
-    .map((d) => d && resolve(PKG_DIR, d))
-    .find((d) => d && existsSync(d));
-  const srcFiles = srcRoot ? walk(srcRoot, (n) => /\.(tsx|jsx|mdx?)$/.test(n)) : [];
+  // forked: cfg.srcDir may be a LIST of dirs (the kit is ui + shared + shell
+  // only, decision 5 of 2026-12-18). The config schema is strict on key names,
+  // so the list rides on the existing key instead of a new one. Grouping stays
+  // relative to the dirs' common parent (src/components), as before.
+  const srcDirs = (Array.isArray(cfg.srcDir) ? cfg.srcDir : [cfg.srcDir])
+    .filter(Boolean)
+    .map((d) => resolve(PKG_DIR, d))
+    .filter((d) => existsSync(d));
+  const srcRoot = srcDirs.length > 1
+    ? dirname(srcDirs[0])
+    : [srcDirs[0], 'src', 'lib', 'components']
+      .map((d) => d && resolve(PKG_DIR, d))
+      .find((d) => d && existsSync(d));
+  const srcFiles = (srcDirs.length > 1 ? srcDirs : srcRoot ? [srcRoot] : [])
+    .flatMap((d) => walk(d, (n) => /\.(tsx|jsx|mdx?)$/.test(n)))
+    // forked: a file that value-imports from @/app (a server action, the app
+    // router) stays out of the kit entirely — out of the synth entry AND the
+    // component list — instead of one componentSrcMap:null line per file
+    // (decision 5 of 2026-12-18: AppShell, ChatDeIA, FaixaDaTelaEmTeste,
+    // MeetingAlertOverlay, NotificationBell, ProvedorDoCartaoDePerfil). A new
+    // shell file that imports an action is excluded on its own. `import type`
+    // does not count: it is erased before bundling.
+    .filter((p) => !IMPORTA_O_APP_RX.test(readText(p)));
   // forked: computed once, shared by entry-synthesis (alias collisions) and
   // component derivation (disambiguate them) — see scanExportsByFile above.
   const exportCollisions = scanExportsByFile(srcFiles);

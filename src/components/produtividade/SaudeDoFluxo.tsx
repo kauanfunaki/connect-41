@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CircleCheck, Hourglass, Ruler, RotateCcw, TriangleAlert, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { ROTA_TECH_INTERNO, SITUACOES } from "@/lib/tech-interno/regras";
 import { DIAS_PARADO, type ItemDoFluxo, type SaudeDoFluxo as Saude } from "@/lib/tech-interno/produtividade";
 

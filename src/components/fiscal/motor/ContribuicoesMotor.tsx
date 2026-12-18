@@ -2,7 +2,7 @@ import { TabelaContabilDoMotor } from "@/components/contabil/TabelaContabil";
 import { Suspense } from "react";
 import { FileText, Receipt, Wallet } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";

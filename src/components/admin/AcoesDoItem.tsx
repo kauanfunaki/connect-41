@@ -12,7 +12,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
  * empilhados e a assinatura que as telas do admin já usam (`largura`, e
  * `children` recebendo só o `fechar`).
  */
-export function MenuDeMaisAcoes({
+export function MenuDaLinhaDoAdmin({
   rotulo = "Mais ações",
   largura = 180,
   children,
@@ -63,7 +63,7 @@ export function AcoesDoItem({ editar, excluir, className = "" }: Props) {
         </Button>
       ) : null}
       {excluir && (
-        <MenuDeMaisAcoes>
+        <MenuDaLinhaDoAdmin>
           {(fechar) => (
             <ItemDoMenu
               icone={<Trash2 />}
@@ -84,7 +84,7 @@ export function AcoesDoItem({ editar, excluir, className = "" }: Props) {
               Excluir
             </ItemDoMenu>
           )}
-        </MenuDeMaisAcoes>
+        </MenuDaLinhaDoAdmin>
       )}
       {dialog}
     </span>

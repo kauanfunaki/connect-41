@@ -1,7 +1,8 @@
 import { CalendarCheck, FileText, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { FiltroDePeriodo, AbasDeLink } from "@/components/financeiro/FiltroDePeriodo";
+import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { RelatorioDoDre } from "@/components/dre/RelatorioDoDre";
 import { RelatorioAnual } from "@/components/dre/RelatorioAnual";
 import { NumerosDaDre } from "@/components/dre/NumerosDaDre";

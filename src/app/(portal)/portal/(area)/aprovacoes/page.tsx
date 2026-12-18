@@ -3,7 +3,7 @@ import { ShieldCheck } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { FaixaDeTotais } from "@/components/financeiro/FiltroDePeriodo";
+import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { PortalCabecalho } from "@/components/portal/PortalCabecalho";
 import { AprovacoesDoPortal } from "@/components/aprovacoes/AprovacoesDoPortal";
 import { contextoFinanceiroDoPortal } from "@/app/(portal)/financeiro";

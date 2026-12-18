@@ -6,7 +6,7 @@ import { ArrowLeft, CalendarCheck, Play } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Card } from "@/components/ui/Card";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { comecarDesafioAction } from "@/app/(app)/academia/actions";
 import { formatarPrecisao } from "@/lib/academia/ranking";
 import { diasEmTexto, type Sequencia } from "@/lib/academia/sequencia";

@@ -27,6 +27,11 @@ const FOCAVEL = "button, [href], input, select, textarea, [tabindex]:not([tabind
 // gatilho é de quem chama (render prop), então o atributo é posto aqui, no
 // primeiro elemento focável dele — assim os botões Filtros, ⋯ da ficha, perfil
 // e ajuda ganham o estado sem cada tela repetir.
+/**
+ * @deprecated Saiu do padrão em 18/12/2026 (decisão 2, MEL-1473): menu e painel
+ * suspenso são o `Popover` (com `ItemDoMenu`), e o "⋯" é o `MenuDeMaisAcoes`.
+ * Uso novo fora de ui/shared cai na guarda (`dropdown-obsoleto`).
+ */
 export function Dropdown({ trigger, children, align = "left", width = 240, alturaMaxima = "max-h-[360px]", semRolagem = false }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

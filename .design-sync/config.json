@@ -5,20 +5,14 @@
   "globalName": "Connect41",
   "cssEntry": ".design-sync/.cache/compiled-globals.css",
   "tsconfig": "tsconfig.json",
-  "srcDir": "src/components",
-  "componentSrcMap": {
-    "NotificationItem": null,
-    "KanbanItemDetail": null
-  },
+  "srcDir": ["src/components/ui", "src/components/shared", "src/components/shell"],
   "libOverrides": {
-    "source-kit.mjs": "NotificationItem.tsx value-imports a real Next.js server action (marcarNotificacaoLida) that transitively pulls in @prisma/client + mariadb driver; upstream only applies componentSrcMap:null to the post-hoc component list, not the synth entry file list, so the excluded file still broke the bundle. Fork excludes componentSrcMap:null files at entry-synthesis time too. Also disambiguates same-name export collisions across files (see DeleteButton in NOTES.md) and injects the MockRouterProvider export into the synth entry directly, since cfg.extraEntries' workspaceRoot bound is broken by the external --node-modules staging this repo requires (see NOTES.md).",
+    "source-kit.mjs": "The kit is src/components/ui + shared + shell only (decision 5 of 2026-12-18): the fork accepts cfg.srcDir as a list of dirs (the config schema is strict on key names, so the list rides on the existing key) and drops every file that value-imports from @/app (server actions, the app router) from both the synth entry and the component list — AppShell, ChatDeIA, FaixaDaTelaEmTeste, MeetingAlertOverlay, NotificationBell and ProvedorDoCartaoDePerfil on 2026-12-18. It still excludes componentSrcMap:null files at entry-synthesis time (upstream only filters the post-hoc list), aliases same-name export collisions across files (none left in this scope, kept as a guard) and injects the MockRouterProvider export into the synth entry directly, since cfg.extraEntries' workspaceRoot bound is broken by the external --node-modules staging this repo requires (see NOTES.md).",
     "bundle.mjs": "Real next/link + next/navigation runtime code gets bundled (not just types), which reads many process.env.__NEXT_* flags the upstream narrow 'process.env.NODE_ENV' define never matches; browsers have no process global at all, so every unmatched read threw ReferenceError and broke every preview. Fork broadens the define to a full process shim; the bundle header/manifest contract is untouched."
   },
   "overrides": {
-    "KanbanBoard": { "cardMode": "column" },
-    "AuthShell": { "cardMode": "single", "viewport": "1280x700" },
-    "AppShell": { "cardMode": "single", "viewport": "1280x800" },
-    "BulkActionBar": { "cardMode": "single", "primaryStory": "Default" }
+    "BulkActionBar": { "cardMode": "single", "primaryStory": "Default" },
+    "Modal": { "cardMode": "single", "viewport": "900x560" }
   },
   "provider": { "component": "MockRouterProvider" },
   "readmeHeader": ".design-sync/conventions.md"
