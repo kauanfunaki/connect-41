@@ -314,6 +314,16 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
           "Clique em “Baixar planilha (.xlsx)” ou “Baixar texto (.txt)” e importe na Domínio como os outros arquivos de lançamentos.",
         ],
       },
+      {
+        titulo: "Como fechar o mês e zerar o resultado",
+        passos: [
+          "Abra a aba “Encerramento”. A lista mostra os meses do ano escolhido, abertos ou fechados.",
+          "Clique em “Fechar” no mês conferido. Com o mês fechado, nenhum lote com data nele é lançado, editado ou excluído.",
+          "Para mudar um mês fechado, quem gere o Contábil clica em “Reabrir” e informa o motivo, que fica na auditoria.",
+          "No “Zeramento do resultado”, informe a data (o último dia do exercício), a conta de apuração e, se precisar, os grupos de resultado, e clique em “Ver prévia”.",
+          "Confira as contas zeradas e o lucro ou prejuízo e clique em “Lançar zeramento”. O lote entra com o selo “Zeramento” e não vai no arquivo para a Domínio.",
+        ],
+      },
     ],
     dicas: [
       "O lote de um débito e um crédito sai numa linha do arquivo; o de várias partidas sai uma linha por partida, com “S” em Inicia Lote na primeira.",

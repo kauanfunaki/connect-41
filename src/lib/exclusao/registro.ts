@@ -200,6 +200,7 @@ const EMPRESA: Ligacao[] = [
   { modelo: "ContabilHistoricoPadrao", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["histórico padrão", "históricos padrão"] },
   { modelo: "ContabilLancamentoPadrao", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["lançamento padrão", "lançamentos padrão"] },
   { modelo: "ContabilLote", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["lote do razão", "lotes do razão"] },
+  { modelo: "ContabilPeriodoFechado", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["mês fechado do razão", "meses fechados do razão"] },
   // O que a Domínio já tem e os históricos dela (18/12/2026, MIG-1085): da empresa, vão junto.
   { modelo: "ContabilDominioArquivo", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["arquivo da Domínio enviado ao Contábil", "arquivos da Domínio enviados ao Contábil"] },
   { modelo: "ContabilDominioDocumento", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["nota que a Domínio já tem", "notas que a Domínio já tem"] },
@@ -682,6 +683,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "ContabilLancamentoPadrao", coluna: "updatedById", tratamento: "manter", motivo: "autor do lançamento padrão" },
   { modelo: "ContabilLote", coluna: "createdById", tratamento: "manter", motivo: "quem lançou o lote do razão" },
   { modelo: "ContabilLote", coluna: "updatedById", tratamento: "manter", motivo: "quem editou o lote do razão por último" },
+  { modelo: "ContabilPeriodoFechado", coluna: "fechadoPorId", tratamento: "manter", motivo: "quem fechou o mês do razão" },
   { modelo: "Guia", coluna: "pagaPorId", tratamento: "manter", motivo: "quem marcou a guia como paga; a tela não expõe o id" },
   { modelo: "SectorQuadrosBloqueados", coluna: "createdById", tratamento: "manter", motivo: "quem bloqueou o Quadro de tarefas do setor; a tela não expõe o id, e a auditoria guarda o nome" },
   { modelo: "GuiaEnvio", coluna: "feitoPorId", tratamento: "manter", motivo: "quem enviou ou cancelou a guia por e-mail; a tela mostra o nome, não o id" },

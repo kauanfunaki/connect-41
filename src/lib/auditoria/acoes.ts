@@ -353,6 +353,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.razao.lote.excluido": x("excluiu do razão o"),
   "contabil.razao.exportado": o("baixou o arquivo do razão para a Domínio", { comNome: false }),
   "contabil.razao.livro.emitido": o("emitiu um livro do razão próprio", { comNome: false }),
+  // O encerramento do razão próprio (18/12/2026, FUN-896). O nome é o mês ("AAAA-MM").
+  "contabil.razao.mes.fechado": e("fechou o mês do razão"),
+  "contabil.razao.mes.reaberto": e("reabriu o mês do razão"),
+  "contabil.razao.zeramento": c("lançou o zeramento do resultado no"),
   "contabil.dominio.enviado": o("enviou ao Contábil o arquivo da Domínio", { chaveDoNome: "nome" }),
   "contabil.dominio.removido": x("removeu do Contábil o arquivo da Domínio"),
   "contabil.dominio.inclusao": e("mudou se o que a Domínio já tem sobe nos lançamentos", { comNome: false }),
@@ -1243,6 +1247,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   ContabilHistoricoPadrao: "histórico padrão",
   ContabilLancamentoPadrao: "lançamento padrão",
   ContabilLote: "lote do razão",
+  ContabilPeriodoFechado: "mês fechado do razão",
   SpedRejeitado: "rejeitado da quarentena do SPED",
   SpedImportacao: "importação do SPED",
   SpedPagamento: "pagamento de apoio do SPED",

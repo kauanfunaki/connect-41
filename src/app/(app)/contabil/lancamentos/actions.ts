@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, type AuthContext } from "@/lib/auth/context";
-import { podeExcluir, SO_ADMIN_EXCLUI } from "@/lib/auth/papeis";
+import { canManageSector, podeExcluir, SO_ADMIN_EXCLUI } from "@/lib/auth/papeis";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { logAudit } from "@/lib/audit";
 import { empresaContabilVisivel, type EmpresaDoContabil } from "@/lib/contabil/servidor";
@@ -20,6 +20,9 @@ import { conferirClassificacao, mascaraValida, MASCARA_PADRAO } from "@/lib/cont
 import { conferirLote, type ContaParaLancar } from "@/lib/contabil/razao/partidas";
 import { dataDoKey, dataKeyDe, importarPlanoDaDominio, valorDeCentavos } from "@/lib/contabil/razao/servidor";
 import { contaSchema, historicoSchema, loteSchema, padraoSchema, situacaoSchema } from "@/lib/contabil/razao/esquemas";
+import { competenciaDaData, gruposDeResultado, mesFechadoNoLote, ORIGEM_DO_ZERAMENTO, previaDoZeramento as montarPrevia, type PreviaDoZeramento } from "@/lib/contabil/razao/encerramento";
+import { mesesFechados, saldosParaZerar } from "@/lib/contabil/razao/encerramentoServidor";
+import type { Prisma } from "@/generated/prisma/client";
 
 const MODULO = "contabil_lancamentos";
 const CAMINHO = "/contabil/lancamentos";
@@ -218,6 +221,36 @@ export async function excluirLancamentoPadrao(entrada: unknown): Promise<Resulta
 
 // ─── Lotes (FUN-893) ────────────────────────────────────────────────────────
 
+type PartidaParaGravar = Omit<Prisma.ContabilPartidaCreateManyInput, "loteId">;
+
+/**
+ * Grava o lote novo (com o número seguinte da empresa) ou troca as partidas do
+ * existente. Duas pessoas lançando ao mesmo tempo pegam o mesmo número: a
+ * unique recusa a segunda, que tenta de novo.
+ */
+async function gravarLote(base: { tenantId: string; companyId: string; userId: string; data: Date; origem?: string }, partidas: PartidaParaGravar[], atual: { id: string; numero: number } | null) {
+  const prisma = getPrisma();
+  const { tenantId, companyId, userId, data } = base;
+  const gravar = () => prisma.$transaction(async (tx) => {
+    if (atual) {
+      await tx.contabilPartida.deleteMany({ where: { loteId: atual.id } });
+      await tx.contabilLote.update({ where: { id: atual.id }, data: { data, updatedById: userId } });
+      await tx.contabilPartida.createMany({ data: partidas.map((p) => ({ ...p, loteId: atual.id })) });
+      return atual;
+    }
+    const ultimo = await tx.contabilLote.findFirst({ where: { companyId }, orderBy: { numero: "desc" }, select: { numero: true } });
+    const lote = await tx.contabilLote.create({ data: { tenantId, companyId, numero: (ultimo?.numero ?? 0) + 1, data, origem: base.origem ?? "manual", createdById: userId, updatedById: userId } });
+    await tx.contabilPartida.createMany({ data: partidas.map((p) => ({ ...p, loteId: lote.id })) });
+    return lote;
+  });
+  try {
+    return await gravar();
+  } catch (err) {
+    if ((err as { code?: string }).code !== "P2002") throw err;
+    return gravar();
+  }
+}
+
 /** Cria (sem id) ou edita o lote. Confere as partidas dobradas de novo aqui, antes de gravar. */
 export async function salvarLote(entrada: unknown): Promise<ResultadoDoRazao> {
   const e = loteSchema.safeParse(entrada);
@@ -232,33 +265,19 @@ export async function salvarLote(entrada: unknown): Promise<ResultadoDoRazao> {
   const contas = new Map<string, ContaParaLancar>(doPlano.map((c) => [c.id, { id: c.id, classificacao: c.classificacao, descricao: c.descricao, analitica: c.analitica, ativa: c.ativa, situacaoDesde: c.situacaoDesde ? dataKeyDe(c.situacaoDesde) : null, reduzido: c.reduzido }]));
   const conferido = conferirLote(e.data.data, e.data.partidas, contas);
   if (!conferido.ok) return falha(conferido.erros.slice(0, 3).join(" "));
-  const atual = e.data.id ? await prisma.contabilLote.findFirst({ where: { id: e.data.id, tenantId, companyId }, select: { id: true, numero: true } }) : null;
+  const atual = e.data.id ? await prisma.contabilLote.findFirst({ where: { id: e.data.id, tenantId, companyId }, select: { id: true, numero: true, data: true, origem: true } }) : null;
   if (e.data.id && !atual) return falha("Lote não encontrado.");
+  if (atual && atual.origem === ORIGEM_DO_ZERAMENTO) return falha("O lote do zeramento não se edita: exclua e gere de novo.");
+  // A trava do mês fechado (FUN-896): vale para a data nova e para a de antes.
+  const competencias = [competenciaDaData(e.data.data), ...(atual ? [competenciaDaData(dataKeyDe(atual.data))] : [])];
+  const fechado = mesFechadoNoLote(competencias, await mesesFechados(tenantId, companyId, competencias));
+  if (fechado) return falha(fechado);
   const data = dataDoKey(e.data.data);
   const partidas = e.data.partidas.map((p, ordem) => ({
     tenantId, contaId: p.contaId, ordem, natureza: p.natureza, valor: valorDeCentavos(p.centavos), data,
     historicoCodigo: p.historicoCodigo ?? null, historico: p.historico.trim(), centroCusto: p.centroCusto || null, filial: p.filial || null,
   }));
-  const gravar = () => prisma.$transaction(async (tx) => {
-    if (atual) {
-      await tx.contabilPartida.deleteMany({ where: { loteId: atual.id } });
-      await tx.contabilLote.update({ where: { id: atual.id }, data: { data, updatedById: userId } });
-      await tx.contabilPartida.createMany({ data: partidas.map((p) => ({ ...p, loteId: atual.id })) });
-      return atual;
-    }
-    const ultimo = await tx.contabilLote.findFirst({ where: { companyId }, orderBy: { numero: "desc" }, select: { numero: true } });
-    const lote = await tx.contabilLote.create({ data: { tenantId, companyId, numero: (ultimo?.numero ?? 0) + 1, data, createdById: userId, updatedById: userId } });
-    await tx.contabilPartida.createMany({ data: partidas.map((p) => ({ ...p, loteId: lote.id })) });
-    return lote;
-  });
-  let lote: { id: string; numero: number };
-  try {
-    lote = await gravar();
-  } catch (err) {
-    // Duas pessoas lançando ao mesmo tempo pegam o mesmo número: a unique recusa a segunda, que tenta de novo.
-    if ((err as { code?: string }).code !== "P2002") throw err;
-    lote = await gravar();
-  }
+  const lote = await gravarLote({ tenantId, companyId, userId, data }, partidas, atual);
   await logAudit({
     tenantId, userId, action: atual ? "contabil.razao.lote.editado" : "contabil.razao.lote.criado", entityType: "ContabilLote", entityId: lote.id,
     metadata: { nome: "Lote " + lote.numero, data: e.data.data, partidas: partidas.length, valor: valorDeCentavos(conferido.totais.debitos) },
@@ -276,8 +295,99 @@ export async function excluirLote(entrada: unknown): Promise<ResultadoDoRazao> {
   const { tenantId } = a.ctx;
   const lote = await getPrisma().contabilLote.findFirst({ where: { id: e.data.id, tenantId, companyId: a.empresa.id }, select: { id: true, numero: true, data: true } });
   if (!lote) return falha("Lote não encontrado.");
+  const competencia = competenciaDaData(dataKeyDe(lote.data));
+  const fechado = mesFechadoNoLote([competencia], await mesesFechados(tenantId, a.empresa.id, [competencia]));
+  if (fechado) return falha(fechado);
   await getPrisma().contabilLote.delete({ where: { id: lote.id } });
   await logAudit({ tenantId, userId: a.ctx.userId, action: "contabil.razao.lote.excluido", entityType: "ContabilLote", entityId: lote.id, metadata: { nome: "Lote " + lote.numero, data: dataKeyDe(lote.data) } });
   revalidar();
   return { ok: true, mensagem: `Lote ${lote.numero} excluído.` };
+}
+
+// ─── Encerramento (FUN-896) ─────────────────────────────────────────────────
+
+const mesSchema = z.object({ empresa: z.string(), competencia: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Escolha o mês.") });
+
+/** Fecha o mês: depois dele, lote com data no mês não se lança, edita nem exclui. */
+export async function fecharMes(entrada: unknown): Promise<ResultadoDoRazao> {
+  const e = mesSchema.safeParse(entrada);
+  if (!e.success) return falha(e.error.issues[0]?.message ?? "Escolha o mês.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  const { tenantId, userId } = a.ctx;
+  const companyId = a.empresa.id;
+  const ja = await getPrisma().contabilPeriodoFechado.findFirst({ where: { tenantId, companyId, competencia: e.data.competencia }, select: { id: true } });
+  if (ja) return falha("Este mês já está fechado.");
+  const p = await getPrisma().contabilPeriodoFechado.create({ data: { tenantId, companyId, competencia: e.data.competencia, fechadoPorId: userId } });
+  await logAudit({ tenantId, userId, action: "contabil.razao.mes.fechado", entityType: "ContabilPeriodoFechado", entityId: p.id, metadata: { nome: e.data.competencia } });
+  revalidar();
+  return { ok: true, mensagem: "Mês fechado." };
+}
+
+/** Reabre o mês: só quem gere o setor Contábil, e fica na auditoria. */
+export async function reabrirMes(entrada: unknown): Promise<ResultadoDoRazao> {
+  const e = mesSchema.extend({ motivo: z.string().trim().min(3, "Diga por que o mês vai ser reaberto.").max(300) }).safeParse(entrada);
+  if (!e.success) return falha(e.error.issues[0]?.message ?? "Escolha o mês.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  if (!canManageSector(a.ctx, "contabil")) return falha("Só quem gere o setor Contábil reabre um mês fechado.");
+  const { tenantId, userId } = a.ctx;
+  const p = await getPrisma().contabilPeriodoFechado.findFirst({ where: { tenantId, companyId: a.empresa.id, competencia: e.data.competencia } });
+  if (!p) return falha("Este mês não está fechado.");
+  await getPrisma().contabilPeriodoFechado.delete({ where: { id: p.id } });
+  await logAudit({ tenantId, userId, action: "contabil.razao.mes.reaberto", entityType: "ContabilPeriodoFechado", entityId: p.id, metadata: { nome: e.data.competencia, motivo: e.data.motivo } });
+  revalidar();
+  return { ok: true, mensagem: "Mês reaberto." };
+}
+
+const zeramentoSchema = z.object({
+  empresa: z.string(),
+  data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data do zeramento."),
+  apuracaoId: z.string().uuid("Escolha a conta de apuração do resultado."),
+  grupos: z.string().max(60).default(""),
+});
+
+type ZeramentoPronto = { previa: PreviaDoZeramento; data: string; grupos: string[] };
+async function montarZeramento(a: Aberto, entrada: z.infer<typeof zeramentoSchema>): Promise<ZeramentoPronto | ResultadoDoRazao> {
+  const { tenantId } = a.ctx;
+  const apuracao = await getPrisma().contabilPlanoConta.findFirst({ where: { id: entrada.apuracaoId, tenantId, companyId: a.empresa.baseId }, select: { id: true, classificacao: true, descricao: true, analitica: true, ativa: true } });
+  if (!apuracao || !apuracao.analitica || !apuracao.ativa) return falha("A conta de apuração precisa ser analítica e ativa no plano.");
+  const competencia = competenciaDaData(entrada.data);
+  const fechado = mesFechadoNoLote([competencia], await mesesFechados(tenantId, a.empresa.id, [competencia]));
+  if (fechado) return falha(fechado);
+  const grupos = gruposDeResultado(entrada.grupos);
+  const previa = montarPrevia(await saldosParaZerar(tenantId, a.empresa.id, a.empresa.baseId, entrada.data), apuracao, grupos, entrada.data);
+  if (!previa.partidas.length) return falha("Nenhuma conta de resultado com saldo até esta data: não há o que zerar.");
+  return { previa, data: entrada.data, grupos };
+}
+
+/** A prévia do zeramento, sem gravar: as partidas e o resultado. */
+export async function verPreviaDoZeramento(entrada: unknown): Promise<{ ok: true; previa: PreviaDoZeramento; grupos: string[] } | { ok: false; erro: string }> {
+  const e = zeramentoSchema.safeParse(entrada);
+  if (!e.success) return { ok: false, erro: e.error.issues[0]?.message ?? "Confira o zeramento." };
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a as { ok: false; erro: string };
+  const pronto = await montarZeramento(a, e.data);
+  if ("ok" in pronto) return pronto as { ok: false; erro: string };
+  return { ok: true, previa: pronto.previa, grupos: pronto.grupos };
+}
+
+/** Grava o zeramento como lote de origem "zeramento", recalculado aqui (não confia na prévia da tela). */
+export async function gravarZeramento(entrada: unknown): Promise<ResultadoDoRazao> {
+  const e = zeramentoSchema.safeParse(entrada);
+  if (!e.success) return falha(e.error.issues[0]?.message ?? "Confira o zeramento.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  const pronto = await montarZeramento(a, e.data);
+  if ("ok" in pronto) return pronto;
+  const { tenantId, userId } = a.ctx;
+  const data = dataDoKey(pronto.data);
+  const partidas = pronto.previa.partidas.map((p, ordem) => ({ tenantId, contaId: p.contaId, ordem, natureza: p.natureza, valor: valorDeCentavos(p.centavos), data, historicoCodigo: null, historico: p.historico, centroCusto: null, filial: null }));
+  const lote = await gravarLote({ tenantId, companyId: a.empresa.id, userId, data, origem: ORIGEM_DO_ZERAMENTO }, partidas, null);
+  await logAudit({
+    tenantId, userId, action: "contabil.razao.zeramento", entityType: "ContabilLote", entityId: lote.id,
+    metadata: { nome: "Lote " + lote.numero, data: pronto.data, contas: pronto.previa.contasZeradas, resultado: valorDeCentavos(pronto.previa.resultado), grupos: pronto.grupos.join(",") },
+  });
+  revalidar();
+  return { ok: true, mensagem: `Zeramento lançado no lote ${lote.numero}.`, id: lote.id };
 }

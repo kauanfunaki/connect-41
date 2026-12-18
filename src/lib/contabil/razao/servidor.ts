@@ -203,15 +203,18 @@ export async function saldosNoIntervalo(tenantId: string, companyId: string, ini
 }
 
 /** Os lotes do mês no leiaute de importação da Domínio, com o aviso das contas sem reduzido. */
-export async function exportacaoDoMes(tenantId: string, companyId: string, baseId: string, mes: string): Promise<ExportacaoDoRazao> {
-  const [lotes, modelo, empresa] = await Promise.all([
+export async function exportacaoDoMes(tenantId: string, companyId: string, baseId: string, mes: string): Promise<ExportacaoDoRazao & { zeramentosFora: number }> {
+  const [todos, modelo, empresa] = await Promise.all([
     lotesDoMes(tenantId, companyId, mes),
     getPrisma().contabilModelo.findFirst({ where: { tenantId, companyId: baseId }, select: { codigoFilial: true } }),
     getPrisma().company.findFirst({ where: { id: companyId, tenantId }, select: { dominioBranchCode: true } }),
   ]);
-  return exportacaoParaADominio(
+  // O lote do zeramento (FUN-896) não vai: na Domínio o zeramento segue pelo utilitário dela, e mandar os dois dobraria.
+  const lotes = todos.filter((l) => l.origem !== "zeramento");
+  const exportacao = exportacaoParaADominio(
     lotes.map((l) => ({ numero: l.numero, dataKey: l.dataKey, partidas: l.partidas.map((p) => ({ natureza: p.natureza, centavos: p.centavos, historico: p.historico, centroCusto: p.centroCusto, filial: p.filial, conta: { classificacao: p.classificacao, descricao: p.descricao, reduzido: p.reduzido } })) })),
     // O código da filial do cadastro da empresa (MIG-1085), com as contas fixas de reserva.
     codigoDaFilial(empresa?.dominioBranchCode, modelo?.codigoFilial).codigo,
   );
+  return { ...exportacao, zeramentosFora: todos.length - lotes.length };
 }

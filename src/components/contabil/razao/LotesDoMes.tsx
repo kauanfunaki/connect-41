@@ -5,6 +5,8 @@ import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Aviso } from "@/components/ui/Aviso";
+import { Selo } from "@/components/ui/Selo";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
@@ -26,11 +28,14 @@ const doLote = (l: LoteNaTela, comId: boolean): InicialDoEditor => ({
 
 /** Os lotes do mês, com o lançamento novo, a edição, o "novo a partir deste" e a exclusão (FUN-893). */
 export function LotesDoMes({
-  empresaId, mes, lotes, contas, historicos, padroes, podeAgir, permiteExcluir,
+  empresaId, mes, lotes, contas, historicos, padroes, podeAgir: podeLancar, permiteExcluir, fechado = false,
 }: {
   empresaId: string; mes: string; lotes: LoteNaTela[]; contas: ContaNaTela[]; historicos: HistoricoNaTela[]; padroes: PadraoNaTela[];
   podeAgir: boolean; permiteExcluir: boolean;
+  /** O mês está fechado (FUN-896): a lista fica só para consulta. */
+  fechado?: boolean;
 }) {
+  const podeAgir = podeLancar && !fechado;
   const toast = useToast();
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [excluir, setExcluir] = useState<LoteNaTela | null>(null);
@@ -57,6 +62,7 @@ export function LotesDoMes({
 
   return (
     <>
+      {fechado && <Aviso tom="info" className="mb-3">Este mês está fechado. Para lançar, editar ou excluir, peça a quem gere o Contábil para reabrir na aba Encerramento.</Aviso>}
       <CascoDaTabela
         contagem={contarItens(lotes.length, "lote", "lotes")}
         acoes={podeAgir && !semPlano ? <Button size="sm" onClick={() => setEdicao({ titulo: "Novo lote" })}><Plus size={14} aria-hidden /> Novo lote</Button> : undefined}
@@ -82,13 +88,15 @@ export function LotesDoMes({
               <tbody>
                 {lotes.map((l) => (
                   <tr key={l.id}>
-                    <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{l.numero}</td>
+                    <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{l.numero}{l.origem === "zeramento" && <> <Selo tom="neutro">Zeramento</Selo></>}</td>
                     <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{dataBr(l.dataKey)}</td>
                     <td><TextoDaCelula linhas={2} largura="max-w-96">{resumoDasContas(l)}</TextoDaCelula></td>
                     <td><TextoDaCelula linhas={2} largura="max-w-96">{l.partidas[0]?.historico ?? "—"}</TextoDaCelula></td>
                     <td className={`${COLUNA_PELO_CONTEUDO} text-right tabular-nums`}>{reais(l.debitos)}</td>
                     <td className={COLUNA_PELO_CONTEUDO}>
-                      {podeAgir ? (
+                      {podeAgir && l.origem === "zeramento" && permiteExcluir ? (
+                        <Button variant="secondary" size="xs" onClick={() => { setErro(null); setExcluir(l); }}><Trash2 size={11} aria-hidden /> Excluir</Button>
+                      ) : podeAgir && l.origem !== "zeramento" ? (
                         <span className="inline-flex items-center gap-1.5">
                           <Button variant="secondary" size="xs" onClick={() => setEdicao({ titulo: `Lote ${l.numero}`, inicial: doLote(l, true) })}><Pencil size={11} aria-hidden /> Editar</Button>
                           <MenuDeMaisAcoes>

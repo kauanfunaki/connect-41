@@ -3078,6 +3078,7 @@ model Company {
   contabilHistoricosPadrao ContabilHistoricoPadrao[]
   contabilLancamentosPadrao ContabilLancamentoPadrao[]
   contabilLotes            ContabilLote[]
+  contabilPeriodosFechados ContabilPeriodoFechado[]
   contabilContasSaida      ContabilContaSaida[]
   contabilCfopContas       ContabilCfopConta[]
   contabilDocumentosPagamento ContabilDocumentoPagamento[]
@@ -6981,6 +6982,25 @@ model ContabilPartida {
   @@index([contaId, data])
   @@index([loteId])
   @@map("contabil_partidas")
+}
+
+/// Um mês fechado do razão próprio (18/12/2026, FUN-896): com ele, lançar,
+/// editar ou excluir lote com data no mês é recusado. Reabrir apaga a linha e
+/// fica na auditoria. Mora na empresa lançada, como os lotes.
+model ContabilPeriodoFechado {
+  id           String   @id @default(uuid())
+  tenantId     String
+  companyId    String
+  /// "AAAA-MM".
+  competencia  String   @db.VarChar(7)
+  fechadoPorId String?
+  createdAt    DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, competencia])
+  @@index([tenantId])
+  @@map("contabil_periodos_fechados")
 }
 
 // ─── O que a Domínio já tem (passo 1, 18/12/2026, MIG-1085) ─────────────────

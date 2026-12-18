@@ -1,6 +1,6 @@
-import { BookText, Download, FileSpreadsheet, ListTree, NotebookPen, Rows3 } from "lucide-react";
+import { BookText, Download, FileSpreadsheet, ListTree, Lock, NotebookPen, Rows3 } from "lucide-react";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
-import { podeExcluir } from "@/lib/auth/papeis";
+import { canManageSector, podeExcluir } from "@/lib/auth/papeis";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -22,11 +22,14 @@ import { LotesDoMes } from "@/components/contabil/razao/LotesDoMes";
 import { PlanoDeContas } from "@/components/contabil/razao/PlanoDeContas";
 import { HistoricosPadrao, LancamentosPadrao } from "@/components/contabil/razao/CadastrosDoRazao";
 import { contarItens } from "@/components/shared/CascoDaTabela";
+import { Encerramento } from "@/components/contabil/razao/Encerramento";
+import { fechamentosDoAno, mesesFechados } from "@/lib/contabil/razao/encerramentoServidor";
+import { competenciasDoAno } from "@/lib/contabil/lote";
 
 export const dynamic = "force-dynamic";
 const CAMINHO = "/contabil/lancamentos";
 const MODULO = "contabil_lancamentos";
-const ABAS = ["lancamentos", "plano", "historicos", "padroes", "exportar"] as const;
+const ABAS = ["lancamentos", "plano", "historicos", "padroes", "exportar", "encerramento"] as const;
 type Aba = (typeof ABAS)[number];
 
 /**
@@ -45,7 +48,7 @@ export default async function LancamentosContabeisPage({ searchParams }: { searc
   const doContabil = empresa ? await empresaContabilVisivel(ctx, empresa.id) : null;
   const href = (a: Aba) => CAMINHO + "?" + new URLSearchParams(Object.fromEntries(Object.entries({ empresa: doContabil?.id, mes, aba: a }).filter(([, v]) => v)) as Record<string, string>);
   const daMatriz = doContabil && doContabil.baseId !== doContabil.id ? empresas.find((e) => e.id === doContabil.baseId)?.nome ?? "Matriz" : null;
-  const comMes = aba === "lancamentos" || aba === "exportar";
+  const comMes = aba === "lancamentos" || aba === "exportar" || aba === "encerramento";
 
   return (
     <PageContainer>
@@ -62,31 +65,42 @@ export default async function LancamentosContabeisPage({ searchParams }: { searc
           { chave: "historicos", rotulo: "Históricos padrão", href: href("historicos"), icone: <BookText size={16} /> },
           { chave: "padroes", rotulo: "Lançamentos padrão", href: href("padroes"), icone: <Rows3 size={16} /> },
           { chave: "exportar", rotulo: "Exportar para a Domínio", href: href("exportar"), icone: <FileSpreadsheet size={16} /> },
+          { chave: "encerramento", rotulo: "Encerramento", href: href("encerramento"), icone: <Lock size={16} /> },
         ]}
       />
       {!doContabil
         ? empresas.length === 0 ? <EmptyState title="Nenhuma empresa ativa" /> : <EscolhaAEmpresa escolha={escolha} porQue="Selecione a empresa para lançar ou consultar." />
-        : <Conteudo tenantId={ctx.tenantId} podeAgir={await podeNoModulo(ctx, MODULO, "agir")} permiteExcluir={podeExcluir(ctx)} empresa={doContabil} mes={mes} aba={aba} daMatriz={daMatriz} />}
+        : <Conteudo tenantId={ctx.tenantId} podeAgir={await podeNoModulo(ctx, MODULO, "agir")} permiteExcluir={podeExcluir(ctx)} podeReabrir={canManageSector(ctx, "contabil")} empresa={doContabil} mes={mes} aba={aba} daMatriz={daMatriz} />}
     </PageContainer>
   );
 }
 
-async function Conteudo({ tenantId, podeAgir, permiteExcluir, empresa, mes, aba, daMatriz }: {
-  tenantId: string; podeAgir: boolean; permiteExcluir: boolean; empresa: { id: string; baseId: string }; mes: string; aba: Aba; daMatriz: string | null;
+async function Conteudo({ tenantId, podeAgir, permiteExcluir, podeReabrir, empresa, mes, aba, daMatriz }: {
+  tenantId: string; podeAgir: boolean; permiteExcluir: boolean; podeReabrir: boolean; empresa: { id: string; baseId: string }; mes: string; aba: Aba; daMatriz: string | null;
 }) {
   if (aba === "exportar") return <Exportar tenantId={tenantId} empresa={empresa} mes={mes} />;
+  if (aba === "encerramento") {
+    const ano = Number(mes.slice(0, 4));
+    const [plano, fechados] = await Promise.all([planoDaEmpresa(tenantId, empresa.baseId), fechamentosDoAno(tenantId, empresa.id, ano)]);
+    const meses = competenciasDoAno(ano).map((c) => {
+      const f = fechados.get(c);
+      return { competencia: c, fechado: !!f, quando: f ? formatInstantDateTime(f.em) : null, por: f?.por ?? null };
+    });
+    return <Encerramento key={empresa.id + ano} empresaId={empresa.id} ano={ano} meses={meses} contas={plano.contas} podeAgir={podeAgir} podeReabrir={podeReabrir} />;
+  }
   const [plano, cadastros, lotes] = await Promise.all([
     planoDaEmpresa(tenantId, empresa.baseId),
     aba === "plano" ? null : cadastrosDoRazao(tenantId, empresa.baseId),
     aba === "lancamentos" ? lotesDoMes(tenantId, empresa.id, mes) : null,
   ]);
+  const fechado = aba === "lancamentos" && (await mesesFechados(tenantId, empresa.id, [mes])).has(mes);
   if (aba === "plano") {
     return <PlanoDeContas key={empresa.baseId} empresaId={empresa.id} mascara={plano.mascara} importadoEm={plano.importadoEm ? formatInstantDateTime(plano.importadoEm) : null} contas={plano.contas} podeAgir={podeAgir} daMatriz={daMatriz} />;
   }
   const { historicos, padroes } = cadastros!;
   if (aba === "historicos") return <HistoricosPadrao key={empresa.baseId} empresaId={empresa.id} historicos={historicos} podeAgir={podeAgir} />;
   if (aba === "padroes") return <LancamentosPadrao key={empresa.baseId} empresaId={empresa.id} padroes={padroes} contas={plano.contas} historicos={historicos} podeAgir={podeAgir} />;
-  return <LotesDoMes key={empresa.id + mes} empresaId={empresa.id} mes={mes} lotes={lotes!} contas={plano.contas} historicos={historicos} padroes={padroes} podeAgir={podeAgir} permiteExcluir={permiteExcluir} />;
+  return <LotesDoMes key={empresa.id + mes} empresaId={empresa.id} mes={mes} lotes={lotes!} contas={plano.contas} historicos={historicos} padroes={padroes} podeAgir={podeAgir} permiteExcluir={permiteExcluir} fechado={fechado} />;
 }
 
 /** O arquivo do mês para a Domínio, com o aviso das contas sem código reduzido antes de baixar. */
@@ -113,6 +127,7 @@ async function Exportar({ tenantId, empresa, mes }: { tenantId: string; empresa:
           { rotulo: "Fora do arquivo", valor: e.lotesFora.length ? contarItens(e.lotesFora.length, "lote", "lotes") : "Nenhum" },
         ]} />
         {total === 0 && <Aviso tom="info">Nenhum lote lançado neste mês.</Aviso>}
+        {e.zeramentosFora > 0 && <Aviso tom="info">O zeramento do resultado ({contarItens(e.zeramentosFora, "lote", "lotes")}) não vai no arquivo: na Domínio, o zeramento segue pelo utilitário dela.</Aviso>}
       </SecaoDaTela>
       {e.semReduzido.length > 0 && (
         <SecaoDaTela id="exportar-sem-reduzido" titulo="Contas sem código reduzido" descricao="Os lotes com estas contas ficam fora do arquivo inteiros, para a Domínio não receber lote pela metade. Informe o código reduzido na aba Plano de contas e baixe de novo.">
