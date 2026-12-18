@@ -8,7 +8,7 @@ import { SeletorDeEmpresaQueNavega } from "@/components/shared/SeletorDeEmpresaQ
 import { SemEmpresaNoAcesso } from "@/components/portal/SemEmpresaNoAcesso";
 import { empresaDaTela } from "@/lib/portal/empresaEscolhida";
 import { empresaGuardadaDoPortal } from "@/lib/portal/empresaEscolhidaServidor";
-import { ConversaDaPendencia } from "@/components/pendencias/ConversaDaPendencia";
+import { ConversaComAnteriores } from "@/components/pendencias/ConversaComAnteriores";
 import { ResponderPendencia } from "@/components/pendencias/ResponderPendencia";
 import { contextoFinanceiroDoPortal } from "@/app/(portal)/financeiro";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
@@ -18,7 +18,7 @@ import { CONVERSA_SO_PARA_CONSULTA } from "@/lib/financeiro/comunicacao/regras";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
-import { enviarMensagemCliente } from "./actions";
+import { enviarMensagemCliente, mensagensAnterioresDoCliente } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -95,16 +95,13 @@ export default async function PortalComunicacaoPage({
                 </Card>
               ) : (
                 conversa && (
-                  <>
-                    {conversa.limitada && (
-                      <p className="text-helper text-fg-muted mb-2">Mostrando as 300 mensagens mais recentes.</p>
-                    )}
-                    <ConversaDaPendencia
-                      mensagens={conversa.mensagens}
-                      baseDoDownload="/portal/comunicacao/anexos"
-                      ladoDeQuemVe="CLIENTE"
-                    />
-                  </>
+                  <ConversaComAnteriores
+                    key={selecionada.id}
+                    inicial={conversa}
+                    carregar={mensagensAnterioresDoCliente.bind(null, selecionada.id)}
+                    baseDoDownload="/portal/comunicacao/anexos"
+                    ladoDeQuemVe="CLIENTE"
+                  />
                 )
               )}
 

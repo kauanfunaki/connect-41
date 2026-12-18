@@ -21,7 +21,7 @@ import { useToast } from "@/components/ui/Toast";
 import type { DetalheDoAtendimento } from "@/lib/atendimento/consultas";
 import { formatInstantDate, formatInstantTime } from "@/lib/format";
 import { ROTULO_DA_SITUACAO, noRecorte, preencherCampos } from "@/lib/atendimento/regras";
-import { anotarAction, assumirAction, pedirParaAssumirAction, responderAction, retomarConversaAction, type Resultado } from "@/app/(app)/atendimento/actions";
+import { anotarAction, assumirAction, mensagensAnterioresAction, pedirParaAssumirAction, responderAction, retomarConversaAction, type Resultado } from "@/app/(app)/atendimento/actions";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { useCaixaDoAtendimento } from "./CaixaDoAtendimento";
@@ -342,12 +342,65 @@ function DadosDoContato({ d, aoAdicionar }: { d: DetalheDoAtendimento; aoAdicion
  * mesmas bolhas, nota interna e separador do dia do WhatsApp do Recrutamento
  * e das Solicitações. Abrem no fim e acompanham mensagem nova.
  */
+type MensagemDoPainel = DetalheDoAtendimento["mensagens"][number];
+
+/** Junta duas leituras da conversa sem repetir mensagem, na ordem da tela (data, depois id). */
+function mesclar(antigas: MensagemDoPainel[], novas: MensagemDoPainel[]): MensagemDoPainel[] {
+  const porId = new Map<string, MensagemDoPainel>();
+  for (const m of antigas) porId.set(m.id, m);
+  for (const m of novas) porId.set(m.id, m);
+  return [...porId.values()].sort((a, b) => (a.quando < b.quando ? -1 : a.quando > b.quando ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * Abrem nas 100 mais novas; as anteriores vêm pelo "Carregar mensagens
+ * anteriores" (18/12/2026, MEL-1480), como no WhatsApp do Recrutamento. `base`
+ * é a página das mais novas que o servidor mandou por último: a tela se
+ * atualiza sozinha, e as anteriores já carregadas continuam nela.
+ */
 function Mensagens({ d }: { d: DetalheDoAtendimento }) {
+  const [estado, setEstado] = useState<{ base: MensagemDoPainel[]; antigas: MensagemDoPainel[]; temAnteriores: boolean | null }>({
+    base: d.mensagens,
+    antigas: [],
+    temAnteriores: null,
+  });
+  if (estado.base !== d.mensagens) {
+    setEstado({ base: d.mensagens, antigas: estado.antigas.length > 0 ? mesclar(estado.antigas, estado.base) : [], temAnteriores: estado.temAnteriores });
+  }
+  const mensagens = estado.antigas.length > 0 ? mesclar(estado.antigas, d.mensagens) : d.mensagens;
+  const temAnteriores = estado.temAnteriores ?? d.temAnteriores;
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function carregarAnteriores() {
+    const primeira = mensagens[0];
+    if (!primeira) return;
+    setCarregando(true);
+    setErro(null);
+    try {
+      const r = await mensagensAnterioresAction(d.ciclo.id, { em: primeira.quando, id: primeira.id });
+      if (!r.ok) setErro(r.erro);
+      else setEstado((e) => ({ ...e, antigas: mesclar(r.mensagens, e.antigas), temAnteriores: r.temAnteriores }));
+    } catch {
+      setErro("Não deu para falar com o servidor. Confira a conexão e tente de novo.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
   return (
-    <AreaDaConversa fim={d.mensagens.at(-1)?.id ?? null}>
-      {d.mensagens.length === 0 && <ConversaVazia />}
-      {d.mensagens.map((m, i) => {
-        const antes = i > 0 ? d.mensagens[i - 1]! : null;
+    <AreaDaConversa fim={mensagens.at(-1)?.id ?? null}>
+      {temAnteriores && mensagens.length > 0 && (
+        <div className="flex justify-center pb-1">
+          <Button size="sm" variant="secondary" disabled={carregando} onClick={() => void carregarAnteriores()}>
+            {carregando ? "Carregando…" : "Carregar mensagens anteriores"}
+          </Button>
+        </div>
+      )}
+      {erro && <Aviso tom="perigo">{erro}</Aviso>}
+      {mensagens.length === 0 && <ConversaVazia />}
+      {mensagens.map((m, i) => {
+        const antes = i > 0 ? mensagens[i - 1]! : null;
         const separaCiclo = !!antes && !antes.doCicloAtual && m.doCicloAtual;
         return (
           <Fragment key={m.id}>
@@ -361,7 +414,7 @@ function Mensagens({ d }: { d: DetalheDoAtendimento }) {
   );
 }
 
-function Balao({ m }: { m: DetalheDoAtendimento["mensagens"][number] }) {
+function Balao({ m }: { m: MensagemDoPainel }) {
   if (m.interna) {
     return (
       <NotaInternaNaConversa autor={m.assinatura} hora={horaDaConversa(m.quando)}>

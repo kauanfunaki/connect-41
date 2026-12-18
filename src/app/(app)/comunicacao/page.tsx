@@ -12,7 +12,7 @@ import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { lerEmpresaEmFoco } from "@/lib/empresas/focoServidor";
-import { ConversaDaPendencia } from "@/components/pendencias/ConversaDaPendencia";
+import { ConversaComAnteriores } from "@/components/pendencias/ConversaComAnteriores";
 import { ResponderPendencia } from "@/components/pendencias/ResponderPendencia";
 import {
   AcaoRapida,
@@ -24,11 +24,13 @@ import {
   PainelDeConversa,
   PainelVazio,
 } from "@/components/conversas/caixa/Caixa";
-import { empresasDoSeletor } from "@/lib/financeiro/consultas";
+import { getPrisma } from "@/lib/prisma";
+import { nomeExibicao } from "@/lib/companyName";
+import { Pagination } from "@/components/shared/Pagination";
 import { conversaDaEmpresa, empresasComConversa } from "@/lib/financeiro/comunicacao/consultas";
 import { previa, MODULO_DE_COMUNICACAO } from "@/lib/financeiro/comunicacao/regras";
 import { quandoCurto, vizinhas } from "@/lib/conversas/caixa";
-import { enviarMensagemEquipe } from "./actions";
+import { enviarMensagemEquipe, mensagensAnterioresDaConversa } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +44,7 @@ const SECTOR = getModuleDef(MODULE)!.sectorCode;
 export default async function ComunicacaoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ empresa?: string }>;
+  searchParams: Promise<{ empresa?: string; pagina?: string }>;
 }) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) notFound();
@@ -53,29 +55,40 @@ export default async function ComunicacaoPage({
   const substituida = await isModuleEnabled(ctx.tenantId, "portal_solicitacoes");
   const podeAgir = canActOnSector(ctx, setores) && !substituida;
 
-  const { empresa: pedida } = await searchParams;
+  const { empresa: pedida, pagina: paginaPedida } = await searchParams;
   // A empresa da faixa (05/11/2026): com foco, a lista é só da matriz e das
   // filiais e a tela abre na conversa da empresa em foco — é como se começa
   // conversa com quem ainda não tem. O `?empresa=` só abre uma conversa da lista.
   const foco = await lerEmpresaEmFoco(ctx);
   const escopo = { tenantId: ctx.tenantId, companyIds: foco ? [...foco.grupo] : null };
-  const [empresas, conversas] = await Promise.all([empresasDoSeletor(ctx.tenantId), empresasComConversa(escopo)]);
   const companyId = pedida && (!foco || foco.grupo.includes(pedida)) ? pedida : (foco?.companyId ?? null);
-  const selecionada = companyId ? (empresas.find((e) => e.id === companyId) ?? null) : null;
+  // A lista vem paginada (18/12/2026, BUG-1481): 50 empresas por página, e sem
+  // `?pagina=` ela abre na página da conversa aberta. A empresa aberta é lida
+  // sozinha — antes vinham as ~400 ativas só para achar o nome dela.
+  const pagina = Number(paginaPedida) >= 1 ? Math.trunc(Number(paginaPedida)) : null;
+  const [empresa, conversas] = await Promise.all([
+    companyId
+      ? getPrisma().company.findFirst({ where: { id: companyId, tenantId: ctx.tenantId, status: "ACTIVE" }, select: { id: true, name: true, displayName: true } })
+      : null,
+    empresasComConversa(escopo, { pagina, aberta: companyId }),
+  ]);
+  const selecionada = empresa ? { id: empresa.id, nome: nomeExibicao(empresa) } : null;
   const conversa = selecionada ? await conversaDaEmpresa(escopo, selecionada.id) : null;
   const agora = new Date();
 
-  const lista = conversas.map((c) => ({ id: c.empresaId, ...c }));
-  const { anterior, proxima } = selecionada ? vizinhas(lista, selecionada.id) : { anterior: null, proxima: null };
-  const resumo = selecionada ? conversas.find((c) => c.empresaId === selecionada.id)?.resumo : undefined;
+  // O ↑↓ do painel anda pela lista inteira, não só pela página: a conversa
+  // vizinha numa página ao lado abre com a lista naquela página.
+  const { anterior, proxima } = selecionada ? vizinhas(conversas.ordem, selecionada.id) : { anterior: null, proxima: null };
+  const resumo = conversas.resumoDaAberta ?? undefined;
   const ultima = conversa?.mensagens.at(-1);
+  const daPagina = (p: number) => (p > 1 ? `/comunicacao?pagina=${p}` : "/comunicacao");
 
   const painel =
     selecionada && conversa ? (
       <PainelDeConversa
         barra={
           <BarraDoPainel
-            fecharHref="/comunicacao"
+            fecharHref={daPagina(conversas.pagina)}
             anteriorHref={anterior ? `/comunicacao?empresa=${anterior.id}` : null}
             proximaHref={proxima ? `/comunicacao?empresa=${proxima.id}` : null}
             data={ultima ? `Última mensagem: ${formatInstantDateTime(ultima.criadaEm)}` : null}
@@ -88,7 +101,7 @@ export default async function ComunicacaoPage({
             </Selo>
           ) : null,
           <span key="m">
-            {conversa.mensagens.length} {conversa.mensagens.length === 1 ? "mensagem" : "mensagens"}
+            {conversa.total} {conversa.total === 1 ? "mensagem" : "mensagens"}
           </span>,
         ]}
         titulo={selecionada.nome}
@@ -107,7 +120,7 @@ export default async function ComunicacaoPage({
         infos={
           <LinhasDeInfo
             itens={[
-              { icone: <MessagesSquare />, rotulo: "Mensagens", valor: <span className="tabular-nums">{conversa.mensagens.length}</span> },
+              { icone: <MessagesSquare />, rotulo: "Mensagens", valor: <span className="tabular-nums">{conversa.total}</span> },
               { icone: <Paperclip />, rotulo: "Anexos", valor: <span className="tabular-nums">{resumo?.anexos ?? 0}</span> },
               {
                 icone: <Clock />,
@@ -126,10 +139,13 @@ export default async function ComunicacaoPage({
               description={podeAgir ? "Escreva abaixo: o cliente recebe um aviso por e-mail e lê no portal." : "Esta empresa não tem conversa."}
             />
           ) : (
-            <>
-              {conversa.limitada && <p className="text-micro text-fg-muted">Mostrando as 300 mensagens mais recentes.</p>}
-              <ConversaDaPendencia mensagens={conversa.mensagens} baseDoDownload="/api/comunicacao/anexos" ladoDeQuemVe="EQUIPE" />
-            </>
+            <ConversaComAnteriores
+              key={selecionada.id}
+              inicial={conversa}
+              carregar={mensagensAnterioresDaConversa.bind(null, selecionada.id)}
+              baseDoDownload="/api/comunicacao/anexos"
+              ladoDeQuemVe="EQUIPE"
+            />
           )}
           {podeAgir && (
             <div className="rounded-lg border border-border p-4">
@@ -149,7 +165,7 @@ export default async function ComunicacaoPage({
         icone={<MessagesSquare />}
         titulo="Escolha uma conversa"
         texto={
-          conversas.some((c) => c.resumo.esperandoEscritorio)
+          conversas.ordem.some((c) => c.esperandoEscritorio)
             ? "As que estão esperando o escritório vêm primeiro na lista. Use ↑↓ no painel para passar de uma para outra."
             : substituida
               ? "Abra uma conversa à esquerda para consultar o histórico."
@@ -180,11 +196,25 @@ export default async function ComunicacaoPage({
       <CaixaDeConversas
         aberta={!!(selecionada && conversa)}
         lista={
-          <ColunaDaLista>
-            {conversas.length === 0 ? (
+          <ColunaDaLista
+            rodape={
+              conversas.totalPaginas > 1 ? (
+                <Pagination
+                  compacta
+                  page={conversas.pagina}
+                  totalPages={conversas.totalPaginas}
+                  total={conversas.total}
+                  rotulo={conversas.total === 1 ? "conversa" : "conversas"}
+                  rotuloDaNavegacao="Páginas das conversas"
+                  buildHref={daPagina}
+                />
+              ) : undefined
+            }
+          >
+            {conversas.total === 0 ? (
               <EmptyState icon={<MessagesSquare />} title="Nenhuma conversa ainda" description={substituida ? "Nenhuma empresa tem conversa anterior." : "Escolha a empresa na faixa acima para começar."} />
             ) : (
-              conversas.map((c) => (
+              conversas.itens.map((c) => (
                 <CartaoDeConversa
                   key={c.empresaId}
                   href={`/comunicacao?empresa=${c.empresaId}`}

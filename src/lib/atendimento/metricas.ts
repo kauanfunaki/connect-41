@@ -2,8 +2,9 @@
 // Controladoria acompanha — volume, tempo até a primeira resposta, tempo até
 // encerrar, a nota do cliente, por setor e por pessoa, e os desfechos.
 //
-// Tudo aqui é cálculo puro sobre os atendimentos abertos no período (testado
-// em `metricas.test.ts`); a leitura do banco fica em `metricasDoAtendimento`.
+// O cálculo é puro sobre os atendimentos abertos no período (testado em
+// `metricas.test.ts`); a leitura do banco fica em `metricasDoAtendimento` e
+// `historicoDoAtendimento`.
 
 import { getPrisma } from "@/lib/prisma";
 import type { Situacao } from "./regras";
@@ -132,44 +133,68 @@ export function inicioDoPeriodo(dias: number, agora = new Date()): Date {
   return new Date(agora.getTime() - dias * 24 * 60 * 60 * 1000);
 }
 
-/** Até quantos atendimentos a tela lê de uma vez — acima disso, o período é longo demais. */
-const TETO = 5_000;
+// ── A leitura (18/12/2026, MEL-1480) ─────────────────────────────────────────
+//
+// Lia até 5.000 atendimentos do período com o contato de cada um e resumia em
+// memória; acima disso, os números contavam só os mais recentes. Agora a conta
+// lê só as colunas da métrica (sem o contato, sem teto) e a primeira resposta
+// vem agrupada no banco; o contato e o resto do histórico vêm só para a página
+// que a tela mostra, de 50 em 50.
+
+const COLUNAS_DA_METRICA = {
+  id: true,
+  situacao: true,
+  sectorCode: true,
+  assignedToId: true,
+  encerradoPorId: true,
+  abertoEm: true,
+  encerradoEm: true,
+  desfechoTexto: true,
+  nota: true,
+  notaPedidaEm: true,
+} as const;
 
 /**
- * Os atendimentos abertos no período, com a primeira resposta de cada um, e os
- * dados do histórico (contato, quem encerrou).
+ * A primeira resposta da equipe (sem nota interna nem texto automático) de
+ * cada atendimento do período, agrupada no banco pelo índice
+ * [tenantId, direcao, createdAt]: resposta a atendimento aberto no período só
+ * pode ter sido mandada depois do começo dele.
  */
-export async function metricasDoAtendimento(tenantId: string, desde: Date) {
-  const prisma = getPrisma();
-  const ciclos = await prisma.atendimentoCiclo.findMany({
+async function primeirasRespostas(tenantId: string, desde: Date, cicloIds?: string[]): Promise<Map<string, Date>> {
+  const linhas = await getPrisma().atendimentoMensagem.groupBy({
+    by: ["cicloId"],
+    where: { tenantId, direcao: "SAIDA", interna: false, automatica: false, createdAt: { gte: desde }, cicloId: cicloIds ? { in: cicloIds } : { not: null } },
+    _min: { createdAt: true },
+  });
+  const mapa = new Map<string, Date>();
+  for (const l of linhas) if (l.cicloId && l._min.createdAt) mapa.set(l.cicloId, l._min.createdAt);
+  return mapa;
+}
+
+/** Os atendimentos abertos no período, só com o que a métrica usa, e a primeira resposta de cada um. */
+export async function metricasDoAtendimento(tenantId: string, desde: Date): Promise<{ ciclos: CicloParaMetrica[] }> {
+  const [ciclos, primeiras] = await Promise.all([
+    getPrisma().atendimentoCiclo.findMany({ where: { tenantId, abertoEm: { gte: desde } }, select: COLUNAS_DA_METRICA }),
+    primeirasRespostas(tenantId, desde),
+  ]);
+  return { ciclos: ciclos.map((c) => ({ ...c, situacao: c.situacao as Situacao, primeiraResposta: primeiras.get(c.id) ?? null })) };
+}
+
+/** Linhas do histórico por página. */
+export const HISTORICO_POR_PAGINA = 50;
+
+/** Uma página do histórico do período, do mais recente para trás, com o contato. */
+export async function historicoDoAtendimento(tenantId: string, desde: Date, pagina: number) {
+  const ciclos = await getPrisma().atendimentoCiclo.findMany({
     where: { tenantId, abertoEm: { gte: desde } },
-    orderBy: { abertoEm: "desc" },
-    take: TETO,
+    orderBy: [{ abertoEm: "desc" }, { id: "desc" }],
+    skip: (pagina - 1) * HISTORICO_POR_PAGINA,
+    take: HISTORICO_POR_PAGINA,
     select: {
-      id: true,
-      situacao: true,
-      sectorCode: true,
-      assignedToId: true,
-      encerradoPorId: true,
-      abertoEm: true,
-      encerradoEm: true,
-      desfechoTexto: true,
-      nota: true,
-      notaPedidaEm: true,
+      ...COLUNAS_DA_METRICA,
       conversa: { select: { contato: { select: { waPhone: true, nomeNoWhatsapp: true, nome: true, companyId: true, personId: true, tipo: true } } } },
     },
   });
-  const ids = ciclos.map((c) => c.id);
-  const primeiras = ids.length
-    ? await prisma.atendimentoMensagem.groupBy({
-        by: ["cicloId"],
-        where: { cicloId: { in: ids }, direcao: "SAIDA", interna: false, automatica: false },
-        _min: { createdAt: true },
-      })
-    : [];
-  const primeiraDe = new Map(primeiras.map((p) => [p.cicloId, p._min.createdAt]));
-  return {
-    ciclos: ciclos.map((c) => ({ ...c, situacao: c.situacao as Situacao, primeiraResposta: primeiraDe.get(c.id) ?? null })),
-    cortado: ciclos.length === TETO,
-  };
+  const primeiras = ciclos.length ? await primeirasRespostas(tenantId, desde, ciclos.map((c) => c.id)) : new Map<string, Date>();
+  return ciclos.map((c) => ({ ...c, situacao: c.situacao as Situacao, primeiraResposta: primeiras.get(c.id) ?? null }));
 }
