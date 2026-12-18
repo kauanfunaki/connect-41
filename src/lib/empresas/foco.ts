@@ -69,6 +69,9 @@ export const TELAS_DO_FOCO = [
   "/sped-fiscal/dcip-dime",
   "/sped-fiscal/questoes",
   "/sped-contabil",
+  // 18/12/2026: o razão próprio do Contábil (MEL-894, FUN-893).
+  "/contabil/lancamentos",
+  "/contabil/razao",
   "/documentos-fiscais",
   "/aprovacoes",
   "/comunicacao",
