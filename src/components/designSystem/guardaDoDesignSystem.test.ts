@@ -97,10 +97,16 @@ describe("a varredura do design system", () => {
       `<div className="rounded-md border border-border bg-surface px-2" />`,
       `<div className="rounded-lg border-b bg-surface" />`,
       `<Card as="section" className="space-y-4 p-5" />`,
+      `<li className="rounded-lg border border-border bg-surface p-3" />`,
+      `<article className="flex flex-col rounded-lg border bg-surface p-4" />`,
+      `<li className="border-b border-border bg-surface py-2" />`,
     ].join("\n");
     expect(varrerTexto("components/x/A.tsx", texto).map((a) => [a.regra, a.linha])).toEqual([
+      ["medida-fixa", 2],
       ["cartao-a-mao", 1],
       ["cartao-a-mao", 2],
+      ["cartao-a-mao", 7],
+      ["cartao-a-mao", 8],
     ]);
     expect(varrerTexto("components/ui/Card.tsx", `<div className="bg-surface border border-border rounded-lg" />`)).toEqual([]);
   });
@@ -112,7 +118,26 @@ describe("a varredura do design system", () => {
       'linha-na-largura-toda colSpan="5"',
       "linha-na-largura-toda colSpan={colunas.length}",
     ]);
-    expect(varrerTexto("components/x/B.tsx", `<div className="c41-tabela"><table>${linhas}</table></div>`)).toEqual([]);
+    // A .c41-tabela à mão não é casco (18/12/2026): a tabela cai no tabela-fora-do-casco, não aqui.
+    expect(regras("components/x/B.tsx", `<div className="c41-tabela"><table>${linhas}</table></div>`)).toEqual(["tabela-fora-do-casco <table>"]);
+  });
+
+  it("não aceita a .c41-tabela à mão como casco, e aceita a constante CASCO_DA_TABELA (MEL-1473)", () => {
+    expect(regras("components/x/A.tsx", `<div className="c41-tabela overflow-x-auto"><table /></div>`)).toEqual(["tabela-fora-do-casco <table>"]);
+    expect(varrerTexto("components/x/A.tsx", `<div className={CASCO_DA_TABELA}><table /></div>`)).toEqual([]);
+    expect(varrerTexto("components/shared/ListaResponsiva.tsx", `<div className="c41-tabela"><table /></div>`)).toEqual([]);
+  });
+
+  it("acha raio e sombra fora da escala (MEL-1473)", () => {
+    expect(
+      regras("components/x/A.tsx", `<div className="rounded-xl sm:rounded-2xl rounded-t-xl shadow-xl hover:shadow-2xl rounded-lg shadow-lg drop-shadow-xl max-w-xl" />`),
+    ).toEqual([
+      "medida-fixa rounded-xl",
+      "medida-fixa sm:rounded-2xl",
+      "medida-fixa rounded-t-xl",
+      "medida-fixa shadow-xl",
+      "medida-fixa hover:shadow-2xl",
+    ]);
   });
 
   it("acha a coluna sem cabeçalho e deixa passar o CabecalhoDeAcoes (MEL-1322)", () => {
@@ -124,9 +149,31 @@ describe("a varredura do design system", () => {
   it("acha o rodapé de janela montado à mão", () => {
     const rodape = (dentro: string) => `<Modal open>\n<div className="flex justify-end gap-2">\n  <Button variant="secondary" onClick={fechar}>${dentro}</Button>\n</div>\n</Modal>`;
     expect(varrerTexto("components/x/A.tsx", rodape("Cancelar")).map((a) => a.regra)).toEqual(["rodape-a-mao"]);
-    expect(varrerTexto("components/x/A.tsx", rodape("Novo cartão"))).toEqual([]);
+    expect(varrerTexto("components/x/A.tsx", rodape("Salvar")).map((a) => a.regra)).toEqual(["rodape-a-mao"]);
+    expect(varrerTexto("components/x/A.tsx", `<SlideOver open>\n<div className={\`flex justify-end \${x}\`}>\n<Button>Ok</Button></div></SlideOver>`).map((a) => a.regra)).toEqual(["rodape-a-mao"]);
+    expect(varrerTexto("components/x/A.tsx", `<Modal open>\n<div className="flex justify-end gap-2">\n<span>3 itens</span></div></Modal>`)).toEqual([]);
     expect(varrerTexto("components/x/A.tsx", rodape("Fechar").replace(/Modal/g, "Card"))).toEqual([]);
     expect(varrerTexto("components/ui/A.tsx", rodape("Fechar"))).toEqual([]);
+  });
+
+  it("acha o que saiu do padrão nas decisões de 18/12/2026: Badge, Dropdown e SearchableSelect (MEL-1473)", () => {
+    const texto = `<Badge variant="info">Tipo</Badge><Dropdown trigger={t}><DropdownItem /></Dropdown><SearchableSelect name="x" options={[]} /><EscolhaComBusca name="y" /><Selo ponto="var(--c41-grupo-fiscal)">Fiscal</Selo>`;
+    expect(regras("components/x/A.tsx", texto)).toEqual([
+      "badge-obsoleto <Badge>",
+      "dropdown-obsoleto <Dropdown>",
+      "searchable-select-obsoleto <SearchableSelect>",
+    ]);
+    expect(varrerTexto("components/ui/FilterButton.tsx", `<Dropdown trigger={t} />`)).toEqual([]);
+    expect(varrerTexto("components/shared/SeletorDeEmpresaQueNavega.tsx", `<SearchableSelect name="x" />`)).toEqual([]);
+  });
+
+  it("acha o SegmentedControl no papel de aba e deixa o de visão e escopo (MEL-1473)", () => {
+    const recorte = `<CascoDaTabela recortes={\n  <SegmentedControl label="Situação" active={s} onChange={setS} items={[]} />\n}>`;
+    expect(regras("components/x/A.tsx", recorte)).toEqual(["segmento-como-aba recortes={<SegmentedControl>"]);
+    const painel = `<SegmentedControl label="Parte" active={a} onChange={setA} items={[]} /><div role="tabpanel">…</div>`;
+    expect(regras("components/x/A.tsx", painel)).toEqual(["segmento-como-aba <SegmentedControl> + tabpanel"]);
+    expect(varrerTexto("components/x/A.tsx", `<Tabs active={a} tabs={[]} />${painel}`)).toEqual([]);
+    expect(varrerTexto("components/x/A.tsx", `<PageHeader action={<SegmentedControl label="Visão" active={v} items={[{ key: "lista", label: "Lista", href: "?v=lista" }]} />} />`)).toEqual([]);
   });
 
   it("ignora o comentário e mantém o número da linha", () => {

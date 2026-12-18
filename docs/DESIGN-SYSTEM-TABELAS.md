@@ -293,3 +293,33 @@ toda de uma cor. O jeito escolhido (alternativa A, MEL-1187):
   contato usam `corDoPapel` (`lib/contatos/papeis.ts`); "Outro" fica com o
   ponto cinza. Vale na lista de Contatos e nos cartões da aba Contatos da
   ficha da empresa.
+
+## O Badge saiu: categoria é o Selo com ponto (18/12/2026, decisão 1, MEL-1473)
+
+Na auditoria dos componentes de 18/12/2026 o Kauan escolheu a opção A: o
+`Badge` sai do padrão. Havia duas peças para a mesma pílula — o `Selo` para a
+situação e o `Badge` para a categoria (escolha 2A de 08/10/2026) —, e o
+protótipo feito no Claude escolhia ao acaso entre as duas.
+
+- **Situação** de uma linha ou registro ("Vencida", "Em análise",
+  "Concluída"): `Selo` com `tom` (`neutro`, `marca`, `atencao`, `perigo`,
+  `sucesso`). Quem tem um mapa situação → variante do Badge passa ao `Selo`
+  com `tomDaVariante`, sem reescrever o mapa.
+- **Categoria** (tipo, origem, setor, etiqueta de classificação): `Selo`
+  neutro com `ponto` na cor da área (`<Selo ponto="var(--c41-grupo-…)">`),
+  como na seção acima. A cor fica no ponto; o texto diz o que é.
+- **Ativo/inativo** de cadastro segue na bolinha (`StatusDot`).
+
+O `ui/Badge` fica marcado `@deprecated` até o último uso sair. A guarda
+(`badge-obsoleto`) conta cada `<Badge>` fora de `ui/` e `shared/`: o legado
+de 18/12 ficou congelado (54 em 41 arquivos) e só baixa.
+
+## A `.c41-tabela` à mão não é casco (18/12/2026, MEL-1473)
+
+A classe `.c41-tabela` é a que o `TabelaPadrao`, o `TabelaNoDesktop` e o
+`CASCO_DA_TABELA` (`shared/ListaResponsiva`) põem na moldura. Escrita à mão numa
+`<div>` em volta da `<table>`, ela desenha a moldura sem a barra do casco (busca,
+Filtros, contagem) e sem o vazio no lugar certo. Desde 18/12/2026 a guarda não
+a aceita mais como casco: a `<table>` num arquivo que só tem a `.c41-tabela`
+cai no `tabela-fora-do-casco` (o legado do dia ficou congelado: 72 em 60
+arquivos). Use o `CascoDaTabela` com o `TabelaPadrao`, como na receita da lista.

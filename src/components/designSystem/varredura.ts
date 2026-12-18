@@ -22,7 +22,11 @@ export type Regra =
   | "cartao-a-mao"
   | "linha-na-largura-toda"
   | "coluna-sem-cabecalho"
-  | "rodape-a-mao";
+  | "rodape-a-mao"
+  | "badge-obsoleto"
+  | "dropdown-obsoleto"
+  | "searchable-select-obsoleto"
+  | "segmento-como-aba";
 
 export type Achado = { regra: Regra; arquivo: string; linha: number; trecho: string };
 
@@ -31,7 +35,7 @@ export const REGRAS: Record<Regra, string> = {
   "texto-fixo":
     "Tamanho de texto cravado (`text-[13px]`). Use o papel: `text-ui`, `text-label`, `text-body`… (docs/PLANO-CORRECAO-DESIGN.md, Etapa 1).",
   "medida-fixa":
-    "Valor fixo do Tailwind (`p-[7px]`, `w-[312px]`, `rounded-[5px]`, `shadow-[…]`). Use a escala (`p-2`, `w-72`, `rounded-md`, `shadow-xs`) ou o token por `var(--…)`.",
+    "Valor fixo do Tailwind (`p-[7px]`, `w-[312px]`, `rounded-[5px]`, `shadow-[…]`) ou raio e sombra fora da escala (`rounded-xl`, `rounded-2xl`, `shadow-xl`, `shadow-2xl`, que caem no padrão do Tailwind). Use a escala (`p-2`, `w-72`, `rounded-sm/md/lg`, `shadow-xs/sm/md/lg`) ou o token por `var(--…)`.",
   "cor-fixa":
     "Cor cravada (hex, rgb, hsl) fora do `globals.css`. Use o token `--color-*` (`text-fg-muted`, `bg-surface`, `text-danger`…).",
   "texto-fora-do-papel":
@@ -41,7 +45,7 @@ export const REGRAS: Record<Regra, string> = {
   "botao-a-mao":
     "`<button>` montado à mão: use `Button` ou `IconButton` (src/components/ui). Os campos (`<input>`, `<select>`, `<textarea>`) o ESLint já barra, com as exceções escritas no eslint.config.mjs.",
   "tabela-fora-do-casco":
-    "`<table>` fora do casco da lista. Use `CascoDaTabela` com `TabelaPadrao`/`TabelaNoDesktop padrao`, ou a classe `.c41-tabela` (docs/PLANO-CORRECAO-DESIGN.md, regras de 30/09).",
+    "`<table>` fora do casco da lista. Use `CascoDaTabela` com `TabelaPadrao`/`TabelaNoDesktop padrao` (ou o `CASCO_DA_TABELA` da `ListaResponsiva`). Desde 18/12/2026 a classe `.c41-tabela` escrita à mão não conta como casco (docs/DESIGN-SYSTEM-TABELAS.md).",
   "h1-a-mao":
     "`<h1>` montado à mão: o título da tela e da ficha é o `PageHeader` (src/components/ui), com `meta`, `voltar` e `imagem` (docs/DESIGN-SYSTEM-CABECALHO.md, 04/12/2026).",
   "filtro-a-mao":
@@ -49,13 +53,21 @@ export const REGRAS: Record<Regra, string> = {
   "prioridade-fora-do-componente":
     "Prioridade desenhada à mão: um mapa de cor/tom por prioridade (`PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`…) ou um `<Selo>` com \"Prioridade …\". Use `ui/Prioridade` (bandeira e texto) e a escala de `lib/prioridade.ts`; no formulário, `SelectDePrioridade` (docs/DESIGN-SYSTEM-PRIORIDADE.md).",
   "cartao-a-mao":
-    "Cartão montado à mão (`<div>`/`<section>` com `border`, `rounded-lg` e `bg-surface`). Use o `Card` — a seção da tela com título é o `SecaoDaTela`, a lista com título é a `ListaComTitulo` (docs/DESIGN-SYSTEM-RECEITAS.md, 10/12/2026).",
+    "Cartão montado à mão (`<div>`, `<section>`, `<li>` ou `<article>` com `border`, `rounded-lg` e `bg-surface`). Use o `Card` — a seção da tela com título é o `SecaoDaTela`, a lista com título é a `ListaComTitulo` (docs/DESIGN-SYSTEM-RECEITAS.md, 10/12/2026).",
   "linha-na-largura-toda":
     "`colSpan` de 3 ou mais colunas (ou do total delas) numa tabela do casco: a célula na largura toda desmonta as colunas das outras linhas. A situação ou o motivo vão numa coluna própria, com `TextoDaCelula`; a lista vazia é o `EmptyState` no lugar da tabela, dentro do `CascoDaTabela` (docs/DESIGN-SYSTEM-TABELAS.md, docs/DESIGN-SYSTEM-RECEITAS.md).",
   "coluna-sem-cabecalho":
     "`<th>` vazio: a coluna dos botões da linha é o `CabecalhoDeAcoes` (src/components/shared/ListaResponsiva), que tem o nome para o leitor de tela (docs/DESIGN-SYSTEM-TABELAS.md).",
   "rodape-a-mao":
-    "Rodapé de janela montado à mão (`<div className=\"flex justify-end …\">` com Cancelar ou Fechar). Use o `FormFooter` no formulário e o `RodapeDaJanela` no resto (docs/DESIGN-SYSTEM-FORMULARIOS.md, 17/12/2026).",
+    "Rodapé de janela montado à mão (`<div className=\"flex justify-end …\">` com um `Button` dentro, num arquivo com `Modal` ou `SlideOver`). Use o `FormFooter` no formulário e o `RodapeDaJanela` no resto (docs/DESIGN-SYSTEM-FORMULARIOS.md, 17/12/2026).",
+  "badge-obsoleto":
+    "`<Badge>` saiu do padrão (decisão 1, 18/12/2026, MEL-1473): categoria é o `Selo` neutro com `ponto` de cor (`<Selo ponto=\"var(--c41-grupo-…)\">`), situação é o `Selo` com `tom` (docs/DESIGN-SYSTEM-TABELAS.md).",
+  "dropdown-obsoleto":
+    "`<Dropdown>` saiu do padrão (decisão 2, 18/12/2026, MEL-1473): menu e painel suspenso são o `Popover` com `ItemDoMenu`, e o \"⋯\" é o `MenuDeMaisAcoes` (docs/DESIGN-SYSTEM-ABAS-E-FILTROS.md).",
+  "searchable-select-obsoleto":
+    "`<SearchableSelect>` saiu do padrão (decisão 3, 18/12/2026, MEL-1473): escolher digitando é a `EscolhaComBusca`; várias, a `EscolhaMultipla`; empresa num formulário, o `CampoDeEmpresa` (docs/DESIGN-SYSTEM-CAMPOS.md).",
+  "segmento-como-aba":
+    "`SegmentedControl` fazendo papel de aba (decisão 4, 18/12/2026, MEL-1473): recorte de fila nos `recortes` do `CascoDaTabela`, ou segmento que troca um `role=\"tabpanel\"` sem abas no arquivo. Aba é `AbasDeLink` (por endereço) ou `Tabs`, as duas na `FileiraDeAbas`; o segmento fica para trocar a visão ou o escopo (docs/DESIGN-SYSTEM-ABAS-E-FILTROS.md).",
 };
 
 /**
@@ -124,6 +136,26 @@ export const PERMITIDOS: { regra: Regra | "todas"; arquivos: RegExp; motivo: str
     arquivos: /^components\/(ui|shared)\//,
     motivo: "São os componentes do rodapé.",
   },
+  {
+    regra: "badge-obsoleto",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "O próprio `Badge` mora em `ui/` até sair de vez; as peças do padrão não o usam.",
+  },
+  {
+    regra: "dropdown-obsoleto",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "O `Dropdown` mora em `ui/`, e as peças que ainda o usam por dentro (FilterButton, exportar, pílulas de data, criar rápido) trocam pelo `Popover` em PR próprio, sem mudar quem as usa.",
+  },
+  {
+    regra: "searchable-select-obsoleto",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "A `EscolhaComBusca` reaproveita a busca e os recentes do `SearchableSelect`, e o seletor de empresa que navega ainda o usa por dentro.",
+  },
+  {
+    regra: "segmento-como-aba",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes: o painel do `FiltrosDaTela` usa o segmento para a situação, que é o padrão escrito.",
+  },
 ];
 
 export function permitido(regra: Regra, arquivo: string): boolean {
@@ -140,7 +172,10 @@ function semComentarios(texto: string): string {
 
 /** O rodapé só existe em quem monta janela; a barra de botões da página não conta. */
 const RE_JANELA = /<(?:Modal|SlideOver)\b/;
-const RE_RODAPE = /(<div className="[^"]*\bjustify-end\b[^"]*">)\s*<Button\b(?:(?!<\/div>)[\s\S]){0,300}?>\s*(?:Cancelar|Fechar)\b/g;
+// Desde 18/12/2026 (MEL-1473) qualquer `<div>` com `justify-end` que abre com
+// um `Button`, e não só o que tem Cancelar ou Fechar: "Salvar" sozinho à
+// direita também é o rodapé do `FormFooter` desenhado à mão.
+const RE_RODAPE = /(<div className=(?:"[^"]*\bjustify-end\b[^"]*"|\{\s*`[^`]*\bjustify-end\b[^`]*`\s*\})>)\s*<Button\b/g;
 
 const VARIANTE = "(?:[a-z0-9-]+:|\\[[^\\]\\s]+\\]:)*";
 const CORES_DO_TAILWIND =
@@ -157,7 +192,27 @@ const RE_PALETA = new RegExp(
 );
 const RE_BOTAO = /<button(?![\w-])([^>]*)/g;
 const RE_TABELA = /<table(?![\w-])/g;
-const CASCO = /CascoDaTabela|TabelaPadrao|TabelaNoDesktop|c41-tabela/;
+// A `.c41-tabela` escrita à mão deixou de contar como casco em 18/12/2026
+// (MEL-1473): a moldura é a do `CascoDaTabela`, ou a constante `CASCO_DA_TABELA`.
+const CASCO = /CascoDaTabela|TabelaPadrao|TabelaNoDesktop|CASCO_DA_TABELA/;
+// Raio e sombra fora da escala (18/12/2026, MEL-1473): `rounded-xl`/`-2xl`/`-3xl`
+// (também por canto ou lado: `rounded-t-xl`) e `shadow-xl`/`-2xl` não estão no
+// `@theme` e caem no padrão do Tailwind. Conta como `medida-fixa`.
+const RE_FORA_DA_ESCALA = new RegExp(
+  `(?<![\\w-])${VARIANTE}(?:rounded(?:-(?:t|r|b|l|s|e|x|y|tl|tr|bl|br|ss|se|es|ee))?-(?:xl|2xl|3xl)|shadow-(?:xl|2xl))(?![\\w-])`,
+  "g",
+);
+// As decisões de 18/12/2026 (MEL-1473): o que saiu do padrão. Conta cada uso.
+const RE_BADGE = /<Badge(?![\w-])/g;
+const RE_DROPDOWN = /<Dropdown(?![\w-])/g;
+const RE_SEARCHABLE_SELECT = /<SearchableSelect(?![\w-])/g;
+// O segmento como aba, pelo que dá para afirmar só pelo texto: o recorte de
+// fila nos `recortes` do casco (a regra de 06/12, ABAS-E-FILTROS) e o segmento
+// num arquivo que tem `role="tabpanel"` e nenhuma aba — quem troca o painel é
+// ele. O segmento por endereço (`href`) fica de fora: é o escopo e a visão.
+const RE_SEGMENTO_NO_RECORTE = /recortes=\{\s*(?:\(\s*)?<SegmentedControl(?![\w-])/g;
+const RE_SEGMENTO = /<SegmentedControl(?![\w-])/g;
+const ABAS_DE_VERDADE = /<(?:Tabs|AbasDeLink|FileiraDeAbas|CartaoComAbas)(?![\w-])/;
 const RE_H1 = /<h1(?![\w-])/g;
 /** O botão do painel, não o `FilterButtonSection` (o rótulo em caixa alta, que outros painéis usam). */
 const RE_FILTER_BUTTON = /<FilterButton(?![\w-])/g;
@@ -183,7 +238,9 @@ const RE_SELO_DA_PRIORIDADE = /<Selo\b[^>]*>\s*Prioridade\b/g;
 // Raio `md`, fundo de apoio e borda de um lado só ficam de fora de propósito:
 // são caixas de código, chips e blocos dentro do cartão (calibragem no
 // levantamento de 10/12, docs/DESIGN-SYSTEM.md, seção 5).
-const RE_ABERTURA_DE_CAIXA = /<(?:div|section)(?![\w-])[^>]*?\bclassName=(?:"([^"]*)"|\{\s*`([^`]*)`|\{\s*"([^"]*)")/g;
+// Desde 18/12/2026 (MEL-1473) também `<li>` e `<article>`: o item de lista
+// desenhado como cartão é o mesmo cartão à mão.
+const RE_ABERTURA_DE_CAIXA = /<(?:div|section|li|article)(?![\w-])[^>]*?\bclassName=(?:"([^"]*)"|\{\s*`([^`]*)`|\{\s*"([^"]*)")/g;
 const MARCAS_DO_CARTAO = [/(?<![\w-])border(?![\w-])/, /(?<![\w-])rounded-(?:lg|xl|2xl)(?![\w-])/, /(?<![\w-])bg-surface(?![\w-])/];
 /** `colSpan={3}` ou mais, `colSpan="4"` e `colSpan={colunas.length}` (expressão: o total de colunas). */
 const RE_COLSPAN = /\bcolSpan=(?:\{\s*([^}]+?)\s*\}|"(\d+)")/g;
@@ -228,6 +285,7 @@ export function varrerTexto(arquivo: string, bruto: string): Achado[] {
     else if (propriedade === "text") achar("texto-fixo", m.index, trecho);
     else achar("medida-fixa", m.index, trecho);
   }
+  for (const m of texto.matchAll(RE_FORA_DA_ESCALA)) achar("medida-fixa", m.index, m[0]);
   for (const m of texto.matchAll(RE_COR_FIXA)) achar("cor-fixa", m.index, m[0]);
   for (const m of texto.matchAll(RE_TAMANHO_DO_TAILWIND)) achar("texto-fora-do-papel", m.index, m[0]);
   for (const m of texto.matchAll(RE_PALETA)) achar("cor-fora-do-token", m.index, m[0]);
@@ -250,6 +308,13 @@ export function varrerTexto(arquivo: string, bruto: string): Achado[] {
     }
     for (const m of texto.matchAll(RE_TH_VAZIO)) achar("coluna-sem-cabecalho", m.index, m[0]);
     if (RE_JANELA.test(texto)) for (const m of texto.matchAll(RE_RODAPE)) achar("rodape-a-mao", m.index, m[1]);
+    for (const m of texto.matchAll(RE_BADGE)) achar("badge-obsoleto", m.index, "<Badge>");
+    for (const m of texto.matchAll(RE_DROPDOWN)) achar("dropdown-obsoleto", m.index, "<Dropdown>");
+    for (const m of texto.matchAll(RE_SEARCHABLE_SELECT)) achar("searchable-select-obsoleto", m.index, "<SearchableSelect>");
+    for (const m of texto.matchAll(RE_SEGMENTO_NO_RECORTE)) achar("segmento-como-aba", m.index, "recortes={<SegmentedControl>");
+    if (texto.includes('role="tabpanel"') && !ABAS_DE_VERDADE.test(texto)) {
+      for (const m of texto.matchAll(RE_SEGMENTO)) achar("segmento-como-aba", m.index, "<SegmentedControl> + tabpanel");
+    }
   }
   return achados;
 }
