@@ -128,12 +128,14 @@ export default async function PainelDoDp2({
   // número aparece em todas as abas.
   const nomeDaEmpresa = new Map(doFiltro.map((e) => [e.id, e.nome]));
   const calculaAtencao = aba === "atencao" || !!filtro;
+  const comAlerta = ordenadas.filter((c) => (((c.totais ?? null) as TotaisDaCompetencia | null)?.alertas ?? 0) > 0);
   const alertasDoCalculo = ordenadas.reduce((soma, c) => soma + (((c.totais ?? null) as TotaisDaCompetencia | null)?.alertas ?? 0), 0);
   const [avisos, calculosComAlerta] = await Promise.all([
     calculaAtencao ? avisosDasEmpresas(ctx.tenantId, idsDoRecorte, hojeIso()) : Promise.resolve([]),
-    calculaAtencao && ordenadas.length > 0
+    // Só os cálculos das competências com alerta nos totais.
+    calculaAtencao && comAlerta.length > 0
       ? prisma.dp2Calculo.findMany({
-          where: { tenantId: ctx.tenantId, competenciaId: { in: ordenadas.map((c) => c.id) } },
+          where: { tenantId: ctx.tenantId, competenciaId: { in: comAlerta.map((c) => c.id) } },
           select: { competenciaId: true, personId: true, alertas: true, person: { select: { name: true } } },
         })
       : [],
