@@ -71,7 +71,7 @@ import { chaveDoCaminho, type ParDeCaminho } from "@/lib/ajuda/caminho";
 import { BotaoDeAjuda } from "@/components/shell/BotaoDeAjuda";
 import { AcademiaNoTopo } from "@/components/academia/AcademiaNoTopo";
 import { TODAS_AS_TELAS_DO_GERAL, type TelaDoGeral } from "@/lib/menuGeral";
-import { grupoContabil } from "@/lib/contabil/navegacao";
+import { telasDoContabil, GRUPO_LANCAMENTOS_DOMINIO, ICONE_DO_GRUPO_CONTABIL } from "@/lib/contabil/menu";
 import { menuDoFiscal, MODULOS_SPED, telaAtivaDoFiscal } from "@/lib/fiscal/menu-sped";
 import { CAMINHO_DO_SPED } from "@/lib/fiscal/sped/etapas";
 import { agruparPorCor, areaDoGrupoDeTelas, areaDoModulo, grupoDaTelaDaEquipe } from "@/lib/aparencia/gruposDaEquipe";
@@ -754,13 +754,12 @@ export function AppShell({
                     ou com o clique (`ItemComJanela`). Igual na faixa de ícones. */}
                 {(() => {
                   const areaDe = (code: string) => areaDoModulo(code) ?? "marca";
-                  const hrefContabil = (aba: string, secao: string) => {
-                    const q = new URLSearchParams({ aba, secao });
-                    for (const campo of ["empresa", "mes"]) { const valor = params.get(campo); if (valor) q.set(campo, valor); }
-                    return "/sped-contabil?" + q;
-                  };
-                  const noContabil = pathname === "/sped-contabil";
-                  const contribuicoes = noContabil && grupoContabil({ aba: params.get("aba") ?? undefined, grupo: params.get("grupo") ?? undefined, secao: params.get("secao") ?? params.get("ver") ?? undefined }) === "contribuicoes";
+                  // O Contábil no jeito do SPED Generator (18/12/2026, MIG-1085,
+                  // menu B): os sete passos são telas (`telasDoContabil`). Solto
+                  // no menu, o módulo vira o grupo "Lançamentos Domínio" e o
+                  // "SPED Contribuições" ao lado; dentro de um grupo do setor, o
+                  // primeiro passo é a tela e os outros, as de dentro.
+                  const contabil = telasDoContabil(pathname, params);
                   // As telas de dentro de uma tela que têm entrada no menu (as
                   // parte do SPED Contábil): entram na janela dela, como a Tela 2.
                   // A primeira aba é a própria tela, que abre a janela. A
@@ -772,8 +771,7 @@ export function AppShell({
                   const subTelas = (code: string): (TelaDoPainel & { ativa: boolean })[] => {
                     switch (code) {
                       case "contabil_sped":
-                        // De-para e lançamentos é um trabalho em etapas (03/11/2026): é a tela de entrada.
-                        return [{ label: "Gerar SPED Contribuições", href: hrefContabil("contribuicoes", "gerar"), icon: <ModuleIcon code={code} />, ativa: contribuicoes }];
+                        return [...contabil.passos.slice(1), contabil.contribuicoes].map((t) => ({ label: t.label, href: t.href, icon: <Icone nome={t.icone} />, ativa: t.ativa }));
                       default:
                         return [];
                     }
@@ -781,10 +779,10 @@ export function AppShell({
                   // A tela de cima acende só quando nenhuma de dentro está aberta.
                   const ativaSemFilha = (code: string, subs: { ativa: boolean }[]) => {
                     if (subs.some((s) => s.ativa)) return false;
-                    if (code === "contabil_sped") return noContabil;
+                    if (code === "contabil_sped") return contabil.passos[0].ativa;
                     return undefined;
                   };
-                  const linkDoContabil = hrefContabil("lancamentos", "entradas");
+                  const linkDoContabil = contabil.passos[0].href;
 
                   type Filha = { chave: string; label: string; href: string; icon: React.ReactNode; ativa?: boolean };
                   type Mae = { label: string; href: string; icon: React.ReactNode; area: string; ativo?: boolean; exact?: boolean; contador?: number };
@@ -810,10 +808,19 @@ export function AppShell({
                       ...subs.map((s) => ({ chave: `sub:${s.label}`, label: s.label, href: s.href, icon: s.icon, ativa: s.ativa })),
                     ], (f) => f.chave, ordemDoMenu?.dentro?.[e.tela.code] ?? []).filter((f) => !(ordemDoMenu?.ocultasDentro?.[e.tela.code] ?? []).includes(f.chave));
                     const href = e.tela.code === "contabil_sped" ? linkDoContabil : e.tela.href;
-                    const mae: Mae = { label: e.tela.label, href, icon: <ModuleIcon code={e.tela.code} />, area: areaDe(e.tela.code), ativo: ativaSemFilha(e.tela.code, subs), exact: e.tela.href === "/sped-fiscal/motor", contador: e.tela.code === "helpdesk" ? novosChamados : e.tela.code === "atendimento" ? novosAtendimentos : e.tela.code === "portal_solicitacoes" ? novasSolicitacoes : e.tela.code === "societario_avisos" ? novosAvisosDaJunta : undefined };
+                    const mae: Mae = { label: e.tela.code === "contabil_sped" ? contabil.passos[0].label : e.tela.label, href, icon: e.tela.code === "contabil_sped" ? <Icone nome={contabil.passos[0].icone} /> : <ModuleIcon code={e.tela.code} />, area: areaDe(e.tela.code), ativo: ativaSemFilha(e.tela.code, subs), exact: e.tela.href === "/sped-fiscal/motor", contador: e.tela.code === "helpdesk" ? novosChamados : e.tela.code === "atendimento" ? novosAtendimentos : e.tela.code === "portal_solicitacoes" ? novasSolicitacoes : e.tela.code === "societario_avisos" ? novosAvisosDaJunta : undefined };
                     return { mae, filhas };
                   };
                   const entrada = (e: EntradaDoMenu<SectorModule>) => {
+                    if (e.tela.code === "contabil_sped") {
+                      const area = areaDe(e.tela.code);
+                      return (
+                        <Fragment key={e.tela.code}>
+                          <ItemComJanela label={GRUPO_LANCAMENTOS_DOMINIO} icon={<Icone nome={ICONE_DO_GRUPO_CONTABIL} />} area={area} telas={contabil.passos.map((t) => ({ label: t.label, href: t.href, icon: <Icone nome={t.icone} />, ativa: t.ativa }))} />
+                          <NavItem href={contabil.contribuicoes.href} ativo={contabil.contribuicoes.ativa} icon={<ModuleIcon code={e.tela.code} />} label={contabil.contribuicoes.label} area={area} />
+                        </Fragment>
+                      );
+                    }
                     const { mae, filhas } = partesDaEntrada(e);
                     return itemComFilhas(e.tela.code, mae, filhas);
                   };

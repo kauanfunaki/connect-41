@@ -51,6 +51,7 @@ import { lerTelasEmManutencao } from "@/lib/manutencao/leitura";
 import { modoQueVale } from "@/lib/manutencao/regras";
 import { semTelasEscondidas, telasEscondidasDaPessoa } from "@/lib/telasEscondidas";
 import { contarAvisosPendentes } from "@/lib/societario/avisos";
+import { telasDoContabilNaBusca } from "@/lib/contabil/menu";
 
 export default async function AppLayout({
   children,
@@ -390,7 +391,7 @@ export default async function AppLayout({
         sectors={visibleSectors}
         activeSector={activeSector}
         activeSectorModules={activeSectorModules}
-        telasNavegaveis={telasNavegaveis}
+        telasNavegaveis={telasNavegaveis.flatMap((t) => (t.code === "contabil_sped" ? telasDoContabilNaBusca(t.setor) : [t]))}
         telasFixadas={telasFixadas}
         appDomain={baseDomain()}
         sectorHostSuffix={hostSuffix()}

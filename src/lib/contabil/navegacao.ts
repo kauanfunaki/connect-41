@@ -2,8 +2,8 @@ import type { Lancamento } from "./lancamentos";
 export const AREAS_CONTABEIS = [
   ["visao", "Visão geral"], ["entradas", "Notas de entrada"], ["pendencias", "Pendências"],
   ["regras", "Regras do de-para"], ["lancamentos", "Lançamentos"], ["configuracao", "Plano e contas"],
-  ["pagamentos", "Lançados e pendências"], ["documentos-lidos", "Documentos lidos"], ["enviar-pagamentos", "Enviar documentos"], ["regras-pagamentos", "Regras dos pagamentos"],
-  ["saidas", "Saídas"], ["lote", "Lote do ano"],
+  ["pagamentos", "Fora da regra"], ["pagamentos-lancados", "Lançamentos prontos"], ["documentos-lidos", "Documentos"], ["enviar-pagamentos", "Documentos"], ["regras-pagamentos", "Regras dos pagamentos"],
+  ["saidas", "Saídas"], ["lote", "O ano"], ["dominio", "Contra a Domínio"], ["historicos", "Históricos da Domínio"],
 ] as const;
 export const AREAS_CONTRIBUICOES = [
   ["visao", "Visão geral"], ["fechamento", "Fechamento e conferência"], ["apuracao", "Apuração e créditos"],
@@ -20,21 +20,29 @@ export function grupoContabil(params: Record<string, string | undefined>) {
 // sem regra, criar a regra e baixar a planilha da Domínio. Cada etapa reúne
 // as seções que já existiam; a primeira é a que a etapa abre. Saídas e o
 // lote do ano vieram do painel do motor (passos 6 e 7, 03/11/2026).
+//
+// Os passos viraram telas do menu (18/12/2026, MIG-1085, menu B): o grupo
+// "Lançamentos Domínio" do Contábil abre os sete, com os nomes e a ordem do
+// /contabil do SPED Generator. As seções de cada passo são as abas da tela.
 export const ETAPAS_DO_CONTABIL = [
-  { chave: "entradas", rotulo: "Notas de entrada", resumo: "O que entrou no mês e o que vira lançamento.", secoes: [["entradas", "Notas de entrada"]] },
+  { chave: "entradas", rotulo: "O que sobe e o que não sobe", resumo: "As entradas do mês contra o que a Domínio já tem.", secoes: [["entradas", "Notas de entrada"], ["dominio", "Contra a Domínio"]] },
   { chave: "pendencias", rotulo: "Pendências", resumo: "As notas que ficaram fora do de-para.", secoes: [["pendencias", "Pendências"]] },
-  { chave: "depara", rotulo: "De-para", resumo: "Onde a pendência vira regra de conta.", secoes: [["regras", "Regras"], ["configuracao", "Plano e contas"]] },
-  { chave: "lancamentos", rotulo: "Lançamentos", resumo: "A planilha no modelo da Domínio.", secoes: [["lancamentos", "Lançamentos"], ["visao", "Resumo"]] },
+  { chave: "depara", rotulo: "De-para contábil", resumo: "As regras de conta, os históricos e o plano da Domínio.", secoes: [["regras", "Regras"], ["historicos", "Históricos da Domínio"], ["configuracao", "Plano e contas"]] },
+  { chave: "lancamentos", rotulo: "Relatório de lançamentos", resumo: "A planilha no modelo da Domínio.", secoes: [["lancamentos", "Lançamentos"], ["visao", "Resumo"]] },
   // O passo 5 do motor (03/11/2026): RPA, recibos, contratos e as faturas do
   // BPO, lidos dos documentos enviados aqui. As contas-modelo ficam em Plano e contas.
-  { chave: "pagamentos", rotulo: "Pagamentos sem nota", resumo: "RPA, recibos, contratos e faturas do BPO.", secoes: [["pagamentos", "Lançados e pendências"], ["documentos-lidos", "Documentos lidos"], ["enviar-pagamentos", "Enviar documentos"], ["regras-pagamentos", "Regras"]] },
+  // Abas com os nomes do SPED Generator e o documento ao lado (18/12/2026, MIG-1085, desenho C).
+  { chave: "pagamentos", rotulo: "Pagamentos sem nota", resumo: "RPA, recibos, contratos e faturas do BPO.", secoes: [["pagamentos", "Fora da regra"], ["pagamentos-lancados", "Lançamentos prontos"], ["documentos-lidos", "Documentos"], ["regras-pagamentos", "Regras"]] },
   { chave: "saidas", rotulo: "Saídas", resumo: "O faturamento do mês, um lançamento por dia.", secoes: [["saidas", "Saídas"]] },
-  { chave: "lote", rotulo: "Lote do ano", resumo: "Os doze meses num ZIP, com o resumo do que saiu.", secoes: [["lote", "Lote do ano"]] },
+  { chave: "lote", rotulo: "Geração em lote", resumo: "O ano mês a mês e o ZIP para a Domínio.", secoes: [["lote", "O ano"]] },
 ] as const;
 export type EtapaDoContabil = (typeof ETAPAS_DO_CONTABIL)[number];
 export const SECOES_DO_CONTABIL: readonly string[] = ETAPAS_DO_CONTABIL.flatMap((e) => e.secoes.map(([id]) => id));
+/** Seções que saíram e o lugar delas agora: o link antigo abre a aba certa. */
+export const SECOES_ANTIGAS: Readonly<Record<string, string>> = { "enviar-pagamentos": "documentos-lidos" };
 export function etapaDaSecao(secao: string): EtapaDoContabil {
-  return ETAPAS_DO_CONTABIL.find((e) => e.secoes.some(([id]) => id === secao)) ?? ETAPAS_DO_CONTABIL[0];
+  const atual = SECOES_ANTIGAS[secao] ?? secao;
+  return ETAPAS_DO_CONTABIL.find((e) => e.secoes.some(([id]) => id === atual)) ?? ETAPAS_DO_CONTABIL[0];
 }
 export function secoesDoGrupo(grupo: string): readonly (readonly [string, string])[] {
   if (grupo === "contribuicoes") return [

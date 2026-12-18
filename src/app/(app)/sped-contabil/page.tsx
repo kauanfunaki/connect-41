@@ -12,8 +12,8 @@ import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { competenciaDoInstante, competenciaValida, somarMeses } from "@/lib/financeiro/periodo";
 import { empresaContabilVisivel, painelDasSaidas, painelDoContabil, type EmpresaDoContabil } from "@/lib/contabil/servidor";
-import { areaContabil, etapaDaSecao, secoesDoGrupo, ETAPAS_DO_CONTABIL, SECOES_DO_CONTABIL } from "@/lib/contabil/navegacao";
-import { EtapasNumeradas } from "@/components/ui/EtapasNumeradas";
+import { areaContabil, etapaDaSecao, secoesDoGrupo, SECOES_ANTIGAS, SECOES_DO_CONTABIL } from "@/lib/contabil/navegacao";
+import { ROTULO_CONTRIBUICOES } from "@/lib/contabil/menu";
 import { DeparaWorkspace } from "@/components/contabil/DeparaWorkspace";
 import { AreasContribuicoes } from "@/components/contabil/AreasContribuicoes";
 import { LimiteDaAreaContabil } from "@/components/contabil/LimiteDaAreaContabil";
@@ -38,12 +38,15 @@ export default async function SpedDoContabilPage({ searchParams }: { searchParam
   // Contribuições segue em seções; de-para e lançamentos viraram etapas
   // (03/11/2026), e o `grupo` antigo da URL deixou de mandar na tela.
   const contribuicoes = aba === "contribuicoes";
-  const pedida = areaContabil(params);
+  const pedidaNoEndereco = areaContabil(params);
+  const pedida = SECOES_ANTIGAS[pedidaNoEndereco] ?? pedidaNoEndereco;
   const secoesValidas = contribuicoes ? secoesDoGrupo("contribuicoes").map(([id]) => id) : SECOES_DO_CONTABIL;
   const secao = (params.secao || params.ver) && secoesValidas.includes(pedida) ? pedida : secoesValidas[0];
   const etapa = contribuicoes ? null : etapaDaSecao(secao);
   const areas = etapa ? etapa.secoes : secoesDoGrupo("contribuicoes");
-  const titulo = contribuicoes ? "Gerar SPED Contribuições" : "De-para e lançamentos";
+  // Cada passo é uma tela do menu (18/12/2026, MIG-1085, menu B): o título é o
+  // nome do passo no SPED Generator, e a fileira das sete etapas saiu.
+  const titulo = contribuicoes ? ROTULO_CONTRIBUICOES : etapa!.rotulo;
   const empresas = await empresasDoSeletor(ctx.tenantId);
   const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, params.empresa, empresas, { comFoco: true });
   const companyId = empresa?.id;
@@ -55,7 +58,6 @@ export default async function SpedDoContabilPage({ searchParams }: { searchParam
     <FiltroDaEmpresa foco={foco}>
       {companyId && <FiltroDePeriodo acao={CAMINHO} mes={mes} extras={{ empresa: companyId, aba, secao }} naFileira />}
     </FiltroDaEmpresa>
-    {etapa && <EtapasNumeradas aria-label="Etapas do de-para e lançamentos" atual={etapa.chave} etapas={ETAPAS_DO_CONTABIL.map((e) => ({ chave: e.chave, rotulo: e.rotulo, resumo: e.resumo, href: href({ secao: e.secoes[0][0] }) }))} />}
     {areas.length > 1 && <AbasDeLink aria-label={"Seções de " + (etapa?.rotulo ?? titulo)} ativa={secao} abas={areas.map(([id, nome]) => ({ icone: iconeDaAbaFiscal(id, nome), chave: id, rotulo: nome, href: href({ secao: id }) }))} />}
     <div>
       <section className="min-w-0" aria-label={areas.find(([id]) => id === secao)?.[1]}>
