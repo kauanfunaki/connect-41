@@ -69,6 +69,9 @@ export const TELAS_DO_FOCO = [
   "/sped-fiscal/dcip-dime",
   "/sped-fiscal/questoes",
   "/sped-contabil",
+  // 18/12/2026: o razão próprio do Contábil (MEL-894, FUN-893).
+  "/contabil/lancamentos",
+  "/contabil/razao",
   "/documentos-fiscais",
   "/aprovacoes",
   "/comunicacao",
@@ -176,6 +179,9 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "fiscal_fechamento",
   "fiscal_operacao",
   "contabil_sped",
+  // 18/12/2026: o razão próprio (lançamentos e razão) é por empresa.
+  "contabil_lancamentos",
+  "contabil_razao",
   "fiscal_documentos",
   // 11/11/2026: as telas de empresa do DP 2.
   "dp2_competencia",

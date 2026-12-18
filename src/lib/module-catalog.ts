@@ -411,6 +411,22 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "BookOpen", group: "Operação", menuDireto: true,
   },
   {
+    // O razão próprio (18/12/2026, onda 3 do Contábil, MEL-894 e FUN-893): o
+    // plano de contas único, os lançamentos manuais em lote, os históricos e
+    // lançamentos padrão e a exportação do período para a Domínio, que segue
+    // recebendo tudo até o fim dos testes dos setores. Nasce desligado.
+    code: "contabil_lancamentos", label: "Lançamentos contábeis", sectorCode: "contabil",
+    description: "Plano de contas único, lançamentos manuais em lote com débito e crédito, históricos e lançamentos padrão, e o arquivo do período para a Domínio",
+    defaultEnabled: false, icon: "SquarePen", group: "Operação", menuDireto: true,
+  },
+  {
+    // A consulta do razão próprio (18/12/2026, FUN-893): saldo por conta e o
+    // razão de uma conta no mês, a partir dos lançamentos do Connect.
+    code: "contabil_razao", label: "Razão e saldos", sectorCode: "contabil",
+    description: "Saldo de cada conta no mês e o razão de uma conta, com o saldo corrido, a partir dos lançamentos feitos no Connect",
+    defaultEnabled: false, icon: "ClipboardList", group: "Relatórios", menuDireto: true,
+  },
+  {
     // O imobilizado (18/12/2026, FUN-1469): bens, depreciação linear do mês e o
     // lançamento no leiaute da Domínio. Nasce desligado; o escritório liga em Admin › Módulos.
     code: "contabil_imobilizado", label: "Imobilizado", sectorCode: "contabil",
@@ -1464,6 +1480,8 @@ export const MODULE_ROUTES: Record<string, string> = {
   contabil_revisao: "/revisao-contabil",
   contabil_balancete: "/balancete-razao",
   contabil_core: "/contabil-core",
+  contabil_lancamentos: "/contabil/lancamentos",
+  contabil_razao: "/contabil/razao",
   contabil_imobilizado: "/imobilizado",
   contabil_lucros: "/distribuicao-de-lucros",
   contabil_carta: "/carta-de-responsabilidade",

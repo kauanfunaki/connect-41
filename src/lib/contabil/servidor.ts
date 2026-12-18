@@ -13,6 +13,7 @@ import {
   type ContaDoPlano, type Entrada, type Lancamento, type Modelos, type Pendencia, type Regra, type Relatorio, type TipoDaEntrada,
 } from "./lancamentos";
 import { criarSugestor, type Sugestao } from "./sugestao";
+import { contasDoDePara } from "./razao/servidor";
 import { codigoDaFilial } from "./historicos";
 export { codigoDaFilial };
 import { compararComADominio, contaFecha, mesConferivel, numeroSemZeros, type ContaDoMes, type DocumentoDaDominio, type OrigemNaDominio } from "./dominio";
@@ -76,7 +77,8 @@ async function lerBase(tenantId: string, baseId: string) {
   const prisma = getPrisma();
   const [regras, contas, modelo, cfopContas, historicos] = await Promise.all([
     prisma.contabilRegra.findMany({ where: { tenantId, companyId: baseId }, orderBy: [{ nomeFornecedor: "asc" }, { cfop: "asc" }] }),
-    prisma.contabilConta.findMany({ where: { tenantId, companyId: baseId }, select: { reduzido: true, classificacao: true, nome: true, analitica: true }, orderBy: { classificacao: "asc" } }),
+    // O plano único do razão próprio, com o plano antigo do de-para de reserva (18/12/2026, MEL-894).
+    contasDoDePara(tenantId, baseId),
     prisma.contabilModelo.findUnique({ where: { companyId: baseId } }),
     prisma.contabilCfopConta.findMany({ where: { tenantId, companyId: baseId }, orderBy: { cfop: "asc" } }),
     prisma.contabilHistorico.findMany({ where: { tenantId, companyId: baseId }, select: { codigo: true, descricao: true } }),

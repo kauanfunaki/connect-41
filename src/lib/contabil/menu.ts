@@ -39,7 +39,7 @@ export const CAMINHO_DO_CORE = "/contabil-core";
 export const CAMINHO_DO_SPED_CONTABIL = "/sped-contabil";
 
 /** Os módulos que o menu leva para os grupos (os outros do setor seguem no menu comum). */
-export const MODULOS_DO_MENU_DO_CONTABIL: ReadonlySet<string> = new Set(["contabil_core", "contabil_sped", "contabil_revisao"]);
+export const MODULOS_DO_MENU_DO_CONTABIL: ReadonlySet<string> = new Set(["contabil_core", "contabil_sped", "contabil_revisao", "contabil_lancamentos"]);
 
 export type TelaDoContabil = TelaDoFiscal;
 export type GrupoDoContabil = { label: string; icone: IconeDeModulo; telas: TelaDoContabil[] };
@@ -84,6 +84,8 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
       { label: "NEO", href: core("neo"), icone: "Target", modulos: ["contabil_core"] },
       { label: "Comprovantes", href: core("comprovantes"), icone: "ReceiptText", modulos: ["contabil_core"] },
       { label: "Cartões", href: core("cartoes"), icone: "Receipt", modulos: ["contabil_core"] },
+      // O razão próprio (18/12/2026, FUN-893): os lançamentos manuais do mês. O "Razão e saldos" entra em Relatórios pelo catálogo.
+      { label: "Lançamentos contábeis", href: "/contabil/lancamentos", icone: "SquarePen", modulos: ["contabil_lancamentos"], prefixo: true },
     ],
   },
   {

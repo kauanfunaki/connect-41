@@ -18,6 +18,7 @@ import { empresaContabilVisivel, painelDoContabil, type EmpresaDoContabil } from
 import { regraContabilSchema, conferirImportacao, dadosPersistidosDaRegra, type PreviaDeRegras } from "@/lib/contabil/regras";
 import { sugestaoEmLote } from "@/lib/contabil/sugestoesEmLote";
 import { lerPlanoDeContas } from "@/lib/contabil/plano";
+import { importarPlanoDaDominio } from "@/lib/contabil/razao/servidor";
 import { lerHistoricos } from "@/lib/contabil/historicos";
 import { chaveSchema, doErro, prepararEscrita, recusa, recusado, type ResultadoDoMotor } from "@/lib/fiscal/motor/acoes";
 import { estabelecimentosDaRaiz } from "@/lib/fiscal/motor/servidor";
@@ -275,15 +276,8 @@ export async function carregarPlano(formData: FormData): Promise<ResultadoDoCont
   const { tenantId, userId } = a.ctx;
   const companyId = a.empresa.baseId;
   const contas = leitura.contas;
-  await getPrisma().$transaction([
-    getPrisma().contabilConta.deleteMany({ where: { tenantId, companyId } }),
-    getPrisma().contabilConta.createMany({ data: contas.map((c) => ({ tenantId, companyId, ...c })) }),
-    getPrisma().contabilModelo.upsert({
-      where: { companyId },
-      create: { tenantId, companyId, planoCarregadoEm: new Date(), updatedById: userId },
-      update: { planoCarregadoEm: new Date(), updatedById: userId },
-    }),
-  ]);
+  // Desde 18/12/2026 (MEL-894) a carga vai também para o plano único do razão próprio.
+  await importarPlanoDaDominio(tenantId, companyId, userId, contas);
   await logAudit({ tenantId, userId, action: "contabil.plano.carregado", entityType: "ContabilModelo", entityId: companyId, metadata: { arquivo: arquivo.name, contas: contas.length, ignoradas: leitura.ignoradas } });
   revalidatePath(CAMINHO);
   return { ok: true, mensagem: `${contas.length} contas carregadas${leitura.ignoradas ? `; ${leitura.ignoradas} linhas sem código ficaram de fora` : ""}.` };

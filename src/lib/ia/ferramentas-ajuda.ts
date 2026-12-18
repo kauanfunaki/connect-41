@@ -126,7 +126,7 @@ export const FERRAMENTAS_DE_AJUDA: Record<string, FerramentaRegistrada> = {
     def: {
       nome: "listar_minhas_telas",
       descricao:
-        "As telas do Connect que esta pessoa pode abrir: nome, setor, caminho e para que servem. Use para dizer onde fica uma função.",
+        "As telas do Connect que esta pessoa pode abrir: as gerais e, agrupadas pelo código do setor, as dos setores, cada uma com o link (nome e caminho) e para que serve. Use para dizer onde fica uma função.",
       parametros: SEM_PARAMETROS as unknown as Record<string, unknown>,
       natureza: "leitura",
     },
@@ -138,14 +138,17 @@ export const FERRAMENTAS_DE_AJUDA: Record<string, FerramentaRegistrada> = {
       // a tela pelo nome e o chat desenha o link (13/10/2026).
       return {
         gerais: gerais.map((t) => ({ ...(t.caminho.startsWith("/") && !t.caminho.includes("{") ? { link: linkDaTela(t.tela, t.caminho) } : { tela: t.tela, caminho: t.caminho }), descricao: t.descricao })),
-        // Só o link, que já traz o nome e o endereço: com os dois repetidos, a
+        // Só o link, que já traz o nome e o endereço, e as telas agrupadas pelo
+        // setor (o código uma vez, não em cada tela): com os campos repetidos, a
         // lista de quem vê tudo passava do teto do resultado (20 mil caracteres)
         // e as últimas telas sumiam.
-        doSetor: modulosDosSetores(estados, abre).map((m) => ({
-          link: linkDaTela(m.label, getModuleRoute(m.code) ?? `/setor/${m.sectorCode}/${m.code}`),
-          setor: m.sectorCode,
-          descricao: m.description,
-        })),
+        doSetor: modulosDosSetores(estados, abre).reduce<Record<string, { link: string; descricao: string | null | undefined }[]>>((porSetor, m) => {
+          (porSetor[m.sectorCode] ??= []).push({
+            link: linkDaTela(m.label, getModuleRoute(m.code) ?? `/setor/${m.sectorCode}/${m.code}`),
+            descricao: m.description,
+          });
+          return porSetor;
+        }, {}),
       };
     },
   },

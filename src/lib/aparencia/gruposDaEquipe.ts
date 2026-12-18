@@ -137,6 +137,8 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   controladoria_honorarios: "escritorio",
   controladoria_painel: "escritorio",
   contabil_core: "escritorio",
+  contabil_lancamentos: "escritorio",
+  contabil_razao: "escritorio",
   contabil_imobilizado: "escritorio",
   contabil_lucros: "escritorio",
   contabil_carta: "escritorio",

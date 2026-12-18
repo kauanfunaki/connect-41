@@ -62,6 +62,17 @@ describe("menu do Contábil por rotina", () => {
     expect(menu.absorvidos).toEqual(["contabil_sped", "contabil_revisao"]);
   });
 
+  it("o razão próprio: Lançamentos contábeis na Rotina do mês e Razão e saldos em Relatórios", () => {
+    const menu = menuDoContabil("contabil", [...TODOS, modulo("contabil_lancamentos"), modulo("contabil_razao")]);
+    const grupo = (nome: string) => menu.grupos.find((g) => g.label === nome)?.telas ?? [];
+    expect(grupo("Rotina do mês").map((x) => x.label)).toContain("Lançamentos contábeis");
+    expect(grupo("Rotina do mês").find((x) => x.label === "Lançamentos contábeis")).toMatchObject({ href: "/contabil/lancamentos", prefixo: true });
+    expect(grupo("Relatórios").find((x) => x.label === "Razão e saldos")).toMatchObject({ href: "/contabil/razao", prefixo: true });
+    expect(menu.absorvidos).toEqual(expect.arrayContaining(["contabil_lancamentos", "contabil_razao"]));
+    // Só os lançamentos ligados já trazem o menu do Contábil.
+    expect(rotulos(menuDoContabil("contabil", [modulo("contabil_lancamentos")]))[0]).toEqual(["Rotina do mês", ["Lançamentos contábeis"]]);
+  });
+
   it("os modelos de obrigação só para quem gere", () => {
     const labels = (pode: boolean) => menuDoContabil("contabil", TODOS, { podeGerirObrigacoes: pode }).grupos.flatMap((g) => g.telas.map((t) => t.label));
     expect(labels(false)).not.toContain("Modelos de obrigação");

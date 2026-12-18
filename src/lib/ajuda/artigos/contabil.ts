@@ -325,6 +325,129 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
     ],
   },
   {
+    chave: "contabil_lancamentos",
+    titulo: "Lançamentos contábeis",
+    caminhos: ["/contabil/lancamentos"],
+    resumo:
+      "O razão próprio do Connect: o plano de contas único da empresa, os lançamentos manuais em lote com débito e crédito, os históricos e lançamentos padrão e o arquivo do mês para a Domínio, que segue recebendo tudo até o fim dos testes dos setores.",
+    secoes: [
+      {
+        titulo: "Como carregar o plano de contas",
+        passos: [
+          "Abra a aba “Plano de contas” e escolha a empresa. Na filial, o plano é o da matriz e vale para as filiais.",
+          "Na Domínio, exporte o plano de contas e salve o .xls como .xlsx ou .csv no Excel.",
+          "Clique em “Enviar plano da Domínio” e escolha o arquivo. A mesma carga atualiza o plano do de-para do SPED.",
+          "Confira a máscara, a natureza (devedora ou credora) de cada conta e as analíticas sem código reduzido. Corrija pelo “Editar” da linha; a carga seguinte não desfaz natureza nem situação.",
+          "Para inativar várias contas, marque as linhas, informe a data em “A partir de” e clique em “Inativar”.",
+        ],
+      },
+      {
+        titulo: "Como mapear o plano referencial da Receita (para a ECD)",
+        passos: [
+          "Na aba “Plano de contas”, confira o “Plano referencial”: sem escolha, ele sai do regime da empresa (Lucro Real ou Lucro Presumido). Para trocar, escolha em “Tipo do plano” e clique em “Salvar tipo”.",
+          "Informe a conta referencial no “Editar” de cada analítica, ou marque várias linhas, digite o código em “Conta referencial” e clique em “Aplicar referencial”.",
+          "Para aproveitar o mapeamento de outra empresa, escolha-a em “Copiar de outra empresa” e clique em “Copiar referencial”. As contas casam pela classificação, e só as que estão sem referencial recebem o código.",
+          "Acompanhe “Analíticas com lançamento sem referencial”: elas saem na ECD sem o I051 e o PVA aponta.",
+        ],
+      },
+      {
+        titulo: "Como lançar um lote",
+        passos: [
+          "Na aba “Lançamentos”, escolha o mês e clique em “Novo lote”.",
+          "Informe a data. Se houver, escolha um “Lançamento padrão” para trazer as partidas do modelo.",
+          "Em cada partida, escolha a conta, D ou C, o valor e o histórico. O “Hist. padrão” preenche o texto; troque {documento} e {complemento} pelo valor.",
+          "Use “Adicionar partida” para quantas contas precisar e confira a “Diferença D×C”. “Completar a diferença” cria a partida que falta para fechar.",
+          "Clique em “Lançar”. O lote só grava com a soma dos débitos igual à dos créditos e com contas analíticas ativas na data.",
+          "Para repetir um lote, abra o “⋯” da linha e clique em “Novo a partir deste”.",
+        ],
+      },
+      {
+        titulo: "Como cadastrar históricos e lançamentos padrão",
+        passos: [
+          "Na aba “Históricos padrão”, clique em “Novo histórico”, informe o código e o texto e clique em “Salvar histórico”. O texto aceita {data}, {mes}, {documento} e {complemento}.",
+          "Na aba “Lançamentos padrão”, clique em “Novo lançamento padrão”, dê um nome e monte as partidas. O valor pode ficar vazio para ser preenchido ao lançar.",
+        ],
+      },
+      {
+        titulo: "Como mandar o mês para a Domínio",
+        passos: [
+          "Abra a aba “Exportar para a Domínio” e escolha o mês.",
+          "Se aparecer “Contas sem código reduzido”, informe o código dessas contas no plano: os lotes com elas ficam fora do arquivo inteiros.",
+          "Clique em “Baixar planilha (.xlsx)” ou “Baixar texto (.txt)” e importe na Domínio como os outros arquivos de lançamentos.",
+        ],
+      },
+      {
+        titulo: "Como fechar o mês e zerar o resultado",
+        passos: [
+          "Abra a aba “Encerramento”. A lista mostra os meses do ano escolhido, abertos ou fechados.",
+          "Clique em “Fechar” no mês conferido. Com o mês fechado, nenhum lote com data nele é lançado, editado ou excluído.",
+          "Para mudar um mês fechado, quem gere o Contábil clica em “Reabrir” e informa o motivo, que fica na auditoria.",
+          "No “Zeramento do resultado”, informe a data (o último dia do exercício), a conta de apuração e, se precisar, os grupos de resultado, e clique em “Ver prévia”.",
+          "Confira as contas zeradas e o lucro ou prejuízo e clique em “Lançar zeramento”. O lote entra com o selo “Zeramento” e não vai no arquivo para a Domínio.",
+        ],
+      },
+      {
+        titulo: "Como apurar o CMV/CPV pelo inventário",
+        passos: [
+          "Na aba “Encerramento”, em “Apuração do CMV/CPV”, informe a data, o estoque final contado no inventário, a conta de estoque e a conta do custo.",
+          "Se as compras vão para contas de compras (e não direto para o estoque), escolha-as em “Contas de compras”: elas serão zeradas contra o custo.",
+          "Clique em “Ver prévia” e confira o estoque inicial, as compras, o estoque final e o custo apurado (estoque inicial + compras − estoque final).",
+          "Clique em “Lançar CMV/CPV”. O lote entra com o selo “CMV/CPV” e não vai no arquivo para a Domínio. Faça antes do zeramento: com zeramento na data ou depois, a apuração é recusada.",
+        ],
+      },
+    ],
+    dicas: [
+      "O lote de um débito e um crédito sai numa linha do arquivo; o de várias partidas sai uma linha por partida, com “S” em Inicia Lote na primeira.",
+      "Centro de custo e filial são opcionais. Sem filial na partida, vai o código Matriz/Filial do cadastro da empresa (aba SPED); sem ele, o das contas fixas do SPED.",
+      "Excluir um lote tira as partidas do razão e dos saldos; se ele já foi importado na Domínio, exclua lá também.",
+    ],
+  },
+  {
+    chave: "contabil_razao",
+    titulo: "Razão e saldos",
+    caminhos: ["/contabil/razao"],
+    resumo: "O balancete do mês com as sintéticas, o razão de uma conta com o saldo anterior e o saldo corrido, os livros (Diário, Razão e balancete) em PDF e planilha e o arquivo da ECD (SPED Contábil) do ano, a partir dos lançamentos feitos em Lançamentos contábeis.",
+    secoes: [
+      {
+        titulo: "Como consultar os saldos",
+        passos: [
+          "Escolha a empresa e o mês. A aba “Saldos do mês” é o balancete: cada conta com saldo ou movimento (saldo anterior, débitos, créditos e saldo final) e, em negrito, as sintéticas com a soma das de baixo.",
+          "O saldo sai com D (devedor) ou C (credor), como no razão da Domínio.",
+          "Clique em “Ver razão” para abrir os lançamentos da conta.",
+        ],
+      },
+      {
+        titulo: "Como ver o razão de uma conta",
+        passos: [
+          "Abra a aba “Razão da conta” e escolha a conta pela classificação, pelo nome ou pelo código reduzido.",
+          "Confira o saldo anterior, cada lançamento do mês com a contrapartida e o saldo depois de cada um.",
+        ],
+      },
+      {
+        titulo: "Como emitir os livros",
+        passos: [
+          "Abra a aba “Livros” e escolha o livro: Livro Diário, Livro Razão ou Balancete.",
+          "Escolha o período em “De” e “Até” (até 12 meses) e, no Diário e no Razão, o “Número do livro”.",
+          "Clique em “Baixar PDF” ou “Baixar planilha (.xlsx)”. O Diário e o Razão saem com o termo de abertura na primeira folha e o de encerramento na última, com o nome empresarial, o CNPJ, o NIRE do cadastro e o número de folhas.",
+        ],
+      },
+      {
+        titulo: "Como gerar a ECD (SPED Contábil)",
+        passos: [
+          "Antes: feche os 12 meses do ano, apure o CMV/CPV se houver estoque e lance o zeramento do resultado em Lançamentos contábeis › Encerramento, e mapeie o plano referencial na aba Plano de contas.",
+          "Abra a aba “SPED Contábil (ECD)” e escolha um mês do ano da escrituração. Na filial, o arquivo é o da matriz, com os lançamentos das filiais.",
+          "Leia a “Conferência”: erros (lote desbalanceado, mês aberto, balanço que não fecha) impedem o arquivo; avisos (conta sem referencial, signatário sem dado) deixam baixar, mas o PVA vai apontar.",
+          "Informe o “Número do livro” (o da última ECD mais um) e clique em “Baixar arquivo da ECD (.txt)”.",
+          "No PVA da Receita, importe o arquivo, complete o que faltar (e-mail, telefone e certidão do CRC do contador), valide, assine e transmita. O Connect não assina nem transmite.",
+        ],
+      },
+    ],
+    dicas: [
+      "O razão mostra só o que foi lançado no Connect. O que está apenas na Domínio não aparece aqui.",
+      "Até o fim dos testes de janeiro, a ECD da Domínio segue em paralelo: compare os totais dos dois arquivos no PVA antes de transmitir um deles.",
+    ],
+  },
+  {
     chave: "contabil_imobilizado",
     titulo: "Imobilizado",
     caminhos: ["/imobilizado"],
