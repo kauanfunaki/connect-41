@@ -24,6 +24,7 @@ import { chaveDaPendencia, percentualDaSemelhanca, proximaPendencia } from "@/li
 import { TirarDaContabilidade, type PendenciaParaTirar } from "./TirarDaContabilidade";
 import { HistoricosDaDominio } from "./HistoricosDaDominio";
 import { historicoNaDominio } from "@/lib/contabil/historicos";
+import { arquivosParaADominio } from "@/lib/contabil/paraADominio";
 import type { PendenciaNaTela } from "@/lib/contabil/servidor";
 import { removerRegra, deixarDeFora, reativarRegra, salvarCfopConta, confirmarSugestoes, type ResultadoDoContabil } from "@/app/(app)/sped-contabil/actions";
 
@@ -87,7 +88,8 @@ export function DeparaWorkspace({ painel: p, empresaId, mes, secao, filtros: f, 
     </>}
     {secao === "lancamentos" && <>
       <FiltrosContabeis filtros={[{ chave: "tipo", nome: "Documento", opcoes: TIPOS }, { chave: "cfop", nome: "CFOP", opcoes: porCfop }, { chave: "origem", nome: "Origem da conta", opcoes: Object.entries(ROTULO_DA_ORIGEM) }, { chave: "imobilizado", nome: "Imobilizado", opcoes: [["1", "Somente imobilizado"]] }]} />
-      <div className="flex flex-wrap gap-3 items-center"><p className="text-label font-medium">{lancamentos.length} lançamento(s) · {moeda(lancamentos.reduce((s, l) => s + l.centavos, 0))}</p>{TIPOS_DA_ENTRADA.filter((t) => (!f.tipo || t === f.tipo) && lancamentos.some((l) => l.tipo === t)).map((t) => <span key={t} className="flex gap-1 items-center text-helper text-fg-secondary">{t}<Button size="xs" variant="secondary" href={exportar(t === "NF-e" ? "nfe" : t === "CT-e" ? "cte" : "nfse", "xlsx")} download>Planilha</Button><Button size="xs" variant="ghost" href={exportar(t === "NF-e" ? "nfe" : t === "CT-e" ? "cte" : "nfse", "txt")} download>TXT</Button></span>)}</div>
+      <ParaADominio painel={p} lancamentos={filtrarLancamentos(p.lancamentos, { ...f, tipo: undefined })} exportar={exportar} />
+      <p className="text-label font-medium">{lancamentos.length} lançamento(s) na lista · {moeda(lancamentos.reduce((s, l) => s + l.centavos, 0))}</p>
       <TabelaContabil colunas={["Data", "Nota", "Fornecedor", "Débito", "Crédito", "Valor", "Histórico"]} linhas={lancamentos.map((l) => ({ id: l.chave, celulas: [l.data.split("-").reverse().join("/"), l.tipo + " " + l.numero, fornecedor(l.nomeFornecedor, l.cnpjFornecedor), <span key="d" title={l.debitoNome}>{l.debito}{l.imobilizado && <Selo>Imobilizado</Selo>}</span>, <span key="c" title={l.creditoNome}>{l.credito}{l.origemDoCredito.startsWith("plano") && <Selo tom="atencao">Conferir</Selo>}</span>, moeda(l.centavos), <span key="h" className="block min-w-48 max-w-96 break-words">{l.historico}</span>] }))} />
     </>}
     {secao === "historicos" && <HistoricosDaDominio empresaId={empresaId} historicos={p.historicos} carregadosEm={p.configuracao.historicosCarregadosEm} podeAgir={podeAgir} daMatriz={daMatriz} />}
@@ -136,4 +138,30 @@ function RevisaoDeSugestoes({ painel: p, empresaId, mes, fechar }: { painel: Pai
     {erro && <Aviso tom="perigo">{erro}</Aviso>}
     <Button disabled={!selecionadas.length || selecionadas.length > 500} loading={pendente} onClick={() => iniciar(async () => { const r = await confirmarSugestoes({ empresa: empresaId, mes, selecionadas: selecionadas.map((s) => { const [cnpj, cfop] = s.split("|"); const pendencia = candidatas.find((p) => p.cnpjFornecedor === cnpj && p.cfop === cfop)!; const atual = sugestaoEmLote(pendencia, p.cfopContas, p.configuracao.modelos)!; return { cnpj, cfop, credito: atual.credito, referenciaDebito: atual.referenciaDebito }; }) }); if (!r.ok) { setErro(r.erro); return; } toast.success(r.mensagem); router.refresh(); fechar(); })}>Confirmar {selecionadas.length} sugestão(ões)</Button>
   </div></SlideOver>;
+}
+
+const CODIGO_DO_TIPO = { "NF-e": "nfe", "CT-e": "cte", "NFS-e": "nfse" } as const;
+
+/**
+ * A faixa "Para a Domínio" (18/12/2026, MIG-1085, desenho B do Relatório de
+ * lançamentos): um arquivo por tipo, com o que vai e se a Domínio aceita, antes
+ * de baixar. Os números seguem os filtros da lista (menos o tipo), como o arquivo.
+ */
+function ParaADominio({ painel: p, lancamentos, exportar }: { painel: PainelDoContabil; lancamentos: PainelDoContabil["lancamentos"]; exportar: (tipo: string, formato: string) => string }) {
+  const plano = p.contas.length ? new Set(p.contas.map((c) => c.reduzido)) : null;
+  const historicos = p.historicos.length ? new Set(p.historicos.map((h) => h.codigo)) : null;
+  const arquivos = arquivosParaADominio(lancamentos, p.pendencias, plano, historicos);
+  return <section aria-label="Para a Domínio" className="rounded-lg border border-border bg-surface p-4 space-y-3">
+    <h3 className="text-card-title font-semibold">Para a Domínio</h3>
+    {!p.configuracao.modelos.codigoFilial && <Aviso tom="atencao">A empresa não tem o código da filial na Domínio (cadastro da empresa, aba SPED): a coluna Matriz/Filial vai em branco.</Aviso>}
+    <ul className="divide-y divide-border">
+      {arquivos.map((a) => <li key={a.tipo} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
+        <span className="min-w-0 flex-1 text-label"><strong className="text-fg">{a.tipo}</strong> <span className="text-fg-secondary tabular-nums">· {a.qtd} lançamento(s) · {moeda(a.centavos)}</span> <Selo tom={a.tom}>{a.frase}</Selo></span>
+        <span className="flex gap-1">
+          <Button size="xs" variant="secondary" disabled={!a.pronto} href={a.pronto ? exportar(CODIGO_DO_TIPO[a.tipo], "txt") : undefined} download>TXT</Button>
+          <Button size="xs" variant={a.pronto && a.tom === "sucesso" ? "primary" : "secondary"} disabled={!a.pronto} href={a.pronto ? exportar(CODIGO_DO_TIPO[a.tipo], "xlsx") : undefined} download>Planilha</Button>
+        </span>
+      </li>)}
+    </ul>
+  </section>;
 }
