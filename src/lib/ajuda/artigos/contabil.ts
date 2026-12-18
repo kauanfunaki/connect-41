@@ -251,4 +251,45 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "Em “Importar regras”, use o arquivo de regras ou de pendências exportado na própria tela. Reenviar atualiza fornecedor + CFOP, e as linhas ainda sem contas são ignoradas.",
     ],
   },
+  // ─── Apuração de IRPJ e CSLL (18/12/2026, FUN-900) ────────────────────────
+  {
+    chave: "contabil_apuracao_irpj_csll",
+    titulo: "Apuração de IRPJ e CSLL",
+    caminhos: ["/apuracao-irpj-csll"],
+    resumo:
+      "Apura o IRPJ e a CSLL do trimestre pelo lucro presumido ou pelo lucro real trimestral, mostra a memória de cálculo linha a linha e calcula o DARF de cada tributo. O Connect não emite o DARF nem envia nada à Receita.",
+    secoes: [
+      {
+        titulo: "Apurar um trimestre",
+        passos: [
+          "No setor Contábil, abra “Apuração de IRPJ e CSLL” e clique em “Nova apuração”.",
+          "Escolha a empresa, o ano e o trimestre. O regime vem do cadastro da empresa; confira.",
+          "No lucro presumido, a receita de cada atividade vem das notas emitidas no trimestre que estão no acervo fiscal: NFS-e em “Serviços em geral” e NF-e e NFC-e em “Comércio e indústria”. Canceladas, remessas, devoluções e ajustes ficam de fora. Quando a receita for de outra atividade, mova o valor para o campo dela e corrija o que precisar.",
+          "Informe as receitas financeiras, os ganhos de capital e as demais receitas, que entram por inteiro na base.",
+          "No lucro real trimestral, informe o lucro ou o prejuízo antes do IRPJ e da CSLL, as adições, as exclusões e os saldos de prejuízo fiscal e de base negativa. A compensação fica limitada a 30% do lucro ajustado.",
+          "Em “Retenções e pagamento”, confira o IRRF e a CSLL retidos, a alíquota da CSLL e se o pagamento é em quota única ou em até 3 quotas.",
+          "Confira o resultado embaixo e clique em “Gravar apuração”.",
+        ],
+      },
+      {
+        titulo: "Conferir e refazer",
+        passos: [
+          "Na lista, abra a apuração para ver quem apurou, quando, o que foi informado e a memória de cálculo como saiu.",
+          "Para corrigir, clique em “Refazer”. Gravar de novo substitui a apuração do trimestre, e a anterior continua na auditoria.",
+        ],
+      },
+      {
+        titulo: "Pagar o DARF",
+        passos: [
+          "Na seção “DARF a pagar”, cada linha traz o código de receita, o período de apuração, o vencimento e o valor principal.",
+          "Gere o DARF no Sicalc com esses dados. Na 2ª e na 3ª quota, o Sicalc soma os juros (1% no mês do pagamento e, na 3ª, também a Selic).",
+        ],
+      },
+    ],
+    dicas: [
+      "Desde 2026, a parcela da receita bruta que passa de R$ 5 milhões no ano tem o percentual de presunção maior (LC 224/2025): 10% a mais em 2026 e 20% a mais desde 2027. O limite é proporcional, R$ 1,25 milhão por trimestre corrido. Desligue o acréscimo só nas exceções da lei.",
+      "Abaixo de R$ 2.000 o imposto é pago em quota única, e nenhuma quota fica abaixo de R$ 1.000.",
+      "Retenção maior que o imposto não gera DARF: aparece como saldo negativo a compensar.",
+    ],
+  },
 ];
