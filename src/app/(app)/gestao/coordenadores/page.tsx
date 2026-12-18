@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { FiltroDeSetor } from "@/components/gestao/FiltroDeSetor";
 import { SelosDoItem, ORIGEM } from "@/components/gestao/ItemDaGestao";
 import { LinhaDaCarga, type CargaDaLinha } from "@/components/gestao/LinhaDaCarga";
@@ -57,7 +58,7 @@ export default async function CoordenadoresPage({ searchParams }: { searchParams
   const semDonoNaTela = await comTitulos(ctx.tenantId, semDono.slice(0, 50));
   // Quem vê o escritório inteiro aparece com "Todos os setores" (02/12/2026, melhoria-974).
   const setoresDe = (p: (typeof pessoas)[number]) => rotuloDosSetores(p.role, p.sectors.map((s) => g.rotuloDoSetor(s.sectorCode)), "");
-  const TH_POR_TIPO = "px-3 hidden md:table-cell";
+  const TH_POR_TIPO = "hidden md:table-cell";
 
   return (
     <div className="flex flex-col gap-6">
@@ -71,20 +72,20 @@ export default async function CoordenadoresPage({ searchParams }: { searchParams
         // Casco padrão, centralizado (30/09). Sem funil: a pessoa é única por
         // linha e o resto é número; o setor se escolhe no "Filtros". No celular
         // ficam a pessoa, o total, os parados e os prazos — o motivo da visita.
-        <div className="c41-tabela bg-surface border border-border rounded-lg overflow-x-auto">
+        <TabelaPadrao>
           <table className="w-full md:min-w-[760px]">
             <thead>
-              <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
-                <th className="px-3">Pessoa</th>
-                <th className="px-3">Em aberto</th>
+              <tr>
+                <th>Pessoa</th>
+                <th>Em aberto</th>
                 <th className={TH_POR_TIPO}>Processos</th>
                 <th className={TH_POR_TIPO}>Atividades</th>
                 <th className={TH_POR_TIPO}>Pendências</th>
                 <th className={TH_POR_TIPO}>Transferências</th>
                 <th className={TH_POR_TIPO}>Solicitações</th>
-                <th className="px-3">Parados</th>
-                <th className="px-3">Prazo vencido</th>
-                <th className="px-3">Vencendo</th>
+                <th>Parados</th>
+                <th>Prazo vencido</th>
+                <th>Vencendo</th>
               </tr>
             </thead>
             <tbody>
@@ -101,7 +102,7 @@ export default async function CoordenadoresPage({ searchParams }: { searchParams
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
 
       {semDono.length > 0 && (

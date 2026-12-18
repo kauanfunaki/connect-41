@@ -6,6 +6,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { GuiaPaga } from "@/components/autorizacoes/GuiaPaga";
@@ -102,35 +103,35 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
           />
         </Card>
       ) : (
-        <div className="c41-tabela overflow-x-auto bg-surface border border-border rounded-lg">
+        <TabelaPadrao>
           <table className="w-full min-w-[900px]">
             <thead>
-              <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                <th className="py-2 pr-3 font-medium">Vencimento</th>
-                <th className="py-2 pr-3 font-medium">Empresa</th>
-                <th className="py-2 pr-3 font-medium">Guia</th>
-                <th className="py-2 pr-3 font-medium">Valor</th>
-                <th className="py-2 pr-3 font-medium">Situação</th>
-                <th className="py-2 font-medium">Ações</th>
+              <tr>
+                <th className={COLUNA_PELO_CONTEUDO}>Vencimento</th>
+                <th>Empresa</th>
+                <th>Guia</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Valor</th>
+                <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
               {ordenadas.map((g) => (
-                <tr key={g.id} className="border-b border-border-soft">
-                  <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
+                <tr key={g.id}>
+                  <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>
                     {g.vencimento ? dataBR(g.vencimento) : "—"}
                     {g.validoAte && g.validoAte !== g.vencimento && <span className="block text-micro text-fg-muted">pagável até {dataBR(g.validoAte)}</span>}
                   </td>
-                  <td className="py-2 pr-3">{g.empresa}</td>
-                  <td className="py-2 pr-3">
+                  <td>{g.empresa}</td>
+                  <td>
                     {g.descricao}
                     {g.competencia && <span className="block text-micro text-fg-muted">competência {formatarCompetencia(g.competencia)}</span>}
                   </td>
-                  <td className="py-2 pr-3 tabular-nums whitespace-nowrap">{g.valorCentavos === null ? "—" : moeda(g.valorCentavos)}</td>
-                  <td className="py-2 pr-3">
+                  <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{g.valorCentavos === null ? "—" : moeda(g.valorCentavos)}</td>
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <Selo tom={TOM[g.situacao]}>{ROTULO_DA_SITUACAO[g.situacao]}</Selo>
                   </td>
-                  <td className="py-2">
+                  <td>
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       {g.arquivoId && (
                         <a href={`/api/arquivos/${g.arquivoId}?ver=1`} target="_blank" rel="noreferrer" className="text-ui text-brand underline">
@@ -159,7 +160,7 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
       <Pagination page={pagina} totalPages={totalDePaginas} total={total} rotulo="guias" buildHref={hrefDaPagina} />
 

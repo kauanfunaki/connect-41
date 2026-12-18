@@ -2,6 +2,7 @@
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { reaisExatos, somar } from "@/lib/fiscal/sped/local/dominio";
 import type { AjusteIbsCbs } from "@/lib/fiscal/sped/local/calculo";
 import { FINALIDADE_LABEL, chaveFormatada } from "@/lib/fiscal/finalidade";
@@ -33,21 +34,26 @@ export function AjustesIbsCbsDoSped({ ajustes, onAbrir }: { ajustes: AjusteIbsCb
     espacoDaAcao="pr-12"
   >
     <div className="space-y-3 pb-1">
-      <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
+      <TabelaPadrao>
         <table className="w-full">
-          <thead><tr>{["Nota", "Finalidade", "Motivo", "Valor", "IBS", "CBS", "Notas referenciadas", ""].map((c, i) => <th key={i} scope="col" className="px-3">{c}</th>)}</tr></thead>
+          <thead><tr>
+            {["Nota", "Finalidade", "Motivo"].map((c) => <th key={c} scope="col">{c}</th>)}
+            {["Valor", "IBS", "CBS"].map((c) => <th key={c} scope="col" className={COLUNA_PELO_CONTEUDO}>{c}</th>)}
+            <th scope="col">Notas referenciadas</th>
+            <CabecalhoDeAcoes />
+          </tr></thead>
           <tbody>{ajustes.map(a => <tr key={a.documentoId} className="border-b border-border-soft">
-            <td className="px-3 align-top tnum">{a.numero}<span className="block text-helper text-fg-muted">{a.competencia}</span></td>
-            <td className="px-3 align-top">{FINALIDADE_LABEL[a.finalidade]}</td>
-            <td className="px-3 align-top">{a.motivo ?? <span className="text-fg-muted">Não informado</span>}</td>
-            <td className="px-3 align-top tnum whitespace-nowrap">{reaisExatos(a.valor)}</td>
-            <td className="px-3 align-top tnum whitespace-nowrap">{reaisExatos(a.valorIbs)}</td>
-            <td className="px-3 align-top tnum whitespace-nowrap">{reaisExatos(a.valorCbs)}</td>
-            <td className="px-3 align-top">{a.referenciadas.length ? <ul className="space-y-0.5">{a.referenciadas.map(c => <li key={c} className="max-w-[16rem] truncate font-mono text-helper" title={chaveFormatada(c)}>{chaveFormatada(c)}</li>)}</ul> : <span className="text-fg-muted">Nenhuma</span>}</td>
-            <td className="px-3 align-top"><Button size="xs" variant="ghost" onClick={() => onAbrir(a.documentoId)} aria-label={`Detalhes da nota ${a.numero}`}>Detalhes</Button></td>
+            <td className="align-top tnum">{a.numero}<span className="block text-helper text-fg-muted">{a.competencia}</span></td>
+            <td className="align-top">{FINALIDADE_LABEL[a.finalidade]}</td>
+            <td className="align-top">{a.motivo ?? <span className="text-fg-muted">Não informado</span>}</td>
+            <td className={`align-top tnum ${COLUNA_PELO_CONTEUDO}`}>{reaisExatos(a.valor)}</td>
+            <td className={`align-top tnum ${COLUNA_PELO_CONTEUDO}`}>{reaisExatos(a.valorIbs)}</td>
+            <td className={`align-top tnum ${COLUNA_PELO_CONTEUDO}`}>{reaisExatos(a.valorCbs)}</td>
+            <td className="align-top">{a.referenciadas.length ? <ul className="space-y-0.5">{a.referenciadas.map(c => <li key={c} className="max-w-[16rem] truncate font-mono text-helper" title={chaveFormatada(c)}>{chaveFormatada(c)}</li>)}</ul> : <span className="text-fg-muted">Nenhuma</span>}</td>
+            <td className={`align-top ${COLUNA_PELO_CONTEUDO}`}><Button size="xs" variant="ghost" onClick={() => onAbrir(a.documentoId)} aria-label={`Detalhes da nota ${a.numero}`}>Detalhes</Button></td>
           </tr>)}</tbody>
         </table>
-      </div>
+      </TabelaPadrao>
     </div>
   </BlocoRecolhivel>;
 }

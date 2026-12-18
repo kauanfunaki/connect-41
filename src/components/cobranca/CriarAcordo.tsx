@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { moeda } from "@/lib/financeiro/formato";
 import { formatarCompetencia } from "@/lib/format";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
@@ -156,28 +157,28 @@ export function CriarAcordo({
               </p>
               {/* A prévia na tabela padrão (15/10/2026): era uma tabelinha com o
                   cabeçalho cinza escrito à mão. */}
-              <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+              <TabelaPadrao>
                 <table className="w-full">
                   <thead>
                     <tr>
-                      <th className="px-3">Parcela</th>
-                      <th className="px-3">Vencimento</th>
-                      <th className="px-3">Valor</th>
+                      <th>Parcela</th>
+                      <th>Vencimento</th>
+                      <th>Valor</th>
                     </tr>
                   </thead>
                   <tbody>
                     {simulacao.map((p) => (
                       <tr key={p.numero} className="border-b border-border-soft">
-                        <td className="px-3 tabular-nums">
+                        <td className="tabular-nums">
                           {p.numero}/{simulacao.length}
                         </td>
-                        <td className="px-3 tabular-nums">{dataCurta(p.vencimentoKey)}</td>
-                        <td className="px-3 tabular-nums">{moeda(p.valorCentavos)}</td>
+                        <td className="tabular-nums">{dataCurta(p.vencimentoKey)}</td>
+                        <td className="tabular-nums">{moeda(p.valorCentavos)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
             </div>
           )}
 

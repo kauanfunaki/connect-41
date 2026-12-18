@@ -176,12 +176,60 @@ Acessórias, as Métricas e as mensagens padrão do Atendimento, a prévia da
 importação de lançamentos, o de-para da Domínio, os documentos da Revisão
 contábil e a revisão do contrato social pela IA.
 
-### Falta levar ao casco (por área)
+### Falta levar ao casco
 
-| Área | Arquivo | Observação |
-|---|---|---|
-| Sessão D | `academia/ColunaDoEu.tsx` | Arquivo de outra sessão em 04/12. |
-| #875 | `kanban/TaskListView.tsx` | Lista de tarefas, com cabeçalho dividido próprio. |
+Desde o lote 4 (18/12/2026, abaixo) o congelado de `tabela-fora-do-casco` tem
+só dois arquivos, que pedem decisão de desenho:
+
+| Arquivo | Por que ainda não foi |
+|---|---|
+| `kanban/TaskListView.tsx` | Lista de tarefas com as linhas de grupo e de etapa na largura toda (`colSpan={5}`), cabeçalho `sticky`, árvore na primeira coluna e arrastar e soltar. No casco, a regra `linha-na-largura-toda` acusaria os grupos, e o respiro de 12px mudaria a altura das linhas. Falta escolher como o grupo se escreve sem a célula na largura toda. |
+| `tributario/calculadora/CalculadoraDaReforma.tsx` | A grade de digitação (exceção acima, decidida em 05/12 sem o Kauan). |
+
+As exceções de planilha, de gráfico (`sr-only`) e de conteúdo saíram do
+congelado e foram para o `PERMITIDOS` da guarda (`varredura.ts`), com o motivo
+escrito: arquivo novo desses tipos entra ali pelo PR, com a revisão do Kauan.
+
+### O que mudou no lote 4 (18/12/2026, MEL-1473)
+
+Troca de casca, sem redesenho: as tabelas com a moldura `.c41-tabela` escrita à
+mão (ou sem moldura) passaram ao `TabelaPadrao` — ou ao `TabelaNoDesktop
+padrao`, quando a tela já tinha os cartões do celular —, e a busca, os botões da
+lista e a contagem que ficavam soltos acima da tabela entraram na barra do
+`CascoDaTabela`. O congelado foi de 71 tabelas em 59 arquivos para 2 em 2; a
+`linha-na-largura-toda` foi a zero.
+
+- **Páginas:** Autorizações (DCTFWeb, guias), Ceci, Reinf, DRE econômica (o
+  resultado por centro de custo é lista, não planilha), Coordenadores, Processos
+  da empresa e Relatórios do Societário, Robô e Parâmetros e Simulador do Valora.
+- **Cadastros e listas:** Contatos, Empresas, Pessoas, Colaboradores,
+  Candidatos, Listas do quadro, Categorias dos chamados (busca, contagem, "Abrir
+  todos" e "Nova categoria" na barra), Central de operações, Matriz do time,
+  Assinaturas, acordo da Cobrança e nota da triagem.
+- **Fiscal, SPED, conciliação e Societário:** participantes, produtos, vínculos
+  do NCM, guias do portal, reforma da nota, ajustes IBS/CBS, apuração, quadro de
+  CFOP, painel de classificação, transações da conta, advogados e testemunhas,
+  modelos de documento e taxas do processo.
+- **Tributário, DRE e Contábil Core:** cronograma e preços da reforma, rascunho
+  da DRE, fluxo de caixa (lista por mês e por empresa, com cartões — não é
+  planilha), gastos do cartão (busca e contagem na barra) e o extrato × SISPAG
+  (os botões de situação nos `recortes`, a busca e a contagem na barra).
+
+**Sem a célula na largura toda:**
+
+- O vazio que era uma linha "Nenhum…" com `colSpan` virou o `EmptyState` no
+  lugar da tabela (SLA do Societário, quadro de CFOP, apuração do SPED,
+  categorias dos chamados, extrato × SISPAG).
+- A linha do grupo (categorias dos chamados) e a do dia (Auditoria) mantêm as
+  colunas: o rótulo na primeira, as outras vazias. Na Auditoria o rótulo do dia
+  tem largura zero e passa por cima das células vazias, para não alargar a
+  coluna Quando.
+- O total do quadro de CFOP é "Total" mais uma célula por coluna.
+- O detalhe aberto do extrato × SISPAG abre dentro da célula Observação, numa
+  caixa `bg-surface-2`, em vez de uma linha inteira embaixo.
+- O motivo de a linha dos feriados locais entrar ou não virou a coluna
+  Situação ("Entra" / "Fica de fora", com o motivo), como na regra da linha que
+  falhou.
 
 Nas tabelas que **já** estão no casco, o texto longo e a coluna de ações seguem
 o desenho antigo até cada tela ser tocada: a regra vale para tela nova e para a

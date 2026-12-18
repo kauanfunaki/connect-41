@@ -24,6 +24,7 @@ import { FechamentoDaSerie } from "@/components/fiscal/reinf/FechamentoDaSerie";
 import { SERIES, mudouDepoisDoFechamento, prazoDaCompetencia, resumoDaSerie, type LinhaDoEvento, type TributoDaReinf } from "@/lib/fiscal/reinf/apuracao";
 import { apuracaoDaCompetencia, fechamentosDaCompetencia, TETO_DE_NOTAS } from "@/lib/fiscal/reinf/servidor";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 export const dynamic = "force-dynamic";
 
@@ -80,34 +81,32 @@ function Evento({ codigo, titulo, explicacao, quem, linhas }: { codigo: string; 
                   </span>
                 }
               >
-                <div className="c41-tabela overflow-x-auto">
+                <TabelaPadrao>
                   <table className="w-full min-w-[520px]">
                     <thead>
                       <tr>
                         {["Nota", "Emissão", "Bruto", "Retido"].map((c) => (
-                          <th key={c} className="px-3 py-1.5">
-                            {c}
-                          </th>
+                          <th key={c}>{c}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {l.notas.map((n) => (
                         <tr key={n.id}>
-                          <td className="px-3 py-1.5">
+                          <td>
                             <Link href={`/documentos-fiscais/${n.id}`} className="text-brand underline">
                               {n.serie ? `${n.serie}-` : ""}
                               {n.numero}
                             </Link>
                           </td>
-                          <td className="px-3 py-1.5 tabular-nums">{dataBR(n.emitidaEm)}</td>
-                          <td className="px-3 py-1.5 tabular-nums">{moeda(n.brutoCentavos)}</td>
-                          <td className="px-3 py-1.5 tabular-nums">{moeda(n.retidoCentavos)}</td>
+                          <td className="tabular-nums">{dataBR(n.emitidaEm)}</td>
+                          <td className="tabular-nums">{moeda(n.brutoCentavos)}</td>
+                          <td className="tabular-nums">{moeda(n.retidoCentavos)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TabelaPadrao>
               </Accordion>
             ))}
           </div>

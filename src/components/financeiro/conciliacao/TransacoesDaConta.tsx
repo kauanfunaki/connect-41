@@ -20,6 +20,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import {
   confirmarConciliacao,
   desfazerConciliacao,
@@ -294,20 +295,20 @@ export function TransacoesDaConta({
           },
         }))}
       >
-      <div className="c41-tabela overflow-x-auto bg-surface border border-border rounded-lg">
+      <TabelaPadrao>
         <table className="w-full min-w-[900px]">
           <thead>
-            <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-              <th className="py-2 pr-3 font-medium">
+            <tr>
+              <th className={COLUNA_PELO_CONTEUDO}>
                 <FiltroDaColuna rotulo="Data" chave="data" tipo="data" />
               </th>
-              <th className="py-2 pr-3 font-medium">
+              <th>
                 <FiltroDaColuna rotulo="Extrato" campos={[{ chave: "extrato", rotulo: "Nome no extrato" }]} />
               </th>
-              <th className="py-2 pr-3 font-medium">
+              <th className={COLUNA_PELO_CONTEUDO}>
                 <FiltroDaColuna rotulo="Valor" campos={[{ chave: "tipo", rotulo: "Entrada ou saída" }]} />
               </th>
-              <th className="py-2 pr-3 font-medium">
+              <th>
                 <FiltroDaColuna
                   rotulo="Situação"
                   campos={[
@@ -316,28 +317,28 @@ export function TransacoesDaConta({
                   ]}
                 />
               </th>
-              <th className="py-2 font-medium">Lançamento</th>
+              <th>Lançamento</th>
             </tr>
           </thead>
           <tbody>
             {linhas.map((l) => (
               <LinhaFiltravel key={l.id} id={l.id} className="border-b border-border-soft align-top">
-                <td className="py-2.5 pr-3 tabular-nums whitespace-nowrap">{dataCurta(l.dataKey)}</td>
-                <td className="py-2.5 pr-3 max-w-[300px]">
+                <td className={`tabular-nums ${COLUNA_PELO_CONTEUDO}`}>{dataCurta(l.dataKey)}</td>
+                <td className="max-w-[300px]">
                   <span className="block break-words">{descricaoDaTransacao(l)}</span>
                 </td>
                 {/* Valor neutro (D1, 15/10/2026): entrada e saída são categoria,
                     não situação — o "−" já diz o sinal, como no Fluxo de caixa. */}
-                <td className="py-2.5 pr-3 text-right tabular-nums font-medium whitespace-nowrap">
+                <td className={`tabular-nums font-medium ${COLUNA_PELO_CONTEUDO}`}>
                   {moeda(l.centavos)}
                 </td>
-                <td className="py-2.5 pr-3">
+                <td>
                   <div className="flex flex-col items-start gap-1">
                     <Selo tom={tomDaVariante(STATUS[l.status].variante)}>{rotuloDoStatus(l)}</Selo>
                     {l.nivel && <SinalDoCasamento nivel={l.nivel} />}
                   </div>
                 </td>
-                <td className="py-2.5">
+                <td>
                   {l.status === "PENDENTE" && (
                     <div className="flex flex-col gap-2 items-start">
                       {/* A sugestão e a conta travada no `Aviso` do app (15/10/2026):
@@ -457,7 +458,7 @@ export function TransacoesDaConta({
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       </TabelaFiltravel>
 
       {dialog}
@@ -739,22 +740,34 @@ function EscolherLancamentos({ transacao, onClose }: { transacao: LinhaDaTransac
           />
         </form>
 
-        <div className="max-h-[380px] overflow-y-auto border border-border rounded-md">
-          {lista === null || carregando ? (
-            <p className="p-3 text-fs-2 text-fg-muted">Carregando…</p>
-          ) : lista.length === 0 ? (
-            <VazioDeSecao className="px-3">Nenhum lançamento em aberto ou sem conciliação {busca ? "com esta busca" : "perto desta data"}.</VazioDeSecao>
-          ) : (
+        {lista === null || carregando ? (
+          <p className="text-fs-2 text-fg-muted">Carregando…</p>
+        ) : lista.length === 0 ? (
+          <VazioDeSecao>Nenhum lançamento em aberto ou sem conciliação {busca ? "com esta busca" : "perto desta data"}.</VazioDeSecao>
+        ) : (
+          // A lista de marcar no casco das tabelas, como a prévia da regra
+          // (RegraDeConciliacao): marca, lançamento e valor lado a lado, com o
+          // cabeçalho do app parado no alto ao rolar.
+          <TabelaPadrao className="max-h-[380px]">
             <table className="w-full text-ui">
+              <thead className="sticky top-0">
+                <tr>
+                  <th className={COLUNA_PELO_CONTEUDO}>
+                    <span className="sr-only">Marcar</span>
+                  </th>
+                  <th>Lançamento</th>
+                  <th className={COLUNA_PELO_CONTEUDO}>Valor</th>
+                </tr>
+              </thead>
               <tbody>
                 {lista.map((l) => {
                   const id = `escolha-${l.id}`;
                   return (
                     <tr key={l.id} className={`border-b border-border-soft ${l.centavos === alvo && !l.bloqueio ? "bg-brand/5" : ""}`}>
-                      <td className="py-2 px-3 w-8">
+                      <td className={COLUNA_PELO_CONTEUDO}>
                         <Checkbox id={id} checked={marcados.has(l.id)} onChange={() => alternar(l)} disabled={Boolean(l.bloqueio)} />
                       </td>
-                      <td className="py-2 pr-3">
+                      <td>
                         <label htmlFor={id} className={l.bloqueio ? "cursor-not-allowed" : "cursor-pointer"}>
                           <span className={`font-medium ${l.bloqueio ? "text-fg-muted" : "text-fg"}`}>{l.contraparteNome}</span>
                           {l.descricao && <span className="text-fg-muted"> · {l.descricao}</span>}
@@ -770,14 +783,14 @@ function EscolherLancamentos({ transacao, onClose }: { transacao: LinhaDaTransac
                           )}
                         </label>
                       </td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{moeda(l.centavos)}</td>
+                      <td className={`tabular-nums ${COLUNA_PELO_CONTEUDO}`}>{moeda(l.centavos)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          )}
-        </div>
+          </TabelaPadrao>
+        )}
         {limitado && <p className="text-micro text-fg-muted">Mostrando os 200 primeiros. Refine pela busca.</p>}
 
         {unica && falta > 0 && (

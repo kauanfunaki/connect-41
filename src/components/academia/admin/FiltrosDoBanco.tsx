@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
-import { Select } from "@/components/ui/Select";
+import { useState, useTransition, type Dispatch, type SetStateAction } from "react";
+import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import { NIVEIS, ROTULO_DO_NIVEL, ehNivel, type Nivel } from "@/lib/academia/regras";
@@ -48,35 +47,50 @@ export function AtivosPorNivel({ itens, minimo }: { itens: readonly { nivel: Niv
   );
 }
 
-/** O botão Filtros da lista: nível e situação, um seletor cada. */
-export function FiltrosDoBanco({ filtro, onChange, feminino = false }: { filtro: FiltroDoBanco; onChange: (f: FiltroDoBanco) => void; feminino?: boolean }) {
-  const ativos = (filtro.nivel ? 1 : 0) + (filtro.situacao ? 1 : 0);
+/**
+ * O botão Filtros da lista: nível e situação, no painel do `FiltrosDaTela` em
+ * estado da tela (18/12/2026, MEL-1473, lote 4) — fora da URL, como antes.
+ */
+export function FiltrosDoBanco({
+  filtro,
+  onChange,
+  feminino = false,
+}: {
+  filtro: FiltroDoBanco;
+  /** Com atualização por função: o "Limpar filtros" tira os dois campos um
+   *  atrás do outro, e o segundo parte do que o primeiro deixou. */
+  onChange: Dispatch<SetStateAction<FiltroDoBanco>>;
+  feminino?: boolean;
+}) {
+  const campos: CampoDeFiltro[] = [
+    {
+      chave: "nivel",
+      rotulo: "Nível",
+      vazioLabel: "Todos os níveis",
+      opcoes: NIVEIS.map((n) => ({ value: n, label: ROTULO_DO_NIVEL[n] })),
+    },
+    {
+      chave: "situacao",
+      rotulo: "Situação",
+      vazioLabel: feminino ? "Todas" : "Todos",
+      opcoes: [
+        { value: "ativos", label: feminino ? "Ativas" : "Ativos" },
+        { value: "desligados", label: feminino ? "Desligadas" : "Desligados" },
+      ],
+    },
+  ];
   return (
-    <FilterButton activeCount={ativos} width={260}>
-      <div className="space-y-3">
-        <FilterButtonSection label="Nível">
-          <Select compact aria-label="Nível" value={filtro.nivel} onChange={(e) => onChange({ ...filtro, nivel: ehNivel(e.target.value) ? e.target.value : "" })} className="w-full">
-            <option value="">Todos os níveis</option>
-            {NIVEIS.map((n) => (
-              <option key={n} value={n}>{ROTULO_DO_NIVEL[n]}</option>
-            ))}
-          </Select>
-        </FilterButtonSection>
-        <FilterButtonSection label="Situação">
-          <Select
-            compact
-            aria-label="Situação"
-            value={filtro.situacao}
-            onChange={(e) => onChange({ ...filtro, situacao: e.target.value === "ativos" || e.target.value === "desligados" ? e.target.value : "" })}
-            className="w-full"
-          >
-            <option value="">{feminino ? "Todas" : "Todos"}</option>
-            <option value="ativos">{feminino ? "Ativas" : "Ativos"}</option>
-            <option value="desligados">{feminino ? "Desligadas" : "Desligados"}</option>
-          </Select>
-        </FilterButtonSection>
-      </div>
-    </FilterButton>
+    <FiltrosDaTela
+      naBarra
+      campos={campos}
+      local={{
+        valores: { nivel: filtro.nivel, situacao: filtro.situacao },
+        aoMudar: (chave, valor) => {
+          if (chave === "nivel") onChange((f) => ({ ...f, nivel: ehNivel(valor) ? valor : "" }));
+          else if (chave === "situacao") onChange((f) => ({ ...f, situacao: valor === "ativos" || valor === "desligados" ? valor : "" }));
+        },
+      }}
+    />
   );
 }
 

@@ -1,13 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { flushSync } from "react-dom";
-import { EtiquetaRemovivel } from "@/components/ui/EtiquetaRemovivel";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { useId } from "react";
 import { Select } from "@/components/ui/Select";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
-import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
+import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { PilulaDeCompetencia, PilulaDePeriodo } from "@/components/shared/PilulasDeData";
 import type { FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
@@ -16,29 +12,17 @@ import type { FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 // link pode ser mandado para outra pessoa.
 //
 // No padrão do Connect desde 02/12/2026 (MEL-978): a busca fica à vista (`CampoDeBusca`) e o resto mora no
-// painel do botão Filtros, com o rótulo em caixa alta e um seletor por filtro. Eram rótulos de 11px sobre
-// campos de 16px numa fileira. O que está filtrado aparece em etiquetas ao lado do botão, com o "x" que tira
+// painel do botão Filtros. O que está filtrado aparece em etiquetas ao lado do botão, com o "x" que tira
 // só aquele filtro.
 //
-// O painel só existe aberto, e a busca envia o formulário com ele fechado: os valores moram no estado e vão
-// em campos ocultos, e os seletores do painel não têm `name`. Assim a busca leva junto o que já estava
-// filtrado, como antes. Os nomes na URL não mudaram.
+// Desde 18/12/2026 (MEL-1473, lote 4) o painel é o `FiltrosDaTela`, pela URL: cada escolha vai na hora, sem o
+// "Aplicar", e a faixa de valor são dois campos digitados ("Valor de", "Valor até"), que aplicam com Enter. Os
+// nomes na URL não mudaram. A busca continua no formulário, que leva nos campos ocultos o que já está
+// filtrado. "Linhas por página" não é filtro: saiu do painel e virou um seletor à parte, no fim da fileira.
 //
 // A competência e o período saíram do painel (08/12/2026, MEL-1214): são as pílulas de data ao lado do
 // Filtros (`PilulasDeData`), que vão para a URL na hora, sem o "Aplicar", e dizem o que está escolhido no
 // lugar da etiqueta. Os mesmos `mes`, `de` e `ate` na URL; o "Todas"/"Qualquer data" da pílula tira o filtro.
-
-type Valores = {
-  agencia: string;
-  status: string;
-  dc: string;
-  vmin: string;
-  vmax: string;
-  por: string;
-};
-
-const ROTULO_DA_SITUACAO: Record<string, string> = { pendente: "Pendentes", processada: "Classificadas", erro: "Com erro" };
-const ROTULO_DO_DC: Record<string, string> = { D: "Débito", C: "Crédito" };
 
 export function Filtros({
   empresaId,
@@ -73,163 +57,84 @@ export function Filtros({
   recorte?: FiltroDaTransacao;
   /** O seletor de quantas linhas por página (aba Extrato). */
   porPagina?: { valor: number; opcoes: readonly number[] };
-  /** Na barra do casco da lista: o painel abre para a esquerda, preso à ponta direita do botão. */
+  /** Na barra do casco da lista. */
   naBarra?: boolean;
 }) {
-  // Os da URL, nas pílulas (e em campos ocultos, para a busca e o painel levarem junto).
+  const idDoFormulario = useId();
+  // Os da URL, nas pílulas (e em campos ocultos, para a busca levar junto).
   const mesAplicado = mes ?? "";
   const deAplicado = (periodo?.de ?? recorte?.de) ?? "";
   const ateAplicado = (periodo?.ate ?? recorte?.ate) ?? "";
-  const inicial: Valores = {
-    agencia: agenciaId ?? "",
-    status: status ?? "",
-    dc: recorte?.dc ?? "",
-    vmin: recorte?.valorMin?.replace(".", ",") ?? "",
-    vmax: recorte?.valorMax?.replace(".", ",") ?? "",
-    por: porPagina ? String(porPagina.valor) : "",
-  };
-  // O formulário remonta a cada troca da URL (`FormularioDeFiltro`), e o estado volta ao que está aplicado.
-  const [v, setV] = useState<Valores>(inicial);
-  const mudar = (campo: keyof Valores, valor: string) => setV((x) => ({ ...x, [campo]: valor }));
+  const vminAplicado = recorte?.valorMin?.replace(".", ",") ?? "";
+  const vmaxAplicado = recorte?.valorMax?.replace(".", ",") ?? "";
 
   const temMes = mes !== undefined;
   const temPeriodo = Boolean(periodo || recorte);
   const temAgencia = Boolean(agencias);
   const temSituacao = status !== undefined;
   const temRecorte = Boolean(recorte);
-  const temPainel = temAgencia || temSituacao || temRecorte || Boolean(porPagina);
 
-  // As etiquetas do que está APLICADO (a URL), não do que se escolhe no painel antes de aplicar.
-  const etiquetas: { chave: string; rotulo: string; valor: string; limpa?: (keyof Valores)[] }[] = [];
-  if (temAgencia && inicial.agencia) {
-    etiquetas.push({ chave: "agencia", rotulo: "Conta", valor: agencias?.find((a) => a.value === inicial.agencia)?.label ?? inicial.agencia, limpa: ["agencia"] });
-  }
-  if (temSituacao && inicial.status) {
-    etiquetas.push({ chave: "status", rotulo: "Situação", valor: ROTULO_DA_SITUACAO[inicial.status] ?? inicial.status, limpa: ["status"] });
-  }
-  if (temRecorte && inicial.dc) etiquetas.push({ chave: "dc", rotulo: "D/C", valor: ROTULO_DO_DC[inicial.dc] ?? inicial.dc, limpa: ["dc"] });
-  if (temRecorte && (inicial.vmin || inicial.vmax)) {
-    const valor = inicial.vmin && inicial.vmax ? `R$ ${inicial.vmin} a R$ ${inicial.vmax}` : inicial.vmin ? `a partir de R$ ${inicial.vmin}` : `até R$ ${inicial.vmax}`;
-    etiquetas.push({ chave: "valor", rotulo: "Valor", valor, limpa: ["vmin", "vmax"] });
-  }
-  const ligados = etiquetas.filter((e) => e.limpa).length;
-
-  // Tira os campos e envia na hora, como o "x" das etiquetas do `FiltrosDaTela`.
-  function limparEEnviar(form: HTMLFormElement | null, campos: (keyof Valores)[]) {
-    flushSync(() => setV((x) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, ""])) })));
-    form?.requestSubmit();
-  }
+  const campos: CampoDeFiltro[] = [
+    ...(temAgencia ? [{ chave: "agencia", rotulo: "Conta bancária", opcoes: agencias ?? [], vazioLabel: "Todas" }] : []),
+    ...(temSituacao
+      ? [
+          {
+            chave: "status",
+            rotulo: "Situação",
+            vazioLabel: "Todas",
+            opcoes: [
+              { value: "pendente", label: "Pendentes" },
+              { value: "processada", label: "Classificadas" },
+              { value: "erro", label: "Com erro" },
+            ],
+          },
+        ]
+      : []),
+    ...(temRecorte
+      ? [
+          {
+            chave: "dc",
+            rotulo: "D/C",
+            vazioLabel: "Todos",
+            opcoes: [
+              { value: "D", label: "Débito" },
+              { value: "C", label: "Crédito" },
+            ],
+          },
+          { chave: "vmin", rotulo: "Valor de", opcoes: [], tipo: "texto" as const, placeholder: "R$ 0,00" },
+          { chave: "vmax", rotulo: "Valor até", opcoes: [], tipo: "texto" as const, placeholder: "R$ 0,00" },
+        ]
+      : []),
+  ];
 
   return (
-    <FormularioDeFiltro role="search" className={`flex flex-wrap items-center gap-2 ${naBarra ? "justify-end" : "mb-3"}`}>
-      <input type="hidden" name="empresa" value={empresaId} />
-      <input type="hidden" name="aba" value={aba} />
-      {vista && <input type="hidden" name="vista" value={vista} />}
-      {temMes && <input type="hidden" name="mes" value={mesAplicado} />}
-      {temPeriodo && (
-        <>
-          <input type="hidden" name="de" value={deAplicado} />
-          <input type="hidden" name="ate" value={ateAplicado} />
-        </>
-      )}
-      {temAgencia && <input type="hidden" name="agencia" value={v.agencia} />}
-      {temSituacao && <input type="hidden" name="status" value={v.status} />}
-      {temRecorte && (
-        <>
-          <input type="hidden" name="dc" value={v.dc} />
-          <input type="hidden" name="vmin" value={v.vmin} />
-          <input type="hidden" name="vmax" value={v.vmax} />
-        </>
-      )}
-      {porPagina && <input type="hidden" name="por" value={v.por} />}
-      {busca !== undefined && (
-        <CampoDeBusca compact name="busca" defaultValue={busca ?? ""} maxLength={100} aria-label="Buscar" placeholder="Buscar" className="w-64 max-w-full" />
-      )}
-      {temPainel && (
-        <FilterButton activeCount={ligados} align={naBarra ? "right" : "left"} width={300}>
-          {({ close }) => (
-            <div className="space-y-3">
-              {temAgencia && (
-                <FilterButtonSection label="Conta bancária">
-                  <Select compact value={v.agencia} onChange={(e) => mudar("agencia", e.target.value)} aria-label="Conta bancária" className="w-full">
-                    <option value="">Todas</option>
-                    {agencias?.map((a) => (
-                      <option key={a.value} value={a.value}>
-                        {a.label}
-                      </option>
-                    ))}
-                  </Select>
-                </FilterButtonSection>
-              )}
-              {temSituacao && (
-                <FilterButtonSection label="Situação">
-                  <Select compact value={v.status} onChange={(e) => mudar("status", e.target.value)} aria-label="Situação" className="w-full">
-                    <option value="">Todas</option>
-                    <option value="pendente">Pendentes</option>
-                    <option value="processada">Classificadas</option>
-                    <option value="erro">Com erro</option>
-                  </Select>
-                </FilterButtonSection>
-              )}
-              {temRecorte && (
-                <>
-                  <FilterButtonSection label="D/C">
-                    <Select compact value={v.dc} onChange={(e) => mudar("dc", e.target.value)} aria-label="Débito ou crédito" className="w-full">
-                      <option value="">Todos</option>
-                      <option value="D">Débito</option>
-                      <option value="C">Crédito</option>
-                    </Select>
-                  </FilterButtonSection>
-                  <FilterButtonSection label="Valor">
-                    <div className="flex items-center gap-2">
-                      <Input compact inputMode="decimal" value={v.vmin} onChange={(e) => mudar("vmin", e.target.value)} placeholder="De" aria-label="Valor mínimo" prefix="R$" />
-                      <Input compact inputMode="decimal" value={v.vmax} onChange={(e) => mudar("vmax", e.target.value)} placeholder="Até" aria-label="Valor máximo" prefix="R$" />
-                    </div>
-                  </FilterButtonSection>
-                </>
-              )}
-              {porPagina && (
-                <FilterButtonSection label="Linhas por página">
-                  <Select compact value={v.por} onChange={(e) => mudar("por", e.target.value)} aria-label="Linhas por página" className="w-full">
-                    {porPagina.opcoes.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </Select>
-                </FilterButtonSection>
-              )}
-              <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    // O que se escolheu e não se aplicou não vai junto na próxima busca.
-                    setV(inicial);
-                    close();
-                  }}
-                >
-                  Cancelar
-                </Button>
-                <Button type="submit" size="sm">
-                  Aplicar
-                </Button>
-              </div>
-            </div>
-          )}
-        </FilterButton>
-      )}
-      {etiquetas.map((e) => (
-        <EtiquetaRemovivel
-          key={e.chave}
-          rotulo={e.rotulo}
-          titulo={e.valor}
-          aoTirar={e.limpa ? (ev) => limparEEnviar(ev.currentTarget.form, e.limpa!) : undefined}
-        >
-          {e.valor}
-        </EtiquetaRemovivel>
-      ))}
+    <div role="search" className={`flex flex-wrap items-center gap-2 ${naBarra ? "justify-end" : "mb-3"}`}>
+      {/* O formulário só leva a busca e o "Linhas por página"; o resto vai junto nos campos ocultos. */}
+      <FormularioDeFiltro id={idDoFormulario} className="contents">
+        <input type="hidden" name="empresa" value={empresaId} />
+        <input type="hidden" name="aba" value={aba} />
+        {vista && <input type="hidden" name="vista" value={vista} />}
+        {temMes && <input type="hidden" name="mes" value={mesAplicado} />}
+        {temPeriodo && (
+          <>
+            <input type="hidden" name="de" value={deAplicado} />
+            <input type="hidden" name="ate" value={ateAplicado} />
+          </>
+        )}
+        {temAgencia && <input type="hidden" name="agencia" value={agenciaId ?? ""} />}
+        {temSituacao && <input type="hidden" name="status" value={status ?? ""} />}
+        {temRecorte && (
+          <>
+            <input type="hidden" name="dc" value={recorte?.dc ?? ""} />
+            <input type="hidden" name="vmin" value={vminAplicado} />
+            <input type="hidden" name="vmax" value={vmaxAplicado} />
+          </>
+        )}
+        {busca !== undefined && (
+          <CampoDeBusca compact name="busca" defaultValue={busca ?? ""} maxLength={100} aria-label="Buscar" placeholder="Buscar" className="w-64 max-w-full" />
+        )}
+      </FormularioDeFiltro>
+      {campos.length > 0 && <FiltrosDaTela campos={campos} naBarra={naBarra} />}
       {temMes && (
         <PilulaDeCompetencia
           intervalo={false}
@@ -241,6 +146,24 @@ export function Filtros({
         />
       )}
       {temPeriodo && <PilulaDePeriodo de={deAplicado} ate={ateAplicado} vazio="Qualquer data" />}
-    </FormularioDeFiltro>
+      {porPagina && (
+        // Fora do painel: muda o tamanho da página, não o que a lista mostra. Vai pelo mesmo formulário.
+        <Select
+          key={porPagina.valor}
+          compact
+          form={idDoFormulario}
+          name="por"
+          defaultValue={String(porPagina.valor)}
+          onChange={(e) => e.currentTarget.form?.requestSubmit()}
+          aria-label="Linhas por página"
+        >
+          {porPagina.opcoes.map((n) => (
+            <option key={n} value={n}>
+              {n} por página
+            </option>
+          ))}
+        </Select>
+      )}
+    </div>
   );
 }
