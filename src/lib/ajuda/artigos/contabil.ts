@@ -216,7 +216,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
           "No alto, a conta do mês em documentos: entradas = já na Domínio + vão subir + não vão subir + fora do relatório. O selo diz se a conta fecha.",
           "Na aba “Contra a Domínio”, envie o SPED de ICMS/IPI da Domínio do mês (.txt, ou .zip quando passar de 100 MB) e o relatório de entradas dela (salvo como .xlsx ou .csv). O arquivo precisa ser do estabelecimento escolhido.",
           "O SPED casa as notas pela chave; o relatório de entradas, por número, série e valor. “Só na Domínio” são notas que ela tem e o Connect não: vale investigar.",
-          "O que a Domínio já tem fica fora dos lançamentos, para não duplicar. Para subir tudo, marque “Subir também o que a Domínio já tem” (vale para a matriz e as filiais).",
+          "Por padrão tudo o que tem de-para sobe, como no SPED Generator (“Subir também o que a Domínio já tem” vem marcado). Desmarcado, o que a Domínio já tem fica fora dos lançamentos, para não duplicar (vale para a matriz e as filiais).",
         ],
       },
       {
@@ -250,7 +250,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
         passos: [
           "Em “Saídas”, confira as contas de cada tipo: sai um lançamento por dia e por tipo, com o total emitido.",
           "Em “Geração em lote”, a tabela “O ano” mostra cada mês: entradas, já na Domínio, o que sobe, sem nota, dias de saída e a situação.",
-          "“Baixar o ano” leva os doze meses num ZIP. As entradas do mês sem o SPED e sem o relatório de entradas da Domínio ficam fora, para não duplicar, e o _RESUMO.csv diz por quê. Para levar um mês mesmo assim, baixe-o pela linha dele.",
+          "“Baixar o ano” leva os doze meses num ZIP. Com “Subir também o que a Domínio já tem” desmarcado, as entradas do mês sem o SPED e sem o relatório de entradas da Domínio ficam fora, para não duplicar, e o _RESUMO.csv diz por quê. Para levar um mês mesmo assim, baixe-o pela linha dele.",
         ],
       },
       {

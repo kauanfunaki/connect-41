@@ -160,9 +160,10 @@ próprio (`/sped-contabil?secao=…`) e entra na busca. A lista mora em
    (`/api/contabil/dominio`), no lugar do script da TI, e ficam no
    estabelecimento: o CNPJ de dentro do arquivo tem de ser o da empresa
    escolhida. O SPED casa pela chave; o relatório, por número, série e valor
-   (`src/lib/contabil/dominio.ts`). O que a Domínio já tem fica fora dos
-   lançamentos e do lote, a não ser com "Subir também o que a Domínio já tem"
-   (`ContabilModelo.incluirOQueADominioTem`, na matriz).
+   (`src/lib/contabil/dominio.ts`). Por padrão tudo sobe, como no SPED
+   Generator desde 02/10/2026 ("Subir também o que a Domínio já tem" vem
+   marcado, `ContabilModelo.incluirOQueADominioTem`, na matriz); desmarcado, o
+   que a Domínio já tem fica fora dos lançamentos e do lote.
 2. **Pendências** (desenho B): a conta do plano parecida com o nome do
    fornecedor e a semelhança; a regra ao lado anda pela lista ("Gravar regra e
    ir à próxima", "Próxima pendência"); "Não vai para a contabilidade…" tira com
@@ -181,11 +182,12 @@ próprio (`/sped-contabil?secao=…`) e entra na busca. A lista mora em
    que falta ("Definir regra" leva ao próximo).
 6. **Saídas**: como estava, com lugar próprio no grupo.
 7. **Geração em lote** (desenho B, "O ano"): os doze meses numa tabela, com a
-   situação de cada um. "Baixar o ano" deixa de fora as entradas do mês sem o
-   SPED e sem o relatório de entradas da Domínio (pode duplicar), com o motivo no
+   situação de cada um. Com "subir também" desmarcado, "Baixar o ano" deixa de
+   fora as entradas do mês sem o SPED e sem o relatório de entradas da Domínio
+   (pode duplicar), com o motivo no
    `_RESUMO.csv`; o mês baixado sozinho (`/api/contabil/lote?mes=AAAA-MM`) as leva.
 
-Migration: `20261218120000_contabil_lancamentos_dominio` (tabelas
+Migration: `20261218130000_contabil_lancamentos_dominio` (tabelas
 `contabil_dominio_arquivos`, `contabil_dominio_documentos` e
 `contabil_historicos`; colunas novas em `contabil_regras` e
 `contabil_modelos`). Aplicar antes do deploy.

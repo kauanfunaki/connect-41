@@ -1,14 +1,15 @@
 -- Lançamentos Domínio no jeito do SPED Generator (18/12/2026, MIG-1085).
 -- O que a Domínio já tem (o SPED de ICMS/IPI dela e o relatório de entradas,
 -- enviados pela tela), a relação de históricos dela, o motivo de uma regra
--- desconsiderada e a escolha de subir também o que ela já tem. Só tabelas e
+-- desconsiderada e a escolha de subir também o que ela já tem (ligada por
+-- padrão, como no SPED Generator desde 02/10/2026: sobe tudo). Só tabelas e
 -- colunas novas, com padrão: nada a carregar.
 -- AlterTable
 ALTER TABLE `contabil_regras` ADD COLUMN `motivoDesconsiderar` VARCHAR(500) NOT NULL DEFAULT '';
 
 -- AlterTable
 ALTER TABLE `contabil_modelos` ADD COLUMN `historicosCarregadosEm` DATETIME(3) NULL,
-    ADD COLUMN `incluirOQueADominioTem` BOOLEAN NOT NULL DEFAULT false;
+    ADD COLUMN `incluirOQueADominioTem` BOOLEAN NOT NULL DEFAULT true;
 
 -- CreateTable
 CREATE TABLE `contabil_dominio_arquivos` (

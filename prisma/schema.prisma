@@ -6829,9 +6829,10 @@ model ContabilModelo {
   /// Quando a relação de históricos da Domínio foi enviada pela última vez (18/12/2026, MIG-1085).
   historicosCarregadosEm DateTime?
   /// O que a Domínio já tem (pelo SPED dela ou pelo relatório de entradas) sobe
-  /// também. Desligado (o padrão), essas notas ficam fora dos lançamentos para
-  /// não duplicar lá (18/12/2026, MIG-1085).
-  incluirOQueADominioTem Boolean  @default(false)
+  /// também. Ligado é o padrão, como no SPED Generator desde 02/10/2026 (sobe
+  /// tudo); desligado, essas notas ficam fora dos lançamentos para não duplicar
+  /// lá (18/12/2026, MIG-1085).
+  incluirOQueADominioTem Boolean  @default(true)
   updatedById          String?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt

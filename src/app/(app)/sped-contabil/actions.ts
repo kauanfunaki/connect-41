@@ -368,9 +368,10 @@ export async function salvarContaDaSaida(entrada: unknown): Promise<ResultadoDoC
 }
 
 /**
- * Subir também o que a Domínio já tem (18/12/2026, MIG-1085). Desligado (o
- * padrão), as notas que o SPED dela ou o relatório de entradas mostram ficam
- * fora dos lançamentos e do lote, para não duplicar lá. Vale para a matriz e as filiais.
+ * Subir também o que a Domínio já tem (18/12/2026, MIG-1085). Ligado é o padrão,
+ * como no SPED Generator. Desligado, as notas que o SPED dela ou o relatório de
+ * entradas mostram ficam fora dos lançamentos e do lote, para não duplicar lá.
+ * Vale para a matriz e as filiais.
  */
 export async function salvarInclusaoDaDominio(entrada: unknown): Promise<ResultadoDoContabil> {
   const e = z.object({ empresa: z.string().uuid(), incluir: z.boolean() }).safeParse(entrada);

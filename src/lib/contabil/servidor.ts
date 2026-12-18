@@ -167,10 +167,11 @@ export async function painelDoContabil(tenantId: string, empresa: EmpresaDoConta
   // Quem gravou cada regra é quem estava logado (não há "Informado por" digitado).
   const autores = [...new Set(base.regras.map((r) => r.updatedById).filter((id): id is string => !!id))];
   const nomesDosAutores = new Map((autores.length ? await getPrisma().user.findMany({ where: { id: { in: autores } }, select: { id: true, name: true } }) : []).map((u) => [u.id, u.name ?? ""]));
-  const incluirOQueADominioTem = base.modelo?.incluirOQueADominioTem ?? false;
+  // Sobe tudo por padrão, como no SPED Generator desde 02/10/2026: quem migra não
+  // perde lançamento por não saber que precisava marcar. Desmarcado em Contra a
+  // Domínio, o que ela já tem fica fora dos lançamentos, para não duplicar lá.
+  const incluirOQueADominioTem = base.modelo?.incluirOQueADominioTem ?? true;
   const dominio = await dominioDoMes(tenantId, empresa, competencia, entradas, incluirOQueADominioTem);
-  // O que a Domínio já tem fica fora dos lançamentos, para não duplicar lá —
-  // a não ser que a empresa escolha subir tudo (Plano e contas).
   const paraLancar = incluirOQueADominioTem ? entradas : entradas.filter((e) => !dominio.origem[e.chave]);
   const regras = base.regras.map((r) => ({ ...r, valorCentavos: r.valor === null ? null : centavosDeDecimal(r.valor) }));
   const modelos = base.modelo ?? { ...MODELOS_VAZIOS, prefixoFornecedores: "", codigoFilial: "", planoCarregadoEm: null };
