@@ -3128,6 +3128,15 @@ model Company {
   revisaoFechamentos       RevisaoFechamento[]
   // Contábil Core: a empresa do Contábil Core ligada a esta (no máximo uma).
   coreEmpresa              CoreEmpresa?
+  /// Os bens do imobilizado da empresa (18/12/2026, FUN-1469).
+  imobilizadoBens       ImobilizadoBem[]
+  /// A distribuição de lucros aos sócios e o limite isento informado por ano (18/12/2026, FUN-1470).
+  distribuicoesDeLucro  DistribuicaoLucro[]
+  limitesDeLucro        DistribuicaoLucroLimite[]
+  /// As cartas de responsabilidade da administração, uma por exercício (18/12/2026, FUN-1468).
+  cartasDeResponsabilidade CartaResponsabilidade[]
+  /// A conciliação das contas patrimoniais: saldo do Razão × suporte (18/12/2026, FUN-1471).
+  conciliacoesDeConta   ConciliacaoConta[]
 
   // Casar documento fiscal com empresa pelo CNPJ do XML exige que o par seja
   // único: com duas empresas do mesmo tenant sob o mesmo CNPJ o casamento é
@@ -3153,15 +3162,6 @@ model Company {
   movimentosDaCarteira  CompanyMovement[]
   /// As validações da cobrança da Pro Frotas salvas (17/12/2026, FUN-1437).
   proFrotasValidacoes   ProFrotasValidacao[]
-  /// Os bens do imobilizado da empresa (18/12/2026, FUN-1469).
-  imobilizadoBens       ImobilizadoBem[]
-  /// A distribuição de lucros aos sócios e o limite isento informado por ano (18/12/2026, FUN-1470).
-  distribuicoesDeLucro  DistribuicaoLucro[]
-  limitesDeLucro        DistribuicaoLucroLimite[]
-  /// As cartas de responsabilidade da administração, uma por exercício (18/12/2026, FUN-1468).
-  cartasDeResponsabilidade CartaResponsabilidade[]
-  /// A conciliação das contas patrimoniais: saldo do Razão × suporte (18/12/2026, FUN-1471).
-  conciliacoesDeConta   ConciliacaoConta[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -16569,130 +16569,6 @@ model CompanyMovement {
   @@map("company_movements")
 }
 
-/// Uma validação da cobrança da Pro Frotas salva (17/12/2026, FUN-1437): a
-/// planilha de um período contra as NF-e dos postos. É a memória entre um
-/// período e outro: as chaves que ela cobrou não voltam como pendentes. Salvar
-/// de novo o mesmo período substitui.
-model ProFrotasValidacao {
-  id          String   @id @default(uuid())
-  tenantId    String
-  companyId   String
-  /// O último dia do período cobrado.
-  periodEnd   DateTime @db.Date
-  /// Os nomes das planilhas enviadas.
-  planilhas   String   @db.VarChar(500)
-  /// Quantas notas e quanto em cada situação, para a lista (`ResumoDaValidacao`).
-  resumo      Json
-  /// O resultado inteiro (`resultadoSchema`, src/lib/bpo/proFrotas/conectado.ts).
-  resultado   Json
-  /// As chaves de acesso que esta cobrança usou.
-  chaves      Json
-  criadoPorId String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-
-  @@unique([companyId, periodEnd])
-  @@index([tenantId, companyId, periodEnd])
-  @@map("pro_frotas_validacoes")
-}
-
-/// O relatório mensal da diretoria (17/12/2026, FUN-1432): o comentário da
-/// Controladoria e, depois do envio, os números como saíram no PDF.
-model ControladoriaRelatorio {
-  id              String    @id @default(uuid())
-  tenantId        String
-  /// "AAAA-MM"
-  mes             String    @db.VarChar(7)
-  comentario      String?   @db.Text
-  /// Os números guardados no envio. Nulo = calculados na hora.
-  dados           Json?
-  enviadoEm       DateTime?
-  /// Os nomes de quem recebeu no último envio.
-  enviadoPara     Json?
-  enviadoPorId    String?
-  atualizadoPorId String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  @@unique([tenantId, mes])
-  @@map("controladoria_relatorios")
-}
-
-/// Cada valor que o honorário da empresa teve e desde quando (06/12/2026, MEL-1149).
-/// Uma vigência por dia de início: registrar de novo na mesma data corrige o valor.
-model HonorarioVigencia {
-  id            String   @id @default(uuid())
-  tenantId      String
-  contratoId    String
-  valor         Decimal  @db.Decimal(12, 2)
-  /// Primeiro dia em que o valor vale (pode ser futuro: o reajuste gravado antes da data-base).
-  desde         DateTime @db.Date
-  /// contrato | aditivo | reajuste | correcao | carga
-  motivo        String   @db.VarChar(10)
-  /// No reajuste: o índice e o percentual aplicados.
-  indice        String?  @db.VarChar(10)
-  percentual    Decimal? @db.Decimal(7, 4)
-  /// Arquivo de onde o valor veio (pasta de contrato ou Arquivos).
-  documento     String?  @db.VarChar(1000)
-  observacao    String?  @db.VarChar(300)
-  registradoPor String   @db.VarChar(150)
-  registradoEm  DateTime @default(now()) @db.DateTime(3)
-
-  contrato HonorarioContrato @relation(fields: [contratoId], references: [id], onDelete: Cascade)
-
-  @@unique([contratoId, desde])
-  @@index([tenantId, desde])
-  @@map("hon_vigencias")
-}
-
-/// Empréstimo consignado do colaborador (01/12/2026, funcionalidade-750): o
-/// contrato do Crédito do Trabalhador (eConsignado) que desconta na folha
-/// (src/lib/dp2/consignado.ts).
-model Dp2Consignado {
-  id               String   @id @default(uuid())
-  tenantId         String
-  companyId        String
-  personId         String
-  /// Código do banco (COMPE), 3 dígitos: o instFinanc do descFolha no eSocial.
-  instituicao      String   @db.VarChar(3)
-  nomeDaInstituicao String  @db.VarChar(80)
-  contrato         String   @db.VarChar(40)
-  valorParcela     Decimal  @db.Decimal(12, 2)
-  parcelas         Int
-  /// "AAAA-MM": o mês da 1ª parcela.
-  primeira         String   @db.VarChar(7)
-  encerrado        Boolean  @default(false)
-  criadoPorId      String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-
-  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
-
-  @@unique([tenantId, personId, contrato])
-  @@index([tenantId, companyId])
-  @@map("dp2_consignados")
-}
-
-/// Base de cálculo personalizada do escritório (01/12/2026, funcionalidade-862):
-/// a soma (e subtração) de rubricas do holerite, para calcular sobre ela uma
-/// rubrica em percentual (src/lib/dp2/basesDeCalculo.ts).
-model Dp2BaseDeCalculo {
-  id        String   @id @default(uuid())
-  tenantId  String
-  codigo    String   @db.VarChar(10)
-  nome      String   @db.VarChar(120)
-  /// [{ codigo: "010" | "PROVENTOS" | "DESCONTOS", sinal: 1 | -1 }]
-  termos    Json
-  criadoPorId String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([tenantId, codigo])
-  @@map("dp2_bases_de_calculo")
-}
-
 /// Um bem do imobilizado de uma empresa (18/12/2026, FUN-1469): o cadastro que
 /// dá a depreciação mensal linear e o lançamento do mês no leiaute da Domínio
 /// (src/lib/contabil/imobilizado/regras.ts). A depreciação não é gravada: sai
@@ -16860,4 +16736,128 @@ model ConciliacaoConta {
   @@unique([companyId, competencia, conta])
   @@index([tenantId, companyId, competencia])
   @@map("conciliacoes_de_conta")
+}
+
+/// Uma validação da cobrança da Pro Frotas salva (17/12/2026, FUN-1437): a
+/// planilha de um período contra as NF-e dos postos. É a memória entre um
+/// período e outro: as chaves que ela cobrou não voltam como pendentes. Salvar
+/// de novo o mesmo período substitui.
+model ProFrotasValidacao {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  /// O último dia do período cobrado.
+  periodEnd   DateTime @db.Date
+  /// Os nomes das planilhas enviadas.
+  planilhas   String   @db.VarChar(500)
+  /// Quantas notas e quanto em cada situação, para a lista (`ResumoDaValidacao`).
+  resumo      Json
+  /// O resultado inteiro (`resultadoSchema`, src/lib/bpo/proFrotas/conectado.ts).
+  resultado   Json
+  /// As chaves de acesso que esta cobrança usou.
+  chaves      Json
+  criadoPorId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, periodEnd])
+  @@index([tenantId, companyId, periodEnd])
+  @@map("pro_frotas_validacoes")
+}
+
+/// O relatório mensal da diretoria (17/12/2026, FUN-1432): o comentário da
+/// Controladoria e, depois do envio, os números como saíram no PDF.
+model ControladoriaRelatorio {
+  id              String    @id @default(uuid())
+  tenantId        String
+  /// "AAAA-MM"
+  mes             String    @db.VarChar(7)
+  comentario      String?   @db.Text
+  /// Os números guardados no envio. Nulo = calculados na hora.
+  dados           Json?
+  enviadoEm       DateTime?
+  /// Os nomes de quem recebeu no último envio.
+  enviadoPara     Json?
+  enviadoPorId    String?
+  atualizadoPorId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([tenantId, mes])
+  @@map("controladoria_relatorios")
+}
+
+/// Cada valor que o honorário da empresa teve e desde quando (06/12/2026, MEL-1149).
+/// Uma vigência por dia de início: registrar de novo na mesma data corrige o valor.
+model HonorarioVigencia {
+  id            String   @id @default(uuid())
+  tenantId      String
+  contratoId    String
+  valor         Decimal  @db.Decimal(12, 2)
+  /// Primeiro dia em que o valor vale (pode ser futuro: o reajuste gravado antes da data-base).
+  desde         DateTime @db.Date
+  /// contrato | aditivo | reajuste | correcao | carga
+  motivo        String   @db.VarChar(10)
+  /// No reajuste: o índice e o percentual aplicados.
+  indice        String?  @db.VarChar(10)
+  percentual    Decimal? @db.Decimal(7, 4)
+  /// Arquivo de onde o valor veio (pasta de contrato ou Arquivos).
+  documento     String?  @db.VarChar(1000)
+  observacao    String?  @db.VarChar(300)
+  registradoPor String   @db.VarChar(150)
+  registradoEm  DateTime @default(now()) @db.DateTime(3)
+
+  contrato HonorarioContrato @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+
+  @@unique([contratoId, desde])
+  @@index([tenantId, desde])
+  @@map("hon_vigencias")
+}
+
+/// Empréstimo consignado do colaborador (01/12/2026, funcionalidade-750): o
+/// contrato do Crédito do Trabalhador (eConsignado) que desconta na folha
+/// (src/lib/dp2/consignado.ts).
+model Dp2Consignado {
+  id               String   @id @default(uuid())
+  tenantId         String
+  companyId        String
+  personId         String
+  /// Código do banco (COMPE), 3 dígitos: o instFinanc do descFolha no eSocial.
+  instituicao      String   @db.VarChar(3)
+  nomeDaInstituicao String  @db.VarChar(80)
+  contrato         String   @db.VarChar(40)
+  valorParcela     Decimal  @db.Decimal(12, 2)
+  parcelas         Int
+  /// "AAAA-MM": o mês da 1ª parcela.
+  primeira         String   @db.VarChar(7)
+  encerrado        Boolean  @default(false)
+  criadoPorId      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, personId, contrato])
+  @@index([tenantId, companyId])
+  @@map("dp2_consignados")
+}
+
+/// Base de cálculo personalizada do escritório (01/12/2026, funcionalidade-862):
+/// a soma (e subtração) de rubricas do holerite, para calcular sobre ela uma
+/// rubrica em percentual (src/lib/dp2/basesDeCalculo.ts).
+model Dp2BaseDeCalculo {
+  id        String   @id @default(uuid())
+  tenantId  String
+  codigo    String   @db.VarChar(10)
+  nome      String   @db.VarChar(120)
+  /// [{ codigo: "010" | "PROVENTOS" | "DESCONTOS", sinal: 1 | -1 }]
+  termos    Json
+  criadoPorId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, codigo])
+  @@map("dp2_bases_de_calculo")
 }
