@@ -380,6 +380,14 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "Landmark", group: "Apuração", menuDireto: true,
   },
   {
+    // A apuração trimestral de IRPJ e CSLL (18/12/2026, FUN-900): presumido e
+    // real trimestral, com a memória de cálculo e o DARF calculado (não emite).
+    // Nasce desligado; o escritório liga em Configurações › Setores e módulos.
+    code: "contabil_apuracao_irpj_csll", label: "Apuração de IRPJ e CSLL", sectorCode: "contabil",
+    description: "Apura o IRPJ e a CSLL do trimestre pelo lucro presumido ou pelo lucro real, com a memória de cálculo e os DARFs a pagar",
+    defaultEnabled: false, icon: "Calculator", group: "Apuração", menuDireto: true,
+  },
+  {
     // A revisão do fechamento (05/11/2026): o AudTool dentro do Connect, com o
     // motor em src/lib/revisao-contabil e o desenho em docs/REVISAO-CONTABIL.md.
     code: "contabil_revisao", label: "Revisão do fechamento", sectorCode: "contabil",
@@ -409,6 +417,34 @@ export const MODULE_CATALOG: ModuleDef[] = [
     code: "contabil_razao", label: "Razão e saldos", sectorCode: "contabil",
     description: "Saldo de cada conta no mês e o razão de uma conta, com o saldo corrido, a partir dos lançamentos feitos no Connect",
     defaultEnabled: false, icon: "ClipboardList", group: "Relatórios", menuDireto: true,
+  },
+  {
+    // O imobilizado (18/12/2026, FUN-1469): bens, depreciação linear do mês e o
+    // lançamento no leiaute da Domínio. Nasce desligado; o escritório liga em Admin › Módulos.
+    code: "contabil_imobilizado", label: "Imobilizado", sectorCode: "contabil",
+    description: "Bens de cada empresa, a depreciação linear do mês, o lançamento para a Domínio e o relatório por conta",
+    defaultEnabled: false, icon: "Building2", group: "Operação", menuDireto: true,
+  },
+  {
+    // A distribuição de lucros (18/12/2026, FUN-1470): pagamentos por sócio e
+    // mês, a retenção da Lei 15.270/2025 e o informe anual pelo portal.
+    code: "contabil_lucros", label: "Distribuição de lucros", sectorCode: "contabil",
+    description: "Lucros pagos a cada sócio por mês, a retenção de IRRF acima de R$ 50 mil no mês, o aviso do limite isento e o informe anual",
+    defaultEnabled: false, icon: "HandCoins", group: "Apuração", menuDireto: true,
+  },
+  {
+    // A carta de responsabilidade (18/12/2026, FUN-1468): o modelo do escritório,
+    // o lote da carteira do Contábil e o aceite pelo portal.
+    code: "contabil_carta", label: "Carta de responsabilidade", sectorCode: "contabil",
+    description: "Gera em lote a carta de responsabilidade da administração do exercício, manda pelo portal pedindo o aceite e guarda a aceita nos Arquivos",
+    defaultEnabled: false, icon: "FileSignature", group: "Documentos", menuDireto: true,
+  },
+  {
+    // A conciliação de contas (18/12/2026, FUN-1471): clientes pelo Razão, com o
+    // motor FIFO do ConcilPro no sentido do cliente, e as outras contas patrimoniais.
+    code: "contabil_conciliacao_contas", label: "Conciliação de contas", sectorCode: "contabil",
+    description: "Concilia o Razão de clientes (o recebimento abate o título mais antigo) e as contas patrimoniais contra o suporte, com a diferença",
+    defaultEnabled: false, icon: "ArrowLeftRight", group: "Conferência", menuDireto: true,
   },
   {
     code: "tech_controle_interno", label: "Controle interno", sectorCode: "tech",
@@ -1432,10 +1468,15 @@ export const MODULE_ROUTES: Record<string, string> = {
   financeiro_contratos: "/contratos",
   contabil_sped: "/sped-contabil",
   contabil_planejamento: "/planejamento-tributario",
+  contabil_apuracao_irpj_csll: "/apuracao-irpj-csll",
   contabil_revisao: "/revisao-contabil",
   contabil_core: "/contabil-core",
   contabil_lancamentos: "/contabil/lancamentos",
   contabil_razao: "/contabil/razao",
+  contabil_imobilizado: "/imobilizado",
+  contabil_lucros: "/distribuicao-de-lucros",
+  contabil_carta: "/carta-de-responsabilidade",
+  contabil_conciliacao_contas: "/conciliacao-de-contas",
   tech_controle_interno: "/controle-interno",
   tech_ceci: "/ceci",
   tech_github_contributions: "/produtividade",

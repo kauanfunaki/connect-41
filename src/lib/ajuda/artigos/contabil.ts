@@ -363,4 +363,200 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
     ],
     dicas: ["O razão mostra só o que foi lançado no Connect. O que está apenas na Domínio não aparece aqui."],
   },
+  {
+    chave: "contabil_imobilizado",
+    titulo: "Imobilizado",
+    caminhos: ["/imobilizado"],
+    resumo:
+      "Cadastra os bens do imobilizado de cada empresa, calcula a depreciação linear do mês, gera o lançamento no leiaute de importação da Domínio e mostra o relatório por conta.",
+    secoes: [
+      {
+        titulo: "Como cadastrar um bem",
+        passos: [
+          "Escolha a empresa na faixa “Trabalhando em” e clique em “Novo bem”.",
+          "Informe a descrição e escolha a categoria: a taxa anual sugerida é a da tabela da Receita (IN RFB 1.700/2017). Mude a taxa se o bem tiver outra.",
+          "Informe a data de aquisição, o valor e as três contas pelo código reduzido da Domínio: a do bem, a da depreciação acumulada e a de despesa.",
+          "Clique em “Cadastrar”.",
+        ],
+      },
+      {
+        titulo: "Como gerar o lançamento do mês",
+        passos: [
+          "Escolha a competência no campo do mês e clique em “Aplicar”.",
+          "Confira a lista “Lançamento”: uma partida por bem, com débito na despesa e crédito na depreciação acumulada, no último dia do mês.",
+          "Clique em “Domínio (.txt)” ou em “Planilha (.xlsx)” e importe o arquivo na Domínio.",
+        ],
+      },
+      {
+        titulo: "Como dar baixa num bem",
+        passos: [
+          "Na linha do bem, clique em “Dar baixa”.",
+          "Informe a data e o motivo e clique em “Gravar”. Para desfazer, apague a data e grave de novo.",
+        ],
+      },
+    ],
+    dicas: [
+      "A depreciação começa no mês seguinte ao da aquisição e nunca passa do valor do bem.",
+      "O mês da baixa ainda deprecia; a partir do seguinte, não.",
+      "O relatório por conta soma os bens que existem na competência: valor, depreciação do mês, acumulada e residual.",
+      "Excluir um bem tira a depreciação de todos os meses. Para o bem vendido ou perdido, dê baixa.",
+    ],
+  },
+  {
+    chave: "contabil_lucros",
+    titulo: "Distribuição de lucros",
+    caminhos: ["/distribuicao-de-lucros"],
+    resumo:
+      "Registra os lucros pagos a cada sócio da empresa, soma por mês e sócio, calcula a retenção de IRRF da Lei 15.270/2025, avisa quando o ano passa do limite isento informado e gera o informe anual em PDF.",
+    secoes: [
+      {
+        titulo: "Como registrar um pagamento",
+        passos: [
+          "Escolha a empresa na faixa “Trabalhando em” e clique em “Registrar pagamento”.",
+          "Escolha o sócio (vem do quadro societário da empresa), o mês, a data e o valor.",
+          "Marque “Lucro de resultado até 2025…” quando o lucro for de resultado apurado até 2025 e a distribuição tiver sido aprovada até 31/12/2025: ele fica fora da retenção.",
+          "Clique em “Registrar”.",
+        ],
+      },
+      {
+        titulo: "Como ler a retenção",
+        passos: [
+          "Em “Por mês e sócio”, cada linha soma o que o mesmo sócio recebeu no mês.",
+          "Quando a soma passa de R$ 50.000,00, o selo mostra “Passou” e a coluna IRRF traz 10% sobre o total do mês, não só sobre o que passou.",
+          "Sócio pessoa jurídica e pagamentos antes de 2026 não têm retenção.",
+        ],
+      },
+      {
+        titulo: "Como informar o limite isento",
+        passos: [
+          "Clique em “Informar limite isento”.",
+          "Escolha a base (lucro presumido menos os impostos, ou lucro contábil), informe o valor e como foi calculado e clique em “Gravar”.",
+          "Quando o distribuído no ano passa do limite, a tela mostra o aviso. O aviso é informativo.",
+        ],
+      },
+      {
+        titulo: "Como mandar o informe anual",
+        passos: [
+          "Escolha o ano e clique em “Aplicar”.",
+          "Em “Informes”, clique em “PDF” para baixar ou em “Enviar pelo portal” para mandar à empresa: o informe aparece em Envios, no portal.",
+        ],
+      },
+    ],
+    dicas: [
+      "O limite do mês e a alíquota são os da lei por padrão. Quem gere o módulo muda em “Parâmetros”, e vale para todas as empresas do escritório.",
+      "O nome e o documento do sócio ficam gravados no pagamento: o sócio que sai continua no informe do ano.",
+    ],
+  },
+  {
+    chave: "contabil_carta",
+    titulo: "Carta de responsabilidade",
+    caminhos: ["/carta-de-responsabilidade"],
+    resumo:
+      "Gera em lote a carta de responsabilidade da administração das empresas da carteira do Contábil num exercício, publica no portal pedindo o aceite e guarda a carta aceita na pasta Contábil dos Arquivos.",
+    secoes: [
+      {
+        titulo: "Como ajustar o modelo",
+        passos: [
+          "Clique em “Modelo da carta”.",
+          "Mude o título e o texto. Os campos {empresa}, {cnpj}, {exercicio}, {data} e {responsavel} são preenchidos em cada carta. Deixe uma linha em branco entre os parágrafos.",
+          "Clique em “Gravar modelo”. Para voltar ao texto do Connect, clique em “Voltar ao texto padrão”.",
+        ],
+      },
+      {
+        titulo: "Como gerar as cartas",
+        passos: [
+          "Escolha o exercício e clique em “Aplicar”.",
+          "Clique em “Gerar cartas” e confirme. Cada empresa da carteira sem carta recebe o PDF na pasta Contábil dos Arquivos e um envio no portal pedindo o aceite.",
+          "O lote vai até 40 empresas por vez: se faltar alguma, clique de novo.",
+        ],
+      },
+      {
+        titulo: "Como acompanhar o aceite",
+        passos: [
+          "A coluna “Situação” mostra quem já aceitou, com o nome e a data.",
+          "Clique em “Abrir envio” para ver o envio e o comprovante de leitura.",
+          "Clique em “Guardar as aceitas”: cada carta aceita vira um PDF com o registro do aceite, guardado na pasta Contábil da empresa.",
+        ],
+      },
+    ],
+    dicas: [
+      "A carteira do Contábil são as empresas ativas com o serviço Contábil ativo no cadastro.",
+      "Quem assina é o sócio administrador do quadro societário; sem ele, o primeiro sócio.",
+      "O aceite é o aceite eletrônico do portal (nome, data e IP), não uma assinatura digital com certificado.",
+      "Nenhum e-mail sai com o lote: o cliente vê a carta em Envios, no portal.",
+    ],
+  },
+  {
+    chave: "contabil_conciliacao_contas",
+    titulo: "Conciliação de contas",
+    caminhos: ["/conciliacao-de-contas"],
+    resumo:
+      "Concilia o Razão da conta de clientes, com o recebimento abatendo o título mais antigo em aberto, e as outras contas patrimoniais, com o saldo do Razão contra o valor do suporte.",
+    secoes: [
+      {
+        titulo: "Como conciliar os clientes",
+        passos: [
+          "Escolha a empresa na faixa “Trabalhando em” e fique na aba “Clientes”.",
+          "Arraste o Razão analítico das contas de clientes (PDF, .xlsx ou .xls, até 10 MB) para a área de envio.",
+          "Clique em “Conciliar”. Cada recebimento abate o título mais antigo em aberto do cliente; o que sobra aparece em “títulos em aberto”.",
+          "Confira as divergências em amarelo: total do Razão que não bate com os lançamentos, saldo da conta diferente da soma dos títulos em aberto e cliente com recebido a mais.",
+        ],
+      },
+      {
+        titulo: "Como conciliar as outras contas",
+        passos: [
+          "Abra a aba “Outras contas”, escolha a competência e clique em “Aplicar”.",
+          "Clique em “Incluir conta” e informe a conta, a descrição, o saldo do Razão, o valor do suporte e de onde ele vem (extrato, relatório, inventário).",
+          "A tabela mostra a diferença (Razão menos suporte) e marca “Conciliada” quando ela é zero.",
+        ],
+      },
+    ],
+    dicas: [
+      "A conciliação de clientes não fica gravada: é a conferência do arquivo enviado. Guarde o Razão para refazer.",
+      "O saldo anterior não vira título: se o saldo da conta não bate com os títulos em aberto, confira o saldo anterior e os recebimentos sem título.",
+      "Saldo credor vai com sinal de menos.",
+      "A leitura do Razão em PDF é só pelas colunas, sem IA.",
+    ],
+  },
+  // ─── Apuração de IRPJ e CSLL (18/12/2026, FUN-900) ────────────────────────
+  {
+    chave: "contabil_apuracao_irpj_csll",
+    titulo: "Apuração de IRPJ e CSLL",
+    caminhos: ["/apuracao-irpj-csll"],
+    resumo:
+      "Apura o IRPJ e a CSLL do trimestre pelo lucro presumido ou pelo lucro real trimestral, mostra a memória de cálculo linha a linha e calcula o DARF de cada tributo. O Connect não emite o DARF nem envia nada à Receita.",
+    secoes: [
+      {
+        titulo: "Apurar um trimestre",
+        passos: [
+          "No setor Contábil, abra “Apuração de IRPJ e CSLL” e clique em “Nova apuração”.",
+          "Escolha a empresa, o ano e o trimestre. O regime vem do cadastro da empresa; confira.",
+          "No lucro presumido, a receita de cada atividade vem das notas emitidas no trimestre que estão no acervo fiscal: NFS-e em “Serviços em geral” e NF-e e NFC-e em “Comércio e indústria”. Canceladas, remessas, devoluções e ajustes ficam de fora. Quando a receita for de outra atividade, mova o valor para o campo dela e corrija o que precisar.",
+          "Informe as receitas financeiras, os ganhos de capital e as demais receitas, que entram por inteiro na base.",
+          "No lucro real trimestral, informe o lucro ou o prejuízo antes do IRPJ e da CSLL, as adições, as exclusões e os saldos de prejuízo fiscal e de base negativa. A compensação fica limitada a 30% do lucro ajustado.",
+          "Em “Retenções e pagamento”, confira o IRRF e a CSLL retidos, a alíquota da CSLL e se o pagamento é em quota única ou em até 3 quotas.",
+          "Confira o resultado embaixo e clique em “Gravar apuração”.",
+        ],
+      },
+      {
+        titulo: "Conferir e refazer",
+        passos: [
+          "Na lista, abra a apuração para ver quem apurou, quando, o que foi informado e a memória de cálculo como saiu.",
+          "Para corrigir, clique em “Refazer”. Gravar de novo substitui a apuração do trimestre, e a anterior continua na auditoria.",
+        ],
+      },
+      {
+        titulo: "Pagar o DARF",
+        passos: [
+          "Na seção “DARF a pagar”, cada linha traz o código de receita, o período de apuração, o vencimento e o valor principal.",
+          "Gere o DARF no Sicalc com esses dados. Na 2ª e na 3ª quota, o Sicalc soma os juros (1% no mês do pagamento e, na 3ª, também a Selic).",
+        ],
+      },
+    ],
+    dicas: [
+      "Desde 2026, a parcela da receita bruta que passa de R$ 5 milhões no ano tem o percentual de presunção maior (LC 224/2025): 10% a mais em 2026 e 20% a mais desde 2027. O limite é proporcional, R$ 1,25 milhão por trimestre corrido. Desligue o acréscimo só nas exceções da lei.",
+      "Abaixo de R$ 2.000 o imposto é pago em quota única, e nenhuma quota fica abaixo de R$ 1.000.",
+      "Retenção maior que o imposto não gera DARF: aparece como saldo negativo a compensar.",
+    ],
+  },
 ];

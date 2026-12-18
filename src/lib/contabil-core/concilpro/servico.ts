@@ -361,6 +361,15 @@ export type LancamentoDaFifo = {
   statusPagamento: string | null;
 };
 
+/**
+ * O sentido da conciliação FIFO (18/12/2026, FUN-1471): no fornecedor (o ConcilPro), o título é a COMPRA no
+ * crédito e a baixa é o PAGAMENTO no débito; no cliente, o título é a VENDA no débito e a baixa é o RECEBIMENTO
+ * no crédito. O motor é o mesmo; só troca o lado.
+ */
+export type SentidoDaFifo = { titulo: string; baixa: string; ladoDoTitulo: "valorCredito" | "valorDebito" };
+export const SENTIDO_FORNECEDOR: SentidoDaFifo = { titulo: "COMPRA", baixa: "PAGAMENTO", ladoDoTitulo: "valorCredito" };
+export const SENTIDO_CLIENTE: SentidoDaFifo = { titulo: "VENDA", baixa: "RECEBIMENTO", ladoDoTitulo: "valorDebito" };
+
 const porData = <T extends { dataLancamento: string; ordem: number }>(a: T, b: T) =>
   a.dataLancamento < b.dataLancamento ? -1 : a.dataLancamento > b.dataLancamento ? 1 : a.ordem - b.ordem;
 
@@ -370,14 +379,15 @@ const porData = <T extends { dataLancamento: string; ordem: number }>(a: T, b: T
  * pago, o saldo e o status (PAGO, PARCIAL, PENDENTE) e devolve [notas com saldo, notas parciais]. As compras e
  * os pagamentos saem na ordem da data; no mesmo dia, na ordem do arquivo, e a compra antes do pagamento.
  */
-export function conciliarFornecedor(lancamentos: readonly LancamentoDaFifo[]): [number, number] {
-  const compras = lancamentos.filter((l) => l.tipoOperacao === "COMPRA").sort(porData);
-  const pagamentos = lancamentos.filter((l) => l.tipoOperacao === "PAGAMENTO").sort(porData);
+export function conciliarFornecedor(lancamentos: readonly LancamentoDaFifo[], sentido: SentidoDaFifo = SENTIDO_FORNECEDOR): [number, number] {
+  const valorDoTitulo = (l: LancamentoDaFifo) => l[sentido.ladoDoTitulo];
+  const compras = lancamentos.filter((l) => l.tipoOperacao === sentido.titulo).sort(porData);
+  const pagamentos = lancamentos.filter((l) => l.tipoOperacao === sentido.baixa).sort(porData);
   if (!compras.length) return [0, 0];
 
   for (const c of compras) {
     c.valorPagoParcial = ZERO;
-    c.valorSaldo = moeda(c.valorCredito);
+    c.valorSaldo = moeda(valorDoTitulo(c));
     c.statusPagamento = "PENDENTE";
   }
 
@@ -398,7 +408,7 @@ export function conciliarFornecedor(lancamentos: readonly LancamentoDaFifo[]): [
         const saldo = moeda(obj.valorSaldo);
         const abate = compara(adiantamento, saldo) <= 0 ? adiantamento : saldo;
         obj.valorPagoParcial = abate;
-        obj.valorSaldo = subtrai(moeda(obj.valorCredito), abate);
+        obj.valorSaldo = subtrai(moeda(valorDoTitulo(obj)), abate);
         adiantamento = subtrai(adiantamento, abate);
         if (ehZero(moeda(obj.valorSaldo))) {
           obj.valorSaldo = ZERO;
@@ -413,7 +423,7 @@ export function conciliarFornecedor(lancamentos: readonly LancamentoDaFifo[]): [
       continue;
     }
 
-    const valorPagamento = moeda(obj.valorDebito);
+    const valorPagamento = moeda(sentido.ladoDoTitulo === "valorCredito" ? obj.valorDebito : obj.valorCredito);
     if (compara(valorPagamento, ZERO) <= 0) continue;
     let restante = valorPagamento;
     while (fila.length && !aberta(fila[0])) fila.shift();
@@ -427,7 +437,7 @@ export function conciliarFornecedor(lancamentos: readonly LancamentoDaFifo[]): [
       const falta = moeda(nf.valorSaldo);
       const abate = compara(falta, restante) < 0 ? falta : restante;
       nf.valorPagoParcial = soma(moeda(nf.valorPagoParcial), abate);
-      nf.valorSaldo = subtrai(moeda(nf.valorCredito), moeda(nf.valorPagoParcial));
+      nf.valorSaldo = subtrai(moeda(valorDoTitulo(nf)), moeda(nf.valorPagoParcial));
       if (ehZero(moeda(nf.valorSaldo))) {
         nf.valorSaldo = ZERO;
         nf.statusPagamento = "PAGO";
