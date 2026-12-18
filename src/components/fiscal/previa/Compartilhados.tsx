@@ -2,12 +2,11 @@
 
 import { Checkbox } from "@/components/ui/Checkbox";
 
-import { Fragment, cloneElement, isValidElement, useId, useState, type ReactElement, type ReactNode, type Ref } from "react";
+import { cloneElement, isValidElement, useId, useState, type ReactElement, type ReactNode, type Ref } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { FileText, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -16,7 +15,7 @@ import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { Pagination } from "@/components/shared/Pagination";
-import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao } from "@/components/shared/ListaResponsiva";
+import { TabelaDeDados, type LinhaDaTabela } from "@/components/shared/TabelaDeDados";
 import { formatarNumero } from "@/lib/format";
 import { useFiscal } from "./ContextoFiscal";
 import { PAGINAS_FISCAIS, type DocumentoTeste } from "@/lib/fiscal/previa/cenario";
@@ -63,57 +62,19 @@ export function MetricasFiscais({ itens }: { itens: MetricaFiscal[] }) {
 }
 
 /**
- * A tabela da prévia na tabela padrão do Connect (`.c41-tabela`, 15/10/2026):
- * cabeçalho em caixa alta com fundo, casco com sombra e o fio azul na linha.
- * Era uma tabela própria, que só existia aqui. No celular, cada linha vira um
- * cartão: a primeira coluna no topo, as outras com o rótulo do cabeçalho — a
- * tabela rolava de lado.
+ * A tabela da prévia e das telas do motor: desde 18/12/2026 (MEL-1473, lote 3)
+ * é a `TabelaDeDados` (`shared/TabelaDeDados`), com o "Mostrar mais" de 200 em
+ * 200 e os cartões no celular, como era. O nome fica porque 35 telas o chamam.
+ * Centralizada como toda tabela do app (decisão do Kauan, 30/10/2026); a
+ * coluna numérica só ganha os algarismos de mesma largura.
  *
- * Centralizada como toda tabela do app (decisão do Kauan, 30/10/2026, por
- * simetria e padrão). Em 26/10 tentou-se texto à esquerda e número à direita,
- * mas a regra da `.c41-tabela` vence as classes do Tailwind e nunca teve efeito;
- * as classes saíram. A coluna numérica — todas as células preenchidas são
- * números ou valores (R$, %, `tabular-nums`) — fica só com os algarismos de
- * mesma largura, para os valores se alinharem pelo centro.
+ * De 200 em 200 (auditoria de UX, 30/10/2026): a conferência dos pagamentos
+ * cortava em 200 linhas de uma fila de até 2000, e da 201ª em diante não havia
+ * como ver nem decidir. É fila de decisão — o "Mostrar mais" não tira da tela
+ * as linhas de cima, a página trocaria as linhas de lugar.
  */
-const NUMERICO = /^[-+]?(R\$\s?)?[-+]?[\d.,]+\s?%?$/;
-function celulaNumerica(c: ReactNode): boolean {
-  if (typeof c === "number") return true;
-  if (typeof c === "string") return NUMERICO.test(c.trim());
-  return isValidElement<{ className?: string }>(c) && /\btabular-nums\b/.test(c.props.className ?? "");
-}
-/** Quantas linhas a tabela desenha de cada vez; o resto vem pelo "Mostrar mais". */
-const LOTE_DA_TABELA = 200;
-export function TabelaFiscal({ colunas, linhas: todas, vazio = "Nenhum item neste filtro.", descricaoVazio = "Troque os filtros ou use as ações de teste para adicionar informações." }: { colunas: string[]; linhas: { id: string; celulas: ReactNode[] }[]; vazio?: string; descricaoVazio?: string }) {
-  // De 200 em 200 (auditoria de UX, 30/10/2026): a conferência dos pagamentos
-  // cortava em 200 linhas de uma fila de até 2000, e da 201ª em diante não
-  // havia como ver nem decidir.
-  const [quantas, setQuantas] = useState(LOTE_DA_TABELA);
-  if (!todas.length) return <EmptyState icon={<FileText />} title={vazio} description={descricaoVazio} />;
-  const linhas = todas.slice(0, quantas);
-  const faltam = todas.length - linhas.length;
-  const resto = colunas.slice(1);
-  const numerica = colunas.map((_, i) => { const preenchidas = linhas.map((l) => l.celulas[i]).filter((c) => c !== null && c !== undefined && c !== "" && c !== "—"); return preenchidas.length > 0 && preenchidas.every(celulaNumerica); });
-  return <>
-    <CartoesNoCelular>
-      {linhas.map((l) => <Cartao key={l.id}>
-        <TopoDoCartao nome={l.celulas[0]} />
-        {resto.length > 0 && <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 text-ui">
-          {resto.map((c, i) => <Fragment key={`${c}-${i}`}><dt className="text-fg-muted">{c}</dt><dd className="min-w-0 break-words text-fg">{l.celulas[i + 1]}</dd></Fragment>)}
-        </dl>}
-      </Cartao>)}
-    </CartoesNoCelular>
-    <TabelaNoDesktop padrao>
-      <table className="w-full">
-        <thead><tr>{colunas.map((c, i) => <th key={`${c}-${i}`} scope="col" className="px-3 align-middle">{c}</th>)}</tr></thead>
-        <tbody>{linhas.map((l) => <tr key={l.id} className="border-b border-border-soft">{l.celulas.map((c, i) => <td key={i} className={`px-3 align-middle text-fg ${numerica[i] ? "tabular-nums" : ""}`.trim()}>{c}</td>)}</tr>)}</tbody>
-      </table>
-    </TabelaNoDesktop>
-    {faltam > 0 && <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-helper text-fg-muted tabular-nums" aria-live="polite">Mostrando {formatarNumero(linhas.length, 0)} de {formatarNumero(todas.length, 0)} linhas.</p>
-      <Button variant="secondary" size="sm" onClick={() => setQuantas((n) => n + LOTE_DA_TABELA)}>Mostrar mais {formatarNumero(Math.min(LOTE_DA_TABELA, faltam), 0)}</Button>
-    </div>}
-  </>;
+export function TabelaFiscal({ colunas, linhas, vazio = "Nenhum item neste filtro.", descricaoVazio = "Troque os filtros ou use as ações de teste para adicionar informações." }: { colunas: string[]; linhas: LinhaDaTabela[]; vazio?: string; descricaoVazio?: string }) {
+  return <TabelaDeDados colunas={colunas} linhas={linhas} vazio={vazio} descricaoVazio={descricaoVazio} paginacao="mostrar-mais" porPagina={200} />;
 }
 /** O rótulo do campo é o do `CampoForm` (15/10/2026); era um <label> à mão. O `erro` vai para a mensagem do `CampoForm`, não para o rótulo (26/10/2026). */
 export function CampoFiscal({ nome, children, className, erro, dica }: { nome: string; children: ReactNode; className?: string; erro?: string; dica?: string }) {

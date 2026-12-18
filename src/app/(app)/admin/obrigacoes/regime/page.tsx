@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { AcoesDoItem } from "@/components/admin/AcoesDoItem";
 import { ToggleObrigacaoButton } from "@/components/admin/ToggleObrigacaoButton";
 import { ModeloDeObrigacaoForm, MODELO_EM_BRANCO, type ValoresDoModelo } from "@/components/admin/ModeloDeObrigacaoForm";
@@ -240,7 +240,7 @@ export default async function ObrigacoesPorRegimePage({ searchParams }: { search
       )}
 
       {novo === "1" && (
-        <PainelDeCadastro titulo={prontoEscolhido ? `Nova obrigação: ${prontoEscolhido.nome}` : "Nova obrigação por regime"} voltarPara={LISTA} largo>
+        <JanelaDeCadastro titulo={prontoEscolhido ? `Nova obrigação: ${prontoEscolhido.nome}` : "Nova obrigação por regime"} voltarPara={LISTA} largo>
           <ModeloDeObrigacaoForm
             key={prontoEscolhido?.id ?? "em-branco"}
             action={criarModelo}
@@ -250,10 +250,10 @@ export default async function ObrigacoesPorRegimePage({ searchParams }: { search
             regimes={opcoesDeRegime}
             valores={valoresDoNovo}
           />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
       {valoresDaEdicao && (
-        <PainelDeCadastro titulo="Editar obrigação por regime" voltarPara={LISTA} largo>
+        <JanelaDeCadastro titulo="Editar obrigação por regime" voltarPara={LISTA} largo>
           <ModeloDeObrigacaoForm
             key={valoresDaEdicao.id}
             action={atualizarModelo}
@@ -263,7 +263,7 @@ export default async function ObrigacoesPorRegimePage({ searchParams }: { search
             regimes={opcoesDeRegime}
             valores={valoresDaEdicao}
           />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

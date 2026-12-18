@@ -119,6 +119,21 @@ dados, texto curto e formulário, cada um com título.
   com `p-5`, `space-y-4`, o `<h2>` em `text-card-title` ligado pelo
   `aria-labelledby`, a `descricao` em `text-helper` e a `acao` à direita do
   título.
+- Desde 18/12/2026, MEL-1473 (lote 3), a `SecaoDaTela` tem mais duas formas.
+  As cópias saíram: o `configuracoes/SecaoDeConfiguracao` e o
+  `portal/TituloDeSecao`.
+  - `ajuda`: a explicação no "?" ao lado do título (a dica do app,
+    `AjudaDoCampo`), no lugar da `descricao`. É o bloco das telas de
+    configuração (Sua conta, Empresa, Workspace, a configuração do DP, os
+    Chamados). Os blocos se empilham num `div` com `flex flex-col gap-4`.
+  - `semCartao`: a mesma seção sem a moldura, com o título em
+    `text-section`, 12px acima do que vem embaixo. É o título de seção do
+    portal (Início, Cobrança, Fluxo de caixa, Sua conta, o processo).
+  - Dois blocos lado a lado na mesma altura: `className="h-full flex
+    flex-col"` e o formulário de dentro com `flex-1`, o rodapé em `mt-auto`.
+- Não é a `SecaoDaTela`: o rótulo em caixa alta (`c41-rotulo`) que separa as
+  partes de um painel lateral (`SecaoDoPainel` dos Honorários) ou os grupos de
+  uma ficha (o contrato do Omie). Esse é um grupo dentro do painel, sem `h2`.
 - `ParesRotuloValor` (`ui/ParesRotuloValor.tsx`, 10/12/2026): a `<dl>` dos
   dados. Em `lado` (padrão), o rótulo em caixa alta à esquerda, para o
   detalhe de um registro. Em `grade`, o rótulo pequeno em cima, em 1 a 3
@@ -140,7 +155,9 @@ configurado, e "O que entrou" em pares ao lado). Também
   `Card as="section"` com `<h2>` e `id` escritos a cada tela. Regra
   `cartao-a-mao`.
 - O título da seção em `text-section` numa tela e em `text-card-title` na
-  outra. A seção é `text-card-title`.
+  outra. A seção é `text-card-title`; só a seção sem cartão (`semCartao`)
+  leva `text-section`.
+- Uma `Secao` ou um `TituloDeSecao` local de novo. Use a `SecaoDaTela`.
 - `<dl>` com rótulo e valor montados à mão, nem rótulo e valor num `<p>`
   "Rótulo: valor".
 - Seções em abas quando são partes de um cadastro. Ficam em blocos

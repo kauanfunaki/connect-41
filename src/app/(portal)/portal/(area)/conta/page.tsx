@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PortalCabecalho } from "@/components/portal/PortalCabecalho";
-import { TituloDeSecao } from "@/components/portal/TituloDeSecao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { SenhaDaConta } from "@/components/portal/SenhaDaConta";
 import { TemaDoPortal } from "@/components/portal/TemaDoPortal";
 import { getPrisma } from "@/lib/prisma";
@@ -74,15 +74,13 @@ export default async function MinhaContaDoPortalPage() {
         somenteLeitura={false}
       />
 
-      <section aria-labelledby="conta-senha" className="mb-8 max-w-3xl">
-        <TituloDeSecao id="conta-senha">Senha</TituloDeSecao>
+      <SecaoDaTela semCartao id="conta-senha" titulo="Senha" className="mb-8 max-w-3xl">
         <Card className="p-5">
           <SenhaDaConta email={conta.email} trocar={trocarSenhaDoPortal} enviarLink={enviarLinkParaCriarSenha} />
         </Card>
-      </section>
+      </SecaoDaTela>
 
-      <section aria-labelledby="conta-empresas" className="mb-8 max-w-3xl">
-        <TituloDeSecao id="conta-empresas">Empresas</TituloDeSecao>
+      <SecaoDaTela semCartao id="conta-empresas" titulo="Empresas" className="mb-8 max-w-3xl">
         <Card>
           {lista.length === 0 ? (
             <EmptyState
@@ -112,14 +110,13 @@ export default async function MinhaContaDoPortalPage() {
         {lista.length > 0 && (
           <p className="mt-2 text-helper text-fg-muted">Para incluir ou tirar uma empresa do seu acesso, fale com o escritório.</p>
         )}
-      </section>
+      </SecaoDaTela>
 
       {/* Os avisos do aparelho também aqui (11/11/2026, P27): o botão só
           existia no fim do Início, e quem queria desligar não achava. É o
           mesmo componente e as mesmas ações do Início. Quando o navegador não
           tem push, o cartão some sozinho e fica só a frase do e-mail. */}
-      <section aria-labelledby="conta-avisos" className="mb-8 max-w-3xl">
-        <TituloDeSecao id="conta-avisos">Avisos</TituloDeSecao>
+      <SecaoDaTela semCartao id="conta-avisos" titulo="Avisos" className="mb-8 max-w-3xl">
         <p className="mb-3 text-helper text-fg-muted">
           O aviso por e-mail chega sempre que a equipe precisar de você.
         </p>
@@ -129,28 +126,26 @@ export default async function MinhaContaDoPortalPage() {
           descricao="Avisamos neste aparelho quando houver pendência, mensagem ou conta a aprovar. O que é avisado fica só aqui dentro."
           semChaves="esconder"
         />
-      </section>
+      </SecaoDaTela>
 
-      <section aria-labelledby="conta-tema" className="mb-8 max-w-3xl">
-        <TituloDeSecao id="conta-tema">Tema</TituloDeSecao>
+      <SecaoDaTela semCartao id="conta-tema" titulo="Tema" className="mb-8 max-w-3xl">
         <Card className="p-5 flex flex-col gap-3">
           <p className="text-helper text-fg-muted">
             &ldquo;Do aparelho&rdquo; segue o claro ou o escuro do seu celular ou computador. A escolha vale para este navegador.
           </p>
           <TemaDoPortal />
         </Card>
-      </section>
+      </SecaoDaTela>
 
       {/* O tutorial do primeiro acesso, para rever (13/10/2026) — também na Ajuda. */}
-      <section aria-labelledby="conta-tutorial" className="max-w-3xl">
-        <TituloDeSecao id="conta-tutorial">Tutorial</TituloDeSecao>
+      <SecaoDaTela semCartao id="conta-tutorial" titulo="Tutorial" className="max-w-3xl">
         <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
           <p className="min-w-0 flex-1 basis-64 text-helper text-fg-muted">
             O passo a passo do primeiro acesso: o que tem em cada parte do portal e onde encontrar cada coisa.
           </p>
           <BotaoVerTutorial tutorial={tutorial} concluir={concluirTutorialDoPortal} />
         </Card>
-      </section>
+      </SecaoDaTela>
     </PageContainer>
   );
 }

@@ -32,7 +32,7 @@ import {
 import { JanelaDoEvento } from "./JanelaDoEvento";
 import { CampoDoColaborador, type PessoaDoEvento } from "./CampoDoColaborador";
 import { nomeDoEvento } from "./catalogo";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 const GRADE = "grid gap-4 sm:grid-cols-2";
 /** As janelas com grade de colar do Excel (S-1070, S-2500, S-2501): largas para a grade caber sem rolar de lado (15/12/2026, MEL-1349). */

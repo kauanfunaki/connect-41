@@ -432,7 +432,7 @@ export function GlobalSearch({
         </button>
         {mobileExpanded && (
           <div className="c41-surgir absolute left-[calc(100%+20px)] top-0 z-50 w-[480px] max-w-[calc(100vw-6rem)]">
-            <div className="flex items-center gap-2.5 h-10 px-3 rounded-lg border border-border-strong bg-surface-elevated shadow-lg focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)] transition-colors">
+            <div className="flex items-center gap-2.5 h-10 px-3 rounded-lg border border-border-strong bg-surface-elevated shadow-lg focus-within:border-brand focus-within:shadow-foco transition-colors">
               <Search size={16} className="text-fg-muted flex-shrink-0" aria-hidden />
               <input
                 ref={inputRef}
@@ -457,7 +457,7 @@ export function GlobalSearch({
   if (variante === "lateral") {
     return (
       <div ref={rootRef} className="relative">
-        <div className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-input-bg focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)] transition-colors">
+        <div className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-input-bg focus-within:border-brand focus-within:shadow-foco transition-colors">
           <Search size={14} className="text-fg-muted flex-shrink-0" />
           {/* `focus-visible:shadow-none!`: o anel é da moldura (focus-within);
               o `:focus-visible` global desenhava um segundo aqui dentro — o
@@ -501,7 +501,7 @@ export function GlobalSearch({
             ele e para o texto de ajuda inteiro (04/12/2026, BUG-1075). Em 768 px
             o texto cortava em "Buscar empresas, pesso" antes do atalho. */}
         <div className="@container relative w-full">
-          <div className="flex items-center gap-2.5 h-[38px] px-3.5 rounded-md border border-border bg-input-bg focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)] transition-colors">
+          <div className="flex items-center gap-2.5 h-[38px] px-3.5 rounded-md border border-border bg-input-bg focus-within:border-brand focus-within:shadow-foco transition-colors">
             <Search size={16} className="text-fg-muted flex-shrink-0" />
             {/* Esta variante é a de tela de toque (abaixo de 1024px): 16px, o
                 `--fs-input`, porque abaixo disso o Safari do iPhone dá zoom ao

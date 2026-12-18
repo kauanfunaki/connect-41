@@ -5,8 +5,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import type { EscolhaDaEmpresa } from "@/lib/empresas/escolhaDaEmpresa";
 import { COMO_TROCAR_DE_EMPRESA, descricaoDoFoco } from "@/lib/empresas/foco";
 import type { FocoNaTela } from "@/lib/empresas/ultimaEmpresa";
-import { AbrirOQueOLinkPedia } from "./BotoesDoFoco";
-import { BotaoEscolherEmpresa, ConferirFoco } from "./FaixaDoFoco";
+import { AbrirOQueOLinkPedia } from "@/components/empresas/BotoesDoFoco";
+import { BotaoEscolherEmpresa, ConferirFoco } from "@/components/empresas/FaixaDoFoco";
 
 /**
  * A fileira dos filtros da tela, logo abaixo do cabeçalho: mês, ano, busca,

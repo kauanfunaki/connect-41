@@ -10,7 +10,7 @@ import { hrefDoMotor } from "@/lib/fiscal/motor/url";
 import { FALHAS_DA_TELA_INTEIRA, type FocoDoMotor, type TelaDoMotor } from "@/lib/fiscal/motor/tela";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { FiltroDoMotor } from "./FiltroDoMotor";
 
 /**

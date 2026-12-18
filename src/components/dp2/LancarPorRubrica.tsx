@@ -17,7 +17,7 @@ import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { PREFIXO_DO_ITEM } from "@/lib/dp2/lancamentoPorRubrica";
 import { TD, TH, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 const MANTER = ["rubricaId"];
 

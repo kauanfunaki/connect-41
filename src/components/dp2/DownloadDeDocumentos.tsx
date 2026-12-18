@@ -7,7 +7,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { baixarPelaApi } from "@/components/dp2/FormularioDeDownload";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 type Documento = {
   chave: string;

@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { CarregandoLeitura, ErroDaLeitura } from "@/components/fiscal/motor/LeituraDoMotor";

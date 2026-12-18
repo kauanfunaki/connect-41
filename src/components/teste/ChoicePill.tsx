@@ -30,7 +30,7 @@ export function ChoicePill({ name, checked, disabled, onSelect, label, ariaLabel
           : checked
             ? `${activeTone} cursor-pointer`
             : "border-border-strong text-fg-secondary hover:border-brand hover:text-fg cursor-pointer bg-surface"
-      } has-[:focus-visible]:shadow-[0_0_0_3px_var(--c41-focus-ring)]`}
+      } has-[:focus-visible]:shadow-foco`}
     >
       <input
         type="radio"

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
-import { FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { FocoNaEmpresaDaTela } from "@/components/dp2/FocoNaEmpresaDaTela";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";

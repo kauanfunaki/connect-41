@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { SeloDoProcesso } from "@/components/portal/SeloDoProcesso";
 import { Card } from "@/components/ui/Card";
-import { TituloDeSecao } from "@/components/portal/TituloDeSecao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { TentarDeNovo } from "@/components/portal/TentarDeNovo";
 import { ModuleIcon } from "@/components/shared/ModuleIcon";
 import { Painel, numero } from "@/components/shared/Graficos";
@@ -454,8 +454,7 @@ export function AtalhosDoInicio({
 }) {
   const colunas = 1 + (pedir ? 1 : 0) + (documentos !== null ? 1 : 0);
   return (
-    <section aria-labelledby="inicio-atalhos" className="mb-4">
-      <TituloDeSecao id="inicio-atalhos">Atalhos</TituloDeSecao>
+    <SecaoDaTela semCartao id="inicio-atalhos" titulo="Atalhos" className="mb-4">
       <ul className={`grid grid-cols-1 gap-3 ${colunas === 3 ? "md:grid-cols-3" : colunas === 2 ? "md:grid-cols-2" : ""}`}>
         {pedir && (
           <Atalho
@@ -471,7 +470,7 @@ export function AtalhosDoInicio({
         )}
         <Atalho href="/portal/ajuda" icone={<CircleHelp />} titulo="Ajuda" descricao="Como fazer cada coisa no portal, passo a passo." />
       </ul>
-    </section>
+    </SecaoDaTela>
   );
 }
 

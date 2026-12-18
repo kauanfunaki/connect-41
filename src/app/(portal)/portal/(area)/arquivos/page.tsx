@@ -11,7 +11,7 @@ import { SeletorDeEmpresaQueNavega } from "@/components/shared/SeletorDeEmpresaQ
 import { SemEmpresaNoAcesso } from "@/components/portal/SemEmpresaNoAcesso";
 import { empresaDaTela } from "@/lib/portal/empresaEscolhida";
 import { empresaGuardadaDoPortal } from "@/lib/portal/empresaEscolhidaServidor";
-import { IconeDoArquivo } from "@/components/arquivos/IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { EnviarArquivosDoCliente } from "@/components/arquivos/EnviarArquivosDoCliente";
 import { BaixarPastaEmZip } from "@/components/arquivos/BaixarPastaEmZip";
 import { clienteAtivoDoPortal } from "@/app/(portal)/usuario";

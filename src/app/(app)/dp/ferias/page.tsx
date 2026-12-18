@@ -17,7 +17,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { Pagination } from "@/components/shared/Pagination";

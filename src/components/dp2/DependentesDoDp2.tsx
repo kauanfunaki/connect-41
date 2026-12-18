@@ -20,7 +20,7 @@ import { PARENTESCOS } from "@/lib/dp2/dependentes";
 import { vencimentoDoDependente, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
 import { cadastrarDependenteAction, excluirDependenteAction } from "@/app/(app)/dp/acoes/dependentes";
 import { contarDependentesEmDiaAction, renovarDependentesAction } from "@/app/(app)/dp/actions";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 export type DependenteDaLista = {
   id: string;

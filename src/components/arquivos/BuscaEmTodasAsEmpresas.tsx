@@ -24,7 +24,7 @@ import {
   urlDaBusca,
 } from "@/lib/drive/busca";
 import { ROTULO_DAS_INTERNAS, enderecoDoAchado, type ArquivoAchado, type EmpresaNaTela } from "@/lib/drive/tela";
-import { IconeDoArquivo } from "./IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { ListaDeEmpresas } from "./ListaDeEmpresas";
 
 /**

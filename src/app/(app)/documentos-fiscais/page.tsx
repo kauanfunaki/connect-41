@@ -31,7 +31,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { alcanceFiscalDaEscolha } from "@/lib/empresas/escopoDaEscolha";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import type { FiscalDocumentType, FiscalDocumentDestination } from "@/generated/prisma/enums";
 import { ehFinalidade } from "@/lib/fiscal/finalidade";
 import { contarRecusas } from "@/lib/fiscal/recusasServidor";

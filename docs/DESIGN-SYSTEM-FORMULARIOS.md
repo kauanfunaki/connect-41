@@ -62,10 +62,12 @@ Entre campos, `gap-4`. A regra `rodape-a-mao` do teste-guarda cobra o rodapé.
 
 - Um formato só (decisão 55): **um cartão por bloco**, o título dentro do
   cartão (`text-card-title`) com a explicação no **"?"** ao lado (a dica do
-  app, `AjudaDoCampo`), os campos embaixo e o `FormFooter` no fim. É o
-  `configuracoes/SecaoDeConfiguracao` (`titulo`, `descricao` → o "?", `acao`
-  à direita do título, `id` para link ao meio da tela), empilhado pelo
-  `BlocosDeConfiguracao`.
+  app, `AjudaDoCampo`), os campos embaixo e o `FormFooter` no fim. É a
+  `ui/SecaoDaTela` com `ajuda` (o "?"), `acao` à direita do título e `id`
+  para link ao meio da tela, empilhada num `div` com `flex flex-col gap-4`.
+  Até 18/12/2026 (MEL-1473, lote 3) era a cópia
+  `configuracoes/SecaoDeConfiguracao`, que saiu
+  ([receitas](./DESIGN-SYSTEM-RECEITAS.md), receita 2).
 - Sai o formato de duas colunas (escolha 1B de 15/10: ícone, título e parágrafo
   à esquerda, campos à direita). Sem segundo cartão dentro do bloco.
 - A explicação é curta e vai no "?", não em parágrafo (a regra do "Menos
@@ -73,8 +75,8 @@ Entre campos, `gap-4`. A regra `rodape-a-mao` do teste-guarda cobra o rodapé.
   encerradas ao trocar a senha) continua visível.
 - Dois blocos do mesmo assunto, curtos, podem ir **lado a lado e na mesma
   altura** (Prazos e Lembretes, Quem atende e Quem abre, nos Chamados, 04/12/2026,
-  MEL-1070): `lg:grid-cols-2 items-stretch`, cada `SecaoDeConfiguracao` com
-  `className="h-full"`, o formulário `flex flex-1 flex-col` e o `FormFooter`
+  MEL-1070): `lg:grid-cols-2 items-stretch`, cada `SecaoDaTela` com
+  `className="h-full flex flex-col"`, o formulário `flex flex-1 flex-col` e o `FormFooter`
   num `div` com `mt-auto`, para os dois rodapés ficarem na mesma linha.
 - Onde vale: Sua conta, Empresa (tenant), Workspace e Cálculo de rescisão (a
   do escritório e a da empresa). As Configurações do Atendimento estão em abas
@@ -93,7 +95,8 @@ Entre campos, `gap-4`. A regra `rodape-a-mao` do teste-guarda cobra o rodapé.
 - **Lista de cadastro dentro da configuração é a tabela padrão**: o
   `CascoDaTabela` com `buscaAEsquerda` (busca, Filtros com a situação — Ativos
   no padrão —, "+ Novo" na barra e a contagem à direita), a tabela no
-  `TabelaPadrao` e criar/editar no `PainelDeCadastro`. Exemplo: a aba Assuntos
+  `TabelaPadrao` e criar/editar na `JanelaDeCadastro` com `voltarPara` (era o
+  `PainelDeCadastro` até 18/12/2026, MEL-1473, lote 3). Exemplo: a aba Assuntos
   das solicitações (`app/(app)/admin/portal/assuntos.tsx`).
 
 ### Lista de ajustes

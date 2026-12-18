@@ -14,7 +14,7 @@ import { formatarNumero } from "@/lib/format";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { TODAS_AS_EMPRESAS, empresaNaUrl, idDaEscolha } from "@/lib/empresas/escolhaDaEmpresa";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import {
   DIMENSOES,
   MEDIDAS,

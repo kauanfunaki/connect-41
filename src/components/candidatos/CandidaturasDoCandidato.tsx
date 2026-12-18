@@ -28,7 +28,7 @@ const TOM_DA_FAIXA: Record<Faixa, TomDoSelo> = {
 
 const BOLINHA: Record<EstadoDaEtapa, string> = {
   feita: "bg-brand-solid border-brand-solid text-on-brand",
-  atual: "bg-surface border-brand shadow-[0_0_0_3px_var(--c41-focus-ring)]",
+  atual: "bg-surface border-brand shadow-foco",
   parou: "bg-surface-2 border-fg-muted text-fg-muted",
   futura: "bg-surface border-border-strong",
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
-import { InfoRow } from "@/components/empresas/InfoRow";
+import { ParesRotuloValor } from "@/components/ui/ParesRotuloValor";
 import { formatarReais } from "@/lib/format";
 import { classificacoesDaNota, type ParcelaDaReforma, type ReformaDaNota } from "@/lib/fiscal/reforma";
 
@@ -53,27 +53,35 @@ export function ReformaDaNotaBloco({ reforma }: { reforma: ReformaDaNota }) {
       espacoDaAcao="pr-4"
     >
       <div className="space-y-4 pb-1">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-3">
-          <InfoRow label="Base do IBS/CBS" value={reais(totais.base)} />
-          <InfoRow label="IBS estadual" value={reais(totais.ibsUf)} />
-          <InfoRow label="IBS municipal" value={reais(totais.ibsMun)} />
-          {temIs && <InfoRow label="Imposto Seletivo" value={reais(totais.impostoSeletivo)} />}
-          {totais.creditoPresumidoIbs !== null && Number(totais.creditoPresumidoIbs) > 0 && (
-            <InfoRow label="Crédito presumido de IBS" value={reais(totais.creditoPresumidoIbs)} />
-          )}
-          {totais.creditoPresumidoCbs !== null && Number(totais.creditoPresumidoCbs) > 0 && (
-            <InfoRow label="Crédito presumido de CBS" value={reais(totais.creditoPresumidoCbs)} />
-          )}
-          {totais.totalComTributos !== null && <InfoRow label="Total com os tributos" value={reais(totais.totalComTributos)} />}
-          {reforma.nbs && <InfoRow label="NBS" value={reforma.nbs} mono />}
-          {reforma.codigoTributacaoNacional && <InfoRow label="Código de tributação nacional" value={reforma.codigoTributacaoNacional} mono />}
-          {reforma.localidadeIncidencia && (
-            <InfoRow
-              label="Local de incidência"
-              value={[reforma.localidadeIncidencia.nome, reforma.localidadeIncidencia.codigo].filter(Boolean).join(" · ")}
-            />
-          )}
-        </div>
+        <ParesRotuloValor
+          disposicao="grade"
+          colunas="grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-3"
+          leitura
+          vazio="—"
+          pares={[
+            { rotulo: "Base do IBS/CBS", valor: reais(totais.base) },
+            { rotulo: "IBS estadual", valor: reais(totais.ibsUf) },
+            { rotulo: "IBS municipal", valor: reais(totais.ibsMun) },
+            { rotulo: "Imposto Seletivo", valor: temIs && reais(totais.impostoSeletivo) },
+            {
+              rotulo: "Crédito presumido de IBS",
+              valor: totais.creditoPresumidoIbs !== null && Number(totais.creditoPresumidoIbs) > 0 && reais(totais.creditoPresumidoIbs),
+            },
+            {
+              rotulo: "Crédito presumido de CBS",
+              valor: totais.creditoPresumidoCbs !== null && Number(totais.creditoPresumidoCbs) > 0 && reais(totais.creditoPresumidoCbs),
+            },
+            { rotulo: "Total com os tributos", valor: totais.totalComTributos !== null && reais(totais.totalComTributos) },
+            { rotulo: "NBS", valor: reforma.nbs || false, mono: true },
+            { rotulo: "Código de tributação nacional", valor: reforma.codigoTributacaoNacional || false, mono: true },
+            {
+              rotulo: "Local de incidência",
+              valor: reforma.localidadeIncidencia
+                ? [reforma.localidadeIncidencia.nome, reforma.localidadeIncidencia.codigo].filter(Boolean).join(" · ")
+                : false,
+            },
+          ]}
+        />
 
         {itens.length > 0 && (
           <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">

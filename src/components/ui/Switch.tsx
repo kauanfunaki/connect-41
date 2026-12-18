@@ -106,7 +106,7 @@ export function Switch({
       >
         <span
           aria-hidden
-          className={`inline-flex flex-shrink-0 items-center rounded-full border transition-colors motion-reduce:transition-none group-focus-visible:shadow-[0_0_0_3px_var(--c41-focus-ring)] ${TRILHO[size]} ${
+          className={`inline-flex flex-shrink-0 items-center rounded-full border transition-colors motion-reduce:transition-none group-focus-visible:shadow-foco ${TRILHO[size]} ${
             ligado ? "bg-brand-solid border-brand-solid" : "bg-surface-hover border-border-strong group-hover:border-fg-muted"
           }`}
         >

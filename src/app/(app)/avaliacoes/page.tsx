@@ -8,7 +8,7 @@ import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { NovoCiclo } from "@/components/avaliacoes/AddCicloForm";
 import { NovaCompetencia } from "@/components/avaliacoes/AddCompetenciaForm";
 import { EditarCompetenciaForm, usoDaCompetencia } from "@/components/avaliacoes/EditarCompetenciaForm";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { MenuDoRegistro } from "@/components/pessoas/MenuDoRegistro";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -272,9 +272,9 @@ export default async function AvaliacoesPage({ searchParams }: { searchParams: P
       )}
 
       {editando && (
-        <PainelDeCadastro titulo="Editar competência" voltarPara="/avaliacoes?aba=competencias" janela>
+        <JanelaDeCadastro titulo="Editar competência" voltarPara="/avaliacoes?aba=competencias" lugar="centro">
           <EditarCompetenciaForm action={atualizarCompetencia} competencia={editando} cancelHref="/avaliacoes?aba=competencias" />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

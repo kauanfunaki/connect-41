@@ -20,7 +20,7 @@ import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { COLUNA_PELO_CONTEUDO, CabecalhoDeAcoes, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { ArquivosDaNotaEmitida } from "@/components/bpo/ArquivosDaNotaEmitida";
 import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 
 export const dynamic = "force-dynamic";
 

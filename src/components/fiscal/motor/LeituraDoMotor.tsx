@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
-import { Loader2 } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
+import { Carregando } from "@/components/ui/Carregando";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
 import { colunasPresentes } from "@/lib/fiscal/previa/doMotor";
 import { rotuloDaColuna, valorDaCelula } from "@/lib/fiscal/motor/exibicao";
 import type { FalhaDaLeitura } from "@/lib/fiscal/motor/leitura";
-import { TabelaContabilDoMotor } from "@/components/contabil/TabelaContabil";
+import { TabelaDeDados } from "@/components/shared/TabelaDeDados";
 
 /** Códigos 422 de §11.0.9 e §2.1 que são situação do dado, não falha: aviso neutro. */
 const SITUACOES = new Set(["sem_arquivo", "uf_nao_suportada", "obrigacao_incompativel", "matriz_nao_cadastrada", "sem_estabelecimento"]);
@@ -33,19 +32,25 @@ export function ErroDaLeitura({ falha, hrefDeNovo }: { falha: FalhaDaLeitura; hr
   </Aviso></div>;
 }
 
-/** O que aparece enquanto uma leitura pesada (o arquivo inteiro do SPED) roda no motor. */
+/**
+ * O que aparece enquanto uma leitura pesada (o arquivo inteiro do SPED) roda no
+ * motor. Só a frase do motor: o desenho é o `Carregando` em bloco (18/12/2026,
+ * MEL-1473, lote 3).
+ */
 export function CarregandoLeituraPesada({ oQue }: { oQue: string }) {
-  return <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-md border border-border bg-surface-2 px-4 py-5 text-ui text-fg-secondary">
-    <Loader2 className="size-4 animate-spin" aria-hidden />
-    <span>Lendo {oQue} no motor SPED. O motor lê o arquivo gerado inteiro: pode levar até um minuto.</span>
-  </div>;
+  return <Carregando aparencia="bloco">Lendo {oQue} no motor SPED. O motor lê o arquivo gerado inteiro: pode levar até um minuto.</Carregando>;
 }
 
+/** A leitura comum do motor: o `Carregando` na linha, com a frase do motor. */
 export function CarregandoLeitura({ oQue }: { oQue: string }) {
-  return <p role="status" className="text-ui text-fg-secondary">Carregando {oQue} do motor SPED…</p>;
+  return <Carregando>Carregando {oQue} do motor SPED…</Carregando>;
 }
 
-/** "Voltar ao início" e "Próxima página" de uma lista com cursor na URL. */
+/**
+ * "Voltar ao início" e "Próxima página" de uma lista com cursor na URL. Não é
+ * o `Pagination` (18/12/2026, MEL-1473): o motor só devolve o cursor da
+ * próxima, então não há número de página nem "Anterior" — a volta é ao início.
+ */
 export function PaginacaoDoMotor({ temCursor, proximo, hrefInicio, hrefProxima }: { temCursor: boolean; proximo: string | null; hrefInicio: string; hrefProxima: (cursor: string) => string }) {
   if (!temCursor && !proximo) return null;
   return <div className="flex flex-wrap gap-3">
@@ -83,10 +88,13 @@ function celula(coluna: string, v: unknown): ReactNode {
  */
 export function TabelaLivre({ linhas, candidatas = [], vazio = "Nada a mostrar.", acoes, contabil = false }: { linhas: Record<string, unknown>[]; candidatas?: readonly string[]; vazio?: string; /** Na área do Contábil, a tabela dele (com busca), em vez da do Fiscal. */ contabil?: boolean; /** Uma coluna "Ações" no fim, por linha (as escritas de §13). */ acoes?: (linha: Record<string, unknown>) => ReactNode }) {
   const colunas = colunasPresentes(linhas, candidatas);
-  // As duas recebem todas as linhas: a do Fiscal desenha de 200 em 200 com o
-  // "Mostrar mais"; a do Contábil tem a busca e a lista dela.
-  const Tabela = contabil ? TabelaContabilDoMotor : TabelaFiscal;
-  return <Tabela vazio={vazio} descricaoVazio="" colunas={[...colunas.map(rotuloDaColuna), ...(acoes ? ["Ações"] : [])]} linhas={linhas.map((l, i) => ({ id: String(l.id ?? i), celulas: [...colunas.map((c) => celula(c, l[c])), ...(acoes ? [acoes(l)] : [])] }))} />;
+  // A `TabelaDeDados` com todas as linhas (18/12/2026, MEL-1473, lote 3): no
+  // Fiscal, de 200 em 200 com o "Mostrar mais"; no Contábil, com a barra do
+  // casco (a busca e a contagem) e páginas de 50, como as tabelas do Contábil.
+  const comum = { vazio, colunas: [...colunas.map(rotuloDaColuna), ...(acoes ? ["Ações"] : [])], linhas: linhas.map((l, i) => ({ id: String(l.id ?? i), celulas: [...colunas.map((c) => celula(c, l[c])), ...(acoes ? [acoes(l)] : [])] })) };
+  return contabil
+    ? <TabelaDeDados {...comum} busca={{}} rotulo={{ um: "registro", varios: "registros" }} />
+    : <TabelaDeDados {...comum} paginacao="mostrar-mais" porPagina={200} />;
 }
 
 const ehRegistro = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);

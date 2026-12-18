@@ -3,13 +3,13 @@ import { contribuicaoPatronal, faixasGravadas, vencimentoPatronal } from "@/lib/
 import { REGRAS_MOVEIS, dataNoAno, ehRegraMovel, feriadosDaEmpresa } from "@/lib/dp2/feriados";
 import { FERIADOS_DO_BRASIL } from "@/lib/dp2/feriadosDoBrasil";
 import { brl } from "@/lib/dp2/tela";
-import { SecaoDeConfiguracao, BlocosDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { Input } from "@/components/ui/Input";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { Select } from "@/components/ui/Select";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -83,10 +83,10 @@ export async function AbaSindical({ ctx, janela, ano: anoPedido }: { ctx: Contex
   ];
 
   return (
-    <BlocosDeConfiguracao>
-      <SecaoDeConfiguracao
+    <div className="flex flex-col gap-4">
+      <SecaoDaTela
         titulo="Contribuição sindical"
-        descricao="A patronal de janeiro, pela tabela do sindicato patronal sobre o capital, e a guia GRCSU. A dos empregados sai na competência do mês do desconto. O boleto com código de barras é emitido no site da Caixa com os dados do PDF."
+        ajuda="A patronal de janeiro, pela tabela do sindicato patronal sobre o capital, e a guia GRCSU. A dos empregados sai na competência do mês do desconto. O boleto com código de barras é emitido no site da Caixa com os dados do PDF."
         acao={<MenuDeLinks rotulo="Guias da contribuição sindical" itens={itensDoMenu} />}
       >
         <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={{ companyId: ctx.empresaId, bloco: "sindical" }} rotulo="Salvar contribuição" somenteLeitura={ctx.somenteLeitura}>
@@ -116,7 +116,7 @@ export async function AbaSindical({ ctx, janela, ano: anoPedido }: { ctx: Contex
             )}
           </div>
         </FormularioDoBloco>
-      </SecaoDeConfiguracao>
+      </SecaoDaTela>
 
       <Secao
         titulo="Feriados que valem aqui"
@@ -203,6 +203,6 @@ export async function AbaSindical({ ctx, janela, ano: anoPedido }: { ctx: Contex
           </FormularioDeDownload>
         </JanelaDaConfiguracao>
       )}
-    </BlocosDeConfiguracao>
+    </div>
   );
 }

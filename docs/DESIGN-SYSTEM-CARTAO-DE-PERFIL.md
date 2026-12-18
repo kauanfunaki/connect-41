@@ -65,7 +65,7 @@ tem campo para nada disso (o teste confere as chaves).
 
 ## Sua conta › "O que os colegas veem"
 
-Um bloco de configuração (`SecaoDeConfiguracao`) com a lista de ajustes
+Um bloco de configuração (`SecaoDaTela` com `ajuda`) com a lista de ajustes
 (`LinhaDeAjuste`) e o "Salvar" no pé; ao lado, em telas largas, a prévia do
 cartão como os colegas veem, mudando junto com as chaves.
 

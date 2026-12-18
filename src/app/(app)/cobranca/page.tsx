@@ -50,7 +50,7 @@ import { paginaDaUrl } from "@/lib/financeiro/paginaDeContas";
 import { Pagination } from "@/components/shared/Pagination";
 import { quebrarAcordo, desfazerAcordo } from "./actions";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { empresaNaUrl, type EscolhaDaEmpresa } from "@/lib/empresas/escolhaDaEmpresa";
 import { escopoFinanceiroDaEscolha, type EscopoDaEscolha } from "@/lib/empresas/escopoDaEscolha";

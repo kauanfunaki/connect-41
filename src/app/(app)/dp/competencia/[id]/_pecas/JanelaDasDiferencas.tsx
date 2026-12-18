@@ -8,7 +8,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { Input } from "@/components/ui/Input";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/RadioGroup";

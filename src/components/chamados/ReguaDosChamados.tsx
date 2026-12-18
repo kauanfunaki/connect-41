@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormFooter } from "@/components/ui/FormFooter";
-import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { Input } from "@/components/ui/Input";
 import { regua as salvarRegua } from "@/app/(app)/chamados/actions";
 import type { Regua } from "@/lib/chamados/regua";
@@ -49,11 +49,11 @@ export function ReguaDosChamados({ regua }: { regua: Regua }) {
   // Um cartão ao lado do de prazos, na mesma altura (04/12/2026, MEL-1070): os
   // quatro campos em duas colunas e o rodapé no pé do cartão.
   return (
-    <SecaoDeConfiguracao
+    <SecaoDaTela
       id="lembretes"
       titulo="Lembretes e fechamento"
-      descricao="Em dias úteis. O chamado que espera quem pediu recebe dois lembretes e, sem resposta, é resolvido por falta de retorno. O resolvido aceita a resposta de quem pediu (que o reabre) por alguns dias e depois fica fechado."
-      className="h-full"
+      ajuda="Em dias úteis. O chamado que espera quem pediu recebe dois lembretes e, sem resposta, é resolvido por falta de retorno. O resolvido aceita a resposta de quem pediu (que o reabre) por alguns dias e depois fica fechado."
+      className="h-full flex flex-col"
     >
       <form onSubmit={salvar} className="flex flex-1 flex-col">
         <fieldset disabled={busy} className="flex flex-1 flex-col gap-3">
@@ -88,6 +88,6 @@ export function ReguaDosChamados({ regua }: { regua: Regua }) {
           </div>
         </fieldset>
       </form>
-    </SecaoDeConfiguracao>
+    </SecaoDaTela>
   );
 }

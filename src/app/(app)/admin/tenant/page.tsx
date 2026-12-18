@@ -6,7 +6,7 @@ import { Selo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { BlocosDeConfiguracao, SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { CapaDePerfil, ChipDestaque } from "@/components/configuracoes/CapaDePerfil";
 import { LogoDaEmpresa } from "@/components/admin/LogoDaEmpresa";
 import { NomeDaEmpresa } from "@/components/admin/NomeDaEmpresa";
@@ -76,25 +76,25 @@ export default async function TenantPage() {
       {/* Um cartão por bloco, com a explicação no "?" do título (02/12/2026,
           melhoria-974, decisão 55): eram duas colunas, título e parágrafo à
           esquerda e o cartão com os campos à direita (escolha 1B de 15/10). */}
-      <BlocosDeConfiguracao>
+      <div className="flex flex-col gap-4">
         {isSuperAdmin && (
-          <SecaoDeConfiguracao titulo="Assinatura" descricao="O plano do catálogo e se o workspace está ativo.">
+          <SecaoDaTela titulo="Assinatura" ajuda="O plano do catálogo e se o workspace está ativo.">
             <AssinaturaDoTenantForm
               action={atualizarAssinaturaDoTenant}
               planos={planos.map((p) => ({ id: p.id, nome: p.name, ativo: p.active }))}
               planId={assinatura?.planId ?? null}
               active={tenant.active}
             />
-          </SecaoDeConfiguracao>
+          </SecaoDaTela>
         )}
 
         {/* A aparência do portal (21/10/2026): a cor do escritório, uma cor por
             grupo de telas (no jeito do Omie) e o logo no menu. O `id` é o destino
             do link da Administração › Portal do cliente. */}
-        <SecaoDeConfiguracao
+        <SecaoDaTela
           id="aparencia-do-portal"
           titulo="Aparência"
-          descricao="A cor que os clientes do escritório veem no portal, e uma cor para cada grupo de telas — no portal e no Connect da equipe. A prévia mostra os dois temas antes de salvar."
+          ajuda="A cor que os clientes do escritório veem no portal, e uma cor para cada grupo de telas — no portal e no Connect da equipe. A prévia mostra os dois temas antes de salvar."
         >
           {leituraDaAparencia.situacao === "sem-tabela" && <Aviso tom="atencao">{FALTA_ATUALIZAR_O_BANCO_DA_APARENCIA}</Aviso>}
           {leituraDaAparencia.situacao === "erro" && (
@@ -106,18 +106,18 @@ export default async function TenantPage() {
             escritorio={leituraDaAparencia.escritorio}
             bloqueado={leituraDaAparencia.situacao !== "ok"}
           />
-        </SecaoDeConfiguracao>
+        </SecaoDaTela>
 
         {/* O contabilista padrão (06/11/2026): vem preenchido no cadastro de
             empresa nova, na etapa SPED fiscal. Cada escritório configura o seu. */}
-        <SecaoDeConfiguracao
+        <SecaoDaTela
           id="contabilista-padrao"
           titulo="Contabilista responsável"
-          descricao="Quem assina o SPED das empresas que não têm um contabilista próprio no cadastro. Já vem preenchido em empresa nova."
+          ajuda="Quem assina o SPED das empresas que não têm um contabilista próprio no cadastro. Já vem preenchido em empresa nova."
         >
           <ContabilistaPadraoForm action={salvarContabilistaPadrao} valor={contabilista} />
-        </SecaoDeConfiguracao>
-      </BlocosDeConfiguracao>
+        </SecaoDaTela>
+      </div>
     </PageContainer>
   );
 }

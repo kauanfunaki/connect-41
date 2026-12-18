@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/ui/PageHeader";
-import { BlocosDeConfiguracao, SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { notFound } from "next/navigation";
 import { Mail, ShieldCheck } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
@@ -140,32 +140,32 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
 
       {/* Um cartão por bloco, com a explicação no "?" do título (02/12/2026,
           melhoria-974, decisão 55) — o desenho das outras configurações. */}
-      <BlocosDeConfiguracao>
-        <SecaoDeConfiguracao titulo="Segurança" descricao="Troque a sua senha de acesso ao Connect.">
+      <div className="flex flex-col gap-4">
+        <SecaoDaTela titulo="Segurança" ajuda="Troque a sua senha de acesso ao Connect.">
           <AlterarSenhaForm action={alterarMinhaSenha} />
-        </SecaoDeConfiguracao>
+        </SecaoDaTela>
 
-        <SecaoDeConfiguracao id="aniversario" titulo="Aniversário" descricao="Para a abertura do dia lembrar o seu aniversário. Só dia e mês. Os colegas só veem se você ligar em “O que os colegas veem”.">
+        <SecaoDaTela id="aniversario" titulo="Aniversário" ajuda="Para a abertura do dia lembrar o seu aniversário. Só dia e mês. Os colegas só veem se você ligar em “O que os colegas veem”.">
           <SeuAniversario aniversario={me.birthdayMonthDay} daFicha={mesDiaDoNascimento(ficha?.birthDate)} action={salvarMeuAniversario} />
-        </SecaoDeConfiguracao>
+        </SecaoDaTela>
 
         {/* O cartão de perfil (08/12/2026, FUN-1193): o que os colegas veem
             ao clicar no seu nome ou na sua foto. Tudo nasce desligado, e só
             você liga. */}
-        <SecaoDeConfiguracao
+        <SecaoDaTela
           id="o-que-os-colegas-veem"
           titulo="O que os colegas veem"
-          descricao="Ao clicar no seu nome ou na sua foto, os colegas do escritório veem um cartão com a sua foto, o seu nome, os seus setores e as suas conquistas mais raras da Academia (se você aparece no ranking). O resto só aparece se você ligar aqui."
+          ajuda="Ao clicar no seu nome ou na sua foto, os colegas do escritório veem um cartão com a sua foto, o seu nome, os seus setores e as suas conquistas mais raras da Academia (se você aparece no ranking). O resto só aparece se você ligar aqui."
         >
           <OQueOsColegasVeem opcoes={opcoesDoPerfil} valores={valoresDoPerfil} cartao={cartaoDeHoje} action={salvarOQueOsColegasVeem} />
-        </SecaoDeConfiguracao>
+        </SecaoDaTela>
 
         {github && (
-          <SecaoDeConfiguracao id="github" titulo="GitHub" descricao="Sua conta do GitHub, para o painel de contribuições mostrar o seu nome ao lado do login.">
+          <SecaoDaTela id="github" titulo="GitHub" ajuda="Sua conta do GitHub, para o painel de contribuições mostrar o seu nome ao lado do login.">
             <ContaGithub view={github} retorno={typeof params.github === "string" ? params.github : undefined} desvincular={desvincularGithub} />
-          </SecaoDeConfiguracao>
+          </SecaoDaTela>
         )}
-      </BlocosDeConfiguracao>
+      </div>
 
       {/* Os tokens de acesso saíram (MEL-957, 02/12/2026, escolha P4 · D2):
           ficam no "Configurar" › "Conectar IA" do Controle interno (MEL-1050, 04/12/2026). */}

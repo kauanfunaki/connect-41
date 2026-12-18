@@ -41,7 +41,7 @@ export function Input({ error = false, icon, prefix, suffix, direita, compact = 
         className={`flex items-stretch ${largura} ${compact ? "h-8" : "h-9"} rounded-md border bg-input-bg overflow-hidden transition-colors ${
           error
             ? "border-danger focus-within:shadow-[0_0_0_3px_var(--c41-danger-bg)]"
-            : "border-border-strong focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)]"
+            : "border-border-strong focus-within:border-brand focus-within:shadow-foco"
         } has-[:disabled]:opacity-[var(--c41-disabled-op)] ${className}`.trim()}
       >
         {/* O ícone também aqui (07/10/2026): sem ele, a senha com o olho perdia
@@ -85,7 +85,7 @@ export function Input({ error = false, icon, prefix, suffix, direita, compact = 
       className={`${largura} ${sizeClass} ${icon ? "pl-9" : "px-3"} pr-3 rounded-md border bg-input-bg text-fg placeholder:text-fg-muted outline-none transition-colors ${
         error
           ? "border-danger focus:shadow-[0_0_0_3px_var(--c41-danger-bg)]!"
-          : "border-border-strong focus:border-brand focus:shadow-[0_0_0_3px_var(--c41-focus-ring)]"
+          : "border-border-strong focus:border-brand focus:shadow-foco"
       } ${readOnly ? "bg-transparent border-dashed" : ""} disabled:opacity-[var(--c41-disabled-op)] ${className}`.trim()}
       {...rest}
     />

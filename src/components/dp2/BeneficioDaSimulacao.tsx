@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 /**
  * Um benefício do "Simular custo" (15/12/2026, MEL-1349): a caixa de marcar e,

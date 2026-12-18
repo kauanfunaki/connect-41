@@ -18,7 +18,7 @@ import { useToastSeHouver } from "@/components/ui/Toast";
 import type { AcaoDoDp2, EstadoDoDp2 } from "@/components/dp2/Formulario";
 import { TIPOS_DE_PARCELAMENTO } from "@/lib/dp2/parcelamentos";
 import { criarParcelamentoAction, excluirParcelamentoAction, pagarParcelaAction } from "@/app/(app)/dp/actions";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 /**
  * Os parcelamentos de encargos no Painel do DP (09/12/2026, MEL-1280, escolha

@@ -16,7 +16,7 @@ import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { CarregarPlanoPadrao } from "@/components/admin/CarregarPlanoPadrao";
 import { rotuloDoGrupo } from "@/lib/dre/estrutura";
 import { grupoDeTexto } from "@/lib/dre/mapeamento";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { FinanceCategoryForm } from "@/components/admin/FinanceCategoryForm";
 import { alternarCategoria, atualizarCategoria, criarCategoria } from "./actions";
 
@@ -36,7 +36,7 @@ const LADOS = [
 export default async function PlanoDeContasPage({ searchParams }: { searchParams: Promise<{ novo?: string; editar?: string }> }) {
   const ctx = await getAuthContext();
   if (!isFullWrite(ctx.role)) notFound();
-  // Criar e editar no painel ao lado (escolha 2B, 20/10/2026) — ver `PainelDeCadastro`.
+  // Criar e editar no painel ao lado (escolha 2B, 20/10/2026) — ver `JanelaDeCadastro`.
   const { novo, editar } = await searchParams;
 
   const prisma = getPrisma();
@@ -213,19 +213,19 @@ export default async function PlanoDeContasPage({ searchParams }: { searchParams
       )}
 
       {novo === "1" && (
-        <PainelDeCadastro titulo="Nova categoria" voltarPara="/admin/plano-de-contas">
+        <JanelaDeCadastro titulo="Nova categoria" voltarPara="/admin/plano-de-contas">
           <FinanceCategoryForm action={criarCategoria} cancelHref="/admin/plano-de-contas" />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
       {emEdicao && (
-        <PainelDeCadastro titulo="Editar categoria" voltarPara="/admin/plano-de-contas">
+        <JanelaDeCadastro titulo="Editar categoria" voltarPara="/admin/plano-de-contas">
           <FinanceCategoryForm
             key={emEdicao.id}
             action={atualizarCategoria}
             cancelHref="/admin/plano-de-contas"
             defaultValues={{ id: emEdicao.id, name: emEdicao.name, kind: emEdicao.kind, dreGroup: emEdicao.dreGroup }}
           />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

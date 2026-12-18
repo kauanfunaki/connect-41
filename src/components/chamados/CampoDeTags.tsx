@@ -46,7 +46,7 @@ export function CampoDeTags({ id, valor, onChange, disabled = false }: { id: str
       onChange(valor.slice(0, -1));
     }
   }
-  return <div className={`flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-md border border-border-strong bg-input-bg px-2 py-1 transition-colors focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)] ${disabled ? "cursor-not-allowed opacity-[var(--c41-disabled-op)]" : ""}`}>
+  return <div className={`flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-md border border-border-strong bg-input-bg px-2 py-1 transition-colors focus-within:border-brand focus-within:shadow-foco ${disabled ? "cursor-not-allowed opacity-[var(--c41-disabled-op)]" : ""}`}>
     {valor.length > 0 && <ul aria-label="Tags" className="contents">{valor.map(tag => <li key={tag} className="inline-flex max-w-full">
       <EtiquetaRemovivel variante="tag" titulo={tag} disabled={disabled} rotuloDoTirar={`Tirar a tag ${tag}`} aoTirar={() => onChange(valor.filter(t => t !== tag))}>{tag}</EtiquetaRemovivel>
     </li>)}</ul>}

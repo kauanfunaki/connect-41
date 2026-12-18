@@ -12,7 +12,7 @@ import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
-import { InfoRow } from "@/components/empresas/InfoRow";
+import { ParesRotuloValor } from "@/components/ui/ParesRotuloValor";
 import { ConversaDaPendencia } from "@/components/pendencias/ConversaDaPendencia";
 import { ResponderNaConversa } from "@/components/pendencias/ResponderNaConversa";
 import { AreaDaConversa } from "@/components/shared/AreaDaConversa";
@@ -125,40 +125,48 @@ export default async function SolicitacaoPage({
         painel={
           <Card className="p-4 flex flex-col gap-4">
             <h2 className="text-card-title font-semibold text-fg">Solicitação</h2>
-            {/* Os fatos no par rótulo/valor das fichas (`InfoRow`), um embaixo
-                do outro no painel. */}
-            <div className="flex flex-col gap-3">
-              <InfoRow label="Aberta por" value={`${s.abertaPor} · ${formatInstantDateTime(s.abertaEm)}`} />
-              <InfoRow label="Responsável" value={s.responsavel?.nome ?? "Ninguém assumiu"} />
-              <InfoRow
-                label={s.respondidaEm ? "Primeira resposta" : "Resposta prometida até"}
-                value={s.respondidaEm ? formatInstantDateTime(s.respondidaEm) : formatInstantDate(s.prazo)}
-                mono
-              />
-              {!aberta && s.encerradaEm && (
-                <InfoRow label="Encerrada" value={`${formatInstantDateTime(s.encerradaEm)}${s.encerradaPor ? ` · ${s.encerradaPor}` : " · pelo cliente"}`} />
-              )}
-              {/* O cartão no quadro do setor, quando o assunto liga (09/11/2026).
-                  Quem não vê o setor da lista lê onde ele está, sem o link. */}
-              {cartao && (
-                <InfoRow label="Cartão no quadro">
-                  <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                    {canViewSector(ctx, cartao.sectorCode) ? (
-                      <Link href={cartao.href} title={`Abrir o cartão em ${cartao.lista}`} className="inline-flex items-center gap-1.5 text-brand hover:underline min-w-0 max-w-full">
-                        <SquareKanban size={14} aria-hidden className="flex-shrink-0" />
-                        <span className="truncate">{cartao.lista}</span>
-                      </Link>
-                    ) : (
-                      <span title={cartao.lista} className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
-                        <SquareKanban size={14} aria-hidden className="flex-shrink-0 text-fg-muted" />
-                        <span className="truncate">{cartao.lista}</span>
-                      </span>
-                    )}
-                    <Selo tom={TOM_DA_ETAPA[cartao.colunaTipo]}>{cartao.coluna}</Selo>
-                  </span>
-                </InfoRow>
-              )}
-            </div>
+            {/* Os fatos no par rótulo/valor das fichas (`ParesRotuloValor` em
+                grade, de uma coluna), um embaixo do outro no painel. */}
+            <ParesRotuloValor
+              disposicao="grade"
+              colunas="grid-cols-1 gap-y-3"
+              leitura
+              vazio="—"
+              pares={[
+                { rotulo: "Aberta por", valor: `${s.abertaPor} · ${formatInstantDateTime(s.abertaEm)}` },
+                { rotulo: "Responsável", valor: s.responsavel?.nome ?? "Ninguém assumiu" },
+                {
+                  rotulo: s.respondidaEm ? "Primeira resposta" : "Resposta prometida até",
+                  valor: s.respondidaEm ? formatInstantDateTime(s.respondidaEm) : formatInstantDate(s.prazo),
+                  mono: true,
+                },
+                {
+                  rotulo: "Encerrada",
+                  valor: !aberta && s.encerradaEm ? `${formatInstantDateTime(s.encerradaEm)}${s.encerradaPor ? ` · ${s.encerradaPor}` : " · pelo cliente"}` : false,
+                },
+                // O cartão no quadro do setor, quando o assunto liga (09/11/2026).
+                // Quem não vê o setor da lista lê onde ele está, sem o link.
+                {
+                  rotulo: "Cartão no quadro",
+                  valor: cartao ? (
+                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                      {canViewSector(ctx, cartao.sectorCode) ? (
+                        <Link href={cartao.href} title={`Abrir o cartão em ${cartao.lista}`} className="inline-flex items-center gap-1.5 text-brand hover:underline min-w-0 max-w-full">
+                          <SquareKanban size={14} aria-hidden className="flex-shrink-0" />
+                          <span className="truncate">{cartao.lista}</span>
+                        </Link>
+                      ) : (
+                        <span title={cartao.lista} className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+                          <SquareKanban size={14} aria-hidden className="flex-shrink-0 text-fg-muted" />
+                          <span className="truncate">{cartao.lista}</span>
+                        </span>
+                      )}
+                      <Selo tom={TOM_DA_ETAPA[cartao.colunaTipo]}>{cartao.coluna}</Selo>
+                    </span>
+                  ) : false,
+                },
+              ]}
+            />
             {podeAgir && (
               <div className="border-t border-border-soft pt-3">
                 <AcoesDaSolicitacao

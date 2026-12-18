@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { LugarDaAcao } from "@/components/shared/AcaoNoAlto";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { isModuleEnabled } from "@/lib/modules";

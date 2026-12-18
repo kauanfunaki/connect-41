@@ -94,3 +94,27 @@ aberto de outra frente naquele dia (entre eles Chamados, a atividade das
 Transferências e do Quadro, a Conciliação de compras do Contábil Core e o Chat
 de IA) e os das outras frentes do MEL-1083 (Tags do candidato, Configurações ›
 Assinaturas, `/ops`): entram quando esses PRs fecharem.
+
+## Carregando (18/12/2026, MEL-1473, lote 3)
+
+O vazio tem um irmão: o estado de quem ainda está lendo. A frase
+"Carregando…" é o `Carregando` (`src/components/ui/Carregando.tsx`), com
+`role="status"` para o leitor de tela avisar. Duas aparências:
+
+- **Na linha** (padrão): a frase solta em `text-ui` secundário. É o
+  `fallback` do `Suspense` que troca uma parte da tela (uma aba, a tabela).
+- **Em bloco** (`aparencia="bloco"`): a frase com o giro, numa caixa de apoio.
+  Para a leitura que demora mais que alguns segundos, em que a pessoa precisa
+  ver que algo anda; a frase diz quanto pode demorar.
+
+A frase diz o que está sendo lido ("Carregando o acervo do motor SPED…"), não
+só "Carregando…". O esqueleto da página inteira continua sendo o
+`ListPageSkeleton` e o `SkeletonParts`; a barra que corre sob o título, a
+`BarraAndando`.
+
+As duas cópias do motor fiscal (`CarregandoLeitura` e
+`CarregandoLeituraPesada`, em `components/fiscal/motor/LeituraDoMotor.tsx`)
+ficaram só com a frase do motor e chamam o `Carregando`. O `CarregandoOInicio`
+do Início não é cópia: ele escolhe entre a abertura do dia e o esqueleto no
+`loading.tsx`, e continua lá. Os outros "Carregando…" soltos das telas (cerca
+de 50) passam para o `Carregando` no lote 6 da padronização.

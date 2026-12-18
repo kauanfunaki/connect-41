@@ -13,7 +13,7 @@ import { Select } from "@/components/ui/Select";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela, type OpcaoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { CartoesNoCelular, TabelaNoDesktop, TabelaPadrao, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";

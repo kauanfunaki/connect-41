@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Selo } from "@/components/ui/Selo";
 import { DocumentUploadForm } from "@/components/documents/DocumentUploadForm";
-import { IconeDoArquivo } from "./IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type DocumentoDaFicha = {
@@ -68,7 +68,7 @@ export function DocumentosDoCandidato({ personId, documentos, resumo, podeAnexar
           <ul className="divide-y divide-border border-t border-border">
             {documentos.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
-                <IconeDoArquivo nome={d.fileName} />
+                <IconeDoArquivo nome={d.fileName} aparencia="etiqueta" />
                 <div className="min-w-0 flex-1 basis-40">
                   <a
                     href={`/api/documents/${d.id}`}

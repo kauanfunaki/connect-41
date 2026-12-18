@@ -8,7 +8,7 @@ import { CabecalhoDasConfiguracoesDoQuadro } from "@/components/kanban/Cabecalho
 import { contagensDasConfiguracoes } from "@/lib/kanban/configuracoesDoQuadroServidor";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { AcoesDoItem } from "@/components/admin/AcoesDoItem";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { TagForm } from "@/components/admin/TagForm";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canManageSector, podeExcluir } from "@/lib/auth/context";
@@ -103,19 +103,19 @@ export default async function TagsDoSetorPage({
       )}
 
       {novo === "1" && (
-        <PainelDeCadastro titulo="Nova tag" voltarPara={aqui}>
+        <JanelaDeCadastro titulo="Nova tag" voltarPara={aqui}>
           <TagForm action={criarTag.bind(null, code)} cancelHref={aqui} />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
       {emEdicao && (
-        <PainelDeCadastro titulo="Editar tag" voltarPara={aqui}>
+        <JanelaDeCadastro titulo="Editar tag" voltarPara={aqui}>
           <TagForm
             key={emEdicao.id}
             action={atualizarTag}
             cancelHref={aqui}
             defaultValues={{ id: emEdicao.id, name: emEdicao.name, color: emEdicao.color }}
           />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

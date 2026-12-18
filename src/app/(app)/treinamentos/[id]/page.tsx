@@ -9,7 +9,7 @@ import { canManageSector, podeExcluir } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { MenuDoRegistro } from "@/components/pessoas/MenuDoRegistro";
 import { atualizarTreinamento, excluirTreinamento } from "../actions";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { TrainingForm } from "@/components/treinamentos/TrainingForm";
 import { AcoesDoTreinamento } from "@/components/treinamentos/AcoesDoTreinamento";
 import { NovaTurma } from "@/components/treinamentos/AddTurmaForm";
@@ -171,7 +171,7 @@ export default async function TreinamentoPage({
       </ListaComTitulo>
 
       {canManage && editar === "1" && (
-        <PainelDeCadastro titulo="Editar treinamento" voltarPara={`/treinamentos/${id}`} janela>
+        <JanelaDeCadastro titulo="Editar treinamento" voltarPara={`/treinamentos/${id}`} lugar="centro">
           <TrainingForm
             action={atualizarTreinamento}
             cancelHref={`/treinamentos/${id}`}
@@ -184,7 +184,7 @@ export default async function TreinamentoPage({
               active: training.active,
             }}
           />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </PageContainer>
   );

@@ -7,7 +7,7 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Card } from "@/components/ui/Card";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
-import { InfoRow } from "@/components/empresas/InfoRow";
+import { ParesRotuloValor } from "@/components/ui/ParesRotuloValor";
 import { getAuthContext, canActOnSector, canManageSector, canViewSector, podeExcluir } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { obterDocumento, documentosPorChave } from "@/lib/fiscal/data";
@@ -290,25 +290,28 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
 
           <Card className="p-5">
             <h2 className="sr-only">Documento</h2>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-              <InfoRow label="Chave de acesso" value={doc.accessKey} mono className="sm:col-span-2" />
-              <InfoRow
-                label="Origem"
-                value={
-                  doc.origin === "SPED" && doc.completude === "PARCIAL"
-                    ? `${ORIGEM_LABEL[doc.origin]} · linha parcial`
-                    : ORIGEM_LABEL[doc.origin]
-                }
-              />
-              {/* O antigo cartão "Registro", que só tinha esta frase. */}
-              {doc.uploadedBy && (
-                <InfoRow label="Registro" value={`Subido por ${doc.uploadedBy.name} em ${formatInstantDate(doc.createdAt)}`} />
-              )}
-              {finalidade && <InfoRow label="Finalidade" value={FINALIDADE_LABEL[finalidade]} />}
-              {ajusteIbsCbs && <InfoRow label={finalidade === "5" ? "Motivo do crédito" : "Motivo do débito"} value={motivo ?? "Não informado no XML"} />}
-              {doc.valorIbs !== null && <InfoRow label="IBS" value={formatarReais(Number(doc.valorIbs))} />}
-              {doc.valorCbs !== null && <InfoRow label="CBS" value={formatarReais(Number(doc.valorCbs))} />}
-            </div>
+            <ParesRotuloValor
+              disposicao="grade"
+              colunas="grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2"
+              leitura
+              vazio="—"
+              pares={[
+                { rotulo: "Chave de acesso", valor: doc.accessKey, mono: true, className: "sm:col-span-2" },
+                {
+                  rotulo: "Origem",
+                  valor:
+                    doc.origin === "SPED" && doc.completude === "PARCIAL"
+                      ? `${ORIGEM_LABEL[doc.origin]} · linha parcial`
+                      : ORIGEM_LABEL[doc.origin],
+                },
+                // O antigo cartão "Registro", que só tinha esta frase.
+                { rotulo: "Registro", valor: doc.uploadedBy ? `Subido por ${doc.uploadedBy.name} em ${formatInstantDate(doc.createdAt)}` : false },
+                { rotulo: "Finalidade", valor: finalidade ? FINALIDADE_LABEL[finalidade] : false },
+                { rotulo: finalidade === "5" ? "Motivo do crédito" : "Motivo do débito", valor: ajusteIbsCbs ? (motivo ?? "Não informado no XML") : false },
+                { rotulo: "IBS", valor: doc.valorIbs !== null ? formatarReais(Number(doc.valorIbs)) : false },
+                { rotulo: "CBS", valor: doc.valorCbs !== null ? formatarReais(Number(doc.valorCbs)) : false },
+              ]}
+            />
             {chavesReferenciadas.length > 0 && (
               <div className="mt-4 border-t border-border-soft pt-4">
                 <h3 className="text-helper text-fg-muted mb-2">

@@ -6,7 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { useToastSeHouver } from "@/components/ui/Toast";
 import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import type { AcaoDoDp2, EstadoDoDp2 } from "@/components/dp2/Formulario";

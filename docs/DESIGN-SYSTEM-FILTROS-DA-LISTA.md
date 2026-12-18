@@ -225,6 +225,14 @@ dias recentes (Auditoria) fica com os atalhos de dia.
   (`FiltroDaEmpresa`) e a abrangência do SPED local. Mudam a área inteira, não
   cortam uma lista. A raiz e o estabelecimento do motor SPED (`FiltroDoMotor`)
   e a competência saíram daqui em 07/12/2026: ver "Filtros de data", abaixo.
+  - O `FiltroDaEmpresa` mora em `src/components/shared/FiltroDaEmpresa.tsx`
+    desde 18/12/2026 (MEL-1473, lote 3); antes ficava em `components/empresas`.
+    É a fileira dos filtros logo abaixo do cabeçalho, ligada à faixa
+    "Trabalhando em": confere a empresa em foco, avisa quando o endereço pedia
+    outra e, sem empresa, dá o lugar da escolha (`EscolhaAEmpresa`). A faixa
+    em si (`FaixaDoFoco`) e os botões do foco continuam em `components/empresas`,
+    porque chamam as Server Actions do foco; o `FiltroDaEmpresa` só os usa.
+    Tela que mostra uma empresa por vez parte dele; não monta a fileira à mão.
 - **Navegação** com cara de seletor (a obrigação da apuração, em
   `Apuracoes.tsx`, troca de rota) — é aba.
 - **Campo de formulário** (o regime no Simulador do Valora) e **modo de

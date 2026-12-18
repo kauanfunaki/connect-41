@@ -59,7 +59,7 @@ import {
 } from "@/app/(app)/dp/actions";
 import { CampoDeColaborador, CampoDeDataObrigatoria, Grade } from "./campos";
 import { ativoComContrato, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 const TIPOS: Record<string, string> = {
   ADVERTENCIA: "Advertência",

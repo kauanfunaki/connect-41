@@ -15,7 +15,7 @@ import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { Pagination } from "@/components/shared/Pagination";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { ImportarDaDominio } from "@/components/contabil/ImportarDaDominio";
 import { AvisosDaDemonstracao, SecaoDaDemonstracao, TabelaDaDemonstracao } from "@/components/contabil/DemonstracoesDoBalancete";

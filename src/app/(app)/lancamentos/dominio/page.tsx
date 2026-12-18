@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { DeParaDaDominio, type GrupoDoDePara } from "@/components/financeiro/dominio/DeParaDaDominio";

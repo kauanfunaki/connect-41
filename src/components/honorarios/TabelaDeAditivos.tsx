@@ -12,7 +12,7 @@ import type { SinalAssinatura } from "@/lib/honorarios/regras/auditAditivosClass
 import type { StatusAditivo } from "@/lib/honorarios/regras/auditAditivosStatus";
 import { AvisoDistrato, linhasDoDistrato } from "./AvisoDistrato";
 import { caminhoDaPasta, useCopiarCaminho } from "./CopiarCaminho";
-import { IconeDoArquivo } from "./ArquivoDaPasta";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import {
   AcoesDaLinha,
   NomeQueAbre,
@@ -49,7 +49,7 @@ function Arquivos({ arquivos }: { arquivos: ArquivoResumo[] }) {
     <ul className="space-y-1.5">
       {arquivos.map((a) => (
         <li key={`${a.nomePasta}/${a.caminhoRelativo}`} className="flex items-start gap-2">
-          <IconeDoArquivo formato={a.formato} />
+          <IconeDoArquivo formato={a.formato} size={14} className="mt-0.5" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-fg" title={a.caminhoRelativo}>
               {a.nome}

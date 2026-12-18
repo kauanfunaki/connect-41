@@ -11,7 +11,7 @@ import { responder } from "@/app/(app)/chamados/actions";
 import { FORMATOS } from "@/lib/chamados/formatos";
 import { tamanhoDoArquivo } from "@/lib/chamados/linhaDoTempo";
 import { caixaAberta, resumoDoRascunho, type EventoDaCaixa } from "@/lib/chamados/caixaDeMensagem";
-import { IconeDoArquivo } from "./LinhaDoTempo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { uploadComProgresso } from "@/lib/uploadComProgresso";
 
 const LIMITE = 10 * 1024 * 1024, ACEITOS = FORMATOS.split(","), ALTURA_MAXIMA = 320, ALTURA_RECOLHIDA = 24;
@@ -88,7 +88,7 @@ export function CaixaDeMensagem({ chamado, podeInterno, abertaInicial = false }:
   }
   const resumo = resumoDoRascunho(rascunho);
   const moldura = aberta
-    ? `space-y-2 p-3 focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)] ${interno ? "border-warning/40 bg-warning/5" : "border-border-strong bg-surface"}`
+    ? `space-y-2 p-3 focus-within:border-brand focus-within:shadow-foco ${interno ? "border-warning/40 bg-warning/5" : "border-border-strong bg-surface"}`
     : "border-border-strong bg-input-bg py-2 pl-3 pr-1.5 hover:border-brand/50";
   return <form onSubmit={e => { e.preventDefault(); void enviar(); }} className={`rounded-lg border transition-colors ${moldura}`}>
     {/* A linha inteira recebe o clique, não só o texto: clicar na margem também começa a resposta. */}
@@ -110,7 +110,7 @@ export function CaixaDeMensagem({ chamado, podeInterno, abertaInicial = false }:
       </>}
     </div>
     <input ref={seletor} type="file" multiple accept={FORMATOS} hidden aria-hidden tabIndex={-1} onChange={e => { adicionar([...e.target.files ?? []]); e.target.value = ""; }} />
-    {aberta && !!arquivos.length && <ul aria-label="Arquivos para enviar" className="flex flex-wrap gap-2">{arquivos.map(a => <li key={a.id} className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-surface-hover py-1 pl-2 pr-1 text-helper text-fg-secondary"><IconeDoArquivo nome={a.file.name} /><span className="min-w-0 truncate text-fg">{a.file.name}</span><span className="shrink-0 text-fg-muted">{tamanhoDoArquivo(a.file.size)}</span>{busy && !a.enviado && progresso[a.id] !== undefined && <span role="status" className="shrink-0 tabular-nums text-brand">{progresso[a.id]}%</span>}{!a.enviado && <button type="button" disabled={busy} aria-label={`Retirar ${a.file.name}`} onClick={() => setArquivos(lista => lista.filter(x => x.id !== a.id))} className="inline-flex size-5 shrink-0 items-center justify-center rounded text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"><X size={12} /></button>}</li>)}</ul>}
+    {aberta && !!arquivos.length && <ul aria-label="Arquivos para enviar" className="flex flex-wrap gap-2">{arquivos.map(a => <li key={a.id} className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-surface-hover py-1 pl-2 pr-1 text-helper text-fg-secondary"><IconeDoArquivo nome={a.file.name} size={14} /><span className="min-w-0 truncate text-fg">{a.file.name}</span><span className="shrink-0 text-fg-muted">{tamanhoDoArquivo(a.file.size)}</span>{busy && !a.enviado && progresso[a.id] !== undefined && <span role="status" className="shrink-0 tabular-nums text-brand">{progresso[a.id]}%</span>}{!a.enviado && <button type="button" disabled={busy} aria-label={`Retirar ${a.file.name}`} onClick={() => setArquivos(lista => lista.filter(x => x.id !== a.id))} className="inline-flex size-5 shrink-0 items-center justify-center rounded text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"><X size={12} /></button>}</li>)}</ul>}
     {aberta && <div className="flex flex-wrap items-center gap-2">
       <IconButton title="Anexar arquivos" disabled={busy} onClick={() => seletor.current?.click()}><Paperclip size={16} /></IconButton>
       {podeInterno && <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-helper text-fg-secondary hover:bg-surface-hover"><Checkbox checked={interno} disabled={busy || subiu} onChange={e => setInterno(e.target.checked)} /><Lock size={13} aria-hidden className={interno ? "text-warning-fg" : "text-fg-muted"} />Somente a equipe</label>}

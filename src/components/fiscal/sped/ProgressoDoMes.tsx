@@ -9,7 +9,7 @@ import { SkeletonBlocks } from "@/components/shared/SkeletonParts";
 import { CoberturaDoMesDaEmpresa, CoberturaNoAno } from "@/components/fiscal/motor/CoberturaDoMes";
 import { ApurarCobertura } from "@/components/fiscal/motor/EscritasDocumentos";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
-import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { doMotor } from "@/lib/fiscal/motor/leitura";
 import { escritaNaTela } from "@/lib/fiscal/motor/permissoes";

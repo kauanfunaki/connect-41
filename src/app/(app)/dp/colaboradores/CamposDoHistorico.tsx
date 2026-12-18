@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";

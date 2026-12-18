@@ -14,7 +14,7 @@ import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDa
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { AcoesDoAssunto } from "@/components/admin/AcoesDoAssunto";
-import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { AssuntoForm } from "@/components/admin/AssuntoForm";
 import { alternarAssunto, atualizarAssunto, criarAssunto } from "../assuntos/actions";
 
@@ -36,7 +36,7 @@ const FILTRO_DA_SITUACAO: CampoDeFiltro = {
  * lista em cartão com tudo numa frase; agora é a tabela padrão das
  * Configurações: busca, Filtros com a situação (Ativos no padrão), a contagem
  * à direita e "+ Novo assunto" na barra. Criar e editar continuam no painel ao
- * lado (`PainelDeCadastro`, escolha 2B de 20/10/2026).
+ * lado (`JanelaDeCadastro`, escolha 2B de 20/10/2026).
  *
  * Nascem com a lista padrão na primeira visita.
  */
@@ -150,12 +150,12 @@ export async function AbaDosAssuntos({
       </CascoDaTabela>
 
       {novo && (
-        <PainelDeCadastro titulo="Novo assunto" voltarPara={HREF_DOS_ASSUNTOS}>
+        <JanelaDeCadastro titulo="Novo assunto" voltarPara={HREF_DOS_ASSUNTOS}>
           <AssuntoForm action={criarAssunto} cancelHref={HREF_DOS_ASSUNTOS} setores={setores} listas={listas} />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
       {emEdicao && (
-        <PainelDeCadastro titulo="Editar assunto" voltarPara={HREF_DOS_ASSUNTOS}>
+        <JanelaDeCadastro titulo="Editar assunto" voltarPara={HREF_DOS_ASSUNTOS}>
           <AssuntoForm
             key={emEdicao.id}
             action={atualizarAssunto}
@@ -173,7 +173,7 @@ export async function AbaDosAssuntos({
               publicLink: emEdicao.publicLink,
             }}
           />
-        </PainelDeCadastro>
+        </JanelaDeCadastro>
       )}
     </>
   );

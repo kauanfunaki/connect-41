@@ -8,7 +8,7 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoNumero } from "@/components/ui/CampoNumero";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";

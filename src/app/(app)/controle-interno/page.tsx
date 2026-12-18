@@ -4,7 +4,7 @@ import { ClipboardList } from "lucide-react";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { Button } from "@/components/ui/Button";
+import { Pagination } from "@/components/shared/Pagination";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CascoDaTabela } from "@/components/shared/CascoDaTabela";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
@@ -123,9 +123,6 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
         </table></TabelaNoDesktop>
       </>}
     </CascoDaTabela>
-    {view === "lista" && lista.pages > 1 && <nav aria-label="Paginação" className="flex flex-wrap justify-end items-center gap-3 mt-4 text-helper">
-      {lista.page > 1 && <Button variant="secondary" size="sm" href={hrefPagina(lista.page - 1)}>Anterior</Button>}
-      <span>Página {lista.page} de {lista.pages}</span>{lista.page < lista.pages && <Button variant="secondary" size="sm" href={hrefPagina(lista.page + 1)}>Próxima</Button>}
-    </nav>}
+    {view === "lista" && <Pagination page={lista.page} totalPages={lista.pages} buildHref={hrefPagina} />}
   </PageContainer>;
 }

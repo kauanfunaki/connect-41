@@ -14,7 +14,7 @@ import { formatInstantDateTime } from "@/lib/format";
 import type { DestinoNaTela } from "@/lib/drive/tela";
 import type { GrupoDoConnect, ItemDoConnect } from "@/lib/drive/doConnect";
 import { guardarDoConnect } from "@/app/(app)/arquivos/actions";
-import { IconeDoArquivo } from "./IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { DialogoDeGuardar } from "./DialogosDoDrive";
 
 const QUANDO: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };

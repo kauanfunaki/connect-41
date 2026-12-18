@@ -2,7 +2,7 @@
 // FUN-1274): o que cada colaborador traz do sistema de antes. A tabela mostra,
 // ao lado do informado, as férias que ficam a gozar com ele: é o que se confere.
 
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { JanelaDeAcaoDoDp2 } from "@/components/dp2/JanelaDeAcaoDoDp2";
 import { MenuDeAcoesDaLinha, type ItemDaLinha } from "@/components/dp2/MenuDeAcoesDaLinha";

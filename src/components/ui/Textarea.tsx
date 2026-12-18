@@ -70,7 +70,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, Props>(function Textarea
       className={`w-full min-h-[76px] px-3 py-2.5 rounded-md border bg-input-bg text-input text-fg placeholder:text-fg-muted outline-none transition-colors resize-none ${crescer ? "overflow-hidden" : ""} ${
         error
           ? "border-danger focus:shadow-[0_0_0_3px_var(--c41-danger-bg)]"
-          : "border-border-strong focus:border-brand focus:shadow-[0_0_0_3px_var(--c41-focus-ring)]"
+          : "border-border-strong focus:border-brand focus:shadow-foco"
       } ${readOnly ? "bg-transparent border-dashed" : ""} disabled:opacity-[var(--c41-disabled-op)] ${className}`.trim()}
       {...rest}
     />

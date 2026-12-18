@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Download, Eye, FileCheck, FolderOpen, Paperclip, Trash2 } from "lucide-react";
 import { EnvioDeArquivos } from "@/components/arquivos/EnvioDeArquivos";
-import { IconeDoArquivo } from "@/components/arquivos/IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";

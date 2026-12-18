@@ -30,7 +30,7 @@ import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } f
 import { aderirAoPlanoAction, criarPlanoDeSaudeAction, encerrarAdesaoAction, excluirAdesaoAction, excluirPlanoDeSaudeAction } from "@/app/(app)/dp/actions";
 import { Grade } from "./campos";
 import { ativoComContrato, hrefDaTela, opcoesDeColaborador, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 const nasc = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 

@@ -51,7 +51,7 @@ import {
 } from "@/app/(app)/arquivos/actions";
 import { DialogoDoLote, FaixaDoLote } from "./AcoesEmLote";
 import { BarraDeEndereco } from "./BarraDeEndereco";
-import { IconeDoArquivo } from "./IconeDoArquivo";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { COLUNA_CURTA, COLUNA_DO_NOME, LinhaDaPasta, LinhaDaPastaNoCelular, LinhaDoArquivo, LinhaDoArquivoNoCelular, LinhaDoConnect, LinhaDoConnectNoCelular, enderecoDoArquivo } from "./LinhasDoNavegador";
 import { EnvioDeArquivos } from "./EnvioDeArquivos";
 import { useBaixarPastaEmZip } from "./BaixarPastaEmZip";

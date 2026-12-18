@@ -12,7 +12,7 @@ import { AZUL_DO_CONNECT } from "@/lib/aparencia/paletas";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/subscription-labels";
 import { MODO_DO_WORKSPACE, TOM_DA_ASSINATURA, nomeDoPlano, plural } from "@/lib/workspaces/rotulos";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { concederAcesso, revogarAcesso } from "../actions";
 import { formatCnpj } from "@/lib/format";
 
@@ -100,9 +100,9 @@ export default async function WorkspaceDetailPage({
         />
       </div>
 
-      <SecaoDeConfiguracao
+      <SecaoDaTela
         titulo="Acesso de Super Admins"
-        descricao="Quem de outro workspace pode ver este, sem precisar de uma conta separada."
+        ajuda="Quem de outro workspace pode ver este, sem precisar de uma conta separada."
       >
         {/* O cartão é o do bloco (02/12/2026, melhoria-974): era um segundo
             cartão na coluna da direita, com o título e o parágrafo à esquerda. */}
@@ -127,7 +127,7 @@ export default async function WorkspaceDetailPage({
               })}
             </div>
           )}
-      </SecaoDeConfiguracao>
+      </SecaoDaTela>
     </PageContainer>
   );
 }

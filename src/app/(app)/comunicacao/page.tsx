@@ -10,7 +10,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { lerEmpresaEmFoco } from "@/lib/empresas/focoServidor";
 import { ConversaDaPendencia } from "@/components/pendencias/ConversaDaPendencia";
 import { ResponderPendencia } from "@/components/pendencias/ResponderPendencia";

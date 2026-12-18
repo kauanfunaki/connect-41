@@ -6,7 +6,7 @@ import { Info } from "lucide-react";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
-import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { acessoDosChamados } from "@/app/(app)/chamados/actions";
 import { OPCOES_DE_QUEM_ABRE, OPCOES_DE_QUEM_VE, type QuemAbre, type QuemVe, type RegraDoEscritorio } from "@/lib/chamados/regraDoEscritorio";
 
@@ -32,11 +32,11 @@ export function RegraDoEscritorioDosChamados({ regra, editavel, categoriasComApr
       .catch(() => setErro("Falha ao salvar."))
       .finally(() => setBusy(false));
   }
-  return <SecaoDeConfiguracao
+  return <SecaoDaTela
     id="quem-abre-e-quem-ve"
     titulo="Quem abre e quem vê"
-    descricao="Vale para o escritório inteiro. Quem atende os chamados, o administrador e a Diretoria continuam vendo tudo."
-    className="h-full"
+    ajuda="Vale para o escritório inteiro. Quem atende os chamados, o administrador e a Diretoria continuam vendo tudo."
+    className="h-full flex flex-col"
   >
     <form onSubmit={salvar} className="flex flex-1 flex-col">
       <fieldset disabled={busy || !editavel} className="flex flex-1 flex-col gap-5">
@@ -72,5 +72,5 @@ export function RegraDoEscritorioDosChamados({ regra, editavel, categoriasComApr
         {!editavel && <p className="text-helper text-fg-muted">Só o administrador do escritório altera.</p>}
       </fieldset>
     </form>
-  </SecaoDeConfiguracao>;
+  </SecaoDaTela>;
 }

@@ -29,7 +29,7 @@ import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { ListaDasNotasEmitidas, QuadroDosClientes } from "@/components/relatorios/NotasEEstoqueDoBpo";
 
 export const dynamic = "force-dynamic";

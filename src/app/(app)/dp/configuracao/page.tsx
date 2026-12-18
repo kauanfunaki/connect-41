@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { configDaEmpresa } from "@/lib/dp2/servidor";
 import { abrirTelaDeEmpresaDoDp2 } from "@/lib/dp2/tela";
 import { AbaFolha } from "./abaFolha";

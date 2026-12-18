@@ -182,6 +182,9 @@
   --c41-grafico-coluna-destaque-topo: var(--c41-brand-300);
   --c41-grafico-coluna-destaque-base: var(--c41-brand-500);
   --c41-focus-ring:      rgba(31,94,234,.35);
+  /* Sobre mídia e véu: os mesmos nos dois temas (o escuro não repete). */
+  --c41-sobre-midia:     #ffffff;
+  --c41-veu:             #000000;
   --c41-selected-bg:     rgba(31,94,234,.10);
   --c41-disabled-op:     .45;
   --c41-shadow-sm:       0 2px 8px rgba(15,26,51,.07);
@@ -431,6 +434,19 @@
   --shadow-sm: var(--c41-shadow-sm);
   --shadow-md: var(--c41-shadow-md);
   --shadow-lg: var(--c41-shadow-lg);
+  /* O anel de foco (18/12/2026, MEL-1473, lote 3): `focus-within:shadow-foco`
+     no lugar do `shadow-foco` que cada campo
+     escrevia. Não é degrau de elevação, é o estado Focus. */
+  --shadow-foco: 0 0 0 3px var(--c41-focus-ring);
+
+  /* Sobre imagem ou vídeo (18/12/2026, MEL-1473, lote 3), iguais nos dois
+     temas porque a mídia não muda com o tema:
+       sobre-midia — o texto e o ícone sobre a foto, o vídeo ou o véu
+                     (`text-sobre-midia`), no lugar do `text-white`
+       veu         — o fundo escuro do visualizador e da sobreposição
+                     (`bg-veu/80`), no lugar do `bg-black/…` */
+  --color-sobre-midia: var(--c41-sobre-midia);
+  --color-veu:         var(--c41-veu);
 
   /* Tamanho de fonte — os papéis e os primitivos da escala abaixo viram
      utilitários (07/10/2026): `text-ui` no lugar de `text-[length:var(--fs-ui)]`,
@@ -444,6 +460,12 @@
   --text-micro:        var(--fs-micro);
   --text-badge:        var(--fs-badge);
   --text-kanban-meta:  var(--fs-kanban-meta);
+  /* O único papel com altura de linha (18/12/2026, MEL-1473, lote 3): 12px
+     sobre 16px, o par do degrau na escala do Tailwind. O texto miúdo de apoio
+     quase sempre fica sozinho numa linha embaixo de outro, e sem o par ele
+     herdava a altura do <body>, folgada demais para 12px. */
+  --text-meta:         var(--fs-meta);
+  --text-meta--line-height: 16px;
   --text-ui:           var(--fs-ui);
   --text-button-sm:    var(--fs-button-sm);
   --text-helper:       var(--fs-helper);
@@ -505,6 +527,9 @@
   --fs-micro:       var(--fs-1);  /* cabeçalho de tabela, rótulo em caixa alta, selo */
   --fs-badge:       var(--fs-2);  /* badge/status — era 12.5px */
   --fs-kanban-meta: var(--fs-2);
+  --fs-meta:        var(--fs-2);  /* texto miúdo de apoio: data, autor, meta da
+                                     linha (18/12/2026, MEL-1473, lote 3); o
+                                     destino do `text-fs-2` que não é selo nem botão */
   --fs-ui:          var(--fs-3);  /* nível denso: meta, linha compacta, botão md, texto de apoio de controle */
   --fs-button-sm:   var(--fs-2);  /* botão compacto (h-7/h-8) — medido em 09/09:
                                      o app usa 12px em 56 dos 59 h-8 e em 9 dos

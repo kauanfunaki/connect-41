@@ -400,8 +400,8 @@ export function Select({
         className={`relative w-full flex items-center ${compact ? "h-8 text-ui" : "h-9 text-input"} pl-3 pr-8 rounded-md border bg-input-bg text-fg text-left outline-none transition-colors cursor-pointer ${
           error
             ? "border-danger focus:shadow-[0_0_0_3px_var(--c41-danger-bg)]!"
-            : `focus:border-brand focus:shadow-[0_0_0_3px_var(--c41-focus-ring)] ${
-                painelAberto ? "border-brand shadow-[0_0_0_3px_var(--c41-focus-ring)]" : "border-border-strong"
+            : `focus:border-brand focus:shadow-foco ${
+                painelAberto ? "border-brand shadow-foco" : "border-border-strong"
               }`
         } disabled:opacity-[var(--c41-disabled-op)] disabled:cursor-not-allowed`}
       >
@@ -438,7 +438,7 @@ export function Select({
         {rotulo && <p className="c41-rotulo px-1 pb-2 sm:hidden">{rotulo}</p>}
         {comBusca && (
           <div className="pb-1.5 sm:p-1.5 sm:border-b sm:border-border">
-            <div className="flex items-center h-9 sm:h-8 rounded-md border border-border-strong bg-input-bg transition-colors focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)]">
+            <div className="flex items-center h-9 sm:h-8 rounded-md border border-border-strong bg-input-bg transition-colors focus-within:border-brand focus-within:shadow-foco">
               <Search size={14} aria-hidden className="ml-2.5 flex-shrink-0 text-fg-muted" />
               {/* 16px no celular (abaixo disso o iOS dá zoom ao focar), 13px no desktop. */}
               <input

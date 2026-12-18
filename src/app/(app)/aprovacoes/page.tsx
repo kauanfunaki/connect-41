@@ -14,7 +14,7 @@ import { StatusDot } from "@/components/shared/StatusDot";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
-import { FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { saoPauloParts } from "@/lib/agenda";

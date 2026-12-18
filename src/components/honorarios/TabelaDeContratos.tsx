@@ -11,7 +11,7 @@ import type { StatusContrato } from "@/lib/honorarios/regras/auditContratosStatu
 import type { ArquivoContratoResumo, EmpresaContrato } from "@/lib/honorarios/servidor/auditContratosService";
 import { AvisoDistrato, linhasDoDistrato } from "./AvisoDistrato";
 import { caminhoDaPasta, useCopiarCaminho } from "./CopiarCaminho";
-import { IconeDoArquivo } from "./ArquivoDaPasta";
+import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { AcoesDaLinha, NomeQueAbre, PeDoPainel, SecaoDoPainel, SeloDaSituacao, SubtituloDoPainel, type AcaoPrincipal } from "./PecasDaLista";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
@@ -158,7 +158,7 @@ function Arquivos({ arquivos, escolhido }: { arquivos: ArquivoContratoResumo[]; 
         const s = sufixos(a);
         return (
           <li key={`${a.nomePasta}/${a.caminhoRelativo}`} className="flex items-start gap-2">
-            <IconeDoArquivo formato={a.formato} />
+            <IconeDoArquivo formato={a.formato} size={14} className="mt-0.5" />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5">
                 <span className="truncate text-fg" title={a.caminhoRelativo}>

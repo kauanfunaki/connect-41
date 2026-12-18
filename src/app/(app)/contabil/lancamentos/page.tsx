@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { ParesRotuloValor } from "@/components/ui/ParesRotuloValor";
 import { TabelaPadrao, COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
-import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
+import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/shared/FiltroDaEmpresa";
 import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
