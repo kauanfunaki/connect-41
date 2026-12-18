@@ -387,6 +387,14 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "CheckCheck", group: "Conferência", menuDireto: true,
   },
   {
+    // Balancete e razão (18/12/2026, FUN-1463): a Domínio continua o livro
+    // oficial; o Contábil importa o balancete e o razão do mês e consulta aqui
+    // o saldo e o razão de uma conta sem abrir a Domínio.
+    code: "contabil_balancete", label: "Balancete e razão", sectorCode: "contabil",
+    description: "Importa o balancete e o razão exportados da Domínio, por empresa e competência, e mostra o saldo e o razão de cada conta",
+    defaultEnabled: true, icon: "Calculator", group: "Relatórios", menuDireto: true,
+  },
+  {
     // O Contábil Core (09/11/2026): extrato, regras, NEO e arquivo do Domínio,
     // trazidos de dev41tech/contabil-core por blocos (docs/CONTABIL-CORE.md).
     // Fica desligado até a virada do Bloco A, com a carga dos dados de produção.
@@ -1417,6 +1425,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   contabil_sped: "/sped-contabil",
   contabil_planejamento: "/planejamento-tributario",
   contabil_revisao: "/revisao-contabil",
+  contabil_balancete: "/balancete-razao",
   contabil_core: "/contabil-core",
   tech_controle_interno: "/controle-interno",
   tech_ceci: "/ceci",

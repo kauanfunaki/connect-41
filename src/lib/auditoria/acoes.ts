@@ -354,6 +354,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.revisao.leitura.corrigida": e("corrigiu a leitura do balancete"),
   "contabil.revisao.analise.executada": c("executou a análise da revisão do fechamento"),
   "contabil.revisao.achado.acompanhado": e("atualizou o acompanhamento do achado"),
+  "contabil.dominio.importado": c("importou da Domínio"),
+  "contabil.dominio.demonstracoes": c("preparou o envio ao cliente das demonstrações contábeis"),
   // Contábil Core (09/11/2026).
   "contabil.core.empresa.ligada": c("pôs no Contábil Core a empresa"),
   "contabil.core.conta.criada": c("criou no plano de contas do Contábil Core a conta"),
@@ -1214,6 +1216,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   CoreComprovante: "comprovante de pagamento do Contábil Core",
   TenantContabilCoreConfig: "configuração do Contábil Core",
   RevisaoDocumento: "documento da revisão do fechamento",
+  DominioImportacao: "importação da Domínio",
   RevisaoExecucao: "análise da revisão do fechamento",
   RevisaoAcompanhamento: "acompanhamento de achado da revisão",
   ContabilDocumentoPagamento: "documento de pagamentos sem nota",

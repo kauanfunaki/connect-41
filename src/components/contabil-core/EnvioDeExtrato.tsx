@@ -24,7 +24,8 @@ type Resposta = {
   alertaSaldo: string | null;
 };
 
-export function EnvioDeExtrato({ empresaId, agencias }: { empresaId: string; agencias: Opcao[] }) {
+/** `extra`: a ação ao lado do "Importar" — o "Importar dos Arquivos" (18/12/2026, FUN-1462). */
+export function EnvioDeExtrato({ empresaId, agencias, extra }: { empresaId: string; agencias: Opcao[]; extra?: React.ReactNode }) {
   const base = useId();
   const arquivoRef = useRef<HTMLInputElement>(null);
   const [agenciaId, setAgenciaId] = useState(agencias.length === 1 ? agencias[0].value : "");
@@ -71,9 +72,12 @@ export function EnvioDeExtrato({ empresaId, agencias }: { empresaId: string; age
         <CampoForm label="Arquivo do extrato" htmlFor={`${base}-arq`} required dica="OFX, PDF ou planilha do banco (.xlsx, .xls ou .csv).">
           <input id={`${base}-arq`} ref={arquivoRef} type="file" accept=".ofx,.OFX,.pdf,.PDF,.xlsx,.xlsm,.xls,.csv,.XLS,.XLSX,.CSV,application/x-ofx,application/pdf,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="block w-full text-ui" />
         </CampoForm>
-        <Button type="button" onClick={() => enviar(false)} loading={enviando} loadingLabel="Importando…">
-          <Upload size={14} aria-hidden /> Importar
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" onClick={() => enviar(false)} loading={enviando} loadingLabel="Importando…">
+            <Upload size={14} aria-hidden /> Importar
+          </Button>
+          {extra}
+        </div>
       </div>
       {erro && (
         <p role="alert" className="text-helper text-danger">
