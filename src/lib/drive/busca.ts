@@ -87,6 +87,8 @@ export const ROTULO_DO_VINCULO: Record<VinculoDoArquivo, string> = {
 export type FiltroDaBusca = {
   /** O termo como a pessoa digitou, aparado — é o que a tela repete. */
   termo: string;
+  /** "Chegou": os últimos N dias (18/12/2026, MEL-1476, B1); `null` é qualquer data. */
+  chegou?: number | null;
   /** As palavras que valem; cada uma tem de aparecer no arquivo ou na empresa dele. */
   palavras: string[];
   tipo: TipoDaBusca | null;
@@ -147,12 +149,14 @@ function lerLevas(bruto: string | undefined, ultima: number): number {
  * O que a URL pede: `q` (o termo), `tipo`, `pagina` (quantas levas de 50
  * arquivos) e `maisEmpresas` (quantas levas de 8 empresas).
  */
-export function lerFiltroDaBusca(params: { q?: string; tipo?: string; pagina?: string; maisEmpresas?: string }): FiltroDaBusca {
+export function lerFiltroDaBusca(params: { q?: string; tipo?: string; pagina?: string; maisEmpresas?: string; chegou?: string }): FiltroDaBusca {
   const termo = (params.q ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const chegou = OPCOES_DO_CHEGOU.find((o) => o.value === params.chegou?.trim());
   const pagina = lerLevas(params.pagina, MAXIMO_DE_ARQUIVOS / ARQUIVOS_POR_VEZ);
   const levasDeEmpresas = lerLevas(params.maisEmpresas, MAXIMO_DE_EMPRESAS / EMPRESAS_POR_VEZ);
   return {
     termo,
+    chegou: chegou ? Number(chegou.value) : null,
     palavras: palavrasDaBusca(termo),
     tipo: lerTipo(params.tipo),
     pagina,
@@ -162,9 +166,33 @@ export function lerFiltroDaBusca(params: { q?: string; tipo?: string; pagina?: s
   };
 }
 
-/** Há o que buscar: uma palavra que vale ou um tipo escolhido. Sem isso, a tela mostra o início dos Arquivos. */
-export function buscaAtiva(filtro: Pick<FiltroDaBusca, "palavras" | "tipo">): boolean {
-  return filtro.palavras.length > 0 || filtro.tipo !== null;
+/** Há o que buscar: uma palavra que vale, um tipo ou um período escolhido. */
+export function buscaAtiva(filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "chegou">): boolean {
+  return filtro.palavras.length > 0 || filtro.tipo !== null || !!filtro.chegou;
+}
+
+/** As opções do "Chegou" da procura em todas as empresas (18/12/2026, MEL-1476, B1), em dias. */
+export const OPCOES_DO_CHEGOU = [
+  { value: "7", label: "Últimos 7 dias" },
+  { value: "30", label: "Últimos 30 dias" },
+  { value: "90", label: "Últimos 90 dias" },
+  { value: "365", label: "Últimos 12 meses" },
+] as const;
+
+/** Desde quando vale o "Chegou": `dias` antes de `agora`. */
+export function desdeDoChegou(dias: number | null | undefined, agora: Date): Date | null {
+  return dias ? new Date(agora.getTime() - dias * 86_400_000) : null;
+}
+
+/** A página de procurar arquivo em todas as empresas (18/12/2026, MEL-1476, B1). */
+export const ENDERECO_DA_PROCURA = "/arquivos/procurar";
+
+/** O endereço da procura já com o nome, pronta para buscar (o "Ver todos" da Ceci, o vazio da lista de empresas). */
+export function enderecoDaProcura(nome: string): string {
+  const q = new URLSearchParams();
+  if (nome.trim()) q.set("q", nome.trim());
+  q.set("procurar", "1");
+  return `${ENDERECO_DA_PROCURA}?${q.toString()}`;
 }
 
 /**
@@ -313,6 +341,8 @@ export function clausulaDaBusca(input: {
   pastas: readonly PastaDoDrive[];
   tipo: TipoDaBusca | null;
   palavras: readonly PalavraDaBusca[];
+  /** Só o que chegou desde esta data (o "Chegou" da procura). */
+  desde?: Date | null;
 }): { where: Prisma.DriveFileWhereInput; caminhos: Map<string, PastaDoDrive[]> } | null {
   const { tenantId, tipo } = input;
   const raiz = tipo && "pasta" in tipo ? tipo.pasta : null;
@@ -324,6 +354,7 @@ export function clausulaDaBusca(input: {
   const where: Prisma.DriveFileWhereInput = {
     tenantId,
     deletedAt: null,
+    ...(input.desde ? { createdAt: { gte: input.desde } } : {}),
     ...(pastas ? { folderId: pastas } : {}),
     ...(vinculo === "guia" ? { guias: { some: { tenantId } } } : {}),
     ...(vinculo === "certidao" ? { certidoes: { some: { tenantId } } } : {}),

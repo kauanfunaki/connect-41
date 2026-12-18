@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Download, FolderOpen } from "lucide-react";
+import { BotaoDeOrdenar, CabecalhoQueOrdena } from "@/components/shared/CabecalhoQueOrdena";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
@@ -13,23 +14,15 @@ import { useNavegarSemRecarregar } from "@/components/shared/NavegacaoSemRecarre
 import { Cartao, CartoesNoCelular, InfoDoCartao, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatCnpj, formatInstantDateTime } from "@/lib/format";
-import {
-  ARQUIVOS_POR_VEZ,
-  EMPRESAS_POR_VEZ,
-  ESPERA_DA_DIGITACAO_MS,
-  MAXIMO_DE_ARQUIVOS,
-  MAXIMO_DE_EMPRESAS,
-  MINIMO_DO_TERMO,
-  PARAMETRO_MAIS_EMPRESAS,
-  urlDaBusca,
-} from "@/lib/drive/busca";
-import { ROTULO_DAS_INTERNAS, enderecoDoAchado, type ArquivoAchado, type EmpresaNaTela } from "@/lib/drive/tela";
+import { ARQUIVOS_POR_VEZ, ESPERA_DA_DIGITACAO_MS, MAXIMO_DE_ARQUIVOS, MINIMO_DO_TERMO, urlDaBusca } from "@/lib/drive/busca";
+import { ordenarEmMemoria, proximaOrdem, type Ordem } from "@/lib/drive/ordem";
+import { ROTULO_DAS_INTERNAS, dataRelativa, enderecoDoAchado, type ArquivoAchado } from "@/lib/drive/tela";
 import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
-import { ListaDeEmpresas } from "./ListaDeEmpresas";
 
 /**
- * A caixa da busca dos Arquivos, na tela inicial (09/11/2026) — desde
- * 16/11/2026 (melhoria-716) a única da tela: acha empresa e arquivo. Busca
+ * A caixa da busca dos Arquivos, na tela inicial (09/11/2026). Desde 18/12/2026
+ * (MEL-1476, decisão B1) filtra só empresas, pelo nome ou CNPJ: o arquivo em
+ * todas as empresas tem página própria (`/arquivos/procurar`). Busca
  * sozinha 400 ms depois da última tecla — o Enter não espera — e navega sem
  * recarregar (`NavegacaoSemRecarregar`): a lista de antes fica esmaecida até a
  * nova chegar, e a caixa não perde o foco.
@@ -94,8 +87,8 @@ export function CampoDaBuscaNosArquivos() {
         onChange={(e) => setTermo(e.target.value)}
         enviarAoLimpar
         maxLength={120}
-        placeholder="Arquivo, empresa ou CNPJ"
-        aria-label="Buscar empresa ou arquivo pelo nome da empresa, pelo CNPJ ou pelo nome do arquivo"
+        placeholder="Empresa ou CNPJ"
+        aria-label="Filtrar as empresas pelo nome ou pelo CNPJ"
       />
     </form>
   );
@@ -110,104 +103,36 @@ function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = false): 
   return `/api/arquivos/${a.id}${a.previa && !baixar ? "?ver=1" : ""}`;
 }
 
-/**
- * O grupo "Empresas" do resultado (16/11/2026, melhoria-716): as que batem com
- * o texto, de 8 em 8 até 40, nas colunas do início. Chega antes dos arquivos.
- */
-export function EmpresasAchadas({ empresas, total, levas, termo }: { empresas: EmpresaNaTela[]; total: number; levas: number; termo: string }) {
-  return (
-    <>
-      <TituloDoGrupo>Empresas</TituloDoGrupo>
-      {empresas.length === 0 ? (
-        <VazioDoGrupo>Nenhuma empresa com “{termo}”. A busca olha o nome, o apelido e o CNPJ.</VazioDoGrupo>
-      ) : (
-        <ListaDeEmpresas empresas={empresas} />
-      )}
-      {total > empresas.length && (
-        <p className="mt-3 md:mt-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-ui text-fg-secondary">
-          {levas * EMPRESAS_POR_VEZ < MAXIMO_DE_EMPRESAS ? (
-            <>
-              <span>
-                Mostrando {empresas.length} de {total}.
-              </span>
-              <MostrarMais parametro={PARAMETRO_MAIS_EMPRESAS} leva={levas} quantos={Math.min(EMPRESAS_POR_VEZ, total - empresas.length)} />
-            </>
-          ) : (
-            <span>
-              Mostrando {empresas.length} de {total}. Para achar as outras, digite mais do nome ou o CNPJ.
-            </span>
-          )}
-        </p>
-      )}
-    </>
-  );
-}
+const COLUNAS_DOS_ACHADOS = [
+  { chave: "nome", rotulo: "Arquivo" },
+  { chave: "empresa", rotulo: "Empresa" },
+  { chave: "pasta", rotulo: "Pasta" },
+  { chave: "data", rotulo: "Modificado" },
+  { chave: "tamanho", rotulo: "Tamanho" },
+] as const;
 
-/** Enquanto os arquivos não chegam: as empresas já estão na tela. */
-export function ProcurandoNosArquivos() {
-  return (
-    <>
-      <TituloDoGrupo comFioEmCima>Arquivos</TituloDoGrupo>
-      <VazioDoGrupo>Procurando nos arquivos…</VazioDoGrupo>
-    </>
-  );
+function valorDoAchado(a: ArquivoAchado, coluna: string): string | number | null {
+  if (coluna === "empresa") return a.empresa?.nome ?? ROTULO_DAS_INTERNAS;
+  if (coluna === "pasta") return a.pastaRotulo;
+  if (coluna === "data") return a.modificadoEm;
+  if (coluna === "tamanho") return a.tamanho;
+  return a.nome;
 }
 
 /**
- * O grupo "Arquivos": tabela no computador, cartões no celular, e o pé com o
- * "Mostrar mais" (de 50 em 50, até 200). O nome abre o arquivo (PDF e imagem
- * no navegador; o resto baixa), a empresa e o caminho abrem as pastas.
+ * Os arquivos achados na procura em todas as empresas (18/12/2026, MEL-1476,
+ * B1). Chegam do mais novo ao mais velho; as colunas ordenam aqui mesmo, sem
+ * procurar de novo (C1). Tabela no computador, cartões no celular, e o pé com
+ * o "Mostrar mais" (de 50 em 50, até 200).
  */
-export function ArquivosAchados({
-  itens,
-  temMais,
-  pagina,
-  termo,
-  comTipo,
-  rotuloDoTipo,
-}: {
-  itens: ArquivoAchado[];
-  temMais: boolean;
-  pagina: number;
-  termo: string;
-  comTipo: boolean;
-  /** O nome do tipo escolhido, ao lado do título: o filtro vale só para os arquivos. */
-  rotuloDoTipo: string | null;
-}) {
-  return (
-    <>
-      <TituloDoGrupo comFioEmCima={termo !== ""}>
-        Arquivos
-        {rotuloDoTipo && <span className="font-normal text-fg-muted"> · {rotuloDoTipo}</span>}
-      </TituloDoGrupo>
-      {itens.length === 0 ? (
-        <VazioDoGrupo>
-          Nenhum arquivo com “{termo}” no nome{comTipo ? ", neste tipo" : ""}.
-        </VazioDoGrupo>
-      ) : (
-        <TabelaDosAchados itens={itens} temMais={temMais} pagina={pagina} />
-      )}
-    </>
+export function ArquivosAchados({ itens, temMais, pagina, hoje }: { itens: ArquivoAchado[]; temMais: boolean; pagina: number; hoje: string }) {
+  const [ordem, setOrdem] = useState<Ordem | null>(null);
+  const linhas = ordenarEmMemoria(itens, ordem, valorDoAchado, (a) => a.nome);
+  const sentidoDa = (chave: string) => (ordem?.por === chave ? ordem.sentido : chave === "data" && !ordem ? "desc" : null);
+  const clicar = (chave: string) => setOrdem((atual) => proximaOrdem(atual ?? { por: "data", sentido: "desc" }, chave));
+  const coluna = (chave: string, rotulo: string) => (
+    <CabecalhoQueOrdena key={chave} rotulo={rotulo} sentido={sentidoDa(chave)} aoClicar={() => clicar(chave)} className="px-4 py-2.5 c41-a-esquerda" />
   );
-}
-
-/**
- * O título de um grupo do resultado. No computador é uma faixa do cartão, com
- * o respiro lateral da barra; no celular, um título solto em cima da lista.
- * `comFioEmCima` é do grupo que vem depois de outro: fecha a lista de cima.
- */
-function TituloDoGrupo({ children, comFioEmCima = false }: { children: React.ReactNode; comFioEmCima?: boolean }) {
-  return (
-    <h2 className={`mt-5 mb-2 min-w-0 break-words text-ui font-semibold text-fg md:m-0 md:border-b md:border-border md:px-4 md:py-2.5 ${comFioEmCima ? "md:border-t" : ""}`.trim()}>{children}</h2>
-  );
-}
-
-/** O vazio de um grupo quando o outro achou algo: uma linha, sem ilustração. */
-function VazioDoGrupo({ children }: { children: React.ReactNode }) {
-  return <div className="min-w-0 break-words text-ui text-fg-muted md:px-4 md:py-3">{children}</div>;
-}
-
-function TabelaDosAchados({ itens, temMais, pagina }: { itens: ArquivoAchado[]; temMais: boolean; pagina: number }) {
   return (
     <>
       <TabelaNoDesktop padrao>
@@ -222,18 +147,14 @@ function TabelaDosAchados({ itens, temMais, pagina }: { itens: ArquivoAchado[]; 
           </colgroup>
           <thead>
             <tr>
-              <th className="px-4 py-2.5 c41-a-esquerda">Arquivo</th>
-              <th className="px-4 py-2.5 c41-a-esquerda">Empresa</th>
-              <th className="px-4 py-2.5 c41-a-esquerda">Pasta</th>
-              <th className="px-4 py-2.5 c41-a-esquerda">Modificado em</th>
-              <th className="px-4 py-2.5 c41-a-esquerda">Tamanho</th>
+              {COLUNAS_DOS_ACHADOS.map((c) => coluna(c.chave, c.rotulo))}
               <th className="px-4 py-2.5">
                 <span className="sr-only">Ações</span>
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border bg-surface">
-            {itens.map((a) => (
+            {linhas.map((a) => (
               <tr key={a.id}>
                 <td className="px-4 py-3 c41-a-esquerda">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -261,7 +182,7 @@ function TabelaDosAchados({ itens, temMais, pagina }: { itens: ArquivoAchado[]; 
                   </Link>
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-fg-secondary c41-a-esquerda" data-dica={formatInstantDateTime(new Date(a.modificadoEm), DATA_E_HORA)}>
-                  {formatInstantDateTime(new Date(a.modificadoEm), DATA)}
+                  {dataRelativa(a.modificadoEm, hoje).texto}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-fg-secondary c41-a-esquerda">{formatarBytes(a.tamanho)}</td>
                 <td className="px-4 py-3 c41-a-esquerda">
@@ -273,8 +194,11 @@ function TabelaDosAchados({ itens, temMais, pagina }: { itens: ArquivoAchado[]; 
         </table>
       </TabelaNoDesktop>
 
+      <div className="mb-2 flex justify-end md:hidden">
+        <BotaoDeOrdenar opcoes={COLUNAS_DOS_ACHADOS.map((c) => ({ chave: c.chave, rotulo: c.rotulo, sentido: sentidoDa(c.chave), aoClicar: () => clicar(c.chave) }))} />
+      </div>
       <CartoesNoCelular>
-        {itens.map((a) => (
+        {linhas.map((a) => (
           <Cartao key={a.id}>
             <div className="flex items-start gap-2.5">
               <IconeDoArquivo nome={a.nome} />
@@ -312,8 +236,8 @@ function TabelaDosAchados({ itens, temMais, pagina }: { itens: ArquivoAchado[]; 
             </>
           ) : (
             <span>
-              Mostrando os {MAXIMO_DE_ARQUIVOS} mais recentes. Para achar o resto, junte mais uma palavra à busca — o nome da empresa, por
-              exemplo — ou escolha um tipo.
+              Mostrando os {MAXIMO_DE_ARQUIVOS} mais recentes. Para achar o resto, junte mais uma palavra ao nome — o da empresa, por
+              exemplo —, escolha a pasta ou um período.
             </span>
           )}
         </p>
@@ -405,6 +329,13 @@ function MostrarMais({ parametro, leva, quantos }: { parametro: string; leva: nu
     >
       Mostrar mais {quantos}
     </Button>
+  );
+}
+
+/** O título de um grupo do resultado: uma faixa do cartão no computador; no celular, um título solto. */
+function TituloDoGrupo({ children, comFioEmCima = false }: { children: React.ReactNode; comFioEmCima?: boolean }) {
+  return (
+    <h2 className={`mt-5 mb-2 min-w-0 break-words text-ui font-semibold text-fg md:m-0 md:border-b md:border-border md:px-4 md:py-2.5 ${comFioEmCima ? "md:border-t" : ""}`.trim()}>{children}</h2>
   );
 }
 

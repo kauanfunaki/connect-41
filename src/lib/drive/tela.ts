@@ -1,5 +1,6 @@
 import { extensaoDe } from "@/lib/fileSize";
 import { formatarNumero } from "@/lib/format";
+import { saoPauloParts } from "@/lib/agenda";
 import type { ColunaDaPasta, Ordem } from "./ordem";
 // Arquivos (Drive) — o formato que as telas recebem do servidor. Só tipos e
 // funções puras: os componentes de cliente importam daqui, nunca de
@@ -164,6 +165,11 @@ export type NavegadorNaTela = {
   } | null;
   /** Da raiz até a pasta aberta, inclusive. */
   caminho: { id: string; nome: string }[];
+  /**
+   * As pastas do primeiro nível, na ordem do modelo, para os atalhos da barra
+   * (18/12/2026, MEL-1476, D3). Vazia no primeiro nível, onde a lista já é isso.
+   */
+  atalhos?: AtalhoDaPasta[];
   subpastas: PastaNaTela[];
   /** A coluna clicada; `null` é a ordem de sempre (as pastas do modelo primeiro, e o nome). */
   ordem: Ordem<ColunaDaPasta> | null;
@@ -194,6 +200,25 @@ export type NavegadorNaTela = {
   /** As regras automáticas (15/12/2026, FUN-1335): `null` (ou ausente) para quem ainda não as vê. */
   regras?: RegrasNaTela | null;
 };
+
+/** Uma pasta do primeiro nível nos atalhos da barra (D3). `novos`: só "Enviados pelo cliente". */
+export type AtalhoDaPasta = { id: string; nome: string; daCasa: boolean; enviados: boolean; novos: number };
+
+/** Quantos atalhos ficam à vista; o resto vai para o "Mais" (a 41 tem empresas com muitas pastas). */
+export const ATALHOS_A_VISTA = 6;
+
+/**
+ * Os atalhos à vista e os do "Mais" (D3, com a observação do Kauan: sem poluir a
+ * barra). À vista, as pastas do modelo, na ordem dele, e "Enviados pelo
+ * cliente" sempre; as que a equipe criou no primeiro nível vão para o "Mais",
+ * como as do modelo que passarem do limite.
+ */
+export function separarAtalhos(atalhos: readonly AtalhoDaPasta[], limite = ATALHOS_A_VISTA): { aVista: AtalhoDaPasta[]; mais: AtalhoDaPasta[] } {
+  const enviados = atalhos.filter((a) => a.enviados);
+  const doModelo = atalhos.filter((a) => a.daCasa && !a.enviados).slice(0, Math.max(0, limite - enviados.length));
+  const aVista = atalhos.filter((a) => a.enviados || doModelo.includes(a));
+  return { aVista, mais: atalhos.filter((a) => !aVista.includes(a)) };
+}
 
 /** Resultado de uma busca por nome dentro de uma empresa (ou das pastas internas). */
 export type ResultadoDaBusca = ArquivoNaTela & { pastaId: string; pastaRotulo: string };
@@ -329,9 +354,13 @@ export function tipoDoArquivo(nome: string): string {
   return TIPOS.find(([r]) => r.test(ext.toLowerCase()))?.[1] ?? (ext ? `Arquivo ${ext}` : "Arquivo");
 }
 
-/** As pastas pela coluna clicada. Sem coluna (ou por tipo, que é um só), ficam como vieram. */
+/**
+ * As pastas pela coluna clicada; elas ficam sempre antes dos arquivos, como no
+ * Explorador. Sem coluna (ou por tipo e por quem enviou, que pasta não tem),
+ * ficam como vieram.
+ */
 export function ordenarSubpastas(pastas: readonly PastaNaTela[], ordem: Ordem<ColunaDaPasta> | null): PastaNaTela[] {
-  if (!ordem || ordem.por === "tipo") return [...pastas];
+  if (!ordem || ordem.por === "tipo" || ordem.por === "enviadoPor") return [...pastas];
   const sinal = ordem.sentido === "asc" ? 1 : -1;
   const porNome = (a: PastaNaTela, b: PastaNaTela) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base", numeric: true });
   return [...pastas].sort((a, b) => {
@@ -399,4 +428,47 @@ export function conteudoDasPastas(raizes: readonly string[], pastas: readonly { 
       return [raiz, c];
     })
   );
+}
+
+const DOIS = (n: number) => String(n).padStart(2, "0");
+
+/** O dia anterior a "AAAA-MM-DD", no mesmo formato. */
+function vespera(dia: string): string {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * A data das listas dos Arquivos como o olho lê (18/12/2026, MEL-1476, A1):
+ * "Hoje, 09:42", "Ontem, 16:02", "12/12, 11:30" no ano, "05/03/2025" antes.
+ * `hoje` é o dia em Brasília ("AAAA-MM-DD"), que vem do servidor: assim o
+ * texto sai igual no servidor e no navegador. `deHoje` acende a data na tela.
+ */
+export function dataRelativa(iso: string, hoje: string): { texto: string; deHoje: boolean } {
+  const p = saoPauloParts(new Date(iso));
+  const hora = `${DOIS(p.hour)}:${DOIS(p.minute)}`;
+  if (p.dateKey === hoje) return { texto: `Hoje, ${hora}`, deHoje: true };
+  if (p.dateKey === vespera(hoje)) return { texto: `Ontem, ${hora}`, deHoje: false };
+  if (String(p.year) === hoje.slice(0, 4)) return { texto: `${DOIS(p.day)}/${DOIS(p.month)}, ${hora}`, deHoje: false };
+  return { texto: `${DOIS(p.day)}/${DOIS(p.month)}/${p.year}`, deHoje: false };
+}
+
+const TIPOS_CURTOS: [RegExp, string][] = [
+  [/^(xls|xlsx|xlsm|ods|csv)$/, "Planilha"],
+  [/^(doc|docx|odt|rtf)$/, "Word"],
+  [/^(ppt|pptx)$/, "Apresentação"],
+  [/^(png|jpe?g|gif|webp|bmp|tiff?|heic)$/, "Imagem"],
+  [/^(zip|rar|7z)$/, "Compactado"],
+  [/^(eml|msg)$/, "E-mail"],
+];
+
+/**
+ * O tipo curto da coluna "Tipo" (18/12/2026, MEL-1476, F1): "PDF", "XML",
+ * "Planilha", "Imagem" — a extensão em maiúsculas quando não há nome melhor. O
+ * longo ("Documento PDF") vai na dica.
+ */
+export function tipoCurto(nome: string): string {
+  const ext = extensaoDe(nome).toLowerCase();
+  return TIPOS_CURTOS.find(([r]) => r.test(ext))?.[1] ?? (ext ? ext.toUpperCase().slice(0, 8) : "Arquivo");
 }

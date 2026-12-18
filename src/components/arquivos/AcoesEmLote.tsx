@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/Select";
 import { Selo } from "@/components/ui/Selo";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { useToast } from "@/components/ui/Toast";
-import { MAXIMO_DE_LEITURAS, contarArquivos, fraseDoLote, type AcaoDoLote, type LoteFeito, type PreviaDoLote, type TipoDaAcao } from "@/lib/drive/lote";
+import { MAXIMO_DE_LEITURAS, contarArquivos, contarItensDoLote, fraseDoLote, type AcaoDoLote, type LoteFeito, type PreviaDoLote, type TipoDaAcao } from "@/lib/drive/lote";
 import { DEFINICAO_DO_TIPO, PADROES_NO_LOTE } from "@/lib/drive/regrasDaPasta/tipos";
 import type { DestinoNaTela } from "@/lib/drive/tela";
 import { desfazerLote, excluirEmLote, moverEmLote, renomearEmLote, verPreviaDoLote } from "@/app/(app)/arquivos/loteActions";
@@ -21,11 +21,18 @@ const FALHA = "Não deu para falar com o Connect. Tente de novo.";
 
 const TITULO: Record<TipoDaAcao, string> = { mover: "Mover", renomear: "Renomear", lixeira: "Mandar para a lixeira" };
 
-/** O botão de confirmar diz quantos arquivos mudam. */
-function rotuloDoBotao(tipo: TipoDaAcao, quantos: number): string {
-  if (quantos === 0) return TITULO[tipo];
-  return tipo === "lixeira" ? `Mandar ${contarArquivos(quantos)} para a lixeira` : `${TITULO[tipo]} ${contarArquivos(quantos)}`;
+/** O botão de confirmar diz quantos arquivos (e pastas, ao mover) mudam. */
+function rotuloDoBotao(tipo: TipoDaAcao, linhas: readonly { pasta?: boolean }[]): string {
+  if (linhas.length === 0) return TITULO[tipo];
+  const quantos = contarDaPrevia(linhas);
+  return tipo === "lixeira" ? `Mandar ${quantos} para a lixeira` : `${TITULO[tipo]} ${quantos}`;
 }
+
+/** "2 pastas e 3 arquivos": as linhas da prévia, separando as pastas. */
+const contarDaPrevia = (linhas: readonly { pasta?: boolean }[]) => {
+  const pastas = linhas.filter((l) => l.pasta).length;
+  return contarItensDoLote(pastas, linhas.length - pastas);
+};
 
 /**
  * Uma ação sobre os arquivos escolhidos (16/12/2026, FUN-1400, R7): escolhe o
@@ -36,6 +43,7 @@ export function DialogoDoLote({
   tipo,
   pastaId,
   ids,
+  pastaIds = [],
   destinos,
   onClose,
   onFeito,
@@ -43,6 +51,8 @@ export function DialogoDoLote({
   tipo: TipoDaAcao;
   pastaId: string;
   ids: string[];
+  /** As subpastas marcadas (18/12/2026, MEL-1476, F1): só para mover. */
+  pastaIds?: string[];
   destinos: DestinoNaTela[];
   onClose: () => void;
   onFeito: (feito: LoteFeito, frase: string) => void;
@@ -57,7 +67,7 @@ export function DialogoDoLote({
 
   function pedir(acao: AcaoDoLote) {
     const este = ++pedido.current;
-    verPreviaDoLote(pastaId, ids, acao)
+    verPreviaDoLote(pastaId, ids, acao, pastaIds)
       .catch(() => ({ error: FALHA }))
       .then((r) => {
         if (este !== pedido.current) return;
@@ -95,9 +105,10 @@ export function DialogoDoLote({
   function aplicar() {
     setErro(null);
     startAplicando(async () => {
-      const idsQueVao = mudam.map((l) => l.arquivoId);
+      const idsQueVao = mudam.filter((l) => !l.pasta).map((l) => l.arquivoId);
+      const pastasQueVao = mudam.filter((l) => l.pasta).map((l) => l.arquivoId);
       const r = await (tipo === "mover"
-        ? moverEmLote(pastaId, idsQueVao, escolha)
+        ? moverEmLote(pastaId, idsQueVao, escolha, pastasQueVao)
         : tipo === "renomear"
           ? renomearEmLote(pastaId, mudam.map((l) => ({ id: l.arquivoId, antes: l.nomeAntes, depois: l.nomeDepois! })))
           : excluirEmLote(pastaId, idsQueVao)
@@ -111,7 +122,7 @@ export function DialogoDoLote({
   }
 
   return (
-    <Modal open onClose={() => !aplicando && onClose()} title={tipo === "lixeira" ? "Mandar para a lixeira" : `${TITULO[tipo]} ${contarArquivos(ids.length)}`} maxWidth="max-w-2xl">
+    <Modal open onClose={() => !aplicando && onClose()} title={tipo === "lixeira" ? "Mandar para a lixeira" : `${TITULO[tipo]} ${contarItensDoLote(pastaIds.length, ids.length)}`} maxWidth="max-w-2xl">
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -121,7 +132,7 @@ export function DialogoDoLote({
       >
         {tipo === "mover" &&
           (opcoes.length === 0 ? (
-            <VazioDeSecao>Não há outra pasta onde você possa pôr os arquivos.</VazioDeSecao>
+            <VazioDeSecao>Não há outra pasta onde você possa pôr o que foi marcado.</VazioDeSecao>
           ) : (
             <CampoForm label="Para" htmlFor="lote-destino">
               <Select id="lote-destino" value={escolha} disabled={aplicando} onChange={(e) => escolher(e.target.value)}>
@@ -162,8 +173,8 @@ export function DialogoDoLote({
         {previa && previa.linhas.length > 0 && (
           <div className="flex flex-col gap-2">
             <p role="status" className="text-helper text-fg-muted">
-              {mudam.length === 0 ? "Nenhum arquivo muda" : `${contarArquivos(mudam.length)} ${mudam.length === 1 ? "muda" : "mudam"}`}
-              {ficam.length > 0 && ` e ${contarArquivos(ficam.length)} ${ficam.length === 1 ? "fica como está" : "ficam como estão"}`}.
+              {mudam.length === 0 ? "Nada muda" : `${contarDaPrevia(mudam)} ${mudam.length === 1 ? "muda" : "mudam"}`}
+              {ficam.length > 0 && ` e ${contarDaPrevia(ficam)} ${ficam.length === 1 ? "fica como está" : "ficam como estão"}`}.
             </p>
             <ul tabIndex={0} aria-label="Prévia" className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
               {[...ficam, ...mudam].map((l) => (
@@ -193,7 +204,7 @@ export function DialogoDoLote({
 
         <FormFooter
           pending={aplicando}
-          submitLabel={rotuloDoBotao(tipo, mudam.length)}
+          submitLabel={rotuloDoBotao(tipo, mudam)}
           pendingLabel={tipo === "mover" ? "Movendo…" : tipo === "renomear" ? "Renomeando…" : "Mandando…"}
           submitVariant={tipo === "lixeira" ? "danger" : "primary"}
           submitDisabled={mudam.length === 0}

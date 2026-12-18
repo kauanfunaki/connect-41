@@ -1,21 +1,24 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, FolderOpen } from "lucide-react";
+import { ArrowUp, ChevronRight, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { BreadcrumbItem } from "@/components/shared/Breadcrumb";
 
 /**
  * A barra de endereço dos Arquivos (17/12/2026, MEL-1418), como a do Explorador:
- * o "Voltar", que sobe uma pasta, e o caminho inteiro, com cada pasta clicável.
+ * o botão que sobe uma pasta e o caminho inteiro, com cada pasta clicável.
  * Fica colada na lista. A trilha solta no alto da página passava despercebida, e
  * a equipe voltava pelo menu lateral, recomeçando da lista de empresas.
+ *
+ * Desde 18/12/2026 (MEL-1476, D3) o botão diz "Subir", que é o que ele faz:
+ * "Voltar" parecia o voltar do navegador, que leva à tela anterior.
  */
-export function BarraDeEndereco({ voltar, itens }: { voltar: { href: string; para: string } | null; itens: BreadcrumbItem[] }) {
+export function BarraDeEndereco({ subir, itens }: { subir: { href: string; para: string } | null; itens: BreadcrumbItem[] }) {
   return (
     <div className="flex min-w-0 flex-auto items-center gap-3">
-      {voltar && (
-        <Button href={voltar.href} variant="secondary" size="sm" className="shrink-0" data-dica={`Voltar para ${voltar.para}`} aria-label={`Voltar para ${voltar.para}`}>
-          <ArrowLeft size={14} aria-hidden /> Voltar
+      {subir && (
+        <Button href={subir.href} variant="secondary" size="sm" className="shrink-0" data-dica={`Subir para ${subir.para}`} aria-label={`Subir para ${subir.para}`}>
+          <ArrowUp size={14} aria-hidden /> Subir
         </Button>
       )}
       <nav aria-label="Caminho da pasta" className="min-w-0">

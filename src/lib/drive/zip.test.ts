@@ -7,7 +7,9 @@ import {
   MAX_NOME_NO_ZIP,
   contentDispositionDeAnexo,
   criarNomeador,
+  lerSelecaoDoZip,
   montarConteudoDoZip,
+  recortarSelecao,
   nomeDoZip,
   nomeSeguroNoZip,
   problemaDoZip,
@@ -357,5 +359,25 @@ describe("streamDoZip com arquivo em fluxo (MIG-1120)", () => {
     await vi.waitFor(() => expect(aoTerminar).toHaveBeenCalled());
     expect(aoTerminar.mock.calls[0]).toEqual([[], false]);
     vi.restoreAllMocks();
+  });
+});
+
+// O zip do que foi marcado na lista (18/12/2026, MEL-1476, F1).
+describe("o zip da seleção", () => {
+  const pastas = [pasta("raiz", null), pasta("notas", "raiz"), pasta("dentro", "notas"), pasta("outra", "raiz")];
+  const arquivos = [arquivo("a1", "raiz"), arquivo("a2", "raiz"), arquivo("n1", "notas"), arquivo("d1", "dentro"), arquivo("o1", "outra")];
+
+  it("só as subpastas marcadas, com tudo dentro, e os arquivos marcados da pasta aberta", () => {
+    const recorte = recortarSelecao("raiz", pastas, arquivos, { pastas: new Set(["notas"]), arquivos: new Set(["a2"]) });
+    const zip = montarConteudoDoZip({ raizId: "raiz", pastas: recorte.pastas, arquivos: recorte.arquivos, alcanca: foraDaLixeira })!;
+    expect(caminhos(zip.entradas)).toEqual(["a2.pdf", "notas/", "notas/n1.pdf", "notas/dentro/", "notas/dentro/d1.pdf"]);
+  });
+
+  it("lê a seleção da URL; sem nenhuma, é a pasta inteira", () => {
+    const sel = lerSelecaoDoZip(new URLSearchParams("pastas=p1,p2&arquivos=a1"))!;
+    expect([...sel.pastas]).toEqual(["p1", "p2"]);
+    expect([...sel.arquivos]).toEqual(["a1"]);
+    expect(lerSelecaoDoZip(new URLSearchParams(""))).toBeNull();
+    expect(lerSelecaoDoZip(new URLSearchParams("pastas=,,"))).toBeNull();
   });
 });

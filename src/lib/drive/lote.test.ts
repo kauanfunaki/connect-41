@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAXIMO_NO_LOTE, fraseDoLote, lerIds, lerLoteFeito, lerNomes, marcarRepetidos, type LinhaDoLote } from "./lote";
+import { MAXIMO_NO_LOTE, contarItensDoLote, fraseDoLote, lerIds, lerLoteFeito, lerNomes, lerSelecao, marcarRepetidos, quantosNoLote, type LinhaDoLote } from "./lote";
 
 const linha = (id: string, nomeAntes: string, nomeDepois: string | null = null, motivo: string | null = null): LinhaDoLote => ({ arquivoId: id, nomeAntes, nomeDepois, motivo });
 
@@ -44,5 +44,26 @@ describe("fraseDoLote", () => {
     expect(fraseDoLote({ tipo: "mover", pastaId: "p", destinoId: "d", ids: ["1", "2"] }, "Fiscal › 2026")).toBe("2 arquivos movidos para “Fiscal › 2026”.");
     expect(fraseDoLote({ tipo: "renomear", pastaId: "p", nomes: [{ id: "1", antes: "a", depois: "b" }] }, null)).toBe("1 arquivo renomeado.");
     expect(fraseDoLote({ tipo: "lixeira", pastaId: "p", em: "", ids: ["1"] }, null)).toBe("1 arquivo na lixeira.");
+  });
+});
+
+// As pastas no lote (18/12/2026, MEL-1476, F1): mover e baixar.
+describe("o lote com pastas", () => {
+  it("a seleção aceita só pastas, só arquivos ou os dois, mas não nada", () => {
+    expect(lerSelecao([], ["p1"])).toEqual({ arquivos: [], pastas: ["p1"] });
+    expect(lerSelecao(["a1", "a1"], undefined)).toEqual({ arquivos: ["a1"], pastas: [] });
+    expect(lerSelecao([], [])).toBeNull();
+    expect(lerSelecao("a1", [])).toBeNull();
+  });
+  it("o lote movido com pastas volta da tela inteiro", () => {
+    expect(lerLoteFeito({ tipo: "mover", pastaId: "p", destinoId: "d", ids: [], pastas: ["x"] })).toEqual({ tipo: "mover", pastaId: "p", destinoId: "d", ids: [], pastas: ["x"] });
+    expect(lerLoteFeito({ tipo: "mover", pastaId: "p", destinoId: "d", ids: [] })).toBeNull();
+  });
+  it("conta e diz pastas e arquivos", () => {
+    expect(contarItensDoLote(2, 3)).toBe("2 pastas e 3 arquivos");
+    expect(contarItensDoLote(1, 0)).toBe("1 pasta");
+    expect(quantosNoLote({ tipo: "mover", pastaId: "p", destinoId: "d", ids: ["1"], pastas: ["x", "y"] })).toBe(3);
+    expect(fraseDoLote({ tipo: "mover", pastaId: "p", destinoId: "d", ids: [], pastas: ["x"] }, "Fiscal")).toBe("1 pasta movida para “Fiscal”.");
+    expect(fraseDoLote({ tipo: "mover", pastaId: "p", destinoId: "d", ids: ["1"], pastas: ["x", "y"] }, null)).toBe("2 pastas e 1 arquivo movidos.");
   });
 });

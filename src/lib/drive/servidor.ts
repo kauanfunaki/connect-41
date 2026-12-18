@@ -64,6 +64,7 @@ import {
   setoresNaTela,
 } from "./tela";
 import type { ColunaDaPasta, Ordem } from "./ordem";
+import { DIAS_SEM_VISTA } from "./listaDeEmpresas";
 
 /**
  * Um arquivo por envio: o Drive manda arquivo a arquivo, com progresso de cada
@@ -448,6 +449,20 @@ export async function navegadorDaEquipe(
 
   const destinos = destinosDoEscopo(ctx, pastas, mapa);
 
+  // Os atalhos das pastas do primeiro nível (18/12/2026, MEL-1476, D3): com uma
+  // pasta aberta, trocar de setor sem voltar. "Enviados pelo cliente" leva o
+  // número do que chegou e ninguém abriu (a conta da lista de empresas).
+  const raizes = pastaId ? ordenarPastas(pastas.filter((p) => p.parentId === null && p.deletedAt === null && visivel(p)), posicao) : [];
+  const enviadosDaRaiz = raizes.find((p) => p.systemKey === CHAVE_ENVIADOS) ?? null;
+  const novosNosEnviados = enviadosDaRaiz && enviadosDaRaiz.id !== atual?.id ? await novosDaPasta(tenantId, enviadosDaRaiz.id) : 0;
+  const atalhos = raizes.map((p) => ({
+    id: p.id,
+    nome: p.name,
+    daCasa: ehPastaDaCasa(p),
+    enviados: p.systemKey === CHAVE_ENVIADOS,
+    novos: p.id === enviadosDaRaiz?.id ? novosNosEnviados : 0,
+  }));
+
   const setores = todosOsSetores
     .filter((s) => s.active && podeMexerNoDrive(ctx))
     .map((s) => ({ code: s.code, label: s.label }));
@@ -488,6 +503,7 @@ export async function navegadorDaEquipe(
       abertosPeloCliente,
     },
     caminho: caminho.map((p) => ({ id: p.id, nome: p.name })),
+    atalhos,
     ordem,
     subpastas: subpastas.map((p) => ({ ...p, comRegra: comRegra.has(p.id) })),
     arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => {
@@ -511,10 +527,25 @@ export async function navegadorDaEquipe(
   };
 }
 
+/** Os envios do cliente numa pasta depois do último "visto" da equipe, nos últimos 30 dias (como na lista de empresas). */
+async function novosDaPasta(tenantId: string, folderId: string): Promise<number> {
+  const prisma = getPrisma();
+  const visto = await prisma.driveFolderSeen.findUnique({ where: { folderId }, select: { seenAt: true } });
+  const janela = new Date(Date.now() - DIAS_SEM_VISTA * 86_400_000);
+  const desde = visto && visto.seenAt > janela ? visto.seenAt : janela;
+  return prisma.driveFile.count({ where: { tenantId, folderId, deletedAt: null, uploadedByPortalUserId: { not: null }, createdAt: { gt: desde } } });
+}
+
 /** A coluna clicada na consulta. O nome e o id desempatam: sem eles, um arquivo pode pular de página. */
 function ordemNoBanco(ordem: Ordem<ColunaDaPasta> | null): Prisma.DriveFileOrderByWithRelationInput[] {
   const sentido = ordem?.sentido ?? "asc";
-  const pelaColuna = { data: { modifiedAt: sentido }, tipo: { mimeType: sentido }, tamanho: { sizeBytes: sentido } } as const;
+  // "Enviado por" (18/12/2026, MEL-1476, C1): pelo nome de quem da equipe mandou; o que veio do cliente fica junto.
+  const pelaColuna = {
+    data: { modifiedAt: sentido },
+    tipo: { mimeType: sentido },
+    tamanho: { sizeBytes: sentido },
+    enviadoPor: { uploadedByUser: { name: sentido } },
+  } as const;
   if (!ordem || ordem.por === "nome") return [{ name: sentido }, { id: "asc" }];
   return [pelaColuna[ordem.por], { name: "asc" }, { id: "asc" }];
 }

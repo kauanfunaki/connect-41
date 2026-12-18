@@ -66,6 +66,12 @@ describe("a ordem e a página", () => {
     expect(ordenarPelaColuna(lista, "data", "asc").map((e) => e.nome)).toEqual(["Alfa", "Delta", "Gama", "Épsilon", "Beta"]);
   });
 
+  it("pelo CNPJ (18/12/2026, MEL-1476, C1): quem não tem fica no fim, nos dois sentidos", () => {
+    const comCnpj = [empresa("Beta", { cnpj: "22222222000100" }), empresa("Alfa"), empresa("Gama", { cnpj: "11111111000100" })];
+    expect(ordenarPelaColuna(comCnpj, "cnpj", "asc").map((e) => e.nome)).toEqual(["Gama", "Beta", "Alfa"]);
+    expect(ordenarPelaColuna(comCnpj, "cnpj", "desc").map((e) => e.nome)).toEqual(["Beta", "Gama", "Alfa"]);
+  });
+
   it("pagina e corrige página fora do intervalo", () => {
     const lista = Array.from({ length: EMPRESAS_POR_PAGINA * 2 + 6 }, (_, i) => i);
     expect(paginar(lista, 1)).toMatchObject({ pagina: 1, paginas: 3, total: lista.length, itens: lista.slice(0, EMPRESAS_POR_PAGINA) });

@@ -16,7 +16,7 @@ import { totaisDoConnect } from "./doConnect";
 import { MAXIMO_DE_EMPRESAS, empresasDoTermo } from "./busca";
 import { pastasComAsDeCima } from "./buscaServidor";
 import type { Ordem } from "./ordem";
-import { novosPorPasta, ordenarEmpresas, ordenarPelaColuna, paginar, type ColunaDasEmpresas, type EmpresaNaLista } from "./listaDeEmpresas";
+import { novosPorPasta, ordenarEmpresas, ordenarPelaColuna, paginar, precisaDaConta, type ColunaDasEmpresas, type EmpresaNaLista } from "./listaDeEmpresas";
 
 export type EmpresaDosArquivos = EmpresaNaLista & {
   /** Arquivos + "Do Connect": o número da etiqueta. */
@@ -36,17 +36,21 @@ type EmpresaDoBanco = { id: string; name: string; displayName: string | null; cn
  */
 export async function empresasDosArquivos(
   ctx: AuthContext,
-  { pagina, ordem = null, agora = new Date() }: { pagina: number; ordem?: Ordem<ColunaDasEmpresas> | null; agora?: Date }
+  { pagina, ordem = null, termo = "", agora = new Date() }: { pagina: number; ordem?: Ordem<ColunaDasEmpresas> | null; termo?: string; agora?: Date }
 ): Promise<{ itens: EmpresaDosArquivos[]; pagina: number; paginas: number; total: number; comNovidade: number }> {
+  // Com texto na caixa (18/12/2026, MEL-1476, B1), a lista filtra pelo nome,
+  // apelido, nome fantasia ou CNPJ — e acha também a empresa inativa, como a
+  // busca de empresa sempre achou. Termo curto demais não filtra.
+  const doTermo = termo ? empresasDoTermo(ctx.tenantId, termo) : null;
   const empresas = await getPrisma().company.findMany({
-    where: { tenantId: ctx.tenantId, status: "ACTIVE" },
+    where: doTermo ?? { tenantId: ctx.tenantId, status: "ACTIVE" },
     select: SELECT_EMPRESA,
   });
   if (empresas.length === 0) return { itens: [], pagina: 1, paginas: 1, total: 0, comNovidade: 0 };
 
   // O "Do Connect" é sempre só da página: contar os módulos das 400 empresas
   // custaria seis varreduras grandes.
-  if (ordem && ordem.por !== "nome") {
+  if (ordem && precisaDaConta(ordem.por)) {
     const { lista, enviadosDa } = await contarNasPastas(ctx, empresas, agora);
     const pag = paginar(ordenarPelaColuna(lista, ordem.por, ordem.sentido), pagina);
     return { ...pag, itens: await comODoConnect(ctx, pag.itens, enviadosDa), comNovidade: lista.filter((e) => e.novos > 0).length };
@@ -60,7 +64,7 @@ export async function empresasDosArquivos(
     novos: novidades.get(e.id)?.novos ?? 0,
     ultimoNovo: novidades.get(e.id)?.ultimo ?? null,
   }));
-  const pag = paginar(ordem ? ordenarPelaColuna(semConta, "nome", ordem.sentido) : ordenarEmpresas(semConta), pagina);
+  const pag = paginar(ordem ? ordenarPelaColuna(semConta, ordem.por, ordem.sentido) : ordenarEmpresas(semConta), pagina);
   const { lista, enviadosDa } = await contarNasPastas(ctx, pag.itens, agora);
   return { ...pag, itens: await comODoConnect(ctx, lista, enviadosDa), comNovidade: semConta.filter((e) => e.novos > 0).length };
 }
@@ -239,4 +243,27 @@ async function comODoConnect(ctx: AuthContext, itens: EmpresaNaLista[], enviados
     documentos: e.arquivos + (doConnect.get(e.id) ?? 0),
     pastaDeEnviados: enviadosDa.get(e.id) ?? null,
   }));
+}
+
+/**
+ * A linha "Pastas do escritório" do início (18/12/2026, MEL-1476, A1): quantos
+ * arquivos as pastas internas têm e quando chegou o último, contando só as
+ * pastas que quem pede vê — a mesma régua das empresas. Antes a linha dizia
+ * "12 pastas" enquanto as empresas contavam arquivos.
+ */
+export async function arquivosDoEscritorio(ctx: AuthContext): Promise<{ arquivos: number; ultimo: Date | null }> {
+  const prisma = getPrisma();
+  const pastas = await lerPastas({ tenantId: ctx.tenantId, companyId: null });
+  const mapa = mapaDePastas(pastas);
+  const visiveis = pastas.filter((p) => {
+    const c = caminhoDaPasta(p.id, mapa);
+    return !!c && !caminhoNaLixeira(c) && podeVerCaminho(ctx, c);
+  });
+  if (visiveis.length === 0) return { arquivos: 0, ultimo: null };
+  const g = await prisma.driveFile.aggregate({
+    where: { tenantId: ctx.tenantId, deletedAt: null, folderId: { in: visiveis.map((p) => p.id) } },
+    _count: { _all: true },
+    _max: { createdAt: true },
+  });
+  return { arquivos: g._count._all, ultimo: g._max.createdAt ?? null };
 }

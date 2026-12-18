@@ -9,6 +9,7 @@ import { ModuleIcon } from "@/components/shared/ModuleIcon";
 import { useTelasRecentes } from "@/components/shell/TelasRecentes";
 import { buscarTelas, type TelaNavegavel } from "@/lib/buscaDeTelas";
 import { enderecoDe } from "@/lib/enderecoCurto";
+import { enderecoDaProcura } from "@/lib/drive/busca";
 
 type DocumentEntityType = "PERSON" | "COMPANY" | "VAGA" | "PIPELINE_ITEM";
 
@@ -91,7 +92,7 @@ function montarGrupos(telas: TelaNavegavel[], r: SearchResults, termo: string): 
       opcoes: [
         ...(r.arquivos ?? []).map((a) => ({ chave: `arquivo-${a.id}`, href: a.href, rotulo: a.name, detalhe: a.detalhe, icone: <ModuleIcon code="arquivos" /> })),
         ...(r.arquivosMais
-          ? [{ chave: "arquivos-todos", href: `/arquivos?q=${encodeURIComponent(termo)}`, rotulo: `Buscar “${termo}” nos Arquivos`, icone: ic(FolderSearch) }]
+          ? [{ chave: "arquivos-todos", href: enderecoDaProcura(termo), rotulo: `Buscar “${termo}” nos Arquivos`, icone: ic(FolderSearch) }]
           : []),
       ],
     },

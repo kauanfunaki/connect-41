@@ -279,6 +279,20 @@ export const PLANO_DO_USUARIO: readonly Passo<AlvoUsuario>[] = [
       }
     },
   },
+  // As preferências de tela da conta (18/12/2026, MEL-1476: a ordem das listas
+  // dos Arquivos). Sem a tabela (deploy antes da migration), a exclusão segue.
+  {
+    modelo: "UsuarioPreferencia",
+    acao: "apagar",
+    executar: async (tx, a) => {
+      try {
+        return await n(tx.usuarioPreferencia.deleteMany({ where: { userId: a.id } }));
+      } catch (err) {
+        if (isPrismaMissingTableError(err)) return 0;
+        throw err;
+      }
+    },
+  },
 
   // Setores, preferências, notificações, conversas com a Ceci, atribuições e
   // acessos vão em cascata; a auditoria e os autores opcionais ficam, sem o

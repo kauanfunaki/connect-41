@@ -730,6 +730,8 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   // guarda o id de acessos do portal (subject PORTAL_USER) — esses saem com o
   // acesso (`excluirAcessoDoPortal`).
   { modelo: "TutorialVisto", coluna: "userId", tratamento: "apagar" },
+  // As preferências de tela (a ordem das listas dos Arquivos): saem com a conta.
+  { modelo: "UsuarioPreferencia", coluna: "userId", tratamento: "apagar" },
   // Autor guardado sem chave — passa para quem exclui, como os de cima.
   { modelo: "CandidaturaNota", coluna: "createdById", tratamento: "reatribuir" },
   { modelo: "VagaRequisitos", coluna: "createdById", tratamento: "reatribuir" },

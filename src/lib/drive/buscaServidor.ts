@@ -14,7 +14,7 @@ import { isModuleEnabled } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { caminhoDaPasta, equipeAlcancaCaminho, MODULO_ARQUIVOS, PROFUNDIDADE_MAXIMA, type PastaDoDrive } from "./regras";
 import { SELECT_PASTA, comSetores, lerPastas, temPrevia } from "./servidor";
-import { clausulaDaBusca, empresasDaPalavra, fraseDoIndice, lerFiltroDaBusca, nomeTemAPalavra, opcoesDoTipo, type FiltroDaBusca, type OpcaoDoTipo } from "./busca";
+import { clausulaDaBusca, desdeDoChegou, empresasDaPalavra, fraseDoIndice, lerFiltroDaBusca, nomeTemAPalavra, opcoesDoTipo, type FiltroDaBusca, type OpcaoDoTipo } from "./busca";
 import { ROTULO_DAS_INTERNAS, enderecoDoAchado, type ArquivoAchado } from "./tela";
 
 export type ResultadoDaBuscaGeral = { itens: ArquivoAchado[]; temMais: boolean };
@@ -26,9 +26,11 @@ export type ResultadoDaBuscaGeral = { itens: ArquivoAchado[]; temMais: boolean }
  */
 export async function buscarEmTodasAsEmpresas(
   ctx: AuthContext,
-  filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "limite">
+  filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "limite" | "chegou">,
+  agora = new Date()
 ): Promise<ResultadoDaBuscaGeral> {
-  if (filtro.palavras.length > 0 && !(filtro.tipo && "pasta" in filtro.tipo)) return buscarPeloNome(ctx, filtro);
+  const desde = desdeDoChegou(filtro.chegou, agora);
+  if (filtro.palavras.length > 0 && !(filtro.tipo && "pasta" in filtro.tipo)) return buscarPeloNome(ctx, filtro, desde);
   const prisma = getPrisma();
   const tenantId = ctx.tenantId;
   const [pastas, empresasPorPalavra] = await Promise.all([
@@ -49,6 +51,7 @@ export async function buscarEmTodasAsEmpresas(
     pastas,
     tipo: filtro.tipo,
     palavras: filtro.palavras.map((palavra, i) => ({ palavra, empresas: empresasPorPalavra[i] })),
+    desde,
   });
   if (!escopo) return { itens: [], temMais: false };
 
@@ -126,7 +129,7 @@ const LEVAS_DE_CANDIDATOS = 4;
  * A régua das pastas vem depois, sobre as pastas dos candidatos, com as de
  * cima. Os candidatos vêm em levas crescentes até encher o limite.
  */
-async function buscarPeloNome(ctx: AuthContext, filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "limite">): Promise<ResultadoDaBuscaGeral> {
+async function buscarPeloNome(ctx: AuthContext, filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "limite">, desde: Date | null): Promise<ResultadoDaBuscaGeral> {
   const prisma = getPrisma();
   const tenantId = ctx.tenantId;
   const { palavras, limite } = filtro;
@@ -150,6 +153,7 @@ async function buscarPeloNome(ctx: AuthContext, filtro: Pick<FiltroDaBusca, "pal
   const where: Prisma.DriveFileWhereInput = {
     tenantId,
     deletedAt: null,
+    ...(desde ? { createdAt: { gte: desde } } : {}),
     AND: condicao,
     ...(vinculo === "guia" ? { guias: { some: { tenantId } } } : {}),
     ...(vinculo === "certidao" ? { certidoes: { some: { tenantId } } } : {}),
@@ -162,7 +166,8 @@ async function buscarPeloNome(ctx: AuthContext, filtro: Pick<FiltroDaBusca, "pal
   let acabou = false;
   for (let leva = 0; leva < LEVAS_DE_CANDIDATOS && vistos.length <= limite && !acabou; leva++) {
     const take = (limite + 1) * (leva === 0 ? 2 : 6);
-    const candidatos = await candidatosDaBusca(tenantId, palavras, vinculo === null && palavras.length === 1, where, pular, take);
+    // A janela dos recentes não olha o período: com o "Chegou", vai direto ao índice.
+    const candidatos = await candidatosDaBusca(tenantId, palavras, vinculo === null && palavras.length === 1 && !desde, where, pular, take);
     acabou = candidatos.length < take;
     pular += candidatos.length;
     const novas = [...new Set(candidatos.map((a) => a.folderId))].filter((id) => !lidas.has(id));

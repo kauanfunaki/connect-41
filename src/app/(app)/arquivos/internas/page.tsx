@@ -4,7 +4,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { NavegadorDeArquivos } from "@/components/arquivos/NavegadorDeArquivos";
 import { buscarNoDrive, navegadorDaEquipe } from "@/lib/drive/servidor";
 import { NOME_DOS_ARQUIVOS } from "@/lib/drive/nome";
-import { COLUNAS_DA_PASTA, lerOrdem } from "@/lib/drive/ordem";
+import { COLUNAS_DA_PASTA } from "@/lib/drive/ordem";
+import { ordemLembrada } from "@/lib/drive/ordemServidor";
+import { CHAVES_DE_PREFERENCIA } from "@/lib/preferencias/servidor";
 import { ROTULO_DAS_INTERNAS, paginaPedida } from "@/lib/drive/tela";
 import { abrirArquivos } from "../acesso";
 
@@ -17,8 +19,10 @@ import { abrirArquivos } from "../acesso";
 export default async function PastasDoEscritorioPage({ searchParams }: { searchParams: Promise<{ pasta?: string; busca?: string; pagina?: string; ordem?: string | string[]; sentido?: string | string[] }> }) {
   const ctx = await abrirArquivos();
   const { pasta, busca, pagina, ordem, sentido } = await searchParams;
+  // A ordem de dentro das pastas é lembrada por pessoa (18/12/2026, MEL-1476, C1).
+  const ordemQueVale = await ordemLembrada(ctx, CHAVES_DE_PREFERENCIA.ordemDaPasta, COLUNAS_DA_PASTA, { ordem, sentido });
   const [dados, resultados] = await Promise.all([
-    navegadorDaEquipe(ctx, null, busca ? null : pasta || null, paginaPedida(pagina), lerOrdem(COLUNAS_DA_PASTA, { ordem, sentido })),
+    navegadorDaEquipe(ctx, null, busca ? null : pasta || null, paginaPedida(pagina), ordemQueVale),
     busca ? buscarNoDrive(ctx, null, busca) : Promise.resolve(null),
   ]);
   if (!dados) notFound();
