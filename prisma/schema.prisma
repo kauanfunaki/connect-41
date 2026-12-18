@@ -3137,6 +3137,8 @@ model Company {
   cartasDeResponsabilidade CartaResponsabilidade[]
   /// A conciliação das contas patrimoniais: saldo do Razão × suporte (18/12/2026, FUN-1471).
   conciliacoesDeConta   ConciliacaoConta[]
+  /// As apurações trimestrais de IRPJ e CSLL (18/12/2026, FUN-900).
+  apuracoesIrpjCsll     ApuracaoIrpjCsll[]
 
   // Casar documento fiscal com empresa pelo CNPJ do XML exige que o par seja
   // único: com duas empresas do mesmo tenant sob o mesmo CNPJ o casamento é
@@ -3162,8 +3164,6 @@ model Company {
   movimentosDaCarteira  CompanyMovement[]
   /// As validações da cobrança da Pro Frotas salvas (17/12/2026, FUN-1437).
   proFrotasValidacoes   ProFrotasValidacao[]
-  /// As apurações trimestrais de IRPJ e CSLL (18/12/2026, FUN-900).
-  apuracoesIrpjCsll     ApuracaoIrpjCsll[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -16740,6 +16740,42 @@ model ConciliacaoConta {
   @@map("conciliacoes_de_conta")
 }
 
+/// A apuração trimestral de IRPJ e CSLL de uma empresa (18/12/2026, FUN-900):
+/// lucro presumido ou real trimestral. Uma por empresa e trimestre; apurar de
+/// novo substitui e soma a revisão. A entrada é o que a pessoa informou e o
+/// resultado é o que o servidor calculou com ela (src/lib/apuracao-irpj-csll),
+/// com a memória de cálculo e os DARFs — guardados como saíram, para a lei
+/// mudar depois sem mudar o que foi apurado. Nenhum DARF é emitido daqui.
+model ApuracaoIrpjCsll {
+  id             String   @id @default(uuid())
+  tenantId       String
+  companyId      String
+  ano            Int
+  /// 1 a 4.
+  trimestre      Int
+  /// PRESUMIDO | REAL
+  regime         String   @db.VarChar(12)
+  /// `EntradaDaApuracao` (src/lib/apuracao-irpj-csll/calculo.ts).
+  entrada        Json
+  /// `ResultadoDaApuracao`: memória de cálculo, DARFs e avisos.
+  resultado      Json
+  /// Os valores a pagar, para a lista sem abrir o JSON.
+  irpjCentavos   BigInt
+  csllCentavos   BigInt
+  revisao        Int      @default(1)
+  apuradoPorId   String?
+  /// O nome de quem apurou, como estava no dia.
+  apuradoPorNome String?  @db.VarChar(180)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, companyId, ano, trimestre])
+  @@index([tenantId, ano, trimestre])
+  @@map("apuracoes_irpj_csll")
+}
+
 /// Uma validação da cobrança da Pro Frotas salva (17/12/2026, FUN-1437): a
 /// planilha de um período contra as NF-e dos postos. É a memória entre um
 /// período e outro: as chaves que ela cobrou não voltam como pendentes. Salvar
@@ -16862,40 +16898,4 @@ model Dp2BaseDeCalculo {
 
   @@unique([tenantId, codigo])
   @@map("dp2_bases_de_calculo")
-}
-
-/// A apuração trimestral de IRPJ e CSLL de uma empresa (18/12/2026, FUN-900):
-/// lucro presumido ou real trimestral. Uma por empresa e trimestre; apurar de
-/// novo substitui e soma a revisão. A entrada é o que a pessoa informou e o
-/// resultado é o que o servidor calculou com ela (src/lib/apuracao-irpj-csll),
-/// com a memória de cálculo e os DARFs — guardados como saíram, para a lei
-/// mudar depois sem mudar o que foi apurado. Nenhum DARF é emitido daqui.
-model ApuracaoIrpjCsll {
-  id             String   @id @default(uuid())
-  tenantId       String
-  companyId      String
-  ano            Int
-  /// 1 a 4.
-  trimestre      Int
-  /// PRESUMIDO | REAL
-  regime         String   @db.VarChar(12)
-  /// `EntradaDaApuracao` (src/lib/apuracao-irpj-csll/calculo.ts).
-  entrada        Json
-  /// `ResultadoDaApuracao`: memória de cálculo, DARFs e avisos.
-  resultado      Json
-  /// Os valores a pagar, para a lista sem abrir o JSON.
-  irpjCentavos   BigInt
-  csllCentavos   BigInt
-  revisao        Int      @default(1)
-  apuradoPorId   String?
-  /// O nome de quem apurou, como estava no dia.
-  apuradoPorNome String?  @db.VarChar(180)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-
-  @@unique([tenantId, companyId, ano, trimestre])
-  @@index([tenantId, ano, trimestre])
-  @@map("apuracoes_irpj_csll")
 }
