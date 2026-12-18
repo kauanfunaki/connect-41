@@ -39,6 +39,47 @@ describe("SecaoDaTela", () => {
     const h = renderToStaticMarkup(React.createElement(SecaoDaTela, { titulo: "Chave", acao: React.createElement("a", { href: "#" }, "Trocar") }));
     expect(h).toMatch(/<\/h2><\/div><div class="flex flex-wrap items-center gap-2"><a href="#">Trocar<\/a><\/div>/);
   });
+
+  it("só com o título, a ação fica no meio da linha; com a descrição, no alto", () => {
+    const so = renderToStaticMarkup(React.createElement(SecaoDaTela, { titulo: "Chave", acao: "x" }));
+    expect(so).toContain('<div class="flex flex-wrap items-center gap-x-3 gap-y-2">');
+    const com = renderToStaticMarkup(React.createElement(SecaoDaTela, { titulo: "Chave", descricao: "d", acao: "x" }));
+    expect(com).toContain('<div class="flex flex-wrap items-start gap-x-3 gap-y-2">');
+  });
+
+  // O bloco das telas de configuração (18/12/2026, MEL-1473, lote 3): era o
+  // SecaoDeConfiguracao, com a explicação no "?" ao lado do título.
+  it("a ajuda vai no \"?\" ao lado do título, não num parágrafo", () => {
+    const h = renderToStaticMarkup(
+      React.createElement(SecaoDaTela, { id: "contabilista", titulo: "Contabilista responsável", ajuda: "Quem assina o SPED." }, "campos"),
+    );
+    expect(h).toContain(
+      '<div class="flex min-w-0 items-center gap-1.5"><h2 id="contabilista-titulo" class="text-card-title font-semibold text-fg">Contabilista responsável</h2><button type="button" data-dica="Quem assina o SPED."',
+    );
+    expect(h).toContain('aria-label="Ajuda — Contabilista responsável: Quem assina o SPED."');
+    expect(h).toContain(">?</button>");
+    expect(h).not.toContain('<p class="text-helper');
+    expect(h).toContain("scroll-mt-6");
+  });
+
+  it("tabIndex vai na section, para o salto de âncora levar o foco", () => {
+    const h = renderToStaticMarkup(React.createElement(SecaoDaTela, { id: "alvo", titulo: "Alvo", tabIndex: -1, semCartao: true }));
+    expect(h).toMatch(/^<section id="alvo" tabindex="-1" aria-labelledby="alvo-titulo"/);
+  });
+
+  // O título de seção do portal (18/12/2026, MEL-1473, lote 3): era o
+  // TituloDeSecao, um h2 solto em `text-section` com 12px até o que vem embaixo.
+  it("sem cartão: a section sem moldura, o título em text-section e o conteúdo logo embaixo", () => {
+    const h = renderToStaticMarkup(
+      React.createElement(SecaoDaTela, { id: "etapas", titulo: "Etapas", semCartao: true, className: "mb-8" }, React.createElement("ol", null, "itens")),
+    );
+    expect(h.startsWith('<section id="etapas" aria-labelledby="etapas-titulo" class="min-w-0 mb-8">')).toBe(true);
+    expect(h).not.toContain("border border-border rounded-lg");
+    expect(h).not.toContain("p-5");
+    expect(h).toContain('<div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">');
+    expect(h).toContain('<h2 id="etapas-titulo" class="font-display text-section font-semibold leading-tight text-fg">Etapas</h2>');
+    expect(h).toContain("<ol>itens</ol>");
+  });
 });
 
 describe("ParesRotuloValor", () => {

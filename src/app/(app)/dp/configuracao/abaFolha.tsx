@@ -5,7 +5,7 @@ import { PASSOS_DE_ARREDONDAMENTO } from "@/lib/dp2/parametrosDaEmpresa";
 import { classificacaoTributaria } from "@/lib/dp2/esocial/eventos";
 import { nomeExibicao } from "@/lib/companyName";
 import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
-import { SecaoDeConfiguracao, BlocosDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
@@ -59,10 +59,10 @@ export async function AbaFolha({ ctx, cfg, janela, perfilId }: { ctx: ContextoDa
 
   return (
     <>
-      <BlocosDeConfiguracao>
-        <SecaoDeConfiguracao
+      <div className="flex flex-col gap-4">
+        <SecaoDaTela
           titulo="Encargos"
-          descricao="A convenção coletiva (horas extras, noturno, piso) e os encargos patronais sobre a folha."
+          ajuda="A convenção coletiva (horas extras, noturno, piso) e os encargos patronais sobre a folha."
           acao={<span className="text-helper text-fg-muted">Patronal {fmt(patronal)}% sobre a folha{cfg.empresa.patronalNoDas ? " (no DAS)" : ""} + FGTS</span>}
         >
           <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={escondidos("encargos")} rotulo="Salvar encargos" somenteLeitura={ctx.somenteLeitura}>
@@ -77,8 +77,8 @@ export async function AbaFolha({ ctx, cfg, janela, perfilId }: { ctx: ContextoDa
               cnae={ficha?.cnaePrincipal ?? null}
             />
           </FormularioDoBloco>
-        </SecaoDeConfiguracao>
-        <SecaoDeConfiguracao titulo="FPAS e eSocial" descricao="O FPAS da atividade, que define os terceiros, e a classificação tributária do S-1000. Vão na lotação (S-1020) e no cálculo.">
+        </SecaoDaTela>
+        <SecaoDaTela titulo="FPAS e eSocial" ajuda="O FPAS da atividade, que define os terceiros, e a classificação tributária do S-1000. Vão na lotação (S-1020) e no cálculo.">
           <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={escondidos("esocial")} rotulo="Salvar FPAS e eSocial" somenteLeitura={ctx.somenteLeitura}>
             <CamposDoEsocial
               fpas={cfg.esocial?.fpas ?? ""}
@@ -89,9 +89,9 @@ export async function AbaFolha({ ctx, cfg, janela, perfilId }: { ctx: ContextoDa
               regime={regime ? (NOME_DO_REGIME[regime] ?? null) : null}
             />
           </FormularioDoBloco>
-        </SecaoDeConfiguracao>
+        </SecaoDaTela>
         <SecaoAmbienteDoEsocial ctx={ctx} />
-        <SecaoDeConfiguracao titulo="Parâmetros da folha" descricao="O arredondamento do líquido, o sábado no DSR e a empresa que centraliza a apuração.">
+        <SecaoDaTela titulo="Parâmetros da folha" ajuda="O arredondamento do líquido, o sábado no DSR e a empresa que centraliza a apuração.">
           <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={escondidos("parametros")} rotulo="Salvar parâmetros" somenteLeitura={ctx.somenteLeitura}>
             <div className="grid gap-4 sm:grid-cols-2">
               <CampoForm label="Arredondar o líquido" htmlFor="arredondamento" dica="Completa o líquido até o múltiplo e desconta a diferença no mês seguinte.">
@@ -127,8 +127,8 @@ export async function AbaFolha({ ctx, cfg, janela, perfilId }: { ctx: ContextoDa
               <Aviso tom="info">Esta empresa centraliza a apuração de: {centralizadas.join(", ")}. A competência daqui mostra a apuração consolidada para a DCTFWeb.</Aviso>
             )}
           </FormularioDoBloco>
-        </SecaoDeConfiguracao>
-        <SecaoDeConfiguracao titulo="Rotina automática" descricao="A competência mensal abre sozinha no dia escolhido e, se marcado, já calcula.">
+        </SecaoDaTela>
+        <SecaoDaTela titulo="Rotina automática" ajuda="A competência mensal abre sozinha no dia escolhido e, se marcado, já calcula.">
           <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={escondidos("rotina")} rotulo="Salvar rotina" somenteLeitura={ctx.somenteLeitura}>
             <CamposDaRotina
               dia={gravada?.rotinaDia != null ? String(gravada.rotinaDia) : ""}
@@ -136,7 +136,7 @@ export async function AbaFolha({ ctx, cfg, janela, perfilId }: { ctx: ContextoDa
               ultima={gravada?.rotinaUltima ? gravada.rotinaUltima.split("-").reverse().join("/") : null}
             />
           </FormularioDoBloco>
-        </SecaoDeConfiguracao>
+        </SecaoDaTela>
         {/* Os perfis são do escritório (PER1): ficam aqui, recolhidos, até existir a
             tela de configuração do DP nas Configurações. */}
         <BlocoRecolhivel titulo="Perfis de empresa do escritório" resumo={perfis.length === 0 ? "Nenhum perfil" : perfis.length === 1 ? "1 perfil" : `${perfis.length} perfis`}>
@@ -177,7 +177,7 @@ export async function AbaFolha({ ctx, cfg, janela, perfilId }: { ctx: ContextoDa
             </TabelaPadrao>
           )}
         </BlocoRecolhivel>
-      </BlocosDeConfiguracao>
+      </div>
 
       {!ctx.somenteLeitura && janela === "aplicar-perfil" && (
         <JanelaDaConfiguracao titulo="Aplicar perfil" acao={perfis.length > 0 ? aplicarPerfilDeEmpresaAction : undefined} rotulo="Aplicar nesta empresa" fecharHref={aqui()} largura="max-w-md">

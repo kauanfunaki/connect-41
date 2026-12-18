@@ -6,7 +6,7 @@ import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { PortalCabecalho } from "@/components/portal/PortalCabecalho";
-import { TituloDeSecao } from "@/components/portal/TituloDeSecao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { SeloDaCobranca, SeloDoAcordo } from "@/components/cobranca/SeloDaCobranca";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
@@ -73,8 +73,9 @@ export default async function PortalCobrancaPage({ searchParams }: { searchParam
         ]}
       />
 
-      {/* Títulos de seção no desenho do Início (`TituloDeSecao`, 08/10/2026). */}
-      <TituloDeSecao>Valores atrasados dos seus clientes</TituloDeSecao>
+      {/* Títulos de seção no desenho do Início (08/10/2026; a `SecaoDaTela`
+          sem cartão desde 18/12/2026). */}
+      <SecaoDaTela semCartao id="valores-atrasados" titulo="Valores atrasados dos seus clientes">
       {/* No casco da tabela (07/10/2026), como a cobrança da equipe: quantas
           cobranças e quanto somam na barra, e a lista vazia dentro dele. */}
       <CascoDaTabela
@@ -187,8 +188,9 @@ export default async function PortalCobrancaPage({ searchParams }: { searchParam
         </>
       )}
       </CascoDaTabela>
+      </SecaoDaTela>
 
-      <TituloDeSecao>Acordos</TituloDeSecao>
+      <SecaoDaTela semCartao id="acordos" titulo="Acordos">
       {acordos.length === 0 ? (
         <Card>
           <EmptyState icon={<Handshake />} title="Nenhum acordo" description="Quando uma dívida for renegociada em parcelas, o acordo aparece aqui." />
@@ -247,6 +249,7 @@ export default async function PortalCobrancaPage({ searchParams }: { searchParam
           ))}
         </div>
       )}
+      </SecaoDaTela>
     </PageContainer>
   );
 }

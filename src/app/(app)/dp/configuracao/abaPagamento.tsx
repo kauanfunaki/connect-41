@@ -1,6 +1,6 @@
 import type { ConfigDaEmpresa } from "@/lib/dp2/servidor";
 import { FORMAS_DE_PAGAMENTO } from "@/lib/dp2/parametrosDaEmpresa";
-import { SecaoDeConfiguracao, BlocosDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { salvarBlocoDaConfiguracaoAction } from "../acoes/configuracao";
 import { CamposDaContaPagadora, CamposDaDataDaFolha, CamposDoAdiantamento } from "./campos";
 import { FormularioDoBloco } from "./pecas";
@@ -17,8 +17,8 @@ export function AbaPagamento({ ctx, cfg }: { ctx: ContextoDaAba; cfg: ConfigDaEm
   const escondidos = (bloco: string) => ({ companyId: ctx.empresaId, bloco });
   const p = cfg.pagadora;
   return (
-    <BlocosDeConfiguracao>
-      <SecaoDeConfiguracao titulo="Conta pagadora" descricao="De onde sai o salário no arquivo do banco (CNAB 240), com o convênio de pagamentos que o banco dá à empresa.">
+    <div className="flex flex-col gap-4">
+      <SecaoDaTela titulo="Conta pagadora" ajuda="De onde sai o salário no arquivo do banco (CNAB 240), com o convênio de pagamentos que o banco dá à empresa.">
         <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={escondidos("pagadora")} rotulo="Salvar conta pagadora" somenteLeitura={ctx.somenteLeitura}>
           <CamposDaContaPagadora
             banco={p?.bancoCodigo ?? ""}
@@ -29,13 +29,13 @@ export function AbaPagamento({ ctx, cfg }: { ctx: ContextoDaAba; cfg: ConfigDaEm
             convenio={p?.convenio ?? ""}
           />
         </FormularioDoBloco>
-      </SecaoDeConfiguracao>
-      <SecaoDeConfiguracao titulo="Adiantamento" descricao="O vale do meio do mês: o percentual do salário e o dia. A competência lança o adiantamento de cada colaborador.">
+      </SecaoDaTela>
+      <SecaoDaTela titulo="Adiantamento" ajuda="O vale do meio do mês: o percentual do salário e o dia. A competência lança o adiantamento de cada colaborador.">
         <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={escondidos("adiantamento")} rotulo="Salvar adiantamento" somenteLeitura={ctx.somenteLeitura}>
           <CamposDoAdiantamento percentual={cfg.adiantamento ? fmt(cfg.adiantamento.percentual) : ""} dia={cfg.adiantamento ? String(cfg.adiantamento.dia) : ""} />
         </FormularioDoBloco>
-      </SecaoDeConfiguracao>
-      <SecaoDeConfiguracao titulo="Data da folha" descricao="Quando a empresa paga a folha. É a data padrão do pagamento no S-1210 e a que as férias, as rescisões e a competência partem.">
+      </SecaoDaTela>
+      <SecaoDaTela titulo="Data da folha" ajuda="Quando a empresa paga a folha. É a data padrão do pagamento no S-1210 e a que as férias, as rescisões e a competência partem.">
         <FormularioDoBloco acao={salvarBlocoDaConfiguracaoAction} escondidos={escondidos("dataDaFolha")} rotulo="Salvar data da folha" somenteLeitura={ctx.somenteLeitura}>
           <CamposDaDataDaFolha
             formas={FORMAS_DE_PAGAMENTO}
@@ -43,7 +43,7 @@ export function AbaPagamento({ ctx, cfg }: { ctx: ContextoDaAba; cfg: ConfigDaEm
             dia={cfg.parametros.pagamento?.dia != null ? String(cfg.parametros.pagamento.dia) : ""}
           />
         </FormularioDoBloco>
-      </SecaoDeConfiguracao>
-    </BlocosDeConfiguracao>
+      </SecaoDaTela>
+    </div>
   );
 }

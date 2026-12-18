@@ -4,7 +4,7 @@ import { responsaveisDeSst } from "@/lib/dp2/esocial/servidor";
 import { lerAgentesComDescricao } from "@/lib/dp2/esocial/sst";
 import { situacaoDoCa } from "@/lib/dp2/sst";
 import { agenteDoCodigo } from "@/lib/dp2/tabelasDaConfiguracao";
-import { SecaoDeConfiguracao, BlocosDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -14,7 +14,7 @@ import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { SubtituloComDica } from "@/components/dp2/Secao";
-import { CampoComMascara } from "@/components/dp2/CampoComMascara";
+import { CampoComMascara } from "@/components/ui/CampoComMascara";
 import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { criarAmbienteAction, criarEpiAction, criarMedicoAction, excluirAmbienteAction, excluirEpiAction, excluirMedicoAction, salvarResponsaveisDeSstAction } from "../actions";
 import { editarAmbienteAction, editarEpiAction, editarMedicoAction } from "../acoes/configuracao";
@@ -161,12 +161,12 @@ export async function AbaSst({ ctx, p }: { ctx: ContextoDaAba; p: ParametrosDaSs
     );
 
   return (
-    <BlocosDeConfiguracao>
-      <SecaoDeConfiguracao titulo="Responsáveis" descricao="O médico responsável pelo PCMSO (S-2220) e o responsável pelos registros ambientais do LTCAT (S-2240).">
+    <div className="flex flex-col gap-4">
+      <SecaoDaTela titulo="Responsáveis" ajuda="O médico responsável pelo PCMSO (S-2220) e o responsável pelos registros ambientais do LTCAT (S-2240).">
         <FormularioDoBloco acao={salvarResponsaveisDeSstAction} escondidos={{ companyId: ctx.empresaId }} rotulo="Salvar responsáveis" somenteLeitura={ctx.somenteLeitura}>
           <CamposDosResponsaveis sst={sst} medicos={medicos.map((m) => ({ id: m.id, nome: m.nome, crm: m.crm, uf: m.uf }))} />
         </FormularioDoBloco>
-      </SecaoDeConfiguracao>
+      </SecaoDaTela>
 
       <section className="flex flex-col gap-3">
         <SubtituloComDica titulo="Médicos, ambientes e EPI" dica="Os médicos que assinam o ASO (S-2220), os ambientes do LTCAT com os agentes nocivos (S-2240) e os EPIs com o CA. Numa lista só, com o tipo no Filtros." />
@@ -286,6 +286,6 @@ export async function AbaSst({ ctx, p }: { ctx: ContextoDaAba; p: ParametrosDaSs
           </div>
         </JanelaDaConfiguracao>
       )}
-    </BlocosDeConfiguracao>
+    </div>
   );
 }

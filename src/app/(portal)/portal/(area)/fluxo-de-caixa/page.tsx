@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { CalendarRange, FlaskConical, History } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PortalCabecalho } from "@/components/portal/PortalCabecalho";
-import { TituloDeSecao } from "@/components/portal/TituloDeSecao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { SeletorDeEmpresaQueNavega } from "@/components/shared/SeletorDeEmpresaQueNavega";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Card } from "@/components/ui/Card";
@@ -116,17 +116,20 @@ async function JaAconteceu({ escopo }: { escopo: EscopoFinanceiro }) {
   const [movimentos, titulos] = await Promise.all([movimentosRealizados(escopo, competencias), titulosEmAberto(escopo)]);
   return (
     <>
-      {/* Títulos de seção no desenho do Início (`TituloDeSecao`, 08/10/2026).
-          "O que já entrou e saiu", e não "Realizado" (P20): palavra da equipe. */}
-      <TituloDeSecao>O que já entrou e saiu</TituloDeSecao>
-      <TabelaDoRealizado meses={fluxoRealizado(movimentos, competencias)} noPortal />
+      {/* Títulos de seção no desenho do Início (08/10/2026; a `SecaoDaTela`
+          sem cartão desde 18/12/2026). "O que já entrou e saiu", e não
+          "Realizado" (P20): palavra da equipe. */}
+      <SecaoDaTela semCartao id="ja-entrou-e-saiu" titulo="O que já entrou e saiu">
+        <TabelaDoRealizado meses={fluxoRealizado(movimentos, competencias)} noPortal />
+      </SecaoDaTela>
 
-      <TituloDeSecao className="mt-6">A vencer a partir de hoje</TituloDeSecao>
-      <CartoesDaProjecao projecao={projecaoPorJanela(titulos, saoPauloParts(agora).dateKey)} noPortal />
-      <p className="text-helper text-fg-muted mt-2">
-        Soma só o que já está lançado: a receber menos a pagar, pelo vencimento. O saldo das contas e o detalhe por categoria estão em
-        “Previsto”.
-      </p>
+      <SecaoDaTela semCartao id="a-vencer" titulo="A vencer a partir de hoje" className="mt-6">
+        <CartoesDaProjecao projecao={projecaoPorJanela(titulos, saoPauloParts(agora).dateKey)} noPortal />
+        <p className="text-helper text-fg-muted mt-2">
+          Soma só o que já está lançado: a receber menos a pagar, pelo vencimento. O saldo das contas e o detalhe por categoria estão em
+          “Previsto”.
+        </p>
+      </SecaoDaTela>
     </>
   );
 }

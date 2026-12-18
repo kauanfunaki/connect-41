@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { prazos, setoresQueAdministram } from "@/app/(app)/chamados/actions";
 import { PRIORIDADES, ROTULOS_PRIORIDADE, type Prioridade } from "@/lib/chamados/regras";
 import { Prioridade as SinalDaPrioridade } from "@/components/ui/Prioridade";
@@ -60,7 +60,7 @@ export function PrazosDosChamados({ politicas }: { politicas: Politica[] }) {
   }
   // `[&_input]:text-right`: o número encosta no "h", na mesma coluna em todas as linhas.
   const campo = "mx-auto w-28 tabular-nums [&_input]:text-right";
-  return <SecaoDeConfiguracao id="prazos" titulo="Prazos por prioridade" descricao="Em horas úteis: de segunda a quinta das 8h às 18h, e na sexta das 8h às 17h, fora os feriados." className="h-full">
+  return <SecaoDaTela id="prazos" titulo="Prazos por prioridade" ajuda="Em horas úteis: de segunda a quinta das 8h às 18h, e na sexta das 8h às 17h, fora os feriados." className="h-full flex flex-col">
     <form onSubmit={salvar} className="flex flex-1 flex-col">
       <fieldset disabled={busy} className="flex flex-1 flex-col gap-3">
         <legend className="sr-only">Prazos por prioridade, em horas úteis</legend>
@@ -80,7 +80,7 @@ export function PrazosDosChamados({ politicas }: { politicas: Politica[] }) {
         </div>
       </fieldset>
     </form>
-  </SecaoDeConfiguracao>;
+  </SecaoDaTela>;
 }
 
 // Quem administra os chamados (12/11/2026, funcionalidade-640): um ou mais
@@ -88,7 +88,7 @@ export function PrazosDosChamados({ politicas }: { politicas: Politica[] }) {
 // escolhe. Com dois ou mais, a tela Novo chamado pergunta o setor, com a
 // sugestão da IA, e a equipe pode redirecionar. Na aba Setores desde
 // 02/12/2026; desde 04/12/2026 (MEL-1070) é o cartão "Quem atende" da aba
-// Acesso, no padrão das telas de configuração (`SecaoDeConfiguracao`).
+// Acesso, no padrão das telas de configuração (a `SecaoDaTela` com `ajuda`).
 export function SetoresQueAdministram({ todos, administram, padrao: padraoInicial, editavel }: SetoresDaConfiguracao) {
   const router = useRouter();
   const [marcados, setMarcados] = useState(administram), [padrao, setPadrao] = useState(padraoInicial);
@@ -99,7 +99,7 @@ export function SetoresQueAdministram({ todos, administram, padrao: padraoInicia
     setMarcados(novos);
     if (!novos.includes(padrao)) setPadrao(novos[0] ?? "");
   }
-  return <SecaoDeConfiguracao id="quem-atende" titulo="Quem atende" descricao="Os setores que recebem os chamados na fila. Com dois ou mais, quem abre escolhe o setor, e a equipe pode redirecionar." className="h-full">
+  return <SecaoDaTela id="quem-atende" titulo="Quem atende" ajuda="Os setores que recebem os chamados na fila. Com dois ou mais, quem abre escolhe o setor, e a equipe pode redirecionar." className="h-full flex flex-col">
     {editavel ? <form className="flex flex-1 flex-col" onSubmit={e => {
       e.preventDefault(); setBusy(true); setErro(""); setOk(false);
       void setoresQueAdministram({ setores: marcados, padrao }).then(r => { if (!r.ok) setErro(r.error); else { setOk(true); router.refresh(); } }).catch(() => setErro("Falha ao salvar.")).finally(() => setBusy(false));
@@ -112,5 +112,5 @@ export function SetoresQueAdministram({ todos, administram, padrao: padraoInicia
           nota={!marcados.length ? "Marque ao menos um setor." : ok ? <span role="status" className="text-success-fg">Setores salvos. Quem entrou num setor novo precisa sair e entrar de novo para ver a fila.</span> : undefined} />
       </div>
     </fieldset></form> : <p className="text-ui text-fg">{administram.map(nome).join(", ")} <span className="text-fg-secondary">· padrão: {nome(padraoInicial)}. Só o administrador do escritório altera.</span></p>}
-  </SecaoDeConfiguracao>;
+  </SecaoDaTela>;
 }

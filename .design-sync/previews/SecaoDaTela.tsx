@@ -19,6 +19,10 @@ export function Configuracao() {
       <SecaoDaTela titulo="Chave do serviço" descricao="Usada para ler as cópias." acao={<Button variant="secondary" size="sm">Trocar</Button>}>
         <ParesRotuloValor pares={[{ rotulo: 'Criada em', valor: '02/12/2026' }]} />
       </SecaoDaTela>
+      {/* Bloco de configuração: a explicação no "?" ao lado do título (ajuda). */}
+      <SecaoDaTela titulo="Rotina automática" ajuda="A competência mensal abre sozinha no dia escolhido.">
+        <ParesRotuloValor disposicao="grade" pares={[{ rotulo: 'Dia', valor: 'Todo dia 1' }]} />
+      </SecaoDaTela>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { SeloDoProcesso } from "@/components/portal/SeloDoProcesso";
 import { Aviso } from "@/components/ui/Aviso";
-import { TituloDeSecao } from "@/components/portal/TituloDeSecao";
+import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
 import { contextoFinanceiroDoPortal } from "@/app/(portal)/financeiro";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
 import { TelaIndisponivel } from "@/components/portal/TelaIndisponivel";
@@ -108,11 +108,10 @@ export default async function PortalProcessoPage({ params }: { params: Promise<{
           )}
         </Card>
 
-        {/* Títulos de seção no desenho do Início (`TituloDeSecao`, 08/10/2026):
-            eram 14px, o tamanho de título de cartão. */}
+        {/* Títulos de seção no desenho do Início (08/10/2026; a `SecaoDaTela`
+            sem cartão desde 18/12/2026): eram 14px, o tamanho de título de cartão. */}
         {abertas.length > 0 && (
-          <section aria-labelledby="exigencias-abertas">
-            <TituloDeSecao id="exigencias-abertas">O que o órgão pediu</TituloDeSecao>
+          <SecaoDaTela semCartao id="exigencias-abertas" titulo="O que o órgão pediu">
             <div className="flex flex-col gap-2">
               {abertas.map((e) => (
                 <Card key={e.id} className="p-4 flex flex-col gap-1 border-warning/40">
@@ -126,12 +125,11 @@ export default async function PortalProcessoPage({ params }: { params: Promise<{
                 </Card>
               ))}
             </div>
-          </section>
+          </SecaoDaTela>
         )}
 
         {p.etapas.length > 0 && (
-          <section aria-labelledby="etapas">
-            <TituloDeSecao id="etapas">Etapas</TituloDeSecao>
+          <SecaoDaTela semCartao id="etapas" titulo="Etapas">
             <Card className="p-2">
               <ol className="flex flex-col">
                 {p.etapas.map((e) => {
@@ -149,12 +147,11 @@ export default async function PortalProcessoPage({ params }: { params: Promise<{
                 })}
               </ol>
             </Card>
-          </section>
+          </SecaoDaTela>
         )}
 
         {p.taxas.length > 0 && (
-          <section aria-labelledby="taxas">
-            <TituloDeSecao id="taxas">Taxas</TituloDeSecao>
+          <SecaoDaTela semCartao id="taxas" titulo="Taxas">
             <Card className="p-2">
               <ul className="flex flex-col">
                 {/* Grade de colunas fixas: o valor ficava logo depois da
@@ -179,12 +176,11 @@ export default async function PortalProcessoPage({ params }: { params: Promise<{
                 ))}
               </ul>
             </Card>
-          </section>
+          </SecaoDaTela>
         )}
 
         {resolvidas.length > 0 && (
-          <section aria-labelledby="exigencias-resolvidas">
-            <TituloDeSecao id="exigencias-resolvidas">Exigências resolvidas</TituloDeSecao>
+          <SecaoDaTela semCartao id="exigencias-resolvidas" titulo="Exigências resolvidas">
             <Card className="p-2">
               <ul className="flex flex-col">
                 {resolvidas.map((e) => (
@@ -197,7 +193,7 @@ export default async function PortalProcessoPage({ params }: { params: Promise<{
                 ))}
               </ul>
             </Card>
-          </section>
+          </SecaoDaTela>
         )}
 
         {conversa && (
@@ -206,13 +202,13 @@ export default async function PortalProcessoPage({ params }: { params: Promise<{
                 (`tabIndex={-1}`) para o salto de âncora levar o foco; o anel
                 (`:target`) mostra onde a página parou; `scroll-mt` deixa
                 espaço para o anel acima do título. */}
-            <section
+            <SecaoDaTela
+              semCartao
               id="enviar-documentos"
+              titulo="Documentos"
               tabIndex={-1}
-              aria-labelledby="documentos"
               className="scroll-mt-4 rounded-lg outline-none target:ring-2 target:ring-brand/40 target:ring-offset-4 target:ring-offset-canvas"
             >
-              <TituloDeSecao id="documentos">Documentos</TituloDeSecao>
               <Card className="p-4">
                 <DocumentosDoProcesso
                   processId={p.id}
@@ -223,10 +219,9 @@ export default async function PortalProcessoPage({ params }: { params: Promise<{
                   dica="A equipe é avisada quando você envia."
                 />
               </Card>
-            </section>
+            </SecaoDaTela>
 
-            <section aria-labelledby="conversa">
-              <TituloDeSecao id="conversa">Conversa com a equipe</TituloDeSecao>
+            <SecaoDaTela semCartao id="conversa" titulo="Conversa com a equipe">
               <Card className="p-4 flex flex-col gap-4">
                 {conversa.limitada && (
                   <p className="text-helper text-fg-muted">Mostrando só as mensagens mais recentes.</p>
@@ -248,7 +243,7 @@ export default async function PortalProcessoPage({ params }: { params: Promise<{
                   dica="A equipe é avisada quando você escreve."
                 />
               </Card>
-            </section>
+            </SecaoDaTela>
           </>
         )}
       </div>
