@@ -352,6 +352,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.razao.lote.editado": e("editou no razão o"),
   "contabil.razao.lote.excluido": x("excluiu do razão o"),
   "contabil.razao.exportado": o("baixou o arquivo do razão para a Domínio", { comNome: false }),
+  "contabil.dominio.enviado": o("enviou ao Contábil o arquivo da Domínio", { chaveDoNome: "nome" }),
+  "contabil.dominio.removido": x("removeu do Contábil o arquivo da Domínio"),
+  "contabil.dominio.inclusao": e("mudou se o que a Domínio já tem sobe nos lançamentos", { comNome: false }),
+  "contabil.historicos.carregados": o("carregou os históricos da Domínio", { chaveDoNome: "arquivo" }),
   // Revisão do fechamento (05/11/2026). O nome nos detalhes é "empresa · período".
   "contabil.revisao.fechamento.criado": c("abriu a revisão do fechamento"),
   "contabil.revisao.fechamento.editado": e("editou a revisão do fechamento"),
@@ -1226,6 +1230,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   RevisaoExecucao: "análise da revisão do fechamento",
   RevisaoAcompanhamento: "acompanhamento de achado da revisão",
   ContabilDocumentoPagamento: "documento de pagamentos sem nota",
+  ContabilDominioArquivo: "arquivo da Domínio do Contábil",
   ContabilPagamento: "pagamento sem nota",
   ContabilPagamentoCategoria: "regra da categoria de pagamento",
   ContabilPagamentoNome: "conta do fornecedor sem CPF/CNPJ",

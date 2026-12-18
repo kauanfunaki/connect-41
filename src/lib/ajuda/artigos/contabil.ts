@@ -190,63 +190,83 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
     ],
   },
   // O SPED do Contábil (17/11/2026, melhoria-707): as frases que explicavam a
-  // tela embaixo do título e de cada bloco vieram para cá.
+  // tela embaixo do título e de cada bloco vieram para cá. Desde 18/12/2026
+  // (MIG-1085) os passos são telas do grupo "Lançamentos Domínio".
   {
     chave: "contabil_sped",
-    titulo: "SPED",
+    titulo: "Lançamentos Domínio e SPED Contribuições",
     caminhos: ["/sped-contabil"],
     resumo:
-      "Das notas de entrada à planilha da Domínio: o que fica sem de-para vira regra, e os lançamentos saem completos. Os pagamentos sem nota, as saídas e o lote do ano saem pela mesma tela, e “Gerar SPED Contribuições” manda gerar a EFD Contribuições no motor do SPED.",
+      "O grupo “Lançamentos Domínio” do menu tem os sete passos do SPED Generator: das notas de entrada à planilha da Domínio, com o que ela já tem, os pagamentos sem nota, as saídas e o ano inteiro num ZIP. “SPED Contribuições”, em Obrigações, manda gerar a EFD Contribuições no motor do SPED.",
     secoes: [
       {
         titulo: "Preparar a empresa uma vez",
         passos: [
-          "Escolha a empresa e o mês no alto da tela e abra a etapa “De-para”, seção “Plano e contas”.",
+          "Escolha a empresa e o mês no alto da tela e abra “De-para contábil”, aba “Plano e contas”.",
           "Exporte o plano de contas na Domínio, abra no Excel e salve como .xlsx ou .csv. Clique em “Enviar plano de contas”. Enviar de novo substitui o plano inteiro.",
-          "Em “Contas fixas”, preencha o débito que não depende do fornecedor (CT-e, NFS-e, imobilizado) e o código da filial. Em branco, essas notas seguem a regra do fornecedor, como a NF-e.",
+          "Na aba “Históricos da Domínio”, envie a relação de históricos padrões (salva como .xlsx ou .csv). A regra passa a mostrar a descrição do código.",
+          "Em “Contas fixas”, preencha o débito que não depende do fornecedor (CT-e, NFS-e, imobilizado). Em branco, essas notas seguem a regra do fornecedor, como a NF-e.",
+          "O código da filial na Domínio vem do cadastro da empresa, aba SPED: é um campo só, para as entradas, os pagamentos sem nota e as saídas.",
           "Em “Contas dos pagamentos sem nota”, confira os lançamentos-modelo de cada categoria. Eles vencem a regra da categoria; em branco, os pagamentos dela ficam pendentes.",
         ],
       },
       {
-        titulo: "Fechar o de-para e baixar os lançamentos",
+        titulo: "1. O que sobe e o que não sobe",
         passos: [
-          "Em “Notas de entrada”, veja o que entrou no mês e o que vira lançamento.",
-          "Em “Pendências”, clique em “Notas e regra” no fornecedor que ficou fora, escolha as contas e clique em “Salvar regra”. Para muitos de uma vez, use “Baixar pendências” e “Importar preenchidas”.",
-          "Em “Lançamentos”, aplique os filtros e baixe a “Planilha” de cada tipo de documento. Cada arquivo leva todos os lançamentos do tipo e dos filtros aplicados, em todas as páginas.",
+          "No alto, a conta do mês em documentos: entradas = já na Domínio + vão subir + não vão subir + fora do relatório. O selo diz se a conta fecha.",
+          "Na aba “Contra a Domínio”, envie o SPED de ICMS/IPI da Domínio do mês (.txt, ou .zip quando passar de 100 MB) e o relatório de entradas dela (salvo como .xlsx ou .csv). O arquivo precisa ser do estabelecimento escolhido.",
+          "O SPED casa as notas pela chave; o relatório de entradas, por número, série e valor. “Só na Domínio” são notas que ela tem e o Connect não: vale investigar.",
+          "Por padrão tudo o que tem de-para sobe, como no SPED Generator (“Subir também o que a Domínio já tem” vem marcado). Desmarcado, o que a Domínio já tem fica fora dos lançamentos, para não duplicar (vale para a matriz e as filiais).",
         ],
       },
       {
-        titulo: "Lançar os pagamentos sem nota",
+        titulo: "2 e 3. Pendências e De-para contábil",
         passos: [
-          "Abra a etapa “Pagamentos sem nota” e, em “Enviar documentos”, escolha o “Tipo do documento”. Envie os PDFs de um tipo de cada vez.",
-          "Se o documento não traz data, preencha a “Pasta” (ex.: 05.2025 - RPA): ela dá a competência.",
-          "O Connect lê o texto de cada página. O que não fechar, ou for imagem, aparece em “Documentos lidos” para “Corrigir” ou “Preencher à mão”. Na correção, o campo em branco vale o que a leitura achou, e a leitura original não se perde.",
-          "Em “Lançados e pendências”, a tabela “Cadastros faltando” vem do maior valor para o menor. Cada cadastro resolve todos os pagamentos da linha.",
-          "Em “Regras”, defina o débito de cada categoria e, se houver, o crédito padrão. Motorista, aluguel de veículo, aluguel de imóvel e RPA seguem os lançamentos-modelo de “Plano e contas”, que vencem esta regra.",
+          "Em “Pendências”, cada linha é um fornecedor e CFOP sem regra, com a conta do plano parecida com o nome dele e a semelhança em porcentagem.",
+          "Clique em “Notas e regra”: as notas e a regra abrem ao lado. “Gravar regra e ir à próxima” grava e abre a próxima pendência; “Próxima pendência” pula.",
+          "O que não vai para a contabilidade sai por “Não vai para a contabilidade…”, com o motivo: só deste fornecedor ou o CFOP inteiro. Dá para reativar em De-para contábil › Regras.",
+          "Para muitos de uma vez, use “Baixar pendências” e “Importar preenchidas”. Quem grava a regra é quem está logado; a coluna “Por” mostra quem foi.",
         ],
       },
       {
-        titulo: "Saídas e lote do ano",
+        titulo: "4. Relatório de lançamentos",
         passos: [
-          "Na etapa “Saídas”, confira as contas de cada tipo: sai um lançamento por dia e por tipo, com o total emitido, e as contas valem para a matriz e as filiais.",
-          "Na etapa “Lote do ano”, escolha o ano e o formato e clique em “Baixar o ZIP”. Entra cada mês de janeiro a dezembro (NF-e, CT-e, NFS-e, pagamentos sem nota e saídas); mês sem lançamento não gera arquivo, mas aparece no resumo.",
+          "A faixa “Para a Domínio” tem uma linha por tipo de documento, com quantos lançamentos, o valor e se o arquivo vai ser aceito.",
+          "Conta sem código reduzido trava o arquivo (a Domínio recusaria a planilha). Conta fora do plano, histórico fora da relação enviada e notas sem de-para só avisam.",
+          "Os números e os arquivos seguem os filtros da lista, em todas as páginas.",
+        ],
+      },
+      {
+        titulo: "5. Pagamentos sem nota",
+        passos: [
+          "Em “Documentos”, abra “Enviar documentos”, escolha o “Tipo do documento” e envie os PDFs de um tipo de cada vez. Se o documento não traz data, preencha a “Pasta” (ex.: 05.2025 - RPA): ela dá a competência.",
+          "O que a leitura não fechou, ou é imagem, fica em “Para conferir”, para “Corrigir” ou “Preencher à mão”.",
+          "Em “Fora da regra”, clique em “Ver documento e regra”: o PDF abre ao lado, com a conta que falta. “Definir regra” grava e leva ao próximo.",
+          "Em “Lançamentos prontos”, baixe a planilha da Domínio. Em “Regras”, defina o débito de cada categoria e, se houver, o crédito padrão.",
+        ],
+      },
+      {
+        titulo: "6 e 7. Saídas e Geração em lote",
+        passos: [
+          "Em “Saídas”, confira as contas de cada tipo: sai um lançamento por dia e por tipo, com o total emitido.",
+          "Em “Geração em lote”, a tabela “O ano” mostra cada mês: entradas, já na Domínio, o que sobe, sem nota, dias de saída e a situação.",
+          "“Baixar o ano” leva os doze meses num ZIP. Com “Subir também o que a Domínio já tem” desmarcado, as entradas do mês sem o SPED e sem o relatório de entradas da Domínio ficam fora, para não duplicar, e o _RESUMO.csv diz por quê. Para levar um mês mesmo assim, baixe-o pela linha dele.",
         ],
       },
       {
         titulo: "Gerar o SPED Contribuições",
         passos: [
-          "No menu, abra “Gerar SPED Contribuições”, dentro de SPED.",
+          "No menu, abra “SPED Contribuições”, no grupo Obrigações.",
           "Confira as seções de fechamento, apuração e parâmetros. A escrituração reúne a matriz e as filiais da mesma raiz de CNPJ.",
-          "Em “Gerar e acompanhar”, escolha a escrituração (original ou retificadora, com o recibo anterior) e clique em “Gerar no motor”. A geração usa os parâmetros e as decisões desta raiz, e o pedido fica acompanhado na mesma tela.",
+          "Em “Gerar e acompanhar”, escolha a escrituração (original ou retificadora, com o recibo anterior) e clique em “Gerar no motor”.",
         ],
       },
     ],
     dicas: [
-      "Na filial, plano, contas e regras são os da matriz e valem para as filiais. Os pagamentos sem nota também são lançados na matriz.",
+      "Na filial, plano, contas, históricos e regras são os da matriz. O SPED e o relatório de entradas da Domínio são de cada estabelecimento.",
       "A conta escolhida para um fornecedor sem CPF/CNPJ vale para todo pagamento com esse nome (sem acento, pontuação e LTDA/S.A. no fim).",
       "O crédito padrão de uma categoria só vale quando o fornecedor não tem conta pelo CPF/CNPJ, pelo nome ou no plano.",
       "No SPED Contribuições, as decisões e os parâmetros são os mesmos usados pelo Fiscal, e as alterações ficam registradas na auditoria.",
-      "Em “Documentos lidos” fica só o que precisa de gente: leitura que não fechou, documento sem texto, possível duplicata e o que já foi decidido. O que a leitura deu como certo entra direto.",
       "A sugestão de débito por CFOP preenche o débito ao cadastrar uma regra; o lançamento continua exigindo a confirmação da regra de fornecedor.",
       "Em “Importar regras”, use o arquivo de regras ou de pendências exportado na própria tela. Reenviar atualiza fornecedor + CFOP, e as linhas ainda sem contas são ignoradas.",
     ],
@@ -297,7 +317,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
     ],
     dicas: [
       "O lote de um débito e um crédito sai numa linha do arquivo; o de várias partidas sai uma linha por partida, com “S” em Inicia Lote na primeira.",
-      "Centro de custo e filial são opcionais. Sem filial na partida, vai o código da filial das contas fixas do SPED.",
+      "Centro de custo e filial são opcionais. Sem filial na partida, vai o código Matriz/Filial do cadastro da empresa (aba SPED); sem ele, o das contas fixas do SPED.",
       "Excluir um lote tira as partidas do razão e dos saldos; se ele já foi importado na Domínio, exclua lá também.",
     ],
   },

@@ -3085,6 +3085,9 @@ model Company {
   contabilPagamentoCategorias ContabilPagamentoCategoria[]
   contabilPagamentoNomes   ContabilPagamentoNome[]
   contabilContasPagamento  ContabilContaPagamento[]
+  contabilDominioArquivos  ContabilDominioArquivo[]
+  contabilDominioDocumentos ContabilDominioDocumento[]
+  contabilHistoricos       ContabilHistorico[]
   guias                    Guia[]
   /// O fechamento da EFD-Reinf por competência (30/11/2026, funcionalidade-902).
   reinfFechamentos         FiscalReinfFechamento[]
@@ -6761,6 +6764,8 @@ model ContabilRegra {
   centroCustoCredito String @default("") @db.VarChar(40)
   /// Fora da contabilidade: as notas deste par saem contadas, sem lançamento.
   desconsiderar   Boolean  @default(false)
+  /// Por que ficou de fora (18/12/2026, MIG-1085), escrito por quem desconsiderou.
+  motivoDesconsiderar String @default("") @db.VarChar(500)
   updatedById     String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -6826,6 +6831,13 @@ model ContabilModelo {
   prefixoFornecedores  String    @default("") @db.VarChar(40)
   codigoFilial         String    @default("") @db.VarChar(10)
   planoCarregadoEm     DateTime?
+  /// Quando a relação de históricos da Domínio foi enviada pela última vez (18/12/2026, MIG-1085).
+  historicosCarregadosEm DateTime?
+  /// O que a Domínio já tem (pelo SPED dela ou pelo relatório de entradas) sobe
+  /// também. Ligado é o padrão, como no SPED Generator desde 02/10/2026 (sobe
+  /// tudo); desligado, essas notas ficam fora dos lançamentos para não duplicar
+  /// lá (18/12/2026, MIG-1085).
+  incluirOQueADominioTem Boolean  @default(true)
   updatedById          String?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
@@ -6969,6 +6981,78 @@ model ContabilPartida {
   @@index([contaId, data])
   @@index([loteId])
   @@map("contabil_partidas")
+}
+
+// ─── O que a Domínio já tem (passo 1, 18/12/2026, MIG-1085) ─────────────────
+//
+// O SPED de ICMS/IPI da Domínio e o relatório de entradas dela, enviados pela
+// tela no lugar do script da TI. Dizem quais notas de entrada ela já tem, para
+// o passo 1 comparar e a geração em lote não duplicar.
+
+/// Um arquivo da Domínio enviado: o SPED de um mês de um estabelecimento, ou o
+/// relatório de entradas (que cobre vários meses). Fica no estabelecimento.
+model ContabilDominioArquivo {
+  id           String   @id @default(uuid())
+  tenantId     String
+  companyId    String
+  /// "sped" (EFD ICMS/IPI dela) ou "entradas" (o relatório de entradas).
+  tipo         String   @db.VarChar(10)
+  /// A competência do SPED ("AAAA-MM"); vazia no relatório de entradas.
+  competencia  String   @default("") @db.VarChar(7)
+  nome         String   @db.VarChar(255)
+  documentos   Int      @default(0)
+  enviadoPorId String?
+  createdAt    DateTime @default(now())
+
+  company Company                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  linhas  ContabilDominioDocumento[]
+
+  @@index([tenantId, companyId, tipo])
+  @@map("contabil_dominio_arquivos")
+}
+
+/// Uma nota de entrada que a Domínio tem. Do SPED dela vem a chave; do
+/// relatório de entradas, só número, série e valor (o relatório não traz chave).
+model ContabilDominioDocumento {
+  id          String  @id @default(uuid())
+  tenantId    String
+  companyId   String
+  arquivoId   String
+  tipo        String  @db.VarChar(10)
+  competencia String  @db.VarChar(7)
+  chave       String  @default("") @db.VarChar(60)
+  numero      String  @db.VarChar(20)
+  serie       String  @default("") @db.VarChar(10)
+  valor       Decimal @db.Decimal(15, 2)
+  fornecedor  String  @default("") @db.VarChar(180)
+  cfop        String  @default("") @db.VarChar(4)
+  /// "AAAA-MM-DD", quando o arquivo traz.
+  data        String  @default("") @db.VarChar(10)
+
+  company Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  arquivo ContabilDominioArquivo @relation(fields: [arquivoId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, tipo, competencia])
+  @@index([companyId, numero])
+  @@index([arquivoId])
+  @@map("contabil_dominio_documentos")
+}
+
+/// A relação de históricos padrões da Domínio (18/12/2026, MIG-1085), enviada
+/// pela tela. Substituída inteira a cada envio; dá a descrição do código do
+/// histórico na regra e no relatório. Fica na empresa base, como o plano.
+model ContabilHistorico {
+  id        String @id @default(uuid())
+  tenantId  String
+  companyId String
+  codigo    String @db.VarChar(10)
+  descricao String @db.VarChar(255)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, codigo])
+  @@index([tenantId, companyId])
+  @@map("contabil_historicos")
 }
 
 // ─── Pagamentos sem nota (passo 5 do motor, 03/11/2026) ─────────────────────

@@ -1,11 +1,13 @@
-// As linhas de uma planilha enviada (.xlsx, .csv ou .txt) como texto. Saiu das
-// ações do SPED do Contábil (18/12/2026) para o plano único ler o mesmo arquivo
-// exportado da Domínio do mesmo jeito. Sem Prisma: só o servidor chama (ExcelJS).
+// As linhas de uma planilha enviada ao Contábil (.xlsx ou .csv), como texto.
+// Saiu de `sped-contabil/actions.ts` (18/12/2026, MIG-1085) para o envio do
+// relatório de entradas e dos históricos da Domínio usarem a mesma leitura do
+// plano de contas e das regras.
 
+import "server-only";
 import ExcelJS from "exceljs";
 import { parseCsv } from "@/lib/csv";
 
-export async function linhasDoArquivo(arquivo: File): Promise<string[][]> {
+export async function linhasDaPlanilha(arquivo: File): Promise<string[][]> {
   const bytes = Buffer.from(await arquivo.arrayBuffer());
   if (/\.csv$|\.txt$/i.test(arquivo.name)) {
     // A Domínio exporta em Windows-1252; UTF-8 inválido cai para Latin-1.

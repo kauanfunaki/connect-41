@@ -18,8 +18,8 @@ mês. No editor, a consulta de notas é feita sob demanda para o fornecedor esco
 ## De-para e Lançamentos
 
 O Connect processa as NF-e, CT-e e NFS-e tomadas do acervo FiscalDocument.
-Pagamentos sem nota, faturamento, comparação com a Domínio e geração anual
-de lançamentos não fazem parte deste processamento.
+Pagamentos sem nota, faturamento e geração anual têm telas próprias; a comparação
+com a Domínio é o passo 1 (ver "Lançamentos Domínio", abaixo).
 
 - **Visão geral:** quantidade e valor das entradas, prontas, pendentes e fora.
 - **Notas de entrada:** pesquisa por fornecedor/documento e filtros por tipo,
@@ -143,3 +143,55 @@ compatibilidade do BPO e autorização contábil restrita a Contribuições.
 A conferência local utiliza somente connect41 em 127.0.0.1:3307, dados fictícios
 e respostas simuladas do motor. Essa validação não representa homologação fiscal,
 transmissão nem teste de um motor real.
+
+## Lançamentos Domínio no jeito do SPED Generator (MIG-1085, 18/12/2026)
+
+O item SPED do Contábil virou o grupo **Lançamentos Domínio** no menu, com os
+sete passos do `/contabil` do SPED Generator como telas, nos nomes e na ordem de
+lá (menu B). No menu do Contábil por rotina (MEL-1466) o grupo vem logo depois
+de "Rotina do mês", e o **SPED Contribuições** fica em "Obrigações", junto dos
+prazos: é a EFD que o escritório entrega. Cada passo tem endereço próprio
+(`/sped-contabil?secao=…`) e entra na busca. A lista mora em
+`src/lib/contabil/menu.ts` (`menuDoContabil`); o menu do setor (`AppShell`) só
+a desenha. Em outro setor com o módulo compartilhado, o grupo e o SPED
+Contribuições aparecem soltos (`telasDoContabil`).
+
+1. **O que sobe e o que não sobe** (desenho B): a conta do mês em documentos no
+   alto — entradas = já na Domínio + vão subir + não vão subir + fora do
+   relatório, com o selo "a conta fecha" — e as abas Notas de entrada e Contra a
+   Domínio. O SPED de ICMS/IPI da Domínio (.txt ou .zip, até 100 MB) e o
+   relatório de entradas dela (.xlsx/.csv) sobem pela tela
+   (`/api/contabil/dominio`), no lugar do script da TI, e ficam no
+   estabelecimento: o CNPJ de dentro do arquivo tem de ser o da empresa
+   escolhida. O SPED casa pela chave; o relatório, por número, série e valor
+   (`src/lib/contabil/dominio.ts`). Por padrão tudo sobe, como no SPED
+   Generator desde 02/10/2026 ("Subir também o que a Domínio já tem" vem
+   marcado, `ContabilModelo.incluirOQueADominioTem`, na matriz); desmarcado, o
+   que a Domínio já tem fica fora dos lançamentos e do lote.
+2. **Pendências** (desenho B): a conta do plano parecida com o nome do
+   fornecedor e a semelhança; a regra ao lado anda pela lista ("Gravar regra e
+   ir à próxima", "Próxima pendência"); "Não vai para a contabilidade…" tira com
+   motivo, só deste fornecedor ou o CFOP inteiro (`motivoDesconsiderar`).
+3. **De-para contábil**: Regras (com "Por", quem estava logado), Históricos da
+   Domínio (a relação enviada pela tela, `ContabilHistorico`, substituída a cada
+   envio) e Plano e contas. O código da filial é um campo só: o do cadastro da
+   empresa (aba SPED); o que o Contábil guardava antes fica de reserva para a
+   empresa sem o código no cadastro.
+4. **Relatório de lançamentos** (desenho B): a faixa "Para a Domínio", uma linha
+   por tipo, com os avisos antes de baixar — conta sem código reduzido trava o
+   arquivo; conta fora do plano, histórico fora da relação e notas sem de-para
+   avisam.
+5. **Pagamentos sem nota** (desenho C): abas Fora da regra, Lançamentos prontos,
+   Documentos e Regras; o fora da regra abre ao lado com o PDF na tela e a conta
+   que falta ("Definir regra" leva ao próximo).
+6. **Saídas**: como estava, com lugar próprio no grupo.
+7. **Geração em lote** (desenho B, "O ano"): os doze meses numa tabela, com a
+   situação de cada um. Com "subir também" desmarcado, "Baixar o ano" deixa de
+   fora as entradas do mês sem o SPED e sem o relatório de entradas da Domínio
+   (pode duplicar), com o motivo no
+   `_RESUMO.csv`; o mês baixado sozinho (`/api/contabil/lote?mes=AAAA-MM`) as leva.
+
+Migration: `20261218130000_contabil_lancamentos_dominio` (tabelas
+`contabil_dominio_arquivos`, `contabil_dominio_documentos` e
+`contabil_historicos`; colunas novas em `contabil_regras` e
+`contabil_modelos`). Aplicar antes do deploy.

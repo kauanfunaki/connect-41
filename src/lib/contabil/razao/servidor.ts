@@ -14,6 +14,7 @@ import {
   type ExportacaoDoRazao, type LinhaDoRazao, type SaldoDaConta,
 } from "./partidas";
 import { partidasDoPadrao } from "./esquemas";
+import { codigoDaFilial } from "../historicos";
 import type { ContaNaTela, HistoricoNaTela, LoteNaTela, PadraoNaTela } from "./tipos";
 
 export const dataKeyDe = (d: Date) => d.toISOString().slice(0, 10);
@@ -193,12 +194,14 @@ export async function saldosNoMes(tenantId: string, companyId: string, mes: stri
 
 /** Os lotes do mês no leiaute de importação da Domínio, com o aviso das contas sem reduzido. */
 export async function exportacaoDoMes(tenantId: string, companyId: string, baseId: string, mes: string): Promise<ExportacaoDoRazao> {
-  const [lotes, modelo] = await Promise.all([
+  const [lotes, modelo, empresa] = await Promise.all([
     lotesDoMes(tenantId, companyId, mes),
     getPrisma().contabilModelo.findFirst({ where: { tenantId, companyId: baseId }, select: { codigoFilial: true } }),
+    getPrisma().company.findFirst({ where: { id: companyId, tenantId }, select: { dominioBranchCode: true } }),
   ]);
   return exportacaoParaADominio(
     lotes.map((l) => ({ numero: l.numero, dataKey: l.dataKey, partidas: l.partidas.map((p) => ({ natureza: p.natureza, centavos: p.centavos, historico: p.historico, centroCusto: p.centroCusto, filial: p.filial, conta: { classificacao: p.classificacao, descricao: p.descricao, reduzido: p.reduzido } })) })),
-    modelo?.codigoFilial ?? "",
+    // O código da filial do cadastro da empresa (MIG-1085), com as contas fixas de reserva.
+    codigoDaFilial(empresa?.dominioBranchCode, modelo?.codigoFilial).codigo,
   );
 }

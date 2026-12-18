@@ -20,7 +20,6 @@ const CAMPOS: readonly { chave: string; rotulo: string; dica?: string; exemplo?:
   { chave: "contaImobilizado", rotulo: "Conta do imobilizado", dica: "A genérica dos CFOPs 1551, 2551, 3551, 1406 e 2406." },
   { chave: "historicoImobilizado", rotulo: "Histórico do imobilizado", dica: "Código do histórico padrão da Domínio." },
   { chave: "prefixoFornecedores", rotulo: "Classificação dos fornecedores", dica: "Liga a sugestão de conta pelo nome.", exemplo: "Ex.: 2.1.3.01" },
-  { chave: "codigoFilial", rotulo: "Código da filial na Domínio", dica: "Vai na coluna Matriz/Filial da planilha." },
 ];
 
 /**
@@ -30,7 +29,8 @@ const CAMPOS: readonly { chave: string; rotulo: string; dica?: string; exemplo?:
 export function ConfiguracaoDoContabil({ empresaId, configuracao, podeAgir, daMatriz }: { empresaId: string; configuracao: Configuracao; podeAgir: boolean; daMatriz: string | null }) {
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
-  const [valores, setValores] = useState<Record<string, string>>({ ...configuracao.modelos });
+  const { codigoFilial, ...contasFixas } = configuracao.modelos;
+  const [valores, setValores] = useState<Record<string, string>>({ ...contasFixas });
   const arquivo = useRef<HTMLInputElement>(null);
   const depois = (r: ResultadoDoContabil) => (r.ok ? toast.success(r.mensagem) : toast.error(r.erro));
 
@@ -61,6 +61,16 @@ export function ConfiguracaoDoContabil({ empresaId, configuracao, podeAgir, daMa
             <Button variant="secondary" size="sm" disabled={pendente} onClick={() => arquivo.current?.click()}><Upload size={14} aria-hidden /> {configuracao.contasNoPlano ? "Enviar plano atualizado" : "Enviar plano de contas"}</Button>
           </>
         )}
+      </Card>
+      {/* O código da filial é um campo só (18/12/2026, MIG-1085): o do cadastro da empresa. */}
+      <Card className="p-5 space-y-2">
+        <h3 className="text-card-title font-semibold text-fg">Código da filial na Domínio</h3>
+        <p className="text-label text-fg-secondary">
+          {configuracao.origemDoCodigoFilial === "empresa" ? <>Código <strong className="text-fg tabular-nums">{codigoFilial}</strong>, do cadastro da empresa. Vai na coluna Matriz/Filial da planilha.</>
+            : configuracao.origemDoCodigoFilial === "contabil" ? <>Código <strong className="text-fg tabular-nums">{codigoFilial}</strong>, guardado antes no Contábil. Preencha no cadastro da empresa: é de lá que ele passa a vir.</>
+            : "Sem código. Preencha no cadastro da empresa, aba SPED: sem ele a planilha não diz onde lançar."}
+        </p>
+        <Button size="sm" variant="secondary" href={`/empresas/${empresaId}?tab=sped`}>Abrir o cadastro da empresa</Button>
       </Card>
       <Card className="p-5">
         <h3 className="mb-4 text-card-title font-semibold text-fg">Contas fixas</h3>

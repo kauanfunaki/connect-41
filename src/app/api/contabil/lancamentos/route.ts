@@ -34,6 +34,9 @@ export async function GET(req: NextRequest) {
   const filtros = Object.fromEntries(["q", "cfop", "origem", "imobilizado"].map((k) => [k, p.get(k) ?? undefined]));
   const linhas = linhasParaADominio(filtrarLancamentos(painel.lancamentos, filtros), tipo, painel.configuracao.modelos.codigoFilial);
   if (!linhas.length) return NextResponse.json({ error: "Nenhum lançamento deste tipo no mês." }, { status: 409 });
+  // A Domínio recusa a planilha inteira com conta que não é código reduzido (MIG-1085): não sai arquivo que vai falhar.
+  const semReduzido = linhas.filter((l) => ![l.debito, l.credito].every((c) => /^\d{1,10}$/.test((c ?? "").trim()))).length;
+  if (semReduzido) return NextResponse.json({ error: `${semReduzido} lançamento(s) sem código reduzido: a Domínio recusaria a planilha. Corrija a conta no De-para contábil.` }, { status: 409 });
   const nome = `lancamentos_${p.get("tipo")}_${empresa.cnpj || "empresa"}_${mes}.${formato}`;
   const corpo = formato === "txt" ? txtDaDominio(linhas) : await xlsxDaDominio(linhas);
   return new Response(new Uint8Array(corpo), {

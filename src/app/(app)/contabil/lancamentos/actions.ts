@@ -15,7 +15,7 @@ import { podeNoModulo } from "@/lib/auth/modulo";
 import { logAudit } from "@/lib/audit";
 import { empresaContabilVisivel, type EmpresaDoContabil } from "@/lib/contabil/servidor";
 import { lerPlanoDeContas } from "@/lib/contabil/plano";
-import { linhasDoArquivo } from "@/lib/contabil/planilhaDoArquivo";
+import { linhasDaPlanilha } from "@/lib/contabil/planilhaLida";
 import { conferirClassificacao, mascaraValida, MASCARA_PADRAO } from "@/lib/contabil/razao/plano";
 import { conferirLote, type ContaParaLancar } from "@/lib/contabil/razao/partidas";
 import { dataDoKey, dataKeyDe, importarPlanoDaDominio, valorDeCentavos } from "@/lib/contabil/razao/servidor";
@@ -54,7 +54,7 @@ export async function importarPlano(formData: FormData): Promise<ResultadoDoRaza
   if (!/\.(xlsx|csv|txt)$/i.test(arquivo.name)) return falha("Envie o plano em .xlsx ou .csv.");
   let leitura;
   try {
-    leitura = lerPlanoDeContas(await linhasDoArquivo(arquivo));
+    leitura = lerPlanoDeContas(await linhasDaPlanilha(arquivo));
   } catch {
     return falha("Não foi possível ler a planilha. Confira se o arquivo abre no Excel.");
   }
