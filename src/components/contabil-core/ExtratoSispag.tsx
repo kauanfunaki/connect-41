@@ -1,15 +1,17 @@
 "use client";
 
 import { Fragment, useId, useMemo, useRef, useState } from "react";
-import { Download, Search } from "lucide-react";
+import { Download, ListChecks, Search } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
-import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import { formatDateBR, formatMoney } from "@/lib/contabil-core/extratoSispag/money";
 import { DIVERGENT, RULE_LABEL, SITUATION_LABEL, SITUATIONS, type Situation, type SispagResult } from "@/lib/contabil-core/extratoSispag/tipos";
@@ -168,109 +170,119 @@ export function ExtratoSispag({ empresaId, agencias }: { empresaId: string; agen
             {formatMoney(r.totals.done)}, devoluções {formatMoney(r.totals.returns)}, diferença {formatMoney(r.totals.difference)}.{" "}
             {divergentes ? `${divergentes} item(ns) para conferir.` : "Extrato e relatório fecham."}
           </Aviso>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por situação">
-            {[
-              { chave: "divergentes" as const, rotulo: `Para conferir (${divergentes})` },
-              { chave: "todas" as const, rotulo: `Todas (${r.items.length})` },
-              ...SITUATIONS.filter((s) => contagem.get(s)).map((s) => ({ chave: s, rotulo: `${SITUATION_LABEL[s]} (${contagem.get(s)})` })),
-            ].map((f) => (
-              <Button key={f.chave} type="button" size="xs" variant={filtro === f.chave ? "primary" : "secondary"} aria-pressed={filtro === f.chave} onClick={() => setFiltro(f.chave)}>
-                {f.rotulo}
-              </Button>
-            ))}
-            <div className="ml-auto w-64">
-              <CampoDeBusca compact aria-label="Buscar favorecido, histórico ou valor" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Favorecido, histórico ou valor" />
-            </div>
-          </div>
-          <TabelaPadrao>
-            <table className="w-full min-w-225 text-ui">
-              <thead>
-                <tr className="text-left text-label text-fg-muted">
-                  <th className="py-2 pr-3 font-medium">Data</th>
-                  <th className="py-2 pr-3 font-medium">Situação</th>
-                  <th className="py-2 pr-3 font-medium">Como casou</th>
-                  <th className="py-2 pr-3 text-right font-medium">Extrato</th>
-                  <th className="py-2 pr-3 text-right font-medium">SISPAG</th>
-                  <th className="py-2 font-medium">Observação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {itens.map((i) => (
-                  <Fragment key={i.id}>
-                    <tr className="cursor-pointer border-t border-border/60 align-top hover:bg-surface-2" onClick={() => setAberto(aberto === i.id ? null : i.id)}>
-                      <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{formatDateBR(i.date)}</td>
-                      <td className="py-2 pr-3">
-                        <Selo tom={TOM[i.situation]}>{SITUATION_LABEL[i.situation]}</Selo>
-                      </td>
-                      <td className="py-2 pr-3">{RULE_LABEL[i.rule]}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{i.movementIds.length ? formatMoney(i.statementAmount) : "—"}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{i.paymentIds.length ? formatMoney(i.reportAmount) : "—"}</td>
-                      <td className="py-2">
-                        {i.note}
-                        {i.hint && <span className="block text-helper text-fg-muted">{i.hint}</span>}
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="xs"
-                          className="mt-1"
-                          aria-expanded={aberto === i.id}
+          <CascoDaTabela
+            contagem={contarItens(itens.length, "item", "itens")}
+            recortes={
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por situação">
+                {[
+                  { chave: "divergentes" as const, rotulo: `Para conferir (${divergentes})` },
+                  { chave: "todas" as const, rotulo: `Todas (${r.items.length})` },
+                  ...SITUATIONS.filter((s) => contagem.get(s)).map((s) => ({ chave: s, rotulo: `${SITUATION_LABEL[s]} (${contagem.get(s)})` })),
+                ].map((f) => (
+                  <Button key={f.chave} type="button" size="xs" variant={filtro === f.chave ? "primary" : "secondary"} aria-pressed={filtro === f.chave} onClick={() => setFiltro(f.chave)}>
+                    {f.rotulo}
+                  </Button>
+                ))}
+              </div>
+            }
+            busca={
+              <div className="w-64 max-w-full">
+                <CampoDeBusca compact aria-label="Buscar favorecido, histórico ou valor" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Favorecido, histórico ou valor" />
+              </div>
+            }
+          >
+            {!itens.length ? (
+              <EmptyState icon={<ListChecks />} title="Nada nesta seleção." />
+            ) : (
+              <TabelaPadrao>
+                <table className="w-full min-w-225">
+                  <thead>
+                    <tr>
+                      <th className={COLUNA_PELO_CONTEUDO}>Data</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
+                      <th>Como casou</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>Extrato</th>
+                      <th className={COLUNA_PELO_CONTEUDO}>SISPAG</th>
+                      <th>Observação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {itens.map((i) => (
+                      <Fragment key={i.id}>
+                        <tr
+                          className="cursor-pointer border-t border-border/60"
                           onClick={(e) => {
-                            e.stopPropagation();
+                            // O clique dentro do detalhe aberto não fecha a linha.
+                            if ((e.target as HTMLElement).closest("[data-detalhe]")) return;
                             setAberto(aberto === i.id ? null : i.id);
                           }}
                         >
-                          {aberto === i.id ? "Fechar o detalhe" : `Ver ${i.movementIds.length} linha(s) do extrato e ${i.paymentIds.length} pagamento(s)`}
-                        </Button>
-                      </td>
-                    </tr>
-                    {aberto === i.id && (
-                      <tr className="bg-surface-2">
-                        <td colSpan={6} className="px-3 py-2">
-                          <div className="grid gap-3 lg:grid-cols-2">
-                            <div>
-                              <p className="text-label font-medium">Extrato</p>
-                              <ul className="text-helper">
-                                {itemMovements(i, indice).map((m) => (
-                                  <li key={m.id} className="flex justify-between gap-3 border-b border-border/60 py-1">
-                                    <span>
-                                      {formatDateBR(m.date)} · {m.description}
-                                    </span>
-                                    <span className="tabular-nums">{formatMoney(m.amount)}</span>
-                                  </li>
-                                ))}
-                                {!i.movementIds.length && <li className="text-fg-muted">Sem linha no extrato.</li>}
-                              </ul>
-                            </div>
-                            <div>
-                              <p className="text-label font-medium">Pagamentos do SISPAG</p>
-                              <ul className="text-helper">
-                                {itemPayments(i, indice).map((p) => (
-                                  <li key={p.id} className="flex justify-between gap-3 border-b border-border/60 py-1">
-                                    <span>
-                                      {formatDateBR(p.date)} · {p.payee} · {p.type} · {p.status} (linha {p.row})
-                                    </span>
-                                    <span className="tabular-nums">{formatMoney(p.amount)}</span>
-                                  </li>
-                                ))}
-                                {!i.paymentIds.length && <li className="text-fg-muted">Sem pagamento no relatório.</li>}
-                              </ul>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                ))}
-                {!itens.length && (
-                  <tr>
-                    <td colSpan={6} className="py-4 text-center text-fg-muted">
-                      Nada nesta seleção.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </TabelaPadrao>
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{formatDateBR(i.date)}</td>
+                          <td className={COLUNA_PELO_CONTEUDO}>
+                            <Selo tom={TOM[i.situation]}>{SITUATION_LABEL[i.situation]}</Selo>
+                          </td>
+                          <td>{RULE_LABEL[i.rule]}</td>
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{i.movementIds.length ? formatMoney(i.statementAmount) : "—"}</td>
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{i.paymentIds.length ? formatMoney(i.reportAmount) : "—"}</td>
+                          <td>
+                            {i.note}
+                            {i.hint && <span className="block text-helper text-fg-muted">{i.hint}</span>}
+                            <Button
+                              type="button"
+                              variant="link"
+                              size="xs"
+                              className="mt-1"
+                              aria-expanded={aberto === i.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAberto(aberto === i.id ? null : i.id);
+                              }}
+                            >
+                              {aberto === i.id ? "Fechar o detalhe" : `Ver ${i.movementIds.length} linha(s) do extrato e ${i.paymentIds.length} pagamento(s)`}
+                            </Button>
+                            {/* O detalhe abre aqui, na célula da observação (18/12/2026): era uma linha
+                                com colSpan na largura toda, que o casco não aceita. */}
+                            {aberto === i.id && (
+                              <div className="mt-2 grid gap-3 rounded-md bg-surface-2 p-3 text-left" data-detalhe>
+                                <div>
+                                  <p className="text-label font-medium">Extrato</p>
+                                  <ul className="text-helper">
+                                    {itemMovements(i, indice).map((m) => (
+                                      <li key={m.id} className="flex justify-between gap-3 border-b border-border/60 py-1">
+                                        <span>
+                                          {formatDateBR(m.date)} · {m.description}
+                                        </span>
+                                        <span className="tabular-nums">{formatMoney(m.amount)}</span>
+                                      </li>
+                                    ))}
+                                    {!i.movementIds.length && <li className="text-fg-muted">Sem linha no extrato.</li>}
+                                  </ul>
+                                </div>
+                                <div>
+                                  <p className="text-label font-medium">Pagamentos do SISPAG</p>
+                                  <ul className="text-helper">
+                                    {itemPayments(i, indice).map((p) => (
+                                      <li key={p.id} className="flex justify-between gap-3 border-b border-border/60 py-1">
+                                        <span>
+                                          {formatDateBR(p.date)} · {p.payee} · {p.type} · {p.status} (linha {p.row})
+                                        </span>
+                                        <span className="tabular-nums">{formatMoney(p.amount)}</span>
+                                      </li>
+                                    ))}
+                                    {!i.paymentIds.length && <li className="text-fg-muted">Sem pagamento no relatório.</li>}
+                                  </ul>
+                                </div>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </TabelaPadrao>
+            )}
+          </CascoDaTabela>
         </div>
       )}
     </div>

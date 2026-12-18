@@ -5,6 +5,7 @@ import { FilePen, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { SlideOver } from "@/components/ui/SlideOver";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatarReaisDeCentavos as moeda } from "@/lib/format";
 import { modeloDoCodigo } from "@/lib/dre/estrutura";
 import type { DiferencaDaDre } from "@/lib/dre/publicacao";
@@ -125,34 +126,35 @@ function TabelaDeDiferencas({ diferencas }: { diferencas: DiferencaDaDre[] }) {
           <h3 id={`diferencas-${g.regime}`} className="text-card-title font-semibold text-fg mb-2">
             {REGIME[g.regime]}
           </h3>
-          <div className="c41-tabela scroll-x overflow-x-auto bg-surface border border-border rounded-lg">
-            <table className="w-full min-w-[420px]">
+          <TabelaPadrao>
+            <table className="w-full min-w-105">
               <thead>
                 <tr>
-                  <th className="px-3">Linha</th>
-                  <th className="px-3 text-right">No portal</th>
-                  <th className="px-3 text-right">Agora</th>
+                  <th>Linha</th>
+                  <th className={COLUNA_PELO_CONTEUDO}>No portal</th>
+                  <th className={COLUNA_PELO_CONTEUDO}>Agora</th>
                 </tr>
               </thead>
               <tbody>
                 {g.linhas.map((d) =>
                   d.tipo === "linha" ? (
                     <tr key={`l-${d.codigo}`} className="border-b border-border-soft">
-                      <td className="px-3">{d.rotulo}</td>
-                      <td className="px-3 text-right tabular-nums text-fg-secondary">{valor(d.noPortal)}</td>
-                      <td className="px-3 text-right tabular-nums font-medium">{valor(d.agora)}</td>
+                      <td>{d.rotulo}</td>
+                      <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums text-fg-secondary`}>{valor(d.noPortal)}</td>
+                      <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums font-medium`}>{valor(d.agora)}</td>
                     </tr>
                   ) : d.tipo === "categorias" ? (
                     <tr key={`c-${d.grupo}`} className="border-b border-border-soft">
-                      <td className="px-3" colSpan={3}>
-                        {d.rotulo}: <span className="text-fg-secondary">mesmo total, categorias diferentes</span>
+                      <td>{d.rotulo}</td>
+                      <td colSpan={2} className="text-fg-secondary">
+                        Mesmo total, categorias diferentes
                       </td>
                     </tr>
                   ) : null
                 )}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         </section>
       ))}
     </div>
