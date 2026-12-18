@@ -5,7 +5,7 @@ import type { Natureza } from "./plano";
 import type { ContaParaLancar } from "./partidas";
 import type { PartidaDoPadrao } from "./esquemas";
 
-export type ContaNaTela = ContaParaLancar & { natureza: Natureza; nivel: number };
+export type ContaNaTela = ContaParaLancar & { natureza: Natureza; nivel: number; /** A conta referencial da Receita (FUN-897). */ referencial?: string | null };
 
 export type PartidaNaTela = {
   id: string; contaId: string; classificacao: string; descricao: string; reduzido: string | null;

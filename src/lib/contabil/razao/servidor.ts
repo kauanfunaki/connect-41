@@ -27,23 +27,35 @@ export function intervaloDoMes(mes: string): { inicio: Date; fim: Date } {
 }
 
 /** O plano único da empresa base, em ordem de classificação. */
-export async function planoDaEmpresa(tenantId: string, baseId: string): Promise<{ mascara: string | null; importadoEm: Date | null; contas: ContaNaTela[] }> {
+export async function planoDaEmpresa(tenantId: string, baseId: string): Promise<{ mascara: string | null; importadoEm: Date | null; planoReferencial: string | null; contas: ContaNaTela[] }> {
   const prisma = getPrisma();
   const [plano, contas] = await Promise.all([
-    prisma.contabilPlano.findUnique({ where: { companyId: baseId }, select: { tenantId: true, mascara: true, importadoEm: true } }),
+    prisma.contabilPlano.findUnique({ where: { companyId: baseId }, select: { tenantId: true, mascara: true, importadoEm: true, planoReferencial: true } }),
     prisma.contabilPlanoConta.findMany({ where: { tenantId, companyId: baseId } }),
   ]);
   const doTenant = plano && plano.tenantId === tenantId ? plano : null;
   return {
     mascara: doTenant?.mascara ?? null,
     importadoEm: doTenant?.importadoEm ?? null,
+    planoReferencial: doTenant?.planoReferencial ?? null,
     contas: contas
       .map((c) => ({
         id: c.id, classificacao: c.classificacao, descricao: c.descricao, analitica: c.analitica, ativa: c.ativa,
         situacaoDesde: c.situacaoDesde ? dataKeyDe(c.situacaoDesde) : null, reduzido: c.reduzido, natureza: c.natureza as Natureza, nivel: c.nivel,
+        referencial: c.referencial,
       }))
       .sort((a, b) => compararClassificacao(a.classificacao, b.classificacao)),
   };
+}
+
+/** O regime da empresa base e quantas analíticas com lançamento estão sem conta referencial (FUN-897). */
+export async function resumoDoReferencial(tenantId: string, baseId: string): Promise<{ regime: string | null; semReferencialComMovimento: number }> {
+  const prisma = getPrisma();
+  const [empresa, semReferencialComMovimento] = await Promise.all([
+    prisma.company.findFirst({ where: { id: baseId, tenantId }, select: { taxRegimeKind: true } }),
+    prisma.contabilPlanoConta.count({ where: { tenantId, companyId: baseId, analitica: true, referencial: null, partidas: { some: {} } } }),
+  ]);
+  return { regime: empresa?.taxRegimeKind ?? null, semReferencialComMovimento };
 }
 
 /**
@@ -203,18 +215,19 @@ export async function saldosNoIntervalo(tenantId: string, companyId: string, ini
 }
 
 /** Os lotes do mês no leiaute de importação da Domínio, com o aviso das contas sem reduzido. */
-export async function exportacaoDoMes(tenantId: string, companyId: string, baseId: string, mes: string): Promise<ExportacaoDoRazao & { zeramentosFora: number }> {
+export async function exportacaoDoMes(tenantId: string, companyId: string, baseId: string, mes: string): Promise<ExportacaoDoRazao & { zeramentosFora: number; cmvFora: number }> {
   const [todos, modelo, empresa] = await Promise.all([
     lotesDoMes(tenantId, companyId, mes),
     getPrisma().contabilModelo.findFirst({ where: { tenantId, companyId: baseId }, select: { codigoFilial: true } }),
     getPrisma().company.findFirst({ where: { id: companyId, tenantId }, select: { dominioBranchCode: true } }),
   ]);
   // O lote do zeramento (FUN-896) não vai: na Domínio o zeramento segue pelo utilitário dela, e mandar os dois dobraria.
-  const lotes = todos.filter((l) => l.origem !== "zeramento");
+  // O do CMV/CPV também não (FUN-896, mesma razão: a apuração da Domínio é pelo utilitário dela).
+  const lotes = todos.filter((l) => l.origem !== "zeramento" && l.origem !== "cmv");
   const exportacao = exportacaoParaADominio(
     lotes.map((l) => ({ numero: l.numero, dataKey: l.dataKey, partidas: l.partidas.map((p) => ({ natureza: p.natureza, centavos: p.centavos, historico: p.historico, centroCusto: p.centroCusto, filial: p.filial, conta: { classificacao: p.classificacao, descricao: p.descricao, reduzido: p.reduzido } })) })),
     // O código da filial do cadastro da empresa (MIG-1085), com as contas fixas de reserva.
     codigoDaFilial(empresa?.dominioBranchCode, modelo?.codigoFilial).codigo,
   );
-  return { ...exportacao, zeramentosFora: todos.length - lotes.length };
+  return { ...exportacao, zeramentosFora: todos.filter((l) => l.origem === "zeramento").length, cmvFora: todos.filter((l) => l.origem === "cmv").length };
 }

@@ -17,7 +17,8 @@ import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { competenciaDoInstante, competenciaValida, rotuloDaCompetencia } from "@/lib/financeiro/periodo";
 import { formatInstantDateTime } from "@/lib/format";
 import { empresaContabilVisivel } from "@/lib/contabil/servidor";
-import { cadastrosDoRazao, exportacaoDoMes, lotesDoMes, planoDaEmpresa } from "@/lib/contabil/razao/servidor";
+import { cadastrosDoRazao, exportacaoDoMes, lotesDoMes, planoDaEmpresa, resumoDoReferencial } from "@/lib/contabil/razao/servidor";
+import { planoReferencialDaEmpresa } from "@/lib/contabil/razao/referencial";
 import { LotesDoMes } from "@/components/contabil/razao/LotesDoMes";
 import { PlanoDeContas } from "@/components/contabil/razao/PlanoDeContas";
 import { HistoricosPadrao, LancamentosPadrao } from "@/components/contabil/razao/CadastrosDoRazao";
@@ -70,13 +71,13 @@ export default async function LancamentosContabeisPage({ searchParams }: { searc
       />
       {!doContabil
         ? empresas.length === 0 ? <EmptyState title="Nenhuma empresa ativa" /> : <EscolhaAEmpresa escolha={escolha} porQue="Selecione a empresa para lançar ou consultar." />
-        : <Conteudo tenantId={ctx.tenantId} podeAgir={await podeNoModulo(ctx, MODULO, "agir")} permiteExcluir={podeExcluir(ctx)} podeReabrir={canManageSector(ctx, "contabil")} empresa={doContabil} mes={mes} aba={aba} daMatriz={daMatriz} />}
+        : <Conteudo tenantId={ctx.tenantId} podeAgir={await podeNoModulo(ctx, MODULO, "agir")} permiteExcluir={podeExcluir(ctx)} podeReabrir={canManageSector(ctx, "contabil")} empresa={doContabil} mes={mes} aba={aba} daMatriz={daMatriz} empresas={empresas} />}
     </PageContainer>
   );
 }
 
-async function Conteudo({ tenantId, podeAgir, permiteExcluir, podeReabrir, empresa, mes, aba, daMatriz }: {
-  tenantId: string; podeAgir: boolean; permiteExcluir: boolean; podeReabrir: boolean; empresa: { id: string; baseId: string }; mes: string; aba: Aba; daMatriz: string | null;
+async function Conteudo({ tenantId, podeAgir, permiteExcluir, podeReabrir, empresa, mes, aba, daMatriz, empresas }: {
+  tenantId: string; podeAgir: boolean; permiteExcluir: boolean; podeReabrir: boolean; empresa: { id: string; baseId: string }; mes: string; aba: Aba; daMatriz: string | null; empresas: { id: string; nome: string }[];
 }) {
   if (aba === "exportar") return <Exportar tenantId={tenantId} empresa={empresa} mes={mes} />;
   if (aba === "encerramento") {
@@ -95,7 +96,15 @@ async function Conteudo({ tenantId, podeAgir, permiteExcluir, podeReabrir, empre
   ]);
   const fechado = aba === "lancamentos" && (await mesesFechados(tenantId, empresa.id, [mes])).has(mes);
   if (aba === "plano") {
-    return <PlanoDeContas key={empresa.baseId} empresaId={empresa.id} mascara={plano.mascara} importadoEm={plano.importadoEm ? formatInstantDateTime(plano.importadoEm) : null} contas={plano.contas} podeAgir={podeAgir} daMatriz={daMatriz} />;
+    const resumo = await resumoDoReferencial(tenantId, empresa.baseId);
+    // Para copiar o mapeamento: as matrizes (ou empresas sem filial) de outro plano.
+    const outras = empresas.filter((e) => e.id !== empresa.baseId && e.id !== empresa.id).map((e) => ({ value: e.id, label: e.nome }));
+    return (
+      <PlanoDeContas
+        key={empresa.baseId} empresaId={empresa.id} mascara={plano.mascara} importadoEm={plano.importadoEm ? formatInstantDateTime(plano.importadoEm) : null} contas={plano.contas} podeAgir={podeAgir} daMatriz={daMatriz}
+        referencial={{ gravado: plano.planoReferencial, efetivo: planoReferencialDaEmpresa(plano.planoReferencial, resumo.regime), doRegime: planoReferencialDaEmpresa(null, resumo.regime), semReferencialComMovimento: resumo.semReferencialComMovimento, outrasEmpresas: outras }}
+      />
+    );
   }
   const { historicos, padroes } = cadastros!;
   if (aba === "historicos") return <HistoricosPadrao key={empresa.baseId} empresaId={empresa.id} historicos={historicos} podeAgir={podeAgir} />;

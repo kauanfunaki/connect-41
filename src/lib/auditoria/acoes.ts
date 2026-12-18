@@ -359,6 +359,12 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.razao.mes.fechado": e("fechou o mês do razão"),
   "contabil.razao.mes.reaberto": e("reabriu o mês do razão"),
   "contabil.razao.zeramento": c("lançou o zeramento do resultado no"),
+  "contabil.razao.cmv": c("lançou a apuração do CMV/CPV no"),
+  // O plano referencial e a ECD (18/12/2026, FUN-897).
+  "contabil.razao.referencial.plano": e("mudou o plano referencial da Receita", { comNome: false }),
+  "contabil.razao.referencial.salvo": e("gravou a conta referencial de contas do plano", { comNome: false }),
+  "contabil.razao.referencial.copiado": e("copiou o mapeamento referencial de outra empresa", { comNome: false }),
+  "contabil.razao.ecd.gerada": o("baixou o arquivo da ECD (SPED Contábil)", { comNome: false }),
   "contabil.dominio.enviado": o("enviou ao Contábil o arquivo da Domínio", { chaveDoNome: "nome" }),
   "contabil.dominio.removido": x("removeu do Contábil o arquivo da Domínio"),
   "contabil.dominio.inclusao": e("mudou se o que a Domínio já tem sobe nos lançamentos", { comNome: false }),

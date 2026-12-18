@@ -18,6 +18,15 @@ export const contaSchema = z.object({
   natureza,
   ativa: z.boolean().default(true),
   situacaoDesde: dataKey.optional().nullable(),
+  /** A conta referencial da Receita (FUN-897); ausente mantém a gravada. */
+  referencial: z.string().trim().max(60).regex(/^(\d+(\.\d+)*)?$/, "A conta referencial leva só números e pontos (ex.: 1.01.01.01.01).").optional(),
+});
+
+/** A conta referencial em lote (FUN-897): vazio limpa. */
+export const referencialSchema = z.object({
+  empresa: z.string(),
+  ids: z.array(z.string().uuid()).min(1, "Escolha as contas.").max(5000),
+  referencial: z.string().trim().max(60).regex(/^(\d+(\.\d+)*)?$/, "A conta referencial leva só números e pontos (ex.: 1.01.01.01.01)."),
 });
 
 export const situacaoSchema = z.object({

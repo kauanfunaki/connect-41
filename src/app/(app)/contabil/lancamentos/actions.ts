@@ -19,7 +19,8 @@ import { linhasDaPlanilha } from "@/lib/contabil/planilhaLida";
 import { conferirClassificacao, mascaraValida, MASCARA_PADRAO } from "@/lib/contabil/razao/plano";
 import { conferirLote, type ContaParaLancar } from "@/lib/contabil/razao/partidas";
 import { dataDoKey, dataKeyDe, importarPlanoDaDominio, valorDeCentavos } from "@/lib/contabil/razao/servidor";
-import { contaSchema, historicoSchema, loteSchema, padraoSchema, situacaoSchema } from "@/lib/contabil/razao/esquemas";
+import { contaSchema, historicoSchema, loteSchema, padraoSchema, referencialSchema, situacaoSchema } from "@/lib/contabil/razao/esquemas";
+import { copiaDoReferencial, PLANOS_REFERENCIAIS } from "@/lib/contabil/razao/referencial";
 import { competenciaDaData, gruposDeResultado, mesFechadoNoLote, ORIGEM_DO_ZERAMENTO, previaDoZeramento as montarPrevia, type PreviaDoZeramento } from "@/lib/contabil/razao/encerramento";
 import { mesesFechados, saldosParaZerar } from "@/lib/contabil/razao/encerramentoServidor";
 import type { Prisma } from "@/generated/prisma/client";
@@ -107,7 +108,7 @@ export async function salvarConta(entrada: unknown): Promise<ResultadoDoRazao> {
   const mascara = plano?.mascara ?? MASCARA_PADRAO;
   const conferida = conferirClassificacao(e.data.classificacao, mascara);
   if (!conferida.ok) return falha(conferida.erro);
-  const { id, classificacao, reduzido, descricao, analitica, natureza, ativa, situacaoDesde } = e.data;
+  const { id, classificacao, reduzido, descricao, analitica, natureza, ativa, situacaoDesde, referencial } = e.data;
   const atual = id ? await prisma.contabilPlanoConta.findFirst({ where: { id, tenantId, companyId } }) : null;
   if (id && !atual) return falha("Conta não encontrada.");
   const mesma = await prisma.contabilPlanoConta.findFirst({ where: { tenantId, companyId, classificacao, ...(id ? { NOT: { id } } : {}) }, select: { id: true } });
@@ -119,7 +120,11 @@ export async function salvarConta(entrada: unknown): Promise<ResultadoDoRazao> {
   if (atual && atual.analitica && !analitica && (await prisma.contabilPartida.count({ where: { tenantId, contaId: atual.id } }))) {
     return falha("A conta tem lançamentos no razão e não pode virar sintética.");
   }
-  const dados = { classificacao, reduzido: reduzido || null, descricao, analitica, natureza, ativa, situacaoDesde: situacaoDesde ? dataDoKey(situacaoDesde) : null, nivel: conferida.nivel };
+  const dados = {
+    classificacao, reduzido: reduzido || null, descricao, analitica, natureza, ativa, situacaoDesde: situacaoDesde ? dataDoKey(situacaoDesde) : null, nivel: conferida.nivel,
+    // O referencial é só da analítica (FUN-897); sem o campo no pedido, fica o gravado.
+    ...(referencial !== undefined || !analitica ? { referencial: analitica ? referencial || null : null } : {}),
+  };
   const conta = atual
     ? await prisma.contabilPlanoConta.update({ where: { id: atual.id }, data: dados })
     : await prisma.contabilPlanoConta.create({ data: { tenantId, companyId, ...dados } });
@@ -143,6 +148,73 @@ export async function mudarSituacaoDasContas(entrada: unknown): Promise<Resultad
   await logAudit({ tenantId, userId: a.ctx.userId, action: "contabil.razao.contas.situacao", entityType: "ContabilPlano", entityId: a.empresa.baseId, metadata: { contas: r.count, ativa: e.data.ativa, desde: e.data.desde ?? null } });
   revalidar();
   return { ok: true, mensagem: `${r.count} conta${r.count === 1 ? "" : "s"} ${e.data.ativa ? "ativada" : "inativada"}${r.count === 1 ? "" : "s"}.` };
+}
+
+// ─── Plano referencial da Receita (FUN-897) ─────────────────────────────────
+
+/** O tipo do plano referencial da empresa ("" volta ao que sai do regime). */
+export async function salvarPlanoReferencial(entrada: unknown): Promise<ResultadoDoRazao> {
+  const e = z.object({ empresa: z.string(), plano: z.string().max(2) }).safeParse(entrada);
+  if (!e.success) return falha("Escolha o plano referencial.");
+  if (e.data.plano && !PLANOS_REFERENCIAIS[e.data.plano]) return falha("Escolha o plano referencial.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  const { tenantId, userId } = a.ctx;
+  const companyId = a.empresa.baseId;
+  const planoReferencial = e.data.plano || null;
+  await getPrisma().contabilPlano.upsert({ where: { companyId }, create: { tenantId, companyId, planoReferencial, updatedById: userId }, update: { planoReferencial, updatedById: userId } });
+  await logAudit({ tenantId, userId, action: "contabil.razao.referencial.plano", entityType: "ContabilPlano", entityId: companyId, metadata: { plano: planoReferencial } });
+  revalidar();
+  return { ok: true, mensagem: "Plano referencial salvo." };
+}
+
+/** A mesma conta referencial em várias analíticas de uma vez (vazio limpa). */
+export async function salvarReferencialDasContas(entrada: unknown): Promise<ResultadoDoRazao> {
+  const e = referencialSchema.safeParse(entrada);
+  if (!e.success) return falha(e.error.issues[0]?.message ?? "Confira a conta referencial.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  const { tenantId, userId } = a.ctx;
+  const r = await getPrisma().contabilPlanoConta.updateMany({
+    where: { tenantId, companyId: a.empresa.baseId, id: { in: e.data.ids }, analitica: true },
+    data: { referencial: e.data.referencial || null },
+  });
+  await logAudit({ tenantId, userId, action: "contabil.razao.referencial.salvo", entityType: "ContabilPlano", entityId: a.empresa.baseId, metadata: { contas: r.count, referencial: e.data.referencial || null } });
+  revalidar();
+  const ignoradas = e.data.ids.length - r.count;
+  return { ok: true, mensagem: `${r.count} conta${r.count === 1 ? "" : "s"} com a referencial ${e.data.referencial ? "gravada" : "limpa"}${ignoradas ? `; ${ignoradas} sintética${ignoradas === 1 ? "" : "s"} ficou de fora` : ""}.` };
+}
+
+/** Copia o mapeamento de outra empresa: casa pela classificação e só preenche as sem referencial. */
+export async function copiarReferencial(entrada: unknown): Promise<ResultadoDoRazao> {
+  const e = z.object({ empresa: z.string(), origem: z.string().uuid("Escolha a empresa de onde copiar.") }).safeParse(entrada);
+  if (!e.success) return falha(e.error.issues[0]?.message ?? "Escolha a empresa de onde copiar.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  const origem = await empresaContabilVisivel(a.ctx, e.data.origem);
+  if (!origem) return falha("Empresa de origem não encontrada.");
+  if (origem.baseId === a.empresa.baseId) return falha("Escolha outra empresa: esta usa o mesmo plano.");
+  const { tenantId, userId } = a.ctx;
+  const prisma = getPrisma();
+  const campos = { id: true, classificacao: true, analitica: true, referencial: true } as const;
+  const [daOrigem, doDestino] = await Promise.all([
+    prisma.contabilPlanoConta.findMany({ where: { tenantId, companyId: origem.baseId, referencial: { not: null } }, select: campos }),
+    prisma.contabilPlanoConta.findMany({ where: { tenantId, companyId: a.empresa.baseId }, select: campos }),
+  ]);
+  if (!daOrigem.length) return falha("A empresa de origem não tem conta referencial informada.");
+  const copia = copiaDoReferencial(daOrigem, doDestino);
+  if (copia.mudar.length) {
+    // Agrupa por código para gravar com poucos updateMany.
+    const porCodigo = new Map<string, string[]>();
+    for (const m of copia.mudar) porCodigo.set(m.referencial, [...(porCodigo.get(m.referencial) ?? []), m.id]);
+    await prisma.$transaction([...porCodigo].map(([referencial, ids]) => prisma.contabilPlanoConta.updateMany({ where: { tenantId, companyId: a.empresa.baseId, id: { in: ids }, referencial: null }, data: { referencial } })));
+  }
+  await logAudit({ tenantId, userId, action: "contabil.razao.referencial.copiado", entityType: "ContabilPlano", entityId: a.empresa.baseId, metadata: { origem: origem.baseId, copiadas: copia.mudar.length, jaTinham: copia.jaTinham, semPar: copia.semPar } });
+  revalidar();
+  const partes = [`${copia.mudar.length} conta${copia.mudar.length === 1 ? "" : "s"} recebe${copia.mudar.length === 1 ? "u" : "ram"} a referencial`];
+  if (copia.jaTinham) partes.push(`${copia.jaTinham} já tinha${copia.jaTinham === 1 ? "" : "m"} e ficou como estava`);
+  if (copia.semPar) partes.push(`${copia.semPar} sem conta de mesma classificação na origem`);
+  return { ok: true, mensagem: partes.join("; ") + "." };
 }
 
 // ─── Históricos e lançamentos padrão (FUN-893) ──────────────────────────────

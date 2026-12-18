@@ -6872,6 +6872,10 @@ model ContabilPlano {
   tenantId    String
   companyId   String    @unique
   mascara     String    @default("9.9.9.99.9999") @db.VarChar(40)
+  /// O plano referencial da Receita (COD_PLAN_REF do 0000 da ECD, 18/12/2026,
+  /// FUN-897): "1" PJ em geral – Lucro Real, "2" PJ em geral – Lucro Presumido.
+  /// Vazio: sai do regime da empresa.
+  planoReferencial String? @db.VarChar(2)
   importadoEm DateTime?
   updatedById String?
   createdAt   DateTime  @default(now())
@@ -6901,6 +6905,9 @@ model ContabilPlanoConta {
   /// A data a partir de quando vale a situação (ativa ou inativa).
   situacaoDesde DateTime? @db.Date
   nivel         Int
+  /// A conta do plano referencial da Receita (COD_CTA_REF do I051 da ECD,
+  /// 18/12/2026, FUN-897). Só nas analíticas.
+  referencial   String?   @db.VarChar(60)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
