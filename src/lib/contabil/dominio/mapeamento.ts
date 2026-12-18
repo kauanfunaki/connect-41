@@ -107,7 +107,7 @@ export function linhaDaConta(classificacao: string, descricao: string, nomesAcim
 }
 
 /** O grupo das disponibilidades (o caixa da DFC), pelo nome, dentro do Ativo circulante. */
-export const NOME_DO_DISPONIVEL = /^DISPONI|CAIXA E EQUIVALENTES/;
+export const NOME_DO_DISPONIVEL = /^(?:DISPONI|CAIXA E EQUIVALENTES)/;
 /** A depreciação, amortização ou exaustão acumulada, dentro do Ativo não circulante. */
 export const NOME_DA_DEPRECIACAO = /DEPRECIAC|AMORTIZAC|EXAUST/;
 /** Os lucros ou prejuízos acumulados (a DLPA), dentro do PL. */
