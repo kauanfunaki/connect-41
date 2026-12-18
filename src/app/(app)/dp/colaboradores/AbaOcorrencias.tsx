@@ -58,7 +58,12 @@ import {
   responderConvocacaoAction,
 } from "@/app/(app)/dp/actions";
 import { CampoDeColaborador, CampoDeDataObrigatoria, Grade } from "./campos";
-import { ativoComContrato, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
+import { ativoComContrato, hrefDaTela, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
+import { Pagination } from "@/components/shared/Pagination";
+import { paginaDaUrl } from "@/lib/dp2/colaboradoresDaLista";
+
+/** Linhas por página na tabela de ocorrências (18/12/2026, MEL-1480). */
+const OCORRENCIAS_POR_PAGINA = 50;
 import { CampoComMascara } from "@/components/ui/CampoComMascara";
 
 const TIPOS: Record<string, string> = {
@@ -291,6 +296,10 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
   linhas.sort((a, b) => b.data.getTime() - a.data.getTime());
   const doColaborador = linhas.filter((l) => !params.colaborador || l.personId === params.colaborador);
   const visiveis = doColaborador.filter((l) => !params.tipo || l.tipo === params.tipo);
+  // A tabela mostra 50 de cada vez (18/12/2026, MEL-1480): eram até ~600 linhas juntando as fontes.
+  const paginas = Math.max(1, Math.ceil(visiveis.length / OCORRENCIAS_POR_PAGINA));
+  const pagina = Math.min(paginaDaUrl(params.pagina), paginas);
+  const naPagina = visiveis.slice((pagina - 1) * OCORRENCIAS_POR_PAGINA, pagina * OCORRENCIAS_POR_PAGINA);
 
   // Os saldos: licença-prêmio, recesso dos estagiários e as aulas dos professores.
   const comContrato = pessoas.filter(ativoComContrato);
@@ -782,7 +791,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
                 </tr>
               </thead>
               <tbody>
-                {visiveis.map((l) => (
+                {naPagina.map((l) => (
                   <tr key={`${l.tipo}-${l.id}`}>
                     <td>{l.nome}</td>
                     <td className={COLUNA_PELO_CONTEUDO}>
@@ -801,6 +810,7 @@ export async function AbaOcorrencias({ tela, pessoas, params, escondeSalario }: 
           </TabelaPadrao>
         )}
       </CascoDaTabela>
+      <Pagination page={pagina} totalPages={paginas} total={visiveis.length} rotulo="ocorrências" buildHref={(n) => hrefDaTela(params, { pagina: n > 1 ? String(n) : null })} />
     </div>
   );
 }

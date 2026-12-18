@@ -25,7 +25,6 @@ import { getPrisma } from "@/lib/prisma";
 import { formatInstantDateTime } from "@/lib/format";
 import { abrirTelaDeEmpresaDoDp2, mesAtual, nomeDaCompetencia } from "@/lib/dp2/tela";
 import { avisoDoDescarte, SITUACOES_QUE_SE_DESCARTAM } from "@/lib/dp2/esocial/descarte";
-import { GRUPO_DO_EVENTO, type TipoDeEvento } from "@/lib/dp2/esocial/leiaute";
 import type { Pendencia } from "@/lib/dp2/esocial/eventos";
 import { linkParaCorrigir } from "./corrigir";
 import { podeExcluirPeloS3000 } from "@/lib/dp2/esocial/eventos";
@@ -33,6 +32,9 @@ import { documentoDoEmpregador } from "@/lib/dp2/esocial/documentos";
 import { lotesEsperandoRetorno, type RetornoGravado } from "@/lib/dp2/esocial/envio";
 import { ambienteDaEmpresa } from "@/lib/dp2/esocial/ambienteServidor";
 import { colaboradoresDaEmpresa } from "@/lib/dp2/servidor";
+import { admissoesNoEsocial, filaDoEsocial, resumoDoEsocial } from "@/lib/dp2/esocial/filaServidor";
+import { paginaDaUrl } from "@/lib/dp2/colaboradoresDaLista";
+import { Pagination } from "@/components/shared/Pagination";
 import { semVinculo } from "@/lib/dp2/categorias";
 import { gerarAdmissaoAction, gerarPeriodicosEsocialAction, gerarTabelasEsocialAction } from "../actions";
 import { AcoesDoEvento } from "./AcoesDoEvento";
@@ -75,9 +77,6 @@ function motivoDoRetorno(retorno: unknown): string | null {
 /** O que o evento faz com o alvo, para a fila dizer "retifica", "exclui" ou "reabre". */
 const VERBO_DO_ALVO: Record<string, string> = { "S-3000": "exclui", "S-1298": "reabre", "S-1200": "retifica", "S-1210": "retifica" };
 
-/** Até quantos eventos a fila traz (os mais recentes). */
-const TETO_DA_FILA = 300;
-
 type Params = Record<string, string | undefined>;
 
 /**
@@ -113,20 +112,23 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
 
   const empresaId = tela.empresa.id;
   const prisma = getPrisma();
-  const [eventos, fechadas, pessoas, empresaDoEnvio, lotesNoAguardo, ambienteDoEsocial, medicosDoAso, ambientesDeSst] = await Promise.all([
-    prisma.dp2EventoEsocial.findMany({
-      where: { tenantId: tela.tenantId, companyId: empresaId },
-      orderBy: [{ createdAt: "desc" }],
-      select: { id: true, tipo: true, referencia: true, situacao: true, pendencias: true, createdAt: true, personId: true, recibo: true, alvoId: true, retorno: true, enviadoEm: true, person: { select: { name: true } } },
-      take: TETO_DA_FILA,
-    }),
+  const aba = abaDoEsocial(params.aba);
+  const pedido = tela.podeAgir && params.gerar ? params.gerar : null;
+  // As pessoas com contrato só servem à aba Gerar e à janela do evento pedido (18/12/2026, MEL-1480).
+  const precisaDasPessoas = aba === "gerar" || !!pedido;
+  const recorte = recorteDaFila(params.situacao);
+  const [resumo, fila, fechadas, pessoas, empresaDoEnvio, lotesNoAguardo, ambienteDoEsocial, medicosDoAso, ambientesDeSst] = await Promise.all([
+    resumoDoEsocial(tela.tenantId, empresaId),
+    aba === "fila"
+      ? filaDoEsocial(tela.tenantId, empresaId, { tipo: params.tipo || null, personId: params.pessoa || null, situacoes: recorte ? SITUACOES_DO_RECORTE[recorte] : null }, paginaDaUrl(params.pagina))
+      : Promise.resolve(null),
     prisma.dp2Competencia.findMany({
       where: { tenantId: tela.tenantId, companyId: empresaId, tipo: { in: ["MENSAL", "DECIMO_2"] }, situacao: "FECHADA" },
       orderBy: [{ ano: "desc" }, { mes: "desc" }],
       select: { id: true, ano: true, mes: true, tipo: true },
       take: 12,
     }),
-    colaboradoresDaEmpresa(tela.tenantId, empresaId),
+    precisaDasPessoas ? colaboradoresDaEmpresa(tela.tenantId, empresaId) : Promise.resolve([]),
     // O envio pelo Assinador (07/12/2026, funcionalidade-668): o CNPJ e os lotes esperando retorno.
     prisma.company.findFirst({ where: { id: empresaId, tenantId: tela.tenantId }, select: { kind: true, cnpj: true, cpf: true } }),
     lotesEsperandoRetorno(tela.tenantId, empresaId),
@@ -141,23 +143,20 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
   const desligados = pessoas.filter((p) => p.dp2Vinculo && p.dismissalDate && !semVinculo(p.dp2Vinculo.categoria));
   // Sócio, autônomo e estagiário: início no S-2300 e término no S-2399 (o desligado também aparece no término).
   const semVinculoComContrato = pessoas.filter((p) => p.dp2Vinculo && semVinculo(p.dp2Vinculo.categoria));
-  const admissaoDe = new Map<string, string>();
-  for (const e of eventos) if ((e.tipo === "S-2200" || e.tipo === "S-2300") && e.personId && !admissaoDe.has(e.personId)) admissaoDe.set(e.personId, e.situacao);
-  const prontosNoGrupo = (g: "1" | "2" | "3") => eventos.filter((e) => e.situacao === "PRONTO" && GRUPO_DO_EVENTO[e.tipo as TipoDeEvento] === g).length;
+  const admissaoDe = aba === "gerar" ? await admissoesNoEsocial(tela.tenantId, empresaId, comContrato.map((p) => p.id)) : new Map<string, string>();
+  const prontosNoGrupo = (g: "1" | "2" | "3") => resumo.prontos[g];
 
   // As pendências que bloqueiam, sem repetir (a mesma rubrica sem natureza aparece uma vez).
   const pendencias = new Map<string, Pendencia>();
-  for (const e of eventos) {
-    if (e.situacao !== "PENDENCIA") continue;
+  for (const e of resumo.comPendencia) {
     for (const p of (e.pendencias as unknown as Pendencia[]) ?? []) if (p.bloqueia && !pendencias.has(p.texto)) pendencias.set(p.texto, p);
   }
   const avisos = new Map<string, Pendencia>();
-  for (const e of eventos) for (const p of (e.pendencias as unknown as Pendencia[]) ?? []) if (!p.bloqueia && !avisos.has(p.texto)) avisos.set(p.texto, p);
+  for (const e of resumo.recentes) for (const p of (e.pendencias as unknown as Pendencia[]) ?? []) if (!p.bloqueia && !avisos.has(p.texto)) avisos.set(p.texto, p);
 
-  const aba = abaDoEsocial(params.aba);
   const href = (troca: Record<string, string | null>) => enderecoDoEsocial(params, troca);
   const abas = [
-    { chave: "fila", rotulo: "Fila de eventos", href: href({ aba: null, gerar: null }), icone: <ListChecks />, contagem: eventos.length },
+    { chave: "fila", rotulo: "Fila de eventos", href: href({ aba: null, gerar: null }), icone: <ListChecks />, contagem: resumo.total },
     { chave: "pendencias", rotulo: "O que falta no cadastro", href: href({ aba: "pendencias", situacao: null, tipo: null, pessoa: null, gerar: null }), icone: <AlertTriangle />, contagem: pendencias.size + avisos.size },
     { chave: "gerar", rotulo: "Gerar", href: href({ aba: "gerar", situacao: null, tipo: null, pessoa: null, gerar: null }), icone: <FilePlus2 /> },
   ];
@@ -186,7 +185,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
           companyId={empresaId}
           cnpj={empresaDoEnvio ? documentoDoEmpregador(empresaDoEnvio) : null}
           prontos={{ "1": prontosNoGrupo("1"), "2": prontosNoGrupo("2"), "3": prontosNoGrupo("3") }}
-          s1000Aceito={eventos.some((e) => e.tipo === "S-1000" && (e.situacao === "ACEITO" || e.situacao === "RETIFICADO"))}
+          s1000Aceito={resumo.s1000Aceito}
           lotes={lotesNoAguardo}
           ambiente={ambienteDoEsocial}
           pedida={params.enviar === "1"}
@@ -195,15 +194,13 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
       )}
     </div>
   );
-  const pedido = tela.podeAgir && params.gerar ? params.gerar : null;
-
   return (
     <PageContainer>
       <PageHeader title="eSocial" subtitle={totalProntos > 0 ? `${totalProntos} ${totalProntos === 1 ? "evento pronto" : "eventos prontos"} para enviar` : undefined} action={acoesDoCabecalho} />
       <FiltroDaEmpresa foco={tela.foco} />
       <AbasDeLink abas={abas} ativa={aba} aria-label="Partes do eSocial" />
 
-      {aba === "fila" && <Fila params={params} eventos={eventos} pessoas={pessoas} lotes={lotesNoAguardo.length} podeAgir={tela.podeAgir} />}
+      {fila && <Fila params={params} fila={fila} totalDaEmpresa={resumo.total} lotes={lotesNoAguardo.length} podeAgir={tela.podeAgir} />}
 
       {aba === "pendencias" && (
         <Secao titulo="O que falta no cadastro" contagem={pendencias.size + avisos.size} apoio="O que os eventos gerados apontaram: o que falta bloqueia o envio; o que é para conferir não bloqueia." semRespiro>
@@ -414,6 +411,8 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
   );
 }
 
+type FilaDoEsocial = Awaited<ReturnType<typeof filaDoEsocial>>;
+
 type EventoDaFila = {
   id: string;
   tipo: string;
@@ -435,15 +434,14 @@ type EventoDaFila = {
  * o Tipo e o Colaborador. Sem recorte, todos — o link da ficha da pessoa
  * (`?tipo=S-2230&pessoa=…`) mostra todas as situações dela.
  */
-function Fila({ params, eventos, pessoas, lotes, podeAgir }: { params: Params; eventos: EventoDaFila[]; pessoas: { id: string; name: string }[]; lotes: number; podeAgir: boolean }) {
+function Fila({ params, fila, totalDaEmpresa, lotes, podeAgir }: { params: Params; fila: FilaDoEsocial; totalDaEmpresa: number; lotes: number; podeAgir: boolean }) {
   const href = (troca: Record<string, string | null>) => enderecoDoEsocial(params, troca);
   const recorte = recorteDaFila(params.situacao);
   const tipo = params.tipo || null;
-  const pessoa = params.pessoa || null;
-  const doFiltro = eventos.filter((e) => (!tipo || e.tipo === tipo) && (!pessoa || e.personId === pessoa));
-  const visiveis = recorte ? doFiltro.filter((e) => SITUACOES_DO_RECORTE[recorte].includes(e.situacao)) : doFiltro;
-  const conta = (r: RecorteDaFila) => doFiltro.filter((e) => SITUACOES_DO_RECORTE[r].includes(e.situacao)).length;
-  const aceitos = doFiltro.filter((e) => e.situacao === "ACEITO").length;
+  // Os filtros valem para a empresa inteira (18/12/2026, MEL-1480): o banco conta e traz só a página.
+  const visiveis: EventoDaFila[] = fila.linhas;
+  const conta = (r: RecorteDaFila) => SITUACOES_DO_RECORTE[r].reduce((soma, s) => soma + (fila.porSituacao.get(s) ?? 0), 0);
+  const aceitos = fila.porSituacao.get("ACEITO") ?? 0;
   const cartao = (r: RecorteDaFila, rotulo: string, icone: React.ReactNode, tom: string | undefined, detalhe: string) => ({
     rotulo,
     valor: String(conta(r)),
@@ -454,22 +452,14 @@ function Fila({ params, eventos, pessoas, lotes, podeAgir }: { params: Params; e
     detalhe: recorte === r ? "Mostrando só estes · clique para ver todos" : detalhe,
   });
 
-  // As opções do Filtros, com quantos eventos cada uma tem.
-  const porTipo = new Map<string, number>();
-  const porPessoa = new Map<string, { nome: string; n: number }>();
-  for (const e of eventos) {
-    porTipo.set(e.tipo, (porTipo.get(e.tipo) ?? 0) + 1);
-    if (e.personId) porPessoa.set(e.personId, { nome: e.person?.name ?? "", n: (porPessoa.get(e.personId)?.n ?? 0) + 1 });
-  }
-  // A pessoa pedida pela ficha, mesmo sem evento: a etiqueta diz quem é.
-  if (pessoa && !porPessoa.has(pessoa)) {
-    const p = pessoas.find((x) => x.id === pessoa);
-    if (p) porPessoa.set(p.id, { nome: p.name, n: 0 });
-  }
+  // As opções do Filtros, com quantos eventos cada uma tem na empresa. A pessoa
+  // pedida pela ficha entra mesmo sem evento: a etiqueta diz quem é.
+  const porTipo = new Map(fila.porTipo);
+  const porPessoa = fila.porPessoa;
   if (tipo && !porTipo.has(tipo)) porTipo.set(tipo, 0);
   const opcoesDeTipo: OpcaoDeFiltro[] = [...porTipo.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([t, n]) => ({ value: t, label: nomeDoEvento(t), n }));
   const opcoesDePessoa: OpcaoDeFiltro[] = [...porPessoa.entries()].sort(([, a], [, b]) => a.nome.localeCompare(b.nome, "pt-BR")).map(([id, p]) => ({ value: id, label: p.nome, n: p.n }));
-  const alvoDe = new Map(eventos.map((e) => [e.id, `${nomeDoEvento(e.tipo)} · ${e.person?.name ?? e.referencia}`]));
+  const alvoDe = new Map(fila.alvos.map((e) => [e.id, `${nomeDoEvento(e.tipo)} · ${e.person?.name ?? e.referencia}`]));
   const referencia = (e: EventoDaFila) => (e.person?.name ? `${e.person.name} · ${e.referencia.split(" · ")[0]}` : e.referencia);
   const situacao = (e: EventoDaFila) => {
     const bloqueiam = ((e.pendencias as Pendencia[] | null) ?? []).filter((p) => p.bloqueia);
@@ -497,7 +487,6 @@ function Fila({ params, eventos, pessoas, lotes, podeAgir }: { params: Params; e
       excluir={podeAgir && e.situacao === "ACEITO" && podeExcluirPeloS3000(e.tipo)}
     />
   );
-  const filtrado = Boolean(recorte || tipo || pessoa);
 
   return (
     <>
@@ -520,7 +509,7 @@ function Fila({ params, eventos, pessoas, lotes, podeAgir }: { params: Params; e
         </Aviso>
       )}
       <CascoDaTabela
-        contagem={contarItens(visiveis.length, "evento", "eventos", eventos.length >= TETO_DA_FILA && !filtrado)}
+        contagem={contarItens(fila.total, "evento", "eventos")}
         filtros={
           <FiltrosDaTela
             naBarra
@@ -539,7 +528,7 @@ function Fila({ params, eventos, pessoas, lotes, podeAgir }: { params: Params; e
         }
       >
         {visiveis.length === 0 ? (
-          eventos.length === 0 ? (
+          totalDaEmpresa === 0 ? (
             <EmptyState
               icon={<ListChecks />}
               title="Nenhum evento gerado ainda"
@@ -593,6 +582,7 @@ function Fila({ params, eventos, pessoas, lotes, podeAgir }: { params: Params; e
           </>
         )}
       </CascoDaTabela>
+      <Pagination page={fila.pagina} totalPages={fila.paginas} total={fila.total} rotulo="eventos" buildHref={(n) => href({ pagina: n > 1 ? String(n) : null })} />
     </>
   );
 }

@@ -26,6 +26,11 @@ import { NOME_DO_AVISO, type Aviso } from "@/lib/dp2/avisos";
 import { hojeIso } from "@/lib/datas/calendario";
 import { situacaoDoParcelamento, TIPOS_DE_PARCELAMENTO } from "@/lib/dp2/parcelamentos";
 import { recusaDaFolha } from "@/lib/dp2/acoesComuns";
+import { paginaDaUrl } from "@/lib/dp2/colaboradoresDaLista";
+import { Pagination } from "@/components/shared/Pagination";
+
+/** Avisos por página em "Pedem atenção" (18/12/2026, MEL-1480). */
+const AVISOS_POR_PAGINA = 50;
 
 /** As abas do painel (P2): cada uma com a contagem. */
 type AbaDoPainel = "competencias" | "atencao" | "parcelamentos";
@@ -71,7 +76,7 @@ function destinoDoAviso(a: Aviso): string {
 export default async function PainelDoDp2({
   searchParams,
 }: {
-  searchParams: Promise<{ mes?: string; empresa?: string; aba?: string; situacao?: string; tipo?: string }>;
+  searchParams: Promise<{ mes?: string; empresa?: string; aba?: string; situacao?: string; tipo?: string; pagina?: string }>;
 }) {
   const params = await searchParams;
   const { ctx } = await abrirTelaDoModulo("dp2_painel");
@@ -81,14 +86,16 @@ export default async function PainelDoDp2({
   const aba: AbaDoPainel = params.aba === "atencao" || params.aba === "parcelamentos" ? params.aba : "competencias";
 
   // As empresas do filtro: as que já usam o DP (têm alguma competência).
-  const comCompetencia = await prisma.dp2Competencia.findMany({
-    where: { tenantId: ctx.tenantId },
-    distinct: ["companyId"],
-    select: { company: { select: { id: true, name: true, tradeName: true, displayName: true } } },
-  });
+  // groupBy, não `distinct`: o distinct do Prisma lê todas as competências do
+  // escritório para tirar as repetidas na memória (18/12/2026, MEL-1480).
+  const idsComCompetencia = (await prisma.dp2Competencia.groupBy({ by: ["companyId"], where: { tenantId: ctx.tenantId } })).map((c) => c.companyId);
+  const comCompetencia =
+    idsComCompetencia.length === 0
+      ? []
+      : await prisma.company.findMany({ where: { tenantId: ctx.tenantId, id: { in: idsComCompetencia } }, select: { id: true, name: true, tradeName: true, displayName: true } });
   // Só as que o setor de quem abre vê no RH (06/12/2026, MEL-1142): com a
   // regra, as competências de "todas as empresas" são as dessas.
-  const todas = comCompetencia.map((c) => ({ id: c.company.id, nome: nomeExibicao(c.company) }));
+  const todas = comCompetencia.map((c) => ({ id: c.id, nome: nomeExibicao(c) }));
   const empresas = (await filtrarEmpresasDoRh(ctx, todas)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const recortado = empresas.length < todas.length;
 
@@ -115,12 +122,20 @@ export default async function PainelDoDp2({
   const naLista = situacao ? ordenadas.filter((c) => c.situacao === situacao) : ordenadas;
 
   // Avisos (funcionalidade-757): os vencimentos dos colaboradores e os alertas do cálculo do mês.
+  // Com todas as empresas, os vencimentos só se calculam com a aba aberta: são
+  // os vínculos, as férias, os dependentes e os eventos de SST de todo o
+  // escritório (18/12/2026, MEL-1480). Numa empresa só, o cálculo é leve e o
+  // número aparece em todas as abas.
   const nomeDaEmpresa = new Map(doFiltro.map((e) => [e.id, e.nome]));
+  const calculaAtencao = aba === "atencao" || !!filtro;
+  const comAlerta = ordenadas.filter((c) => (((c.totais ?? null) as TotaisDaCompetencia | null)?.alertas ?? 0) > 0);
+  const alertasDoCalculo = ordenadas.reduce((soma, c) => soma + (((c.totais ?? null) as TotaisDaCompetencia | null)?.alertas ?? 0), 0);
   const [avisos, calculosComAlerta] = await Promise.all([
-    avisosDasEmpresas(ctx.tenantId, idsDoRecorte, hojeIso()),
-    ordenadas.length > 0
+    calculaAtencao ? avisosDasEmpresas(ctx.tenantId, idsDoRecorte, hojeIso()) : Promise.resolve([]),
+    // Só os cálculos das competências com alerta nos totais.
+    calculaAtencao && comAlerta.length > 0
       ? prisma.dp2Calculo.findMany({
-          where: { tenantId: ctx.tenantId, competenciaId: { in: ordenadas.map((c) => c.id) } },
+          where: { tenantId: ctx.tenantId, competenciaId: { in: comAlerta.map((c) => c.id) } },
           select: { competenciaId: true, personId: true, alertas: true, person: { select: { name: true } } },
         })
       : [],
@@ -162,7 +177,15 @@ export default async function PainelDoDp2({
   const tiposDeAtencao = new Map<string, { rotulo: string; n: number }>();
   for (const a of atencao) tiposDeAtencao.set(a.tipo, { rotulo: a.rotulo, n: (tiposDeAtencao.get(a.tipo)?.n ?? 0) + 1 });
   const tipo = params.tipo && tiposDeAtencao.has(params.tipo) ? params.tipo : null;
-  const atencaoNaLista = tipo ? atencao.filter((a) => a.tipo === tipo) : atencao;
+  const atencaoFiltrada = tipo ? atencao.filter((a) => a.tipo === tipo) : atencao;
+  // A lista de "Pedem atenção" página a página (18/12/2026, MEL-1480): os
+  // vencimentos são regra sobre o cadastro e saem do cálculo inteiro; a tela
+  // mostra 50 de cada vez.
+  const paginasDaAtencao = Math.max(1, Math.ceil(atencaoFiltrada.length / AVISOS_POR_PAGINA));
+  const paginaDaAtencao = Math.min(paginaDaUrl(params.pagina), paginasDaAtencao);
+  const atencaoNaLista = atencaoFiltrada.slice((paginaDaAtencao - 1) * AVISOS_POR_PAGINA, paginaDaAtencao * AVISOS_POR_PAGINA);
+  // O número de "Pedem atenção" sem a aba aberta, em todas as empresas: só os alertas do cálculo (somados nas competências).
+  const nAtencao = calculaAtencao ? atencao.length : alertasDoCalculo;
 
   // Parcelamentos de encargos (funcionalidade-764): os das empresas do filtro, com a situação das parcelas.
   const hoje = hojeIso();
@@ -183,7 +206,9 @@ export default async function PainelDoDp2({
 
   // O endereço com o mês e a empresa da tela, trocando o que for pedido.
   const endereco = (troca: Record<string, string | null>) => {
-    const atual: Record<string, string | null | undefined> = { mes: params.mes, empresa: params.empresa, aba: aba === "competencias" ? null : aba, situacao, tipo };
+    const atual: Record<string, string | null | undefined> = { mes: params.mes, empresa: params.empresa, aba: aba === "competencias" ? null : aba, situacao, tipo, pagina: params.pagina };
+    // Outro recorte volta à primeira página.
+    if (!("pagina" in troca)) delete atual.pagina;
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...atual, ...troca })) if (v) q.set(k, v);
     const s = q.toString();
@@ -204,10 +229,10 @@ export default async function PainelDoDp2({
           { rotulo: "Fechadas", valor: String(porSituacao.FECHADA), icone: <Lock />, tom: "text-success-fg", href: recorte("FECHADA"), ativo: aba === "competencias" && situacao === "FECHADA" },
           {
             rotulo: "Pedem atenção",
-            valor: String(atencao.length),
+            valor: String(nAtencao),
             icone: <AlertTriangle />,
-            tom: atencao.length ? "text-warning-fg" : "text-fg-muted",
-            detalhe: avisos.some((a) => a.vencido) ? `${avisos.filter((a) => a.vencido).length} vencido(s)` : undefined,
+            tom: nAtencao ? "text-warning-fg" : "text-fg-muted",
+            detalhe: !calculaAtencao ? "Do cálculo · abra para ver os vencimentos" : avisos.some((a) => a.vencido) ? `${avisos.filter((a) => a.vencido).length} vencido(s)` : undefined,
             href: endereco({ aba: "atencao", situacao: null, tipo: null }),
             ativo: aba === "atencao",
           },
@@ -219,7 +244,7 @@ export default async function PainelDoDp2({
         ativa={aba}
         abas={[
           { chave: "competencias", rotulo: "Competências", href: endereco({ aba: null, tipo: null }), icone: <ListChecks />, contagem: ordenadas.length },
-          { chave: "atencao", rotulo: "Pedem atenção", href: endereco({ aba: "atencao", situacao: null }), icone: <AlertTriangle />, contagem: atencao.length, dica: "Os avisos do cálculo do mês e os vencimentos dos colaboradores (férias, contratos, estágios, dependentes, ASO e documentos)." },
+          { chave: "atencao", rotulo: "Pedem atenção", href: endereco({ aba: "atencao", situacao: null }), icone: <AlertTriangle />, contagem: calculaAtencao ? atencao.length : undefined, dica: "Os avisos do cálculo do mês e os vencimentos dos colaboradores (férias, contratos, estágios, dependentes, ASO e documentos)." },
           { chave: "parcelamentos", rotulo: "Parcelamentos", href: endereco({ aba: "parcelamentos", situacao: null, tipo: null }), icone: <Landmark />, contagem: parcelamentos.length, dica: "Os parcelamentos de INSS (Receita ou PGFN) e de FGTS (Caixa)." },
         ]}
       />
@@ -289,7 +314,7 @@ export default async function PainelDoDp2({
 
       {aba === "atencao" && (
         <CascoDaTabela
-          contagem={contarItens(atencaoNaLista.length, "aviso", "avisos")}
+          contagem={contarItens(atencaoFiltrada.length, "aviso", "avisos")}
           filtros={
             <FiltrosDaTela
               naBarra
@@ -348,6 +373,7 @@ export default async function PainelDoDp2({
           )}
         </CascoDaTabela>
       )}
+      {aba === "atencao" && <Pagination page={paginaDaAtencao} totalPages={paginasDaAtencao} total={atencaoFiltrada.length} rotulo="avisos" buildHref={(n) => endereco({ pagina: n > 1 ? String(n) : null })} />}
 
       {aba === "parcelamentos" && (
         <ListaComTitulo

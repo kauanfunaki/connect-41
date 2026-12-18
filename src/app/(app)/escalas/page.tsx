@@ -71,12 +71,12 @@ export default async function EscalasPage({
         person: { select: { id: true, number: true, name: true, currentCompanyId: true, dp2Vinculo: { select: { companyId: true } } } },
       },
     }),
-    prisma.scheduleEntry.findMany({
-      where: { ...noPeriodo, person: escopo },
-      distinct: ["personId"],
-      take: 3000,
-      select: { person: { select: { id: true, name: true, currentCompanyId: true, dp2Vinculo: { select: { companyId: true } } } } },
-    }),
+    // groupBy, não `distinct`: o distinct do Prisma lê todas as entradas do
+    // período para tirar as repetidas na memória (18/12/2026, MEL-1480).
+    prisma.scheduleEntry
+      .groupBy({ by: ["personId"], where: { ...noPeriodo, person: escopo } })
+      .then((g) => (g.length === 0 ? [] : prisma.person.findMany({ where: { tenantId: ctx.tenantId, id: { in: g.map((x) => x.personId) } }, select: { id: true, name: true, currentCompanyId: true, dp2Vinculo: { select: { companyId: true } } } })))
+      .then((pessoas) => pessoas.map((person) => ({ person }))),
   ]);
   const limitada = entradas.length > TETO;
   const doBanco = entradas.slice(0, TETO);
@@ -165,11 +165,10 @@ export default async function EscalasPage({
 }
 
 async function empresasComColaboradores(tenantId: string, escopo: Awaited<ReturnType<typeof scopedPersonWhere>>) {
-  const pessoas = await getPrisma().person.findMany({
+  // groupBy, não `distinct` (que lê todas as pessoas para tirar as repetidas na memória).
+  const pessoas = await getPrisma().person.groupBy({
+    by: ["currentCompanyId"],
     where: { ...escopo, type: "COLABORADOR", employmentStatus: { not: "DESLIGADO" }, currentCompanyId: { not: null } },
-    distinct: ["currentCompanyId"],
-    take: 3000,
-    select: { currentCompanyId: true },
   });
   const nomes = await nomesDasEmpresas(tenantId, pessoas.map((p) => p.currentCompanyId!));
   return [...nomes.entries()].map(([id, e]) => ({ value: id, label: e.nome, imagem: e.logoUrl })).sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));

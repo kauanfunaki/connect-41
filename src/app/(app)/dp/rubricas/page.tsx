@@ -25,6 +25,11 @@ import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { canManageSector } from "@/lib/auth/context";
 import { getPrisma } from "@/lib/prisma";
 import { listarRubricas } from "@/lib/dp2/servidor";
+import { paginaDaUrl } from "@/lib/dp2/colaboradoresDaLista";
+import { Pagination } from "@/components/shared/Pagination";
+
+/** Linhas por página na lista de rubricas (18/12/2026, MEL-1480). */
+const RUBRICAS_POR_PAGINA = 50;
 import { NOME_DO_LANCAMENTO, NOME_DO_TIPO, type LancamentoDaRubrica, type TipoDaRubrica } from "@/lib/dp2/rubricas";
 import { contasDaFolha } from "@/lib/dp2/saidas";
 import { CAMPOS_DAS_CONTAS } from "@/lib/dp2/contabilizacao";
@@ -56,6 +61,8 @@ type Params = {
   nova?: string;
   unificar?: string;
   search?: string;
+  /** A página da lista de rubricas (18/12/2026, MEL-1480). */
+  pagina?: string;
   situacao?: string;
   tipo?: string;
   origem?: string;
@@ -111,7 +118,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
   const daAba = (a: Aba) => (a === "rubricas" ? "/dp/rubricas" : `/dp/rubricas?aba=${a}`);
   // Fechar a janela volta para a lista com os filtros de antes.
   const daLista = new URLSearchParams();
-  for (const k of ["search", "situacao", "tipo", "origem", "lancamento"] as const) if (params[k]) daLista.set(k, params[k]!);
+  for (const k of ["search", "situacao", "tipo", "origem", "lancamento", "pagina"] as const) if (params[k]) daLista.set(k, params[k]!);
   const fecharHref = daLista.toString() ? `/dp/rubricas?${daLista.toString()}` : "/dp/rubricas";
   const comParam = (k: string, v: string) => `${fecharHref}${fecharHref.includes("?") ? "&" : "?"}${k}=${v}`;
 
@@ -166,9 +173,21 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
         (!params.lancamento || r.lancamento === params.lancamento) &&
         (!termo || semAcento(`${r.codigo} ${r.nome}`).includes(termo)),
     );
+    // A tabela mostra 50 de cada vez (18/12/2026, MEL-1480); a busca e os filtros valem para o catálogo inteiro.
+    const paginas = Math.max(1, Math.ceil(linhas.length / RUBRICAS_POR_PAGINA));
+    const pagina = Math.min(paginaDaUrl(params.pagina), paginas);
+    const naPagina = linhas.slice((pagina - 1) * RUBRICAS_POR_PAGINA, pagina * RUBRICAS_POR_PAGINA);
+    const semPagina = new URLSearchParams(daLista);
+    semPagina.delete("pagina");
+    const hrefDaPagina = (n: number) => {
+      const q = new URLSearchParams(semPagina);
+      if (n > 1) q.set("pagina", String(n));
+      return q.toString() ? `/dp/rubricas?${q.toString()}` : "/dp/rubricas";
+    };
     // O "⋯" da rubrica livre (15/12/2026, MEL-1349): "Excluir" pergunta antes;
     // a que já foi usada não se apaga, e a pergunta explica e oferece desativar.
-    const uso = podeGerir ? await usoDasRubricas(ctx.tenantId, linhas.filter((r) => r.papel === null)) : new Map<string, UsoDaRubrica>();
+    // O uso é lido só para as linhas da página.
+    const uso = podeGerir ? await usoDasRubricas(ctx.tenantId, naPagina.filter((r) => r.papel === null)) : new Map<string, UsoDaRubrica>();
     const acoesDaLinha = (r: (typeof linhas)[number]): ItemDaLinha[] => {
       if (r.papel !== null) return [];
       const itens: ItemDaLinha[] = rubricas.length > 1 ? [{ rotulo: "Unificar com…", href: comParam("unificar", r.id), icone: "unificar" }] : [];
@@ -243,7 +262,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
                   </tr>
                 </thead>
                 <tbody>
-                  {linhas.map((r) => (
+                  {naPagina.map((r) => (
                     <tr key={r.id} className={`${TR} relative`}>
                       <td className={`${TD} tabular-nums text-fg-muted`}>{r.codigo}</td>
                       <td className={TD}>
@@ -280,6 +299,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
             </TabelaPadrao>
           )}
         </CascoDaTabela>
+        <Pagination page={pagina} totalPages={paginas} total={linhas.length} rotulo="rubricas" buildHref={hrefDaPagina} />
       </>
     );
   }

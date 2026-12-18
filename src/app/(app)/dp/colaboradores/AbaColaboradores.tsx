@@ -40,38 +40,39 @@ import {
   reajusteDaHoraAulaAction,
   transferirColaboradorAction,
 } from "@/app/(app)/dp/actions";
+import { Pagination } from "@/components/shared/Pagination";
+import { termoDaBusca } from "@/lib/colaboradores/busca";
+import { colaboradoresDaEmpresaPaginados, paginaDaUrl, sociosComProLabore } from "@/lib/dp2/colaboradoresDaLista";
 import { CaixaDoS2206, CampoDeDataObrigatoria, Grade } from "./campos";
 import { ativoComContrato, hrefDaTela, opcoesDeColaborador, type ParametrosDaTela, type PessoaDoDp, type TelaDaEmpresa } from "./comum";
 
-const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
+/**
+ * `pessoas` são os ativos da empresa (ou a empresa inteira, quando outra parte
+ * da tela pede): servem aos seletores das janelas e às ações em lote. A lista
+ * vem página a página do banco (18/12/2026, MEL-1480): a busca, a situação, o
+ * contrato e a categoria valem para a empresa inteira, não só para a página.
+ */
 export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }: { tela: TelaDaEmpresa; pessoas: PessoaDoDp[]; params: ParametrosDaTela; escondeSalario: boolean }) {
   const prisma = getPrisma();
   const empresaId = tela.empresa.id;
-  const [cadastro, horarios, centros, sociosDaEmpresa, daEmpresa] = await Promise.all([
-    prisma.person.findMany({ where: { tenantId: tela.tenantId, id: { in: pessoas.map((p) => p.id) } }, select: { id: true, employmentStatus: true, cargo: { select: { name: true } } } }),
+  // Os recortes (C2): a situação em abas, o contrato e a categoria, e a busca nesta empresa — no `where`.
+  const lista = await colaboradoresDaEmpresaPaginados(
+    tela.tenantId,
+    empresaId,
+    { situacao: resolvePersonActiveFilter(params.situacao), busca: termoDaBusca(params.search), contrato: params.contrato, categoria: params.categoria },
+    paginaDaUrl(params.pagina)
+  );
+  const [cadastro, horarios, centros, sociosDaEmpresa, daEmpresa, comProLabore] = await Promise.all([
+    prisma.person.findMany({ where: { tenantId: tela.tenantId, id: { in: lista.linhas.map((p) => p.id) } }, select: { id: true, employmentStatus: true, cargo: { select: { name: true } } } }),
     prisma.dp2Horario.findMany({ where: { tenantId: tela.tenantId, companyId: empresaId }, orderBy: { nome: "asc" } }),
     prisma.costCenter.findMany({ where: { tenantId: tela.tenantId, companyId: empresaId, active: true }, select: { id: true, name: true, code: true }, orderBy: { name: "asc" } }),
     prisma.companyPartner.findMany({ where: { tenantId: tela.tenantId, companyId: empresaId, exitDate: null }, select: { id: true, name: true, document: true, qualification: true }, orderBy: { name: "asc" } }),
     prisma.company.findFirst({ where: { id: empresaId, tenantId: tela.tenantId }, select: { parentCompanyId: true } }),
+    sociosComProLabore(tela.tenantId, empresaId),
   ]);
   const doCadastro = new Map(cadastro.map((c) => [c.id, c]));
 
-  // Os recortes (C2): a situação em abas, o contrato e a categoria, e a busca nesta empresa.
-  const filtroDaSituacao = resolvePersonActiveFilter(params.situacao);
-  const ativa = (p: PessoaDoDp) => p.active && !p.dismissalDate;
-  const termo = semAcento((params.search ?? "").trim());
-  const digitos = (params.search ?? "").replace(/\D/g, "");
-  const casaComABusca = (p: PessoaDoDp) => !termo || semAcento(p.name).includes(termo) || (digitos.length >= 3 && (p.cpf ?? "").replace(/\D/g, "").includes(digitos));
-  const casaComContrato = (p: PessoaDoDp) => (params.contrato === "com" ? !!p.dp2Vinculo : params.contrato === "sem" ? !p.dp2Vinculo : true);
-  const casaComCategoria = (p: PessoaDoDp) => !params.categoria || p.dp2Vinculo?.categoria === params.categoria;
-  const antesDaSituacao = pessoas.filter((p) => casaComABusca(p) && casaComContrato(p) && casaComCategoria(p));
-  const ativos = antesDaSituacao.filter(ativa).length;
-  const visiveis = antesDaSituacao.filter((p) => (filtroDaSituacao.kind === "ativos" ? ativa(p) : filtroDaSituacao.kind === "inativos" ? !ativa(p) : true));
-  const categoriasNaEmpresa = [...new Set(pessoas.map((p) => p.dp2Vinculo?.categoria).filter((c): c is string => !!c))].sort();
-  const naBase = (p: PessoaDoDp) => casaComABusca(p) && (filtroDaSituacao.kind === "ativos" ? ativa(p) : filtroDaSituacao.kind === "inativos" ? !ativa(p) : true);
-
-  const linhas: LinhaDoColaborador[] = visiveis.map((p) => {
+  const linhas: LinhaDoColaborador[] = lista.linhas.map((p) => {
     const v = p.dp2Vinculo;
     const c = doCadastro.get(p.id);
     const status = c ? SITUACAO_DO_VINCULO[c.employmentStatus] : null;
@@ -310,7 +311,6 @@ export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }
       : null;
 
   // Sócios no pró-labore (I3): pelo filtro "Categoria: Sócio", com a janela.
-  const comProLabore = new Set(pessoas.map((p) => p.dp2Vinculo?.socioId).filter(Boolean));
   const sociosSemProLabore = sociosDaEmpresa.filter((s) => !comProLabore.has(s.id));
   const semCpf = new Set(sociosSemProLabore.filter((s) => (s.document ?? "").replace(/\D/g, "").length !== 11).map((s) => s.id));
   const verSocio = (params.categoria && CATEGORIAS_DE_SOCIO.includes(params.categoria)) || params.incluirSocio === "1";
@@ -345,15 +345,17 @@ export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }
       </JanelaDeAcaoDoDp2>
     ) : null;
 
-  const comContrato = pessoas.filter((p) => p.dp2Vinculo).length;
+  const semContratoNaEmpresa = lista.naEmpresa - lista.comContratoNaEmpresa;
+  const categoriasNaEmpresa = new Map(lista.categorias.map((c) => [c.categoria, c.n]));
   return (
+    <>
     <CascoDaTabela
-      contagem={contarItens(visiveis.length, "colaborador", "colaboradores")}
+      contagem={contarItens(lista.total, "colaborador", "colaboradores")}
       busca={<DebouncedSearchInput key={empresaId} placeholder="Buscar nesta empresa…" aria-label="Buscar colaborador nesta empresa" className="w-72 max-w-full" />}
       filtros={
         <FiltrosDaTela
           naBarra
-          situacao={situacaoDaPessoa({ ativos, inativos: antesDaSituacao.length - ativos })}
+          situacao={situacaoDaPessoa({ ativos: lista.ativos, inativos: lista.inativos })}
           campos={[
             {
               chave: "onde",
@@ -366,18 +368,18 @@ export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }
               rotulo: "Contrato",
               vazioLabel: "Com e sem",
               opcoes: [
-                { value: "com", label: "Com contrato", n: pessoas.filter((p) => naBase(p) && p.dp2Vinculo).length },
-                { value: "sem", label: "Sem contrato (fora do cálculo)", n: pessoas.filter((p) => naBase(p) && !p.dp2Vinculo).length },
+                { value: "com", label: "Com contrato", n: lista.contrato.com },
+                { value: "sem", label: "Sem contrato (fora do cálculo)", n: lista.contrato.sem },
               ],
             },
             {
               chave: "categoria",
               rotulo: "Categoria",
               vazioLabel: "Todas",
-              opcoes: [...new Set([...categoriasNaEmpresa, ...(sociosDaEmpresa.length ? CATEGORIAS_DE_SOCIO : [])])].map((c) => ({
+              opcoes: [...new Set([...categoriasNaEmpresa.keys(), ...(sociosDaEmpresa.length ? CATEGORIAS_DE_SOCIO : [])])].map((c) => ({
                 value: c,
                 label: nomeDaCategoria(c),
-                n: pessoas.filter((p) => naBase(p) && p.dp2Vinculo?.categoria === c).length,
+                n: categoriasNaEmpresa.get(c) ?? 0,
               })),
             },
           ]}
@@ -385,15 +387,15 @@ export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }
       }
       acoes={incluirSocio}
       fora={
-        comContrato < pessoas.length ? (
+        semContratoNaEmpresa > 0 ? (
           <span className="text-helper text-fg-muted">
-            · {pessoas.length - comContrato} sem contrato
+            · {semContratoNaEmpresa} sem contrato
           </span>
         ) : undefined
       }
     >
-      {visiveis.length === 0 ? (
-        pessoas.length === 0 ? (
+      {lista.total === 0 ? (
+        lista.naEmpresa === 0 ? (
           <EmptyState
             icon={<Users />}
             title="Nenhum colaborador nesta empresa"
@@ -421,6 +423,8 @@ export async function AbaColaboradores({ tela, pessoas, params, escondeSalario }
         />
       )}
     </CascoDaTabela>
+    <Pagination page={lista.pagina} totalPages={lista.paginas} total={lista.total} rotulo="colaboradores" buildHref={(n) => hrefDaTela(params, { pagina: n > 1 ? String(n) : null })} />
+    </>
   );
 }
 

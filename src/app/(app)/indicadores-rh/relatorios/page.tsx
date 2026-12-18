@@ -19,6 +19,8 @@ import { TabelaDeParticipacoes } from "@/components/treinamentos/TabelaDePartici
 import { empresasDosIndicadores } from "@/lib/indicadoresRH";
 import { recorteDaEmpresaPedida } from "@/lib/indicadoresRHRecorte";
 import { getRelatorioDistorcoes, getRelatorioFerias, getRelatorioPendencias, getRelatorioTreinamentos } from "@/lib/relatoriosRH";
+import { Pagination } from "@/components/shared/Pagination";
+import { paginaDaUrl } from "@/lib/dp2/colaboradoresDaLista";
 import { totaisDasParticipacoes } from "@/lib/desenvolvimento/participacoes";
 import {
   DIAS_DE_ATENCAO,
@@ -41,6 +43,9 @@ import { formatCalendarDate, formatarNumero, formatarReais } from "@/lib/format"
 export const metadata = { title: "Relatórios de pessoas" };
 
 type Parametros = Record<string, string | string[] | undefined>;
+
+/** Linhas por página nas tabelas dos relatórios (18/12/2026, MEL-1480). */
+const LINHAS_POR_PAGINA = 50;
 const umSo = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 const n0 = (n: number) => formatarNumero(n, 0);
 
@@ -91,12 +96,29 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
   const campoDaEmpresa: CampoDeFiltro = { chave: "empresa", rotulo: "Empresa", vazioLabel: "Todas as empresas", opcoes: empresas.map((e) => ({ value: e.id, label: e.nome })) };
   const situacao = (rotulo: string, opcoes: readonly { value: string; label: string }[]): CampoDeFiltro => ({ chave: "situacao", rotulo, vazioLabel: "Todas", opcoes: opcoes.map((o) => ({ value: o.value, label: o.label })) });
   const busca = (placeholder: string) => <DebouncedSearchInput placeholder={placeholder} className="w-72 max-w-full" />;
+  // As listas mostram 50 de cada vez (18/12/2026, MEL-1480): a busca, a situação
+  // e os totais da faixa valem para o relatório inteiro, a tabela é a página.
+  const paginar = <T,>(filtradas: T[]) => {
+    const paginas = Math.max(1, Math.ceil(filtradas.length / LINHAS_POR_PAGINA));
+    const pagina = Math.min(paginaDaUrl(umSo(params.pagina)), paginas);
+    const hrefDaPagina = (n: number) => {
+      const q = new URLSearchParams();
+      for (const [k, v] of Object.entries(params)) if (k !== "pagina" && typeof v === "string" && v) q.set(k, v);
+      if (n > 1) q.set("pagina", String(n));
+      return `/indicadores-rh/relatorios?${q.toString()}`;
+    };
+    return {
+      linhas: filtradas.slice((pagina - 1) * LINHAS_POR_PAGINA, pagina * LINHAS_POR_PAGINA),
+      paginacao: <Pagination page={pagina} totalPages={paginas} total={filtradas.length} rotulo="linhas" buildHref={hrefDaPagina} />,
+    };
+  };
   const voltar = empresaId ? `/indicadores-rh?empresa=${encodeURIComponent(empresaId)}` : "/indicadores-rh";
 
   let corpo: React.ReactNode;
   if (aba === "treinamentos") {
     const [todas, abreATurma] = await Promise.all([getRelatorioTreinamentos(ctx, new Date(), filtro), podeNoModulo(ctx, "dp_treinamentos", "ver")]);
-    const linhas = filtrarTreinamentos(todas, recorte);
+    const filtradas = filtrarTreinamentos(todas, recorte);
+    const { linhas, paginacao } = paginar(filtradas);
     const t = totaisDasParticipacoes(todas);
     corpo = (
       <>
@@ -109,7 +131,7 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
           ]}
         />
         <CascoDaTabela
-          contagem={contarItens(linhas.length, "participação", "participações")}
+          contagem={contarItens(filtradas.length, "participação", "participações")}
           busca={busca("Colaborador ou treinamento")}
           filtros={<FiltrosDaTela naBarra campos={[campoDaEmpresa, situacao("Prazo", PRAZOS_DA_PARTICIPACAO)]} />}
         >
@@ -124,11 +146,13 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
             }
           />
         </CascoDaTabela>
+        {paginacao}
       </>
     );
   } else if (aba === "pendencias") {
     const todas = await getRelatorioPendencias(ctx, new Date(), filtro);
-    const linhas = filtrarPendencias(todas, recorte);
+    const filtradas = filtrarPendencias(todas, recorte);
+    const { linhas, paginacao } = paginar(filtradas);
     const conta = (t: (typeof todas)[number]["tipo"]) => todas.filter((r) => r.tipo === t).length;
     corpo = (
       <>
@@ -142,7 +166,7 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
           ]}
         />
         <CascoDaTabela
-          contagem={contarItens(linhas.length, "pendência", "pendências")}
+          contagem={contarItens(filtradas.length, "pendência", "pendências")}
           busca={busca("Colaborador ou documento")}
           filtros={<FiltrosDaTela naBarra campos={[campoDaEmpresa, situacao("Pendência", TIPOS_DE_PENDENCIA)]} />}
         >
@@ -212,11 +236,13 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
             </>
           )}
         </CascoDaTabela>
+        {paginacao}
       </>
     );
   } else if (aba === "distorcoes") {
     const [{ rows: todas }, abreOContrato] = await Promise.all([getRelatorioDistorcoes(ctx, filtro), podeNoModulo(ctx, "dp2_colaboradores", "ver")]);
-    const linhas = filtrarDistorcoes(todas, recorte);
+    const filtradas = filtrarDistorcoes(todas, recorte);
+    const { linhas, paginacao } = paginar(filtradas);
     const abaixo = todas.filter((r) => r.tipo === "ABAIXO_FAIXA").length;
     const acima = todas.filter((r) => r.tipo === "ACIMA_FAIXA").length;
     // A linha leva ao contrato e salário no DP, que abre pelo módulo de
@@ -232,7 +258,7 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
           ]}
         />
         <CascoDaTabela
-          contagem={contarItens(linhas.length, "colaborador", "colaboradores")}
+          contagem={contarItens(filtradas.length, "colaborador", "colaboradores")}
           busca={busca("Colaborador ou cargo")}
           filtros={<FiltrosDaTela naBarra campos={[campoDaEmpresa, situacao("Situação", SITUACOES_DAS_DISTORCOES)]} />}
         >
@@ -297,11 +323,13 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
             </TabelaPadrao>
           )}
         </CascoDaTabela>
+        {paginacao}
       </>
     );
   } else {
     const [todas, abreAsFerias] = await Promise.all([getRelatorioFerias(ctx, new Date(), filtro), podeNoModulo(ctx, "dp2_ferias", "ver")]);
-    const linhas = filtrarFerias(todas, recorte);
+    const filtradas = filtrarFerias(todas, recorte);
+    const { linhas, paginacao } = paginar(filtradas);
     const conta = (s: (typeof todas)[number]["situacao"]) => todas.filter((r) => r.situacao === s).length;
     // A linha leva às férias da pessoa no DP, que abrem pelo módulo de Férias:
     // quem é só da Gestão fica sem o link, em vez de cair num 404 (08/12/2026, BUG-1273).
@@ -319,7 +347,7 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
           ]}
         />
         <CascoDaTabela
-          contagem={contarItens(linhas.length, "período", "períodos")}
+          contagem={contarItens(filtradas.length, "período", "períodos")}
           busca={busca("Nome do colaborador")}
           filtros={<FiltrosDaTela naBarra campos={[campoDaEmpresa, situacao("Situação", SITUACOES_DAS_FERIAS)]} />}
         >
@@ -406,6 +434,7 @@ export default async function RelatoriosDePessoasPage({ searchParams }: { search
             </>
           )}
         </CascoDaTabela>
+        {paginacao}
       </>
     );
   }

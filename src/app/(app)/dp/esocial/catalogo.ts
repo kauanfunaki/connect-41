@@ -102,8 +102,10 @@ export function abaDoEsocial(valor: string | undefined): AbaDoEsocial {
  */
 export function enderecoDoEsocial(atual: Record<string, string | undefined>, troca: Record<string, string | null>): string {
   const q = new URLSearchParams();
-  for (const chave of ["empresa", "aba", "situacao", "tipo", "pessoa", "gerar", "converter", "enviar"]) {
-    const deAgora = chave === "converter" || chave === "enviar" ? undefined : atual[chave];
+  // A página da fila (18/12/2026, MEL-1480) segue nas janelas e volta à primeira quando o recorte muda.
+  const mudaORecorte = ["aba", "situacao", "tipo", "pessoa"].some((k) => k in troca);
+  for (const chave of ["empresa", "aba", "situacao", "tipo", "pessoa", "pagina", "gerar", "converter", "enviar"]) {
+    const deAgora = chave === "converter" || chave === "enviar" || (chave === "pagina" && mudaORecorte) ? undefined : atual[chave];
     const v = chave in troca ? troca[chave] : deAgora;
     if (v) q.set(chave, v);
   }
