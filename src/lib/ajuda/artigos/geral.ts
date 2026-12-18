@@ -660,12 +660,12 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como achar as pastas de uma empresa",
         passos: [
-          "Na barra lateral, clique em “Arquivos”. Digite na busca o nome ou o CNPJ da empresa: as empresas aparecem primeiro, e os arquivos com esse texto no nome chegam logo depois. Clique na empresa para abrir as pastas dela. Pela ficha da empresa, a aba “Arquivos” mostra as mesmas pastas.",
-          "A lista mostra, de cada empresa, o CNPJ, quando chegou o último arquivo e quantos arquivos ela tem. A marca “envios novos” é o que o cliente mandou e ninguém da equipe abriu ainda: a empresa vem no topo, e o clique abre direto em “Enviados pelo cliente”.",
-          "Clique no nome de uma coluna (Nome, Data de modificação, Tipo, Tamanho) para pôr a lista nessa ordem, como no Explorador do Windows. Clique de novo para inverter.",
-          "Clique na linha de uma pasta para abrir. Para sair dela, use “Voltar”, na barra em cima da lista, que sobe uma pasta, ou clique em qualquer nome do caminho ao lado.",
-          "“Data de modificação” é a data do arquivo no computador ou na pasta de rede de onde ele veio. Quem mandou e quando aparece ao passar o mouse em “Enviado por”.",
-          "Para achar um arquivo sem saber a empresa, use a mesma busca: digite o nome do arquivo e veja o grupo “Arquivos”. Em “Filtros”, o “Tipo” vale só para os arquivos.",
+          "Na barra lateral, clique em “Arquivos”. Digite na caixa o nome ou o CNPJ da empresa: a lista mostra só as empresas que batem, na hora. Clique na empresa para abrir as pastas dela. Pela ficha da empresa, a aba “Arquivos” mostra as mesmas pastas.",
+          "A lista mostra, de cada empresa, o CNPJ, quando chegou o último arquivo (“Hoje, 09:42”, “Ontem”) e quantos arquivos ela tem. A marca “envios novos” é o que o cliente mandou e ninguém da equipe abriu ainda: a empresa vem no topo, e o clique abre direto em “Enviados pelo cliente”.",
+          "Clique no nome de uma coluna para pôr a lista nessa ordem, como no Explorador do Windows; a seta mostra a coluna e o sentido. Clique de novo para inverter. O Connect guarda a ordem que você escolheu: amanhã a lista abre igual. No celular, use o botão “Ordenar”, que tem também “Ordem de sempre”.",
+          "Clique na linha de uma pasta para abrir. Para sair dela, use “Subir”, na barra em cima da lista, ou clique em qualquer nome do caminho ao lado. Embaixo do caminho ficam as pastas da empresa (Fiscal, Contábil, Enviados pelo cliente…): um clique troca de pasta sem voltar ao começo. As outras ficam em “Mais”.",
+          "“Data de modificação” é a data do arquivo no computador ou na pasta de rede de onde ele veio. Quem mandou e quando aparece ao passar o mouse em “Enviado por”. Ao passar o mouse na linha do arquivo aparecem “Baixar” e o “⋯”.",
+          "Para achar um arquivo sem saber a empresa, clique em “Procurar arquivo em todas as empresas”, ao lado da caixa. Escreva parte do nome, escolha a pasta (Fiscal, Guias, Certidões…) ou o período em “Chegou” e clique em “Procurar”. Pode levar alguns segundos. Clique no nome de uma coluna do resultado para reordenar.",
           "Dentro de uma empresa, a busca no topo olha o nome dos arquivos em todas as pastas dela.",
         ],
       },
@@ -683,8 +683,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como mover ou mandar para a lixeira vários arquivos de uma vez",
         passos: [
-          "Abra a pasta e marque a caixa de cada arquivo, ou a do cabeçalho da lista, para marcar todos os da página. As pastas não entram na seleção.",
-          "Na barra que aparece embaixo, clique em “Mover” e escolha a pasta, ou em “Mandar para a lixeira”. Só aparecem as pastas em que você pode mexer, da mesma empresa.",
+          "Abra a pasta e marque a caixa de cada pasta ou arquivo, ou a do cabeçalho da lista, para marcar tudo da página.",
+          "A barra de cima da lista vira a barra da seleção. Clique em “Baixar (.zip)” para levar o que marcou num zip, em “Mover” e escolha a pasta, ou em “Mandar para a lixeira”. Só aparecem as pastas em que você pode mexer, da mesma empresa. “Renomear pelo padrão” e a lixeira valem só para arquivos; as pastas do modelo não mudam de lugar.",
           "Confira a prévia. O arquivo que não pode ir aparece primeiro, com o motivo, e fica como está: por exemplo, quando já existe outro com o mesmo nome na pasta de destino. Se o cliente passar a ver os arquivos, ou deixar de ver, a prévia avisa.",
           "Confirme no botão, que diz quantos arquivos mudam.",
           "Para voltar atrás, clique em “Desfazer”, na faixa verde acima da lista. Ela fica ali até você fechar, fazer outra ação em lote ou sair da tela. Depois disso, o que foi para a lixeira ainda pode ser restaurado por 30 dias.",

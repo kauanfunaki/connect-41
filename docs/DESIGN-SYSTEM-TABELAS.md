@@ -73,8 +73,54 @@ empresas dos Arquivos, e só ali.
   na URL (`?ordem=`, `?sentido=`), um clique ordena e outro inverte. Serve a
   qualquer lista que ordene no servidor.
 - **A barra de endereço** (`arquivos/BarraDeEndereco`) fica na barra do casco,
-  colada na lista: o botão "Voltar", que sobe uma pasta, e o caminho clicável. A
+  colada na lista: o botão "Subir" ("Voltar" até 18/12/2026), e o caminho clicável. A
   trilha solta no alto passava despercebida.
+
+### A ordem à vista, o lote no topo e a linha do Explorador (18/12/2026, MEL-1476)
+
+Fase 1 do redesenho dos Arquivos, nas escolhas do Kauan (A1, B1, C1, D3 e F1 da
+página de alternativas). Três regras valem para qualquer lista; as outras, só
+para os Arquivos.
+
+**Para qualquer lista:**
+
+- **A ordem se vê sem passar o mouse** (`CabecalhoQueOrdena`, `shared`): na
+  coluna da ordem, o rótulo forte e a seta do sentido; nas outras, um ⇅ fraco,
+  sempre à vista, que diz que dá para clicar. Lista que ordena, ordena por todas
+  as colunas que mostram dado. Duas formas: `href` (a ordem na URL, o servidor
+  devolve a página pronta) e `aoClicar` (a lista já chegou inteira, como o
+  resultado de uma busca, e ordena no navegador com `ordenarEmMemoria`).
+- **No celular, o botão "Ordenar"** (`BotaoDeOrdenar`, no mesmo arquivo): os
+  cartões não têm cabeçalho. O botão diz a ordem de agora e abre as colunas num
+  `Popover`; a escolhida, de novo, inverte; "Ordem de sempre" volta ao padrão.
+- **A barra do lote no topo** (`BulkActionBar noTopo`): enquanto há seleção, ela
+  toma o lugar do conteúdo da `BarraDoCasco` — o lote fica onde o olho está, e
+  some quando a seleção acaba. A barra flutuante embaixo da tela continua o
+  padrão das listas que já a usam; lista nova com casco prefere a do topo. O
+  `antes` recebe a caixa que marca e desmarca tudo.
+
+**Só nos Arquivos:**
+
+- **A ordem é lembrada por pessoa** (`ordemLembrada`, em `UsuarioPreferencia`):
+  uma para a lista de empresas, outra para dentro das pastas. A URL sem
+  `ordem` usa a guardada; `?ordem=padrao` esquece. As pastas ficam sempre antes
+  dos arquivos.
+- **A quantidade é sempre "N arquivos"**, o número forte e a palavra miúda,
+  alinhada pela direita (`c41-a-direita`, só para a quantidade e o tamanho dos
+  Arquivos). A data é relativa ("Hoje, 09:42", "Ontem, 16:02", "12/12, 11:30"),
+  com a data inteira na dica (`dataRelativa`, que recebe o dia do servidor para
+  sair igual no navegador).
+- **A linha no jeito "Detalhes"**: a coluna Tamanho é só de arquivo (a pasta
+  mostra "—" e a quantidade miúda ao lado do nome); o tipo é curto ("PDF",
+  "Planilha", o longo na dica). "Baixar" e "⋯" aparecem ao passar o mouse ou com
+  o foco dentro da linha; onde não há mouse, ficam à vista.
+- **"Subir" no lugar de "Voltar"**, e, com uma pasta aberta, os atalhos das pastas
+  do primeiro nível embaixo do caminho (`arquivos/AtalhosDasPastas`): à vista só
+  as do modelo e "Enviados pelo cliente" (com o número do que chegou), até seis;
+  as outras no "Mais". A fileira nunca quebra linha.
+- **A caixa da lista filtra só empresas**; procurar arquivo em todas as empresas
+  é a página `/arquivos/procurar`, que só procura no clique, com o aviso de que
+  pode demorar.
 
 ### Exceções (ficam fora do casco, de propósito)
 
