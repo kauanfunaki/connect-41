@@ -126,7 +126,7 @@ export function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = f
   return `/api/arquivos/${a.id}${a.previa && !baixar ? "?ver=1" : ""}`;
 }
 
-type DaPasta = DaArvore & {
+export type DaPasta = DaArvore & {
   pasta: PastaNaTela;
   /** Aberta pela setinha: o ícone vira a pasta aberta. */
   aberta?: boolean;
@@ -148,12 +148,12 @@ type DaPasta = DaArvore & {
   onExcluir: () => void;
 };
 
-function IconeDaPasta({ pasta, aberta }: { pasta: PastaNaTela; aberta?: boolean }) {
+export function IconeDaPasta({ pasta, aberta, size = 18 }: { pasta: PastaNaTela; aberta?: boolean; size?: number }) {
   const Icone = pasta.enviados ? FolderInput : pasta.setores.length > 0 ? FolderLock : aberta ? FolderOpen : Folder;
-  return <Icone size={18} className="shrink-0 text-brand" aria-hidden />;
+  return <Icone size={size} className="shrink-0 text-brand" aria-hidden />;
 }
 
-function SelosDaPasta({ pasta, naEmpresa, portalPor }: Pick<DaPasta, "pasta" | "naEmpresa" | "portalPor">) {
+export function SelosDaPasta({ pasta, naEmpresa, portalPor }: Pick<DaPasta, "pasta" | "naEmpresa" | "portalPor">) {
   const comSetores = pasta.setores.length > 0;
   const quemVe = { compartilhada: pasta.compartilhada, compartilhadaPor: pasta.compartilhada ? null : portalPor, enviados: pasta.enviados };
   // Na lista, só o que foge do comum: a pasta que o cliente vê. "Só a equipe" em
@@ -176,7 +176,7 @@ function SelosDaPasta({ pasta, naEmpresa, portalPor }: Pick<DaPasta, "pasta" | "
   );
 }
 
-function MenuDaPasta({ pasta, podeMexer, fixada, onFixar, onRenomear, onMover, onCompartilhar, onExcluir }: DaPasta) {
+export function MenuDaPasta({ pasta, podeMexer, fixada, onFixar, onRenomear, onMover, onCompartilhar, onExcluir }: DaPasta) {
   return (
     <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações da pasta ${pasta.nome}`} sempreMenu>
       {onFixar && (
@@ -291,7 +291,7 @@ export function LinhaDaPastaNoCelular(p: DaPasta) {
   );
 }
 
-type DoArquivo = DaArvore & {
+export type DoArquivo = DaArvore & {
   arquivo: ArquivoNaTela;
   hoje: string;
   podeMexer: boolean;
@@ -309,19 +309,39 @@ type DoArquivo = DaArvore & {
   onExcluir: () => void;
   /** A regra da pasta deixou o arquivo para revisão ou como duplicado: põe de novo na fila. */
   onTentarDeNovo?: () => void;
+  /**
+   * Abre a prévia ao lado da lista (18/12/2026, MEL-1478): o clique no nome
+   * mostra o arquivo sem sair dos Arquivos. Ctrl/⌘ ou o botão do meio continuam
+   * abrindo numa aba nova, pelo link.
+   */
+  onAbrir?: () => void;
 };
 
-const quemMandou = (a: ArquivoNaTela) => (a.peloCliente ? "Cliente" : a.enviadoPor ?? "—");
+export const quemMandou = (a: ArquivoNaTela) => (a.peloCliente ? "Cliente" : a.enviadoPor ?? "—");
 
-function NomeDoArquivo({ arquivo, className }: { arquivo: ArquivoNaTela; className: string }) {
+/** O clique simples (sem Ctrl, ⌘, Shift nem o botão do meio) abre a prévia; o resto fica com o link. */
+export function cliqueAbrePrevia(e: { button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }): boolean {
+  return e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
+}
+
+function NomeDoArquivo({ arquivo, className, onAbrir }: { arquivo: ArquivoNaTela; className: string; onAbrir?: () => void }) {
   return (
     <a
       data-foco
       href={enderecoDoArquivo(arquivo)}
       target={arquivo.previa ? "_blank" : undefined}
       rel="noreferrer"
+      onClick={
+        onAbrir
+          ? (e) => {
+              if (!cliqueAbrePrevia(e)) return;
+              e.preventDefault();
+              onAbrir();
+            }
+          : undefined
+      }
       // O que o clique faz vai no nome acessível (auditoria de UX, 30/10/2026).
-      aria-label={`${arquivo.previa ? "Abrir" : "Baixar"} ${arquivo.nome}`}
+      aria-label={`${onAbrir ? "Ver a prévia de" : arquivo.previa ? "Abrir" : "Baixar"} ${arquivo.nome}`}
       className={`min-w-0 font-medium text-fg hover:text-brand ${LINHA_INTEIRA} ${className}`}
     >
       {arquivo.nome}
@@ -329,7 +349,7 @@ function NomeDoArquivo({ arquivo, className }: { arquivo: ArquivoNaTela; classNa
   );
 }
 
-function SelosDoArquivo({ arquivo, hoje, notaSigilosa, mostrarCliente }: Pick<DoArquivo, "arquivo" | "hoje" | "notaSigilosa" | "mostrarCliente">) {
+export function SelosDoArquivo({ arquivo, hoje, notaSigilosa, mostrarCliente }: Pick<DoArquivo, "arquivo" | "hoje" | "notaSigilosa" | "mostrarCliente">) {
   const vencimento = situacaoDoVencimento(arquivo.venceEm, hoje);
   const data = arquivo.venceEm ? formatCalendarDate(new Date(`${arquivo.venceEm}T00:00:00Z`)) : null;
   return (
@@ -360,7 +380,7 @@ function SelosDoArquivo({ arquivo, hoje, notaSigilosa, mostrarCliente }: Pick<Do
   );
 }
 
-function MenuDoArquivo({ arquivo, podeMexer, notaSigilosa, onNotaSigilosa, onRenomear, onVencimento, onMover, onExcluir, onTentarDeNovo }: DoArquivo) {
+export function MenuDoArquivo({ arquivo, podeMexer, notaSigilosa, onNotaSigilosa, onRenomear, onVencimento, onMover, onExcluir, onTentarDeNovo }: DoArquivo) {
   return (
     <MenuDeMaisAcoes fechaAoEscolher rotulo={`Ações do arquivo ${arquivo.nome}`}>
       {arquivo.previa && (
@@ -421,7 +441,7 @@ export function LinhaDoArquivo(p: DoArquivo) {
         <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${r.className}`} style={r.style}>
           {p.seta}
           <IconeDoArquivo nome={arquivo.nome} />
-          <NomeDoArquivo arquivo={arquivo} className="flex-1 basis-40" />
+          <NomeDoArquivo arquivo={arquivo} className="flex-1 basis-40" onAbrir={p.onAbrir} />
           <span className={`${POR_CIMA} inline-flex flex-wrap items-center gap-1.5`}>
             <SelosDoArquivo {...p} />
           </span>
@@ -466,7 +486,7 @@ export function LinhaDoArquivoNoCelular(p: DoArquivo) {
       )}
       <IconeDoArquivo nome={arquivo.nome} />
       <div className="min-w-0 flex-1">
-        <NomeDoArquivo arquivo={arquivo} className="block wrap-anywhere text-ui" />
+        <NomeDoArquivo arquivo={arquivo} className="block wrap-anywhere text-ui" onAbrir={p.onAbrir} />
         <p className="text-helper text-fg-secondary tabular-nums">
           {[dataRelativa(arquivo.modificadoEm, p.hoje).texto, formatarBytes(arquivo.tamanho), arquivo.peloCliente || arquivo.enviadoPor ? quemMandou(arquivo) : null].filter(Boolean).join(" · ")}
         </p>

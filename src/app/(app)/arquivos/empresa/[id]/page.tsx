@@ -18,6 +18,8 @@ import { nomeExibicao } from "@/lib/companyName";
 import { PastaDoConnect } from "@/components/arquivos/PastaDoConnect";
 import { FixarEmpresa } from "@/components/arquivos/FixarNoInicio";
 import { fixadasDaPessoa, registrarAbertura } from "@/lib/drive/atalhosServidor";
+import { exibicaoDaPessoa } from "@/lib/drive/exibicaoServidor";
+import { exibicaoNaTela } from "@/lib/drive/exibicao";
 import { abrirArquivos } from "../../acesso";
 
 /** O que o cabeçalho da empresa mostra (06/12/2026, MEL-1139): o da ficha do cadastro, sem as ações. */
@@ -82,11 +84,13 @@ export default async function ArquivosDaEmpresaPage({
   const pastaId = pasta === "enviados" ? await pastaDeEnviados(ctx.tenantId, id).catch(() => null) : pasta || null;
   // A ordem de dentro das pastas é lembrada por pessoa (18/12/2026, MEL-1476, C1).
   const ordemQueVale = await ordemLembrada(ctx, CHAVES_DE_PREFERENCIA.ordemDaPasta, COLUNAS_DA_PASTA, { ordem, sentido });
-  const [dados, resultados, cabecalho, fixadas] = await Promise.all([
+  const [dados, resultados, cabecalho, fixadas, exibicao] = await Promise.all([
     navegadorDaEquipe(ctx, id, busca ? null : pastaId, paginaPedida(pagina), ordemQueVale),
     busca ? buscarNoDrive(ctx, id, busca) : Promise.resolve(null),
     empresaDoCabecalho(ctx.tenantId, id),
     fixadasDaPessoa(ctx),
+    // Detalhes ou Grade, lembrado pela pessoa em cada pasta (18/12/2026, MEL-1478, I3).
+    exibicaoDaPessoa(ctx),
   ]);
   if (!dados?.empresa || !cabecalho) notFound();
   // "Abertas por você" no início dos Arquivos (18/12/2026, MEL-1477, H1).
@@ -106,7 +110,7 @@ export default async function ArquivosDaEmpresaPage({
         }
       />
       <NavegadorDeArquivos
-        dados={{ ...dados, fixadas: fixadas.filter((f) => f.tipo === "pasta").map((f) => f.id) }}
+        dados={{ ...dados, fixadas: fixadas.filter((f) => f.tipo === "pasta").map((f) => f.id), exibicao: exibicaoNaTela(exibicao, dados.pasta?.id ?? null, dados.arquivos) }}
         base={base}
         rotuloDaRaiz={dados.empresa.nome}
         antes={{ rotulo: NOME_DOS_ARQUIVOS, href: "/arquivos" }}

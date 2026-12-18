@@ -2,6 +2,7 @@ import { extensaoDe } from "@/lib/fileSize";
 import { formatarNumero } from "@/lib/format";
 import { saoPauloParts } from "@/lib/agenda";
 import type { ColunaDaPasta, Ordem } from "./ordem";
+import type { ExibicaoNaTela } from "./exibicao";
 // Arquivos (Drive) — o formato que as telas recebem do servidor. Só tipos e
 // funções puras: os componentes de cliente importam daqui, nunca de
 // `servidor.ts`, que fala com o banco.
@@ -209,6 +210,11 @@ export type NavegadorNaTela = {
    * H1), para o "Fixar" e o "Desafixar" do "⋯". Ausente onde não se fixa.
    */
   fixadas?: string[];
+  /**
+   * Detalhes ou Grade (18/12/2026, MEL-1478, I3), lembrado pela pessoa nesta
+   * pasta. Ausente onde não se escolhe (a ficha da empresa): fica em Detalhes.
+   */
+  exibicao?: ExibicaoNaTela;
 };
 
 /** Quantos arquivos a setinha ▸ traz de cada vez (18/12/2026, MEL-1477, E1); o resto vem no "Mostrar mais". */

@@ -20,6 +20,8 @@ export const CHAVES_DE_PREFERENCIA = {
   fixadasDosArquivos: "arquivos.fixadas",
   /** As últimas pastas que a pessoa abriu nos Arquivos (H1). */
   recentesDosArquivos: "arquivos.recentes",
+  /** Detalhes ou Grade em cada pasta, o tamanho da grade e as sugestões fechadas (18/12/2026, MEL-1478, I3). */
+  exibicaoDosArquivos: "arquivos.exibicao",
 } as const;
 export type ChaveDePreferencia = (typeof CHAVES_DE_PREFERENCIA)[keyof typeof CHAVES_DE_PREFERENCIA];
 
