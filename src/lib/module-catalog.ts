@@ -395,6 +395,13 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "BookOpen", group: "Operação", menuDireto: true,
   },
   {
+    // O imobilizado (18/12/2026, FUN-1469): bens, depreciação linear do mês e o
+    // lançamento no leiaute da Domínio. Nasce desligado; o escritório liga em Admin › Módulos.
+    code: "contabil_imobilizado", label: "Imobilizado", sectorCode: "contabil",
+    description: "Bens de cada empresa, a depreciação linear do mês, o lançamento para a Domínio e o relatório por conta",
+    defaultEnabled: false, icon: "Building2", group: "Operação", menuDireto: true,
+  },
+  {
     code: "tech_controle_interno", label: "Controle interno", sectorCode: "tech",
     description: "Lista, Kanban, histórico e resumo por pessoa dos bugs, melhorias e próximos passos da equipe Tech",
     defaultEnabled: false, icon: "ClipboardList", group: "Desenvolvimento", menuDireto: true, fixedSector: true,
@@ -1418,6 +1425,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   contabil_planejamento: "/planejamento-tributario",
   contabil_revisao: "/revisao-contabil",
   contabil_core: "/contabil-core",
+  contabil_imobilizado: "/imobilizado",
   tech_controle_interno: "/controle-interno",
   tech_ceci: "/ceci",
   tech_github_contributions: "/produtividade",

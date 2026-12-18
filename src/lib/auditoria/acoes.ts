@@ -348,6 +348,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.revisao.documento.marcado": e("mudou se entra na análise o documento"),
   "contabil.revisao.documento.excluido": x("excluiu da revisão do fechamento o documento"),
   "contabil.revisao.leitura.corrigida": e("corrigiu a leitura do balancete"),
+  "contabil.imobilizado.salvo": e("gravou o bem do imobilizado"),
+  "contabil.imobilizado.baixado": e("deu baixa no bem do imobilizado"),
+  "contabil.imobilizado.excluido": x("excluiu o bem do imobilizado"),
   "contabil.revisao.analise.executada": c("executou a análise da revisão do fechamento"),
   "contabil.revisao.achado.acompanhado": e("atualizou o acompanhamento do achado"),
   // Contábil Core (09/11/2026).
@@ -1105,6 +1108,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   HonorarioContrato: "reajuste dos honorários",
   ControladoriaRelatorio: "relatório da Controladoria",
   ProFrotasValidacao: "validação da Pro Frotas",
+  ImobilizadoBem: "bem do imobilizado",
   HelpdeskTicket: "chamado",
   AtendimentoCiclo: "atendimento",
   AtendimentoPedido: "pedido de encaminhamento",

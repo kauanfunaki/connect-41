@@ -3153,6 +3153,8 @@ model Company {
   movimentosDaCarteira  CompanyMovement[]
   /// As validações da cobrança da Pro Frotas salvas (17/12/2026, FUN-1437).
   proFrotasValidacoes   ProFrotasValidacao[]
+  /// Os bens do imobilizado da empresa (18/12/2026, FUN-1469).
+  imobilizadoBens       ImobilizadoBem[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -16682,4 +16684,37 @@ model Dp2BaseDeCalculo {
 
   @@unique([tenantId, codigo])
   @@map("dp2_bases_de_calculo")
+}
+
+/// Um bem do imobilizado de uma empresa (18/12/2026, FUN-1469): o cadastro que
+/// dá a depreciação mensal linear e o lançamento do mês no leiaute da Domínio
+/// (src/lib/contabil/imobilizado/regras.ts). A depreciação não é gravada: sai
+/// da data de aquisição, do valor, da taxa e da baixa, a cada consulta.
+model ImobilizadoBem {
+  id                 String    @id @default(uuid())
+  tenantId           String
+  companyId          String
+  descricao          String    @db.VarChar(180)
+  /// A categoria da tabela de taxas sugeridas (`CATEGORIAS_DO_IMOBILIZADO`).
+  categoria          String    @db.VarChar(40)
+  /// Os códigos reduzidos das contas na Domínio (só dígitos).
+  contaBem           String    @db.VarChar(20)
+  contaDepreciacao   String    @db.VarChar(20)
+  contaDespesa       String    @db.VarChar(20)
+  dataAquisicao      DateTime  @db.Date
+  valor              Decimal   @db.Decimal(14, 2)
+  /// A taxa anual de depreciação, em porcento (a sugerida vem da categoria e é editável).
+  taxaAnual          Decimal   @db.Decimal(5, 2)
+  /// A baixa: a depreciação para a partir do mês seguinte.
+  dataBaixa          DateTime? @db.Date
+  motivoBaixa        String?   @db.VarChar(180)
+  observacao         String?   @db.VarChar(500)
+  criadoPorId        String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, companyId])
+  @@map("imobilizado_bens")
 }

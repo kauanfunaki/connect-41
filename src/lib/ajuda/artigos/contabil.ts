@@ -251,4 +251,43 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "Em “Importar regras”, use o arquivo de regras ou de pendências exportado na própria tela. Reenviar atualiza fornecedor + CFOP, e as linhas ainda sem contas são ignoradas.",
     ],
   },
+  {
+    chave: "contabil_imobilizado",
+    titulo: "Imobilizado",
+    caminhos: ["/imobilizado"],
+    resumo:
+      "Cadastra os bens do imobilizado de cada empresa, calcula a depreciação linear do mês, gera o lançamento no leiaute de importação da Domínio e mostra o relatório por conta.",
+    secoes: [
+      {
+        titulo: "Como cadastrar um bem",
+        passos: [
+          "Escolha a empresa na faixa “Trabalhando em” e clique em “Novo bem”.",
+          "Informe a descrição e escolha a categoria: a taxa anual sugerida é a da tabela da Receita (IN RFB 1.700/2017). Mude a taxa se o bem tiver outra.",
+          "Informe a data de aquisição, o valor e as três contas pelo código reduzido da Domínio: a do bem, a da depreciação acumulada e a de despesa.",
+          "Clique em “Cadastrar”.",
+        ],
+      },
+      {
+        titulo: "Como gerar o lançamento do mês",
+        passos: [
+          "Escolha a competência no campo do mês e clique em “Aplicar”.",
+          "Confira a lista “Lançamento”: uma partida por bem, com débito na despesa e crédito na depreciação acumulada, no último dia do mês.",
+          "Clique em “Domínio (.txt)” ou em “Planilha (.xlsx)” e importe o arquivo na Domínio.",
+        ],
+      },
+      {
+        titulo: "Como dar baixa num bem",
+        passos: [
+          "Na linha do bem, clique em “Dar baixa”.",
+          "Informe a data e o motivo e clique em “Gravar”. Para desfazer, apague a data e grave de novo.",
+        ],
+      },
+    ],
+    dicas: [
+      "A depreciação começa no mês seguinte ao da aquisição e nunca passa do valor do bem.",
+      "O mês da baixa ainda deprecia; a partir do seguinte, não.",
+      "O relatório por conta soma os bens que existem na competência: valor, depreciação do mês, acumulada e residual.",
+      "Excluir um bem tira a depreciação de todos os meses. Para o bem vendido ou perdido, dê baixa.",
+    ],
+  },
 ];
