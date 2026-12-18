@@ -226,6 +226,20 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
           "Clique na contrapartida para abrir o razão dela. Se os débitos e créditos do razão não batem com os do balancete, a tela avisa.",
         ],
       },
+      // As demonstrações ao cliente (18/12/2026, FUN-1467).
+      {
+        titulo: "Balanço, DRE, DFC e DLPA",
+        passos: [
+          "Na aba “Balancete”, as contas sintéticas saem somadas pela classificação. A sintética que o arquivo não trouxe aparece como “Calculada”; a que veio com valor diferente da soma das analíticas aparece em “Sintéticas que não batem com a soma”.",
+          "As abas “Balanço”, “DRE” e “DFC e DLPA” montam as demonstrações do balancete importado na competência. Sem balancete, elas ficam desabilitadas: o razão sozinho não basta.",
+          "O período é o do balancete: o saldo anterior é o começo e o saldo atual é o fim. Para a DRE do ano, importe o balancete exportado do ano inteiro.",
+          "O Balanço segue o plano padrão da Domínio (1.1 e 1.2 no Ativo; 2.1, 2.2 e 2.3 no Passivo e PL), e o nome do grupo vence o código. A linha da DRE sai do nome da conta ou do grupo acima dela; a conta que nenhum nome classifica entra em “Contas sem classificação na DRE”, com aviso.",
+          "A AV é a análise vertical (sobre o total do ativo, do passivo e PL ou da receita líquida). A AH compara com o último balancete importado antes desta competência.",
+          "A DFC e a DLPA precisam do saldo anterior e, a DFC, do grupo das disponibilidades no Ativo circulante. Quando falta, a aba diz o motivo.",
+          "“Baixar PDF” gera o PDF com a marca do escritório, a empresa, o período e a assinatura do contador do cadastro da empresa (dados do SPED). Sem contador cadastrado, a linha sai em branco.",
+          "“Enviar ao cliente” guarda o PDF na pasta Contábil da empresa nos Arquivos e abre um envio em rascunho com ele anexo. Confira e publique o envio: só aí o cliente vê no portal e a leitura passa a ser registrada.",
+        ],
+      },
     ],
   },
   // O SPED do Contábil (17/11/2026, melhoria-707): as frases que explicavam a

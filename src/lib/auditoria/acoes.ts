@@ -351,6 +351,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.revisao.analise.executada": c("executou a análise da revisão do fechamento"),
   "contabil.revisao.achado.acompanhado": e("atualizou o acompanhamento do achado"),
   "contabil.dominio.importado": c("importou da Domínio"),
+  "contabil.dominio.demonstracoes": c("preparou o envio ao cliente das demonstrações contábeis"),
   // Contábil Core (09/11/2026).
   "contabil.core.empresa.ligada": c("pôs no Contábil Core a empresa"),
   "contabil.core.conta.criada": c("criou no plano de contas do Contábil Core a conta"),
