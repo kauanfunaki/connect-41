@@ -21,8 +21,8 @@ describe("orquestrador do chat", () => {
     }
   });
 
-  it("só o Contábil (sem módulo no Connect) e 'outro' ficam sem IA", () => {
-    expect(SETORES_DO_ENCAMINHAMENTO.filter((s) => IA_DO_SETOR[s] === null)).toEqual(["contabil", "outro"]);
+  it("só 'outro' fica sem IA: o Contábil ganhou a dele em 17/12/2026", () => {
+    expect(SETORES_DO_ENCAMINHAMENTO.filter((s) => IA_DO_SETOR[s] === null)).toEqual(["outro"]);
   });
 
   it("a ferramenta oferece exatamente os setores que a rota entende", () => {

@@ -1835,6 +1835,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     titulo: "Motor SPED",
     // Execuções é do Motor SPED: é este artigo que fala dela (BUG-1401).
     caminhos: ["/sped-fiscal/motor", "/sped-fiscal/executar"],
+    // "Execuções" abre pelo módulo fiscal_operacao; desde 17/12/2026 a rota dele (/sped-fiscal/motor/operacao) tem artigo próprio.
+    outrosModulos: ["fiscal_operacao"],
     resumo:
       "As telas que falam direto com o motor SPED: painel, documentos e importações, classificação, apuração, conferência, execuções e SPED gerados. As gerações e validações rodam nos agentes do motor; o Connect só envia pedidos e consulta.",
     secoes: [

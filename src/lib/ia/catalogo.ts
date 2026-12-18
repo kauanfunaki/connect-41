@@ -104,7 +104,7 @@ const DO_TECH = ["sistemas_do_ops_center", "categorias_de_chamado", "propor_abri
  * de qualquer tela que a pessoa abre; e as telas e os artigos da Ajuda, que
  * dizem qual é a tela e como se faz. Cada Ceci tinha só as consultas do setor.
  */
-const DO_CONNECT = ["buscar_nos_arquivos", "ver_pasta_dos_arquivos", "buscar_no_connect", "ler_tela", "listar_minhas_telas", "buscar_na_ajuda"];
+const DO_CONNECT = ["buscar_nos_arquivos", "ver_pasta_dos_arquivos", "buscar_no_connect", "ler_tela", "listar_minhas_telas", "buscar_na_ajuda", "desempenho_da_pessoa"];
 
 export const AGENT_CATALOG: AgenteDef[] = [
   {
@@ -336,6 +336,22 @@ export const AGENT_CATALOG: AgenteDef[] = [
     tetoMensalChamadas: 3_000,
     padraoLigado: false,
   },
+  // A Ceci do Contábil (17/12/2026): o setor vai para o Connect na volta das
+  // férias, e caía na Ajuda, que não via a equipe. Lê as telas do setor (as do
+  // Contábil Core, o de-para, a revisão) pelo `ler_tela`, como as outras.
+  {
+    code: "assistente_do_contabil",
+    label: "Ceci · Contábil (chat)",
+    sectorCode: "contabil",
+    description:
+      "Responde no chat do canto da tela sobre o trabalho do Contábil: extratos, regras e conciliação do Contábil Core, de-para e lançamentos para a Domínio, revisão do fechamento, arquivos das empresas e o que a equipe fez",
+    faixa: "padrao",
+    escreve: false,
+    ferramentas: ["buscar_empresa", "encaminhar_pergunta", "sugerir_respostas", "atividade_da_equipe", ...DO_TECH, ...DO_CONNECT],
+    tetoMensalCentavos: 30_000,
+    tetoMensalChamadas: 3_000,
+    padraoLigado: false,
+  },
   {
     code: "ajuda_do_connect",
     label: "Ceci · Ajuda do Connect (chat)",
@@ -344,7 +360,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
       "Responde no chat do canto da tela como usar o Connect — onde fica cada função, o passo a passo dos artigos da Ajuda e o que dizem os manuais do escritório. Atende quem está num setor ainda sem IA própria",
     faixa: "rapido",
     escreve: false,
-    ferramentas: ["buscar_nos_manuais", "encaminhar_pergunta", "sugerir_respostas", ...DO_TECH, ...DO_CONNECT],
+    ferramentas: ["buscar_nos_manuais", "encaminhar_pergunta", "sugerir_respostas", "atividade_da_equipe", ...DO_TECH, ...DO_CONNECT],
     // Pergunta de "onde fica" é curta e barata; o teto de chamadas é o que
     // segura um uso maior que o previsto no piloto.
     tetoMensalCentavos: 30_000,
@@ -677,6 +693,7 @@ export const O_QUE_RESPONDE_NO_CHAT: Readonly<Record<string, string>> = {
   assistente_do_fiscal: "Notas emitidas e recebidas, pendências e XML incompleto",
   assistente_do_bpo: "Contas, DRE, conciliação e o que espera o cliente",
   assistente_do_dp: "Colaboradores, férias, afastamentos e rescisões",
+  assistente_do_contabil: "Extratos, conciliação, lançamentos para a Domínio e revisão",
   ajuda_do_connect: "Como usar cada tela do Connect e os manuais",
 };
 
