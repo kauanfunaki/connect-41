@@ -16,6 +16,10 @@ import type { AuthContext } from "@/lib/auth/context";
 export const CHAVES_DE_PREFERENCIA = {
   ordemDasEmpresas: "arquivos.ordem.empresas",
   ordemDaPasta: "arquivos.ordem.pasta",
+  /** As pastas e empresas fixadas no início dos Arquivos (18/12/2026, MEL-1477, H1). */
+  fixadasDosArquivos: "arquivos.fixadas",
+  /** As últimas pastas que a pessoa abriu nos Arquivos (H1). */
+  recentesDosArquivos: "arquivos.recentes",
 } as const;
 export type ChaveDePreferencia = (typeof CHAVES_DE_PREFERENCIA)[keyof typeof CHAVES_DE_PREFERENCIA];
 

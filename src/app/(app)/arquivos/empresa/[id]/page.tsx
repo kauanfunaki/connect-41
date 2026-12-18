@@ -16,6 +16,8 @@ import { CHAVES_DE_PREFERENCIA } from "@/lib/preferencias/servidor";
 import { enderecoDaPasta, paginaPedida } from "@/lib/drive/tela";
 import { nomeExibicao } from "@/lib/companyName";
 import { PastaDoConnect } from "@/components/arquivos/PastaDoConnect";
+import { FixarEmpresa } from "@/components/arquivos/FixarNoInicio";
+import { fixadasDaPessoa, registrarAbertura } from "@/lib/drive/atalhosServidor";
 import { abrirArquivos } from "../../acesso";
 
 /** O que o cabeçalho da empresa mostra (06/12/2026, MEL-1139): o da ficha do cadastro, sem as ações. */
@@ -80,18 +82,31 @@ export default async function ArquivosDaEmpresaPage({
   const pastaId = pasta === "enviados" ? await pastaDeEnviados(ctx.tenantId, id).catch(() => null) : pasta || null;
   // A ordem de dentro das pastas é lembrada por pessoa (18/12/2026, MEL-1476, C1).
   const ordemQueVale = await ordemLembrada(ctx, CHAVES_DE_PREFERENCIA.ordemDaPasta, COLUNAS_DA_PASTA, { ordem, sentido });
-  const [dados, resultados, cabecalho] = await Promise.all([
+  const [dados, resultados, cabecalho, fixadas] = await Promise.all([
     navegadorDaEquipe(ctx, id, busca ? null : pastaId, paginaPedida(pagina), ordemQueVale),
     busca ? buscarNoDrive(ctx, id, busca) : Promise.resolve(null),
     empresaDoCabecalho(ctx.tenantId, id),
+    fixadasDaPessoa(ctx),
   ]);
   if (!dados?.empresa || !cabecalho) notFound();
+  // "Abertas por você" no início dos Arquivos (18/12/2026, MEL-1477, H1).
+  if (dados.pasta) await registrarAbertura(ctx, dados.pasta.id);
+  const empresaFixada = fixadas.some((f) => f.tipo === "empresa" && f.id === id);
 
   return (
     <PageContainer>
-      <CabecalhoDaEmpresaNosArquivos empresa={cabecalho} uso={null} acao={ficha} />
+      <CabecalhoDaEmpresaNosArquivos
+        empresa={cabecalho}
+        uso={null}
+        acao={
+          <div className="flex flex-wrap items-center gap-2">
+            <FixarEmpresa id={id} nome={cabecalho.nome} fixada={empresaFixada} />
+            {ficha}
+          </div>
+        }
+      />
       <NavegadorDeArquivos
-        dados={dados}
+        dados={{ ...dados, fixadas: fixadas.filter((f) => f.tipo === "pasta").map((f) => f.id) }}
         base={base}
         rotuloDaRaiz={dados.empresa.nome}
         antes={{ rotulo: NOME_DOS_ARQUIVOS, href: "/arquivos" }}

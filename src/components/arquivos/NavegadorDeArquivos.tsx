@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type KeyboardEvent } from "react";
-import { ChevronsDownUp, Download, Eye, FolderDown, FolderOpen, FolderPlus, Lock, MoveRight, Pencil, Search, Share2, Trash2, Upload, Wand2 } from "lucide-react";
+import { ChevronsDownUp, Download, Eye, FolderDown, FolderOpen, FolderPlus, Lock, MoveRight, Pencil, Search, Share2, Star, StarOff, Trash2, Upload, Wand2 } from "lucide-react";
 import type { BreadcrumbItem } from "@/components/shared/Breadcrumb";
 import { BotaoDeOrdenar, CabecalhoQueOrdena } from "@/components/shared/CabecalhoQueOrdena";
 import { BarraDoCasco } from "@/components/shared/CascoDaTabela";
@@ -75,6 +75,7 @@ import {
 } from "./LinhasDoNavegador";
 import { useArvoreDaLista } from "./useArvoreDaLista";
 import { FaixaDeSoltar, useArrastarNaLista, type DestinoDeSoltar, type ItensArrastados } from "./ArrastarNaLista";
+import { useFixarNoInicio } from "./FixarNoInicio";
 import { EnvioDeArquivos } from "./EnvioDeArquivos";
 import { useBaixarPastaEmZip } from "./BaixarPastaEmZip";
 import { BuscaDaPasta } from "./BuscaDaPasta";
@@ -195,7 +196,9 @@ const ONDE_TROCAR = "Para trocar, use “⋯ › Compartilhar”.";
  *   seleção junta itens de pastas diferentes;
  * - G1: arrastar arquivos do computador para a lista (ou para uma pasta dela)
  *   envia, e arrastar uma linha para uma pasta move, com "Desfazer"
- *   (./ArrastarNaLista.tsx).
+ *   (./ArrastarNaLista.tsx);
+ * - H1: "Fixar no início" no "⋯" de toda pasta (a da linha e a aberta), para
+ *   quem vê — as fixadas aparecem em cima da lista de empresas.
  */
 export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }: Props) {
   const router = useRouter();
@@ -209,6 +212,9 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
   const [subindo, setSubindo] = useState(false);
 
   const { pasta, podeMexer } = dados;
+  // As fixadas do início dos Arquivos (H1); sem a lista (onde não se fixa), o "Fixar" não aparece.
+  const fixadas = useMemo(() => (dados.fixadas ? new Set(dados.fixadas) : null), [dados.fixadas]);
+  const { fixar } = useFixarNoInicio();
   const notaSigilosa = dados.notaSigilosa ?? null;
   const naEmpresa = dados.empresa !== null;
   const aPastaNoPortal = !!(pasta?.compartilhada || pasta?.compartilhadaPor);
@@ -299,10 +305,11 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
   const portalPor = pasta?.compartilhada ? pasta.nome : pasta?.compartilhadaPor ?? null;
 
   const comPastaAberta = !busca && pasta !== null;
+  const aAbertaFixada = !!(pasta && fixadas?.has(pasta.id));
   // As regras automáticas (15/12/2026, FUN-1335): o "Regras desta pasta" no "⋯" para quem as vê.
   const regras = dados.regras ?? null;
   const verRegras = comPastaAberta && regras !== null && (regras.podeConfigurar || regras.daPasta !== null || regras.herdada !== null);
-  const temMenuDaPasta = comPastaAberta && (!vazio || podeMexer || verRegras);
+  const temMenuDaPasta = comPastaAberta && (!vazio || podeMexer || verRegras || fixadas !== null);
 
   /** O "Compartilhar" de uma pasta: a aberta ou uma da lista. */
   function abrirCompartilhar(p: Pick<PastaNaTela, "id" | "nome" | "setores" | "daCasa" | "enviados" | "compartilhada">, levadaPor: string | null, levadaPorId: string | null) {
@@ -397,6 +404,8 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
       seta: l.expansivel ? <SetaDaPasta nome={p.nome} aberta={l.aberta} onAlternar={() => arvore.alternar(p.id)} /> : <SemSeta />,
       linha: comArrastar(l),
       alvo: arrastar.alvoId === p.id,
+      fixada: fixadas?.has(p.id),
+      onFixar: fixadas ? () => fixar("pasta", p.id, p.nome, !fixadas.has(p.id)) : undefined,
       onRenomear: () => abrir({ tipo: "renomearPasta", pasta: p }),
       onMover: () => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: l.paiId } }),
       // A pasta aberta leva a subpasta ao portal quando ela mesma está lá, ou quando a de cima dela está.
@@ -552,6 +561,11 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
                 // como botão solto, ao lado do "Enviar arquivos", confundia.
                 // `sempreMenu`: mesmo sozinho, o "Baixar" fica no "⋯".
                 <MenuDeMaisAcoes fechaAoEscolher rotulo="Mais ações da pasta" size="md" width={210} sempreMenu>
+                  {fixadas && (
+                    <ItemDoMenu icone={aAbertaFixada ? <StarOff size={14} /> : <Star size={14} />} onClick={() => fixar("pasta", pasta.id, pasta.nome, !aAbertaFixada)}>
+                      {aAbertaFixada ? "Desafixar do início" : "Fixar no início"}
+                    </ItemDoMenu>
+                  )}
                   {!vazio && (
                     <ItemDoMenu icone={<FolderDown size={14} />} disabled={zip.conferindo} onClick={zip.baixar}>
                       Baixar pasta (.zip)

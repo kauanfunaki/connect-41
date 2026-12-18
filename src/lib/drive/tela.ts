@@ -199,6 +199,11 @@ export type NavegadorNaTela = {
   tamanhoMaximo: number;
   /** As regras automáticas (15/12/2026, FUN-1335): `null` (ou ausente) para quem ainda não as vê. */
   regras?: RegrasNaTela | null;
+  /**
+   * As pastas que a pessoa fixou no início dos Arquivos (18/12/2026, MEL-1477,
+   * H1), para o "Fixar" e o "Desafixar" do "⋯". Ausente onde não se fixa.
+   */
+  fixadas?: string[];
 };
 
 /** Quantos arquivos a setinha ▸ traz de cada vez (18/12/2026, MEL-1477, E1); o resto vem no "Mostrar mais". */
