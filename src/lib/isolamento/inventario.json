@@ -222,6 +222,8 @@
   "src/app/(app)/atendimento/actions.ts#encaminharAction": "generico",
   "src/app/(app)/atendimento/actions.ts#encerrarAction": "generico",
   "src/app/(app)/atendimento/actions.ts#iniciarConversaAction": "generico",
+  "src/app/(app)/atendimento/actions.ts#maisEncerradasAction": "generico",
+  "src/app/(app)/atendimento/actions.ts#mensagensAnterioresAction": "generico",
   "src/app/(app)/atendimento/actions.ts#pedirEncaminhamentoAction": "generico",
   "src/app/(app)/atendimento/actions.ts#pedirParaAssumirAction": "generico",
   "src/app/(app)/atendimento/actions.ts#removerMensagemPadraoAction": "generico",

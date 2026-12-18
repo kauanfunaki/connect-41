@@ -1,7 +1,7 @@
 // O que as telas do Atendimento leem: a lista, as contagens e a conversa aberta.
 //
-// A lista vem inteira para o navegador (tudo o que a pessoa pode ver nos
-// recortes dela) e é recortada lá, como no WhatsApp do Recrutamento: trocar de
+// A lista vem para o navegador (as abertas inteiras e as encerradas aos
+// poucos, desde 18/12/2026) e é recortada lá, como no WhatsApp do Recrutamento: trocar de
 // aba ou de conversa não vai ao servidor, e o layout não remonta.
 
 import { getPrisma } from "@/lib/prisma";
@@ -28,9 +28,14 @@ import { desfechosDoEscritorio, lerConfiguracao, mensagensPadraoPara, nomesDosCo
 import { abreNaTela } from "./midia";
 import { DIAS_DAS_ENCERRADAS, variaveisDoModelo, previa, recortesDe, type CartaoParaRecorte, type Recorte, type Situacao } from "./regras";
 import { conexaoPeloId, podeEnviarNaConversa } from "./transporte";
+import { anterioresAo, paginaDeMensagens, type CursorDeMensagem } from "@/lib/whatsapp/conversas";
 
-const LIMITE_DA_LISTA = 300;
-const LIMITE_DE_MENSAGENS = 300;
+/** Teto de segurança das conversas abertas (a fila de trabalho). Passando dele, a lista avisa. */
+const LIMITE_DAS_ABERTAS = 1000;
+/** Encerradas por leva no "Carregar mais". */
+export const ENCERRADAS_POR_VEZ = 50;
+/** Mensagens da conversa aberta por leva no "Carregar mensagens anteriores". */
+export const MENSAGENS_DO_ATENDIMENTO_POR_VEZ = 100;
 
 /** Os setores em que a pessoa atende, e os que ela gere. */
 async function escopo(c: Contexto) {
@@ -78,6 +83,10 @@ export type CartaoDaLista = CartaoParaRecorte & {
 
 export type ListaDoAtendimento = {
   cartoes: CartaoDaLista[];
+  /** As abertas passaram do teto de segurança: a lista mostra as mais recentes e avisa. */
+  abertasCortadas: boolean;
+  /** As encerradas dos últimos dias: quantas são e de onde continuar o "Carregar mais". */
+  encerradas: { total: number; proximo: CursorDasEncerradas | null };
   recortes: Recorte[];
   meus: string[];
   geridos: string[];
@@ -88,52 +97,98 @@ export type ListaDoAtendimento = {
   triagem: { code: string; label: string; cor: string };
 };
 
-export async function listar(c: Contexto): Promise<ListaDoAtendimento> {
-  const prisma = getPrisma();
-  const e = await escopo(c);
+// ── A lista (18/12/2026, MEL-1480) ───────────────────────────────────────────
+//
+// Lia os 300 ciclos mais recentes (abertos e encerrados juntos), sem aviso de
+// corte: as abas e a busca recortavam só esses 300. Agora as abertas — a fila
+// de trabalho, todas as abas menos "Encerradas" — vêm todas (com um teto de
+// segurança que avisa), e as encerradas vêm de 50 em 50, por cursor, com o
+// "Carregar mais" e o total no pé da lista.
 
-  const ciclos = await prisma.atendimentoCiclo.findMany({
-    where: filtroDaPessoa(c, e),
-    orderBy: [{ conversa: { lastMessageAt: "desc" } }],
-    take: LIMITE_DA_LISTA,
+const SELECAO_DO_CICLO = {
+  id: true,
+  situacao: true,
+  sectorCode: true,
+  assignedToId: true,
+  transferidaParaId: true,
+  conversa: {
     select: {
       id: true,
-      situacao: true,
-      sectorCode: true,
-      assignedToId: true,
-      transferidaParaId: true,
-      conversa: {
-        select: {
-          id: true,
-          lastMessageAt: true,
-          contato: { select: { waPhone: true, nomeNoWhatsapp: true, nome: true, companyId: true, personId: true, tipo: true } },
-        },
-      },
-      pedidos: { where: { status: "PENDENTE" }, select: { id: true }, take: 1 },
+      lastMessageAt: true,
+      contato: { select: { waPhone: true, nomeNoWhatsapp: true, nome: true, companyId: true, personId: true, tipo: true } },
     },
-  });
+  },
+} satisfies Prisma.AtendimentoCicloSelect;
 
+type CicloDaLista = Prisma.AtendimentoCicloGetPayload<{ select: typeof SELECAO_DO_CICLO }>;
+
+/** Onde a página de encerradas carregada termina: a encerrada mais antiga dela (data em ISO, para atravessar a action). */
+export type CursorDasEncerradas = { em: string; id: string };
+
+async function lerEncerradas(
+  filtro: Prisma.AtendimentoCicloWhereInput,
+  cursor: { em: Date; id: string } | null
+): Promise<{ ciclos: CicloDaLista[]; proximo: CursorDasEncerradas | null }> {
+  const linhas = await getPrisma().atendimentoCiclo.findMany({
+    where: {
+      AND: [
+        filtro,
+        { situacao: "ENCERRADO" },
+        ...(cursor ? [{ OR: [{ encerradoEm: { lt: cursor.em } }, { encerradoEm: cursor.em, id: { lt: cursor.id } }] }] : []),
+      ],
+    },
+    orderBy: [{ encerradoEm: "desc" }, { id: "desc" }],
+    take: ENCERRADAS_POR_VEZ + 1,
+    select: { ...SELECAO_DO_CICLO, encerradoEm: true },
+  });
+  const ciclos = linhas.slice(0, ENCERRADAS_POR_VEZ);
+  const ultima = ciclos.at(-1);
+  const proximo = linhas.length > ENCERRADAS_POR_VEZ && ultima?.encerradoEm ? { em: ultima.encerradoEm.toISOString(), id: ultima.id } : null;
+  return { ciclos, proximo };
+}
+
+/**
+ * Os cartões de uma leva de ciclos. A prévia é a última mensagem não interna
+ * de cada conversa: o maior instante por conversa (groupBy no índice
+ * [conversaId, createdAt]) e as linhas desses instantes — o `distinct` do
+ * Prisma lia todas as mensagens das conversas e deduplicava em memória.
+ */
+async function cartoesDosCiclos(c: Contexto, e: Awaited<ReturnType<typeof escopo>>, ciclos: CicloDaLista[]): Promise<CartaoDaLista[]> {
+  if (ciclos.length === 0) return [];
+  const prisma = getPrisma();
   const conversaIds = [...new Set(ciclos.map((x) => x.conversa.id))];
-  const [ultimas, responsaveis, nomeDe] = await Promise.all([
-    conversaIds.length
-      ? prisma.atendimentoMensagem.findMany({
-          where: { conversaId: { in: conversaIds }, interna: false },
-          orderBy: { createdAt: "desc" },
-          distinct: ["conversaId"],
-          select: { conversaId: true, body: true, direcao: true },
-        })
-      : [],
+  const [maximos, pendentes, responsaveis, nomeDe] = await Promise.all([
+    prisma.atendimentoMensagem.groupBy({
+      by: ["conversaId"],
+      where: { conversaId: { in: conversaIds }, interna: false },
+      _max: { createdAt: true },
+    }),
+    // O pedido pendente por consulta própria: o `take` aninhado lia todos.
+    prisma.atendimentoPedido.findMany({
+      where: { tenantId: c.ctx.tenantId, cicloId: { in: ciclos.map((x) => x.id) }, status: "PENDENTE" },
+      select: { cicloId: true },
+    }),
     prisma.user.findMany({
       where: { tenantId: c.ctx.tenantId, id: { in: [...new Set(ciclos.flatMap((x) => [x.assignedToId, x.transferidaParaId]).filter((x): x is string => !!x))] } },
       select: { id: true, name: true },
     }),
     nomesDosContatos(c.ctx.tenantId, ciclos.map((x) => x.conversa.contato)),
   ]);
-  const ultimaPor = new Map(ultimas.map((m) => [m.conversaId, m]));
-  const semRespostaPor = await contarSemResposta(ultimas.filter((m) => m.direcao === "ENTRADA").map((m) => m.conversaId));
+  const pares = maximos.flatMap((m) => (m._max.createdAt ? [{ conversaId: m.conversaId, createdAt: m._max.createdAt }] : []));
+  const ultimas = pares.length
+    ? await prisma.atendimentoMensagem.findMany({
+        where: { interna: false, OR: pares },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { conversaId: true, body: true, direcao: true },
+      })
+    : [];
+  const ultimaPor = new Map<string, (typeof ultimas)[number]>();
+  for (const m of ultimas) if (!ultimaPor.has(m.conversaId)) ultimaPor.set(m.conversaId, m);
+  const semRespostaPor = await contarSemResposta([...ultimaPor.values()].filter((m) => m.direcao === "ENTRADA").map((m) => m.conversaId));
   const nomePor = new Map(responsaveis.map((u) => [u.id, u.name]));
+  const comPedido = new Set(pendentes.map((p) => p.cicloId));
 
-  const cartoes: CartaoDaLista[] = ciclos.map((x) => {
+  return ciclos.map((x) => {
     const n = nomeDe(x.conversa.contato);
     const ultima = ultimaPor.get(x.conversa.id);
     return {
@@ -144,7 +199,7 @@ export async function listar(c: Contexto): Promise<ListaDoAtendimento> {
       situacao: x.situacao as Situacao,
       sectorCode: x.sectorCode,
       assignedToId: x.assignedToId,
-      pedidoPendente: x.pedidos.length > 0,
+      pedidoPendente: comPedido.has(x.id),
       transferidaParaId: x.transferidaParaId,
       transferidaParaMim: !!x.transferidaParaId && x.transferidaParaId === c.ctx.userId,
       transferidaPara: x.transferidaParaId ? (nomePor.get(x.transferidaParaId) ?? null) : null,
@@ -156,9 +211,29 @@ export async function listar(c: Contexto): Promise<ListaDoAtendimento> {
       semResposta: ultima?.direcao === "ENTRADA" ? Math.max(1, semRespostaPor.get(x.conversa.id) ?? 1) : 0,
     };
   });
+}
+
+export async function listar(c: Contexto): Promise<ListaDoAtendimento> {
+  const prisma = getPrisma();
+  const e = await escopo(c);
+  const filtro = filtroDaPessoa(c, e);
+
+  const [abertas, encerradas, totalDeEncerradas] = await Promise.all([
+    prisma.atendimentoCiclo.findMany({
+      where: { AND: [filtro, { situacao: { not: "ENCERRADO" } }] },
+      orderBy: [{ conversa: { lastMessageAt: "desc" } }, { id: "desc" }],
+      take: LIMITE_DAS_ABERTAS + 1,
+      select: SELECAO_DO_CICLO,
+    }),
+    lerEncerradas(filtro, null),
+    prisma.atendimentoCiclo.count({ where: { AND: [filtro, { situacao: "ENCERRADO" }] } }),
+  ]);
+  const cartoes = await cartoesDosCiclos(c, e, [...abertas.slice(0, LIMITE_DAS_ABERTAS), ...encerradas.ciclos]);
 
   return {
     cartoes,
+    abertasCortadas: abertas.length > LIMITE_DAS_ABERTAS,
+    encerradas: { total: totalDeEncerradas, proximo: encerradas.proximo },
     recortes: recortesDe(e),
     meus: e.meus,
     geridos: e.geridos,
@@ -167,6 +242,13 @@ export async function listar(c: Contexto): Promise<ListaDoAtendimento> {
     veTudo: e.veTudo,
     triagem: { code: c.cfg.triagem, label: sectorLabel(e.maps.labels, c.cfg.triagem), cor: e.maps.colors[c.cfg.triagem] ?? "#586577" },
   };
+}
+
+/** As próximas encerradas, depois do cursor — o "Carregar mais" do pé da lista. */
+export async function maisEncerradas(c: Contexto, cursor: { em: Date; id: string }): Promise<{ cartoes: CartaoDaLista[]; proximo: CursorDasEncerradas | null }> {
+  const e = await escopo(c);
+  const { ciclos, proximo } = await lerEncerradas(filtroDaPessoa(c, e), cursor);
+  return { cartoes: await cartoesDosCiclos(c, e, ciclos), proximo };
 }
 
 /** O número do menu: o que espera alguém agir (triagem, pedidos e "sem responsável" dos meus setores). */
@@ -231,17 +313,83 @@ export async function contarParaMenu(c: Contexto): Promise<number> {
 }
 
 // ─── A conversa aberta ───────────────────────────────────────────────────────
+//
+// Desde 18/12/2026 (MEL-1480) a conversa abre nas 100 mensagens mais novas e
+// traz as anteriores sob pedido, por cursor, como /whatsapp/[id] — era um teto
+// de 300 sem aviso. O caminho (movimentos) e o pedido pendente vêm por consulta
+// própria: o `take` aninhado do Prisma 7 lia todas as linhas e cortava em memória.
+
+const SELECAO_DA_MENSAGEM = {
+  id: true,
+  cicloId: true,
+  direcao: true,
+  body: true,
+  status: true,
+  erro: true,
+  senderUserId: true,
+  assinatura: true,
+  interna: true,
+  automatica: true,
+  midiaTipo: true,
+  midiaPath: true,
+  midiaNome: true,
+  midiaMime: true,
+  createdAt: true,
+} satisfies Prisma.AtendimentoMensagemSelect;
+
+type MensagemCrua = Prisma.AtendimentoMensagemGetPayload<{ select: typeof SELECAO_DA_MENSAGEM }>;
+
+function mensagemNaTela(m: MensagemCrua, cicloAtualId: string, nomeDaPessoa: Map<string, string>) {
+  return {
+    id: m.id,
+    doCicloAtual: m.cicloId === cicloAtualId,
+    direcao: m.direcao,
+    texto: m.body,
+    status: m.status,
+    erro: m.erro,
+    assinatura: m.assinatura ?? (m.senderUserId ? (nomeDaPessoa.get(m.senderUserId) ?? null) : null),
+    interna: m.interna,
+    automatica: m.automatica,
+    midia: !!m.midiaTipo,
+    arquivo: m.midiaPath ? { nome: m.midiaNome ?? "arquivo", mime: m.midiaMime ?? "", imagem: abreNaTela(m.midiaMime) } : null,
+    quando: m.createdAt.toISOString(),
+  };
+}
+
+export type MensagemDoAtendimento = ReturnType<typeof mensagemNaTela>;
+
+/** As mensagens da conversa antes do cursor (a mais antiga na tela), em ordem crescente. Nulo sem acesso ao ciclo. */
+export async function mensagensAnterioresDoAtendimento(
+  c: Contexto,
+  cicloId: string,
+  cursor: CursorDeMensagem
+): Promise<{ mensagens: MensagemDoAtendimento[]; temAnteriores: boolean } | null> {
+  const prisma = getPrisma();
+  const tenantId = c.ctx.tenantId;
+  const ciclo = await prisma.atendimentoCiclo.findFirst({
+    where: { id: cicloId, tenantId },
+    select: { id: true, conversaId: true, sectorCode: true, assignedToId: true, situacao: true },
+  });
+  if (!ciclo || !podeVerCiclo(c.ctx, c.cfg, { sectorCode: ciclo.sectorCode, assignedToId: ciclo.assignedToId, situacao: ciclo.situacao as Situacao })) return null;
+  const maisNovas = await prisma.atendimentoMensagem.findMany({
+    where: { AND: [{ conversaId: ciclo.conversaId }, anterioresAo(cursor)] },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: MENSAGENS_DO_ATENDIMENTO_POR_VEZ + 1,
+    select: SELECAO_DA_MENSAGEM,
+  });
+  const { mensagens, temAnteriores } = paginaDeMensagens(maisNovas, MENSAGENS_DO_ATENDIMENTO_POR_VEZ);
+  const ids = [...new Set(mensagens.flatMap((m) => (m.senderUserId ? [m.senderUserId] : [])))];
+  const gente = ids.length ? await prisma.user.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true } }) : [];
+  const nomeDaPessoa = new Map(gente.map((u) => [u.id, u.name]));
+  return { mensagens: mensagens.map((m) => mensagemNaTela(m, ciclo.id, nomeDaPessoa)), temAnteriores };
+}
 
 export async function lerDetalhe(c: Contexto, cicloId: string) {
   const prisma = getPrisma();
   const tenantId = c.ctx.tenantId;
   const ciclo = await prisma.atendimentoCiclo.findFirst({
     where: { id: cicloId, tenantId },
-    include: {
-      conversa: { include: { contato: true } },
-      movimentos: { orderBy: { createdAt: "desc" }, take: 50 },
-      pedidos: { where: { status: "PENDENTE" }, take: 1 },
-    },
+    include: { conversa: { include: { contato: true } } },
   });
   if (!ciclo) return null;
   const alvo = { sectorCode: ciclo.sectorCode, assignedToId: ciclo.assignedToId, situacao: ciclo.situacao as Situacao };
@@ -251,13 +399,15 @@ export async function lerDetalhe(c: Contexto, cicloId: string) {
   const contato = ciclo.conversa.contato;
   const setorDaConversa = ciclo.sectorCode ?? c.cfg.triagem;
 
-  const [mensagens, conexao, nomeDe, empresa, desfechos, padrao, pessoasDoSetor, temPortal, modelos] = await Promise.all([
+  const [maisNovas, movimentos, pedidos, conexao, nomeDe, empresa, desfechos, padrao, pessoasDoSetor, temPortal, modelos] = await Promise.all([
     prisma.atendimentoMensagem.findMany({
       where: { conversaId: ciclo.conversaId },
-      orderBy: { createdAt: "desc" },
-      take: LIMITE_DE_MENSAGENS,
-      select: { id: true, cicloId: true, direcao: true, body: true, status: true, erro: true, senderUserId: true, assinatura: true, interna: true, automatica: true, midiaTipo: true, midiaPath: true, midiaNome: true, midiaMime: true, createdAt: true },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: MENSAGENS_DO_ATENDIMENTO_POR_VEZ + 1,
+      select: SELECAO_DA_MENSAGEM,
     }),
+    prisma.atendimentoMovimento.findMany({ where: { cicloId: ciclo.id, tenantId }, orderBy: { createdAt: "desc" }, take: 50 }),
+    prisma.atendimentoPedido.findMany({ where: { cicloId: ciclo.id, tenantId, status: "PENDENTE" }, take: 1 }),
     conexaoPeloId(tenantId, ciclo.conversa.integrationId),
     nomesDosContatos(tenantId, [contato]),
     contato.companyId
@@ -274,16 +424,17 @@ export async function lerDetalhe(c: Contexto, cicloId: string) {
     prisma.atendimentoModelo.findMany({ where: { tenantId, canal: "escritorio", ativo: true }, orderBy: { rotulo: "asc" }, select: { id: true, rotulo: true, texto: true } }),
   ]);
 
+  const { mensagens, temAnteriores } = paginaDeMensagens(maisNovas, MENSAGENS_DO_ATENDIMENTO_POR_VEZ);
   const idsDeGente = new Set<string>();
   for (const m of mensagens) if (m.senderUserId) idsDeGente.add(m.senderUserId);
-  for (const mv of ciclo.movimentos) {
+  for (const mv of movimentos) {
     if (mv.porUserId) idsDeGente.add(mv.porUserId);
     if (mv.paraUserId) idsDeGente.add(mv.paraUserId);
   }
   if (ciclo.assignedToId) idsDeGente.add(ciclo.assignedToId);
   if (ciclo.transferidaParaId) idsDeGente.add(ciclo.transferidaParaId);
   if (ciclo.pedidoAssumirPorId) idsDeGente.add(ciclo.pedidoAssumirPorId);
-  for (const p of ciclo.pedidos) idsDeGente.add(p.pedidoPorId);
+  for (const p of pedidos) idsDeGente.add(p.pedidoPorId);
   const gente = await prisma.user.findMany({ where: { tenantId, id: { in: [...idsDeGente] } }, select: { id: true, name: true } });
   const nomeDaPessoa = new Map(gente.map((u) => [u.id, u.name]));
   const rotulo = (code: string | null) => (code ? sectorLabel(e.maps.labels, code) : null);
@@ -298,7 +449,7 @@ export async function lerDetalhe(c: Contexto, cicloId: string) {
       : null;
 
   const n = nomeDe(contato);
-  const pedido = ciclo.pedidos[0] ?? null;
+  const pedido = pedidos[0] ?? null;
 
   return {
     ciclo: {
@@ -322,21 +473,9 @@ export async function lerDetalhe(c: Contexto, cicloId: string) {
       empresa: empresa ? { id: empresa.id, nome: nomeExibicao(empresa), cnpj: empresa.cnpj } : null,
       temPortal: temPortal > 0,
     },
-    mensagens: mensagens.reverse().map((m) => ({
-      id: m.id,
-      doCicloAtual: m.cicloId === ciclo.id,
-      direcao: m.direcao,
-      texto: m.body,
-      status: m.status,
-      erro: m.erro,
-      assinatura: m.assinatura ?? (m.senderUserId ? (nomeDaPessoa.get(m.senderUserId) ?? null) : null),
-      interna: m.interna,
-      automatica: m.automatica,
-      midia: !!m.midiaTipo,
-      arquivo: m.midiaPath ? { nome: m.midiaNome ?? "arquivo", mime: m.midiaMime ?? "", imagem: abreNaTela(m.midiaMime) } : null,
-      quando: m.createdAt.toISOString(),
-    })),
-    caminho: ciclo.movimentos.map((mv) => ({
+    mensagens: mensagens.map((m) => mensagemNaTela(m, ciclo.id, nomeDaPessoa)),
+    temAnteriores,
+    caminho: movimentos.map((mv) => ({
       id: mv.id,
       tipo: mv.tipo,
       quando: mv.createdAt.toISOString(),

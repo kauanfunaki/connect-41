@@ -7,7 +7,7 @@ import { avaliarAoEncerrar } from "@/lib/atendimento/avaliacaoServidor";
 import * as cmd from "@/lib/atendimento/comandos";
 import * as midia from "@/lib/atendimento/comandosDeMidia";
 import * as contato from "@/lib/atendimento/comandosDeContato";
-import { empresasParaVincular } from "@/lib/atendimento/consultas";
+import { empresasParaVincular, maisEncerradas, mensagensAnterioresDoAtendimento, type CartaoDaLista, type CursorDasEncerradas, type MensagemDoAtendimento } from "@/lib/atendimento/consultas";
 import { lerCanal } from "@/lib/atendimento/telaDeConfiguracao";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
@@ -76,6 +76,41 @@ export async function empresasParaVincularAction() {
     return await empresasParaVincular(c);
   } catch {
     return [];
+  }
+}
+
+/** O cursor que veio do navegador, conferido: data válida e id. */
+function cursorConferido(cursor: { em: string; id: string } | null | undefined): { em: Date; id: string } | null {
+  const em = new Date(cursor?.em ?? Number.NaN);
+  if (Number.isNaN(em.getTime()) || typeof cursor?.id !== "string" || !cursor.id) return null;
+  return { em, id: cursor.id };
+}
+
+/** O "Carregar mensagens anteriores" da conversa aberta (18/12/2026, MEL-1480). Só leitura. */
+export async function mensagensAnterioresAction(
+  cicloId: string,
+  cursor: { em: string; id: string }
+): Promise<{ ok: true; mensagens: MensagemDoAtendimento[]; temAnteriores: boolean } | { ok: false; erro: string }> {
+  const conferido = cursorConferido(cursor);
+  if (!conferido || typeof cicloId !== "string") return { ok: false, erro: "Não deu para saber de onde continuar. Recarregue a conversa." };
+  try {
+    const r = await mensagensAnterioresDoAtendimento(await contexto(), cicloId, conferido);
+    return r ? { ok: true, ...r } : { ok: false, erro: "Conversa não encontrada." };
+  } catch (err) {
+    return { ok: false, erro: err instanceof Error ? err.message : "Não deu certo. Tente de novo." };
+  }
+}
+
+/** O "Carregar mais" das encerradas, no pé da lista (18/12/2026, MEL-1480). Só leitura. */
+export async function maisEncerradasAction(
+  cursor: CursorDasEncerradas
+): Promise<{ ok: true; cartoes: CartaoDaLista[]; proximo: CursorDasEncerradas | null } | { ok: false; erro: string }> {
+  const conferido = cursorConferido(cursor);
+  if (!conferido) return { ok: false, erro: "Não deu para saber de onde continuar. Recarregue a página." };
+  try {
+    return { ok: true, ...(await maisEncerradas(await contexto(), conferido)) };
+  } catch (err) {
+    return { ok: false, erro: err instanceof Error ? err.message : "Não deu certo. Tente de novo." };
   }
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, MessageCircle } from "lucide-react";
@@ -11,10 +11,19 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { quandoCurto } from "@/lib/conversas/caixa";
 import { horaDeAtualizar } from "@/lib/whatsapp/caixa";
 import { marcaDoAtendimentoAction } from "@/app/(app)/atendimento/contagem-actions";
-import type { CartaoDaLista, ListaDoAtendimento } from "@/lib/atendimento/consultas";
-import { ROTULO_DO_RECORTE, noRecorte, outrosRecortes, pilulasDaCaixa, recorteValido, type Recorte } from "@/lib/atendimento/regras";
+import { maisEncerradasAction } from "@/app/(app)/atendimento/actions";
+import { Button } from "@/components/ui/Button";
+import type { CartaoDaLista, CursorDasEncerradas, ListaDoAtendimento } from "@/lib/atendimento/consultas";
+import { DIAS_DAS_ENCERRADAS, ROTULO_DO_RECORTE, noRecorte, outrosRecortes, pilulasDaCaixa, recorteValido, type Recorte } from "@/lib/atendimento/regras";
 
-type Valor = ListaDoAtendimento & { recorte: Recorte; abertaId: string | null; hrefDoCiclo: (id: string) => string; hrefDaLista: string };
+type Valor = ListaDoAtendimento & {
+  recorte: Recorte;
+  abertaId: string | null;
+  hrefDoCiclo: (id: string) => string;
+  hrefDaLista: string;
+  /** O "Carregar mais" das encerradas: de onde continuar, se carrega agora e o erro da última tentativa. */
+  maisEncerradas: { proximo: CursorDasEncerradas | null; carregando: boolean; erro: string | null; carregar: () => void };
+};
 const Contexto = createContext<Valor | null>(null);
 
 export function useCaixaDoAtendimento(): Valor {
@@ -68,16 +77,41 @@ export function CaixaDoAtendimento({ dados, cabecalho, children }: { dados: List
     for (const avisar of ouvintesDaLista) avisar();
   }
 
+  // As encerradas carregadas pelo "Carregar mais" (18/12/2026, MEL-1480). A
+  // lista se atualiza sozinha (router.refresh) e volta com a primeira leva: o
+  // que já foi carregado fica, e o cartão que veio de novo do servidor vale.
+  const [extras, setExtras] = useState<{ cartoes: CartaoDaLista[]; proximo: CursorDasEncerradas | null } | null>(null);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+  const [erroMais, setErroMais] = useState<string | null>(null);
+  const proximo = extras ? extras.proximo : dados.encerradas.proximo;
+  const carregarMais = useCallback(async () => {
+    if (!proximo || carregandoMais) return;
+    setCarregandoMais(true);
+    setErroMais(null);
+    try {
+      const r = await maisEncerradasAction(proximo);
+      if (!r.ok) setErroMais(r.erro);
+      else setExtras((x) => ({ cartoes: [...(x?.cartoes ?? []), ...r.cartoes], proximo: r.proximo }));
+    } catch {
+      setErroMais("Não deu para falar com o servidor. Confira a conexão e tente de novo.");
+    } finally {
+      setCarregandoMais(false);
+    }
+  }, [proximo, carregandoMais]);
+
   const valor = useMemo<Valor>(() => {
     const sufixo = recorte === dados.recortes[0] ? "" : `?ver=${recorte}`;
+    const doServidor = new Set(dados.cartoes.map((c) => c.cicloId));
     return {
       ...dados,
+      cartoes: extras ? [...dados.cartoes, ...extras.cartoes.filter((c) => !doServidor.has(c.cicloId))] : dados.cartoes,
       recorte,
       abertaId,
       hrefDoCiclo: (id) => `/atendimento/${id}${sufixo}`,
       hrefDaLista: `/atendimento${sufixo}`,
+      maisEncerradas: { proximo, carregando: carregandoMais, erro: erroMais, carregar: () => void carregarMais() },
     };
-  }, [dados, recorte, abertaId]);
+  }, [dados, recorte, abertaId, extras, proximo, carregandoMais, erroMais, carregarMais]);
 
   useAtualizacaoPeriodica();
 
@@ -230,7 +264,8 @@ function ListaDoAtendimentoNaCaixa() {
   const geral = v.ehTriagem || v.veTudo;
   const pilulas = pilulasDaCaixa(v.recortes, geral);
   const outros = outrosRecortes(v.recortes, geral);
-  const contar = (r: Recorte) => v.cartoes.filter((c) => noRecorte(c, r, quem)).length;
+  // As encerradas vêm aos poucos: o número delas é o total do banco, não o das carregadas.
+  const contar = (r: Recorte) => (r === "encerradas" ? Math.max(v.encerradas.total, v.cartoes.filter((c) => noRecorte(c, r, quem)).length) : v.cartoes.filter((c) => noRecorte(c, r, quem)).length);
   const doRecorte = v.cartoes.filter((c) => noRecorte(c, v.recorte, quem));
   const termo = busca.trim().toLowerCase();
   const visiveis = termo ? doRecorte.filter((c) => `${c.titulo} ${c.subtitulo ?? ""} ${c.previa}`.toLowerCase().includes(termo)) : doRecorte;
@@ -313,10 +348,34 @@ function ListaDoAtendimentoNaCaixa() {
     </>
   );
 
+  // O pé da lista: nas encerradas, quantas estão na tela de quantas e o
+  // "Carregar mais"; nas abertas, o aviso se passaram do teto de segurança.
+  const carregadasEncerradas = v.cartoes.filter((c) => c.situacao === "ENCERRADO").length;
+  const rodape =
+    v.recorte === "encerradas" && v.encerradas.total > 0 ? (
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-helper text-fg-muted tabular-nums">
+            {v.maisEncerradas.proximo
+              ? `${carregadasEncerradas} de ${v.encerradas.total} encerradas`
+              : `${v.encerradas.total} ${v.encerradas.total === 1 ? "encerrada" : "encerradas"} nos últimos ${DIAS_DAS_ENCERRADAS} dias`}
+          </span>
+          {v.maisEncerradas.proximo && (
+            <Button size="xs" variant="secondary" disabled={v.maisEncerradas.carregando} onClick={v.maisEncerradas.carregar}>
+              {v.maisEncerradas.carregando ? "Carregando…" : "Carregar mais"}
+            </Button>
+          )}
+        </div>
+        {v.maisEncerradas.erro && <p className="text-helper text-danger">{v.maisEncerradas.erro}</p>}
+      </div>
+    ) : v.recorte !== "encerradas" && v.abertasCortadas ? (
+      <p className="text-helper text-fg-muted">Mostrando as conversas abertas mais recentes: há mais do que cabe na lista. Encerre as resolvidas para a fila andar.</p>
+    ) : undefined;
+
   return (
     // `contents`: a caixa não existe para o layout, só para achar o cartão aberto.
     <div ref={raiz} data-grupo="atendimento" className="contents">
-      <ColunaDaLista topo={topo}>
+      <ColunaDaLista topo={topo} rodape={rodape}>
         {visiveis.length === 0 ? (
           <EmptyState
             icon={<MessageCircle />}
