@@ -272,6 +272,35 @@ export function montarConteudoDoZip(input: {
   return conteudo;
 }
 
+/** O que foi marcado na pasta aberta (18/12/2026, MEL-1476, F1): as subpastas e os arquivos dela. */
+export type SelecaoDoZip = { pastas: ReadonlySet<string>; arquivos: ReadonlySet<string> };
+
+/**
+ * Só o que foi marcado entra no zip da seleção: das filhas diretas da pasta
+ * aberta, as subpastas marcadas (com tudo dentro) e os arquivos marcados. Uma
+ * subpasta que sai leva junto as de dentro dela, porque o caminho delas deixa
+ * de fechar até a raiz (`pastasDoZip` só desce por quem entrou).
+ */
+export function recortarSelecao<P extends Pick<PastaDoDrive, "id" | "parentId">, A extends Pick<ArquivoParaOZip, "id" | "folderId">>(
+  raizId: string,
+  pastas: readonly P[],
+  arquivos: readonly A[],
+  selecao: SelecaoDoZip
+): { pastas: P[]; arquivos: A[] } {
+  return {
+    pastas: pastas.filter((p) => p.parentId !== raizId || selecao.pastas.has(p.id)),
+    arquivos: arquivos.filter((a) => a.folderId !== raizId || selecao.arquivos.has(a.id)),
+  };
+}
+
+/** A seleção que veio na URL do zip (`?pastas=a,b&arquivos=c`); `null` sem nenhuma das duas (a pasta inteira). */
+export function lerSelecaoDoZip(params: { get(nome: string): string | null }): SelecaoDoZip | null {
+  const lista = (nome: string) => new Set((params.get(nome) ?? "").split(",").map((s) => s.trim()).filter((s) => s.length > 0 && s.length <= 191).slice(0, 300));
+  const pastas = lista("pastas");
+  const arquivos = lista("arquivos");
+  return pastas.size + arquivos.size > 0 ? { pastas, arquivos } : null;
+}
+
 // ─── O zip ───────────────────────────────────────────────────────────────────
 
 /**

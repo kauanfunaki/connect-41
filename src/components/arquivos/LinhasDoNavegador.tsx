@@ -20,13 +20,14 @@ import {
 } from "lucide-react";
 import { COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { IconButton } from "@/components/ui/IconButton";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { Selo } from "@/components/ui/Selo";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatCalendarDate, formatInstantDateTime } from "@/lib/format";
 import { situacaoDoVencimento } from "@/lib/drive/regras";
-import { rotuloDoConteudo, seloDosSetores, tipoDoArquivo, type ArquivoNaTela, type PastaNaTela } from "@/lib/drive/tela";
+import { dataRelativa, rotuloDeArquivos, rotuloDoConteudo, seloDosSetores, tipoCurto, tipoDoArquivo, type ArquivoNaTela, type PastaNaTela } from "@/lib/drive/tela";
 import { IconeDoArquivo } from "@/components/shared/IconeDoArquivo";
 import { SeloDeQuemVe } from "./QuemVeAPasta";
 import { SeloDaSituacao } from "./RegrasDaPasta";
@@ -41,6 +42,25 @@ const VALOR = `${COLUNA_CURTA} text-fg-secondary`;
 /** O nome abre pela linha inteira; a caixa, os selos com dica e o "⋯" ficam por cima. */
 const LINHA_INTEIRA = "after:absolute after:inset-0 after:content-['']";
 const POR_CIMA = "relative z-10";
+/** A coluna Tamanho, alinhada pela direita como no Explorador (18/12/2026, MEL-1476, F1). */
+export const COLUNA_DO_TAMANHO = `${COLUNA_PELO_CONTEUDO} c41-a-direita`;
+/**
+ * O "Baixar" e o "⋯" da linha aparecem ao passar o mouse ou com o foco dentro
+ * (F1): a lista fica limpa, e o teclado continua chegando neles (o Tab passa
+ * pelos botões, que acendem com o foco). Onde não há mouse (toque), ficam à vista.
+ */
+const ACOES_DA_LINHA = `${POR_CIMA} inline-flex items-center gap-0.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/linha:opacity-100 [@media(hover:hover)]:focus-within:opacity-100 transition-opacity`;
+
+/** A data da coluna "Data de modificação": "Hoje, 09:42", com a data inteira na dica (A1). */
+function DataDaLinha({ iso, hoje }: { iso: string | null; hoje: string }) {
+  if (!iso) return <>—</>;
+  const { texto, deHoje } = dataRelativa(iso, hoje);
+  return (
+    <span className={`${POR_CIMA} ${deHoje ? "text-fg" : ""}`} data-dica={quando(iso)}>
+      {texto}
+    </span>
+  );
+}
 
 /** Abrir no navegador (PDF, imagem) ou baixar. */
 export function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = false): string {
@@ -50,10 +70,12 @@ export function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = f
 type DaPasta = {
   pasta: PastaNaTela;
   href: string;
+  hoje: string;
   podeMexer: boolean;
   naEmpresa: boolean;
-  /** Os arquivos da lista têm a caixa de escolher: a pasta guarda o lugar dela. */
-  comSelecao: boolean;
+  /** Na seleção das ações em lote (desde 18/12/2026, MEL-1476, F1, a pasta também se marca); `null` sem seleção. */
+  escolhido: boolean | null;
+  onEscolher: () => void;
   /** A pasta de cima que já leva esta ao portal, quando há. */
   portalPor: string | null;
   onRenomear: () => void;
@@ -113,29 +135,50 @@ function MenuDaPasta({ pasta, onRenomear, onMover, onCompartilhar, onExcluir }: 
   );
 }
 
-export function LinhaDaPasta(p: DaPasta) {
-  const { pasta } = p;
+/** A caixa de escolher da linha, por cima do link que abre. */
+function CaixaDaLinha({ escolhido, onEscolher, nome }: { escolhido: boolean; onEscolher: () => void; nome: string }) {
   return (
-    <tr className="relative">
-      {p.comSelecao && <td className={COLUNA_CURTA} />}
+    <td className={COLUNA_CURTA}>
+      <div className={`${POR_CIMA} flex`}>
+        <Checkbox checked={escolhido} onChange={onEscolher} aria-label={`Selecionar ${nome}`} />
+      </div>
+    </td>
+  );
+}
+
+/**
+ * A pasta na lista, no jeito "Detalhes" do Explorador (18/12/2026, MEL-1476,
+ * F1): a quantidade vai miúda ao lado do nome ("238 arquivos"), a coluna
+ * Tamanho é só de arquivo ("—"), e o tipo é curto ("Pasta").
+ */
+export function LinhaDaPasta(p: DaPasta) {
+  const { pasta, escolhido } = p;
+  return (
+    <tr className={`group/linha relative ${escolhido ? "bg-brand/8" : ""}`}>
+      {escolhido !== null && <CaixaDaLinha escolhido={escolhido} onEscolher={p.onEscolher} nome={pasta.nome} />}
       <td className={COLUNA_DO_NOME}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <IconeDaPasta pasta={pasta} />
           <Link href={p.href} className={`min-w-0 font-medium text-fg hover:text-brand ${LINHA_INTEIRA}`}>
             {pasta.nome}
           </Link>
+          <span className="text-helper text-fg-muted tabular-nums" data-dica={rotuloDoConteudo(pasta.conteudo)}>
+            {pasta.conteudo.arquivos > 0 ? rotuloDeArquivos(pasta.conteudo.arquivos) : pasta.conteudo.pastas > 0 ? "sem arquivos" : "vazia"}
+          </span>
           <span className={`${POR_CIMA} inline-flex flex-wrap items-center gap-1.5`}>
             <SelosDaPasta {...p} />
           </span>
         </div>
       </td>
-      <td className={VALOR}>{pasta.modificadoEm ? quando(pasta.modificadoEm) : "—"}</td>
-      <td className={VALOR}>Pasta de arquivos</td>
-      <td className={VALOR}>{rotuloDoConteudo(pasta.conteudo)}</td>
+      <td className={VALOR}>
+        <DataDaLinha iso={pasta.modificadoEm} hoje={p.hoje} />
+      </td>
+      <td className={VALOR}>Pasta</td>
+      <td className={`${COLUNA_DO_TAMANHO} text-fg-muted`}>—</td>
       <td className={`${VALOR} max-xl:hidden`}>—</td>
       <td className={COLUNA_PELO_CONTEUDO}>
         {p.podeMexer && (
-          <div className={`${POR_CIMA} inline-flex`}>
+          <div className={ACOES_DA_LINHA}>
             <MenuDaPasta {...p} />
           </div>
         )}
@@ -146,9 +189,14 @@ export function LinhaDaPasta(p: DaPasta) {
 
 /** A linha da pasta no celular. */
 export function LinhaDaPastaNoCelular(p: DaPasta) {
-  const { pasta } = p;
+  const { pasta, escolhido } = p;
   return (
-    <li className="relative flex items-center gap-3 px-3 py-2.5">
+    <li className={`relative flex items-center gap-3 px-3 py-2.5 ${escolhido ? "bg-brand/8" : ""}`}>
+      {escolhido !== null && (
+        <div className={POR_CIMA}>
+          <Checkbox checked={escolhido} onChange={p.onEscolher} aria-label={`Selecionar ${pasta.nome}`} className="shrink-0" />
+        </div>
+      )}
       <IconeDaPasta pasta={pasta} />
       <div className="min-w-0 flex-1">
         <Link href={p.href} className={`block wrap-anywhere text-ui font-medium text-fg ${LINHA_INTEIRA}`}>
@@ -282,17 +330,16 @@ function MenuDoArquivo({ arquivo, podeMexer, notaSigilosa, onNotaSigilosa, onRen
   );
 }
 
+/**
+ * O arquivo na lista (F1, 18/12/2026, MEL-1476): data relativa, tipo curto
+ * ("PDF", "Planilha", com o longo na dica), tamanho à direita, e o "Baixar"
+ * ao lado do "⋯", que aparecem ao passar o mouse.
+ */
 export function LinhaDoArquivo(p: DoArquivo) {
   const { arquivo, escolhido } = p;
   return (
-    <tr className={`relative ${escolhido ? "bg-brand/8" : ""}`}>
-      {escolhido !== null && (
-        <td className={COLUNA_CURTA}>
-          <div className={`${POR_CIMA} flex`}>
-            <Checkbox checked={escolhido} onChange={p.onEscolher} aria-label={`Selecionar ${arquivo.nome}`} />
-          </div>
-        </td>
-      )}
+    <tr className={`group/linha relative ${escolhido ? "bg-brand/8" : ""}`}>
+      {escolhido !== null && <CaixaDaLinha escolhido={escolhido} onEscolher={p.onEscolher} nome={arquivo.nome} />}
       <td className={COLUNA_DO_NOME}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <IconeDoArquivo nome={arquivo.nome} />
@@ -302,16 +349,25 @@ export function LinhaDoArquivo(p: DoArquivo) {
           </span>
         </div>
       </td>
-      <td className={VALOR}>{quando(arquivo.modificadoEm)}</td>
-      <td className={VALOR}>{tipoDoArquivo(arquivo.nome)}</td>
-      <td className={VALOR}>{formatarBytes(arquivo.tamanho)}</td>
+      <td className={VALOR}>
+        <DataDaLinha iso={arquivo.modificadoEm} hoje={p.hoje} />
+      </td>
+      <td className={VALOR}>
+        <span className={POR_CIMA} data-dica={tipoDoArquivo(arquivo.nome)}>
+          {tipoCurto(arquivo.nome)}
+        </span>
+      </td>
+      <td className={`${COLUNA_DO_TAMANHO} text-fg-secondary tabular-nums`}>{formatarBytes(arquivo.tamanho)}</td>
       <td className={`${VALOR} max-xl:hidden`}>
         <span className={`${POR_CIMA} block max-w-40 truncate`} data-dica={`${quemMandou(arquivo)}, em ${quando(arquivo.enviadoEm)}`}>
           {quemMandou(arquivo)}
         </span>
       </td>
       <td className={COLUNA_PELO_CONTEUDO}>
-        <div className={`${POR_CIMA} inline-flex`}>
+        <div className={ACOES_DA_LINHA}>
+          <IconButton href={enderecoDoArquivo(arquivo, true)} nativo download size="sm" variant="ghost" aria-label={`Baixar ${arquivo.nome}`} data-dica="Baixar">
+            <Download size={15} />
+          </IconButton>
           <MenuDoArquivo {...p} />
         </div>
       </td>
@@ -333,7 +389,7 @@ export function LinhaDoArquivoNoCelular(p: DoArquivo) {
       <div className="min-w-0 flex-1">
         <NomeDoArquivo arquivo={arquivo} className="block wrap-anywhere text-ui" />
         <p className="text-helper text-fg-secondary tabular-nums">
-          {[quando(arquivo.modificadoEm), formatarBytes(arquivo.tamanho), arquivo.peloCliente || arquivo.enviadoPor ? quemMandou(arquivo) : null].filter(Boolean).join(" · ")}
+          {[dataRelativa(arquivo.modificadoEm, p.hoje).texto, formatarBytes(arquivo.tamanho), arquivo.peloCliente || arquivo.enviadoPor ? quemMandou(arquivo) : null].filter(Boolean).join(" · ")}
         </p>
         <div className={`${POR_CIMA} flex flex-wrap items-center gap-1.5 empty:hidden`}>
           <SelosDoArquivo {...p} />
@@ -362,7 +418,7 @@ export function LinhaDoConnect({ href }: { href: string }) {
       </td>
       <td className={VALOR}>—</td>
       <td className={VALOR}>Anexos das telas</td>
-      <td className={VALOR}>—</td>
+      <td className={`${COLUNA_DO_TAMANHO} text-fg-muted`}>—</td>
       <td className={`${VALOR} max-xl:hidden`}>—</td>
       <td className={COLUNA_CURTA} />
     </tr>

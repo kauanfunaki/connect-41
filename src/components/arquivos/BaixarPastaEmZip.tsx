@@ -25,7 +25,7 @@ export function useBaixarPastaEmZip(url: string) {
     if (conferindo) return;
     setConferindo(true);
     try {
-      const resposta = await fetch(`${url}?conferir=1`, { cache: "no-store" });
+      const resposta = await fetch(`${url}${url.includes("?") ? "&" : "?"}conferir=1`, { cache: "no-store" });
       const corpo = (await resposta.json().catch(() => null)) as { error?: string; nome?: string; arquivos?: number } | null;
       if (!resposta.ok) {
         toast.error(corpo?.error ?? "Não deu para baixar a pasta. Tente de novo.");

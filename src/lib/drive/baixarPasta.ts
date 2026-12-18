@@ -28,8 +28,10 @@ import {
   streamDoZip,
   type Alcance,
   type ConteudoDoZip,
+  recortarSelecao,
   type OpcoesDoStream,
   type ProblemaDoZip,
+  type SelecaoDoZip,
 } from "./zip";
 
 const SELECT_ARQUIVO_DO_ZIP = {
@@ -56,15 +58,18 @@ async function montar(
   raiz: PastaDoDrive,
   pastas: PastaDoDrive[],
   alcanca: Alcance,
-  partesDoNome: (string | null | undefined)[]
+  partesDoNome: (string | null | undefined)[],
+  selecao: SelecaoDoZip | null = null
 ): Promise<ZipDaPasta | null> {
-  const alcancadas = pastasDoZip(raiz.id, pastas, alcanca);
+  const escopo = selecao ? recortarSelecao(raiz.id, pastas, [], selecao).pastas : pastas;
+  const alcancadas = pastasDoZip(raiz.id, escopo, alcanca);
   if (!alcancadas) return null;
-  const arquivos = await getPrisma().driveFile.findMany({
+  const lidos = await getPrisma().driveFile.findMany({
     where: { tenantId, deletedAt: null, folderId: { in: alcancadas.map((a) => a.pasta.id) } },
     select: SELECT_ARQUIVO_DO_ZIP,
   });
-  const conteudo = montarConteudoDoZip({ raizId: raiz.id, pastas, arquivos, alcanca });
+  const arquivos = selecao ? recortarSelecao(raiz.id, [], lidos, selecao).arquivos : lidos;
+  const conteudo = montarConteudoDoZip({ raizId: raiz.id, pastas: escopo, arquivos, alcanca });
   if (!conteudo) return null;
   return { nome: nomeDoZip(partesDoNome), conteudo, problema: problemaDoZip(conteudo) };
 }
@@ -74,12 +79,14 @@ async function montar(
  * pasta responde 404: não existe, é de outro escritório, está na lixeira ou é
  * de setor fora do alcance.
  */
-export async function zipDaPastaParaAEquipe(ctx: AuthContext, pastaId: string): Promise<ZipDaPasta | null> {
+export async function zipDaPastaParaAEquipe(ctx: AuthContext, pastaId: string, selecao: SelecaoDoZip | null = null): Promise<ZipDaPasta | null> {
   const alvo = await pastaParaAEquipe(ctx, pastaId);
   if (!alvo) return null;
   const empresa = alvo.pasta.companyId ? await empresaDoDrive(ctx.tenantId, alvo.pasta.companyId) : null;
   const alcanca: Alcance = (caminho) => equipeAlcancaCaminho(ctx, caminho);
-  return montar(ctx.tenantId, alvo.pasta, alvo.pastas, alcanca, [empresa?.nome, ...alvo.caminho.map((p) => p.name)]);
+  // A seleção da lista (18/12/2026, MEL-1476, F1): só o que foi marcado, com "seleção" no nome do zip.
+  const nome = [empresa?.nome, ...alvo.caminho.map((p) => p.name), ...(selecao ? ["seleção"] : [])];
+  return montar(ctx.tenantId, alvo.pasta, alvo.pastas, alcanca, nome, selecao);
 }
 
 /**

@@ -22,6 +22,7 @@ import {
   lerIds,
   lerLoteFeito,
   lerNomes,
+  lerSelecao,
   marcarRepetidos,
   quantosNoLote,
   type AcaoDoLote,
@@ -35,6 +36,8 @@ import {
   caminhoDaPasta,
   caminhoNaLixeira,
   clienteVeCaminho,
+  ehPastaDaCasa,
+  moverCriaCiclo,
   podeMexerNoCaminho,
   podeVerCaminho,
   validarNomeDoArquivo,
@@ -47,6 +50,7 @@ import { DEFINICAO_DO_TIPO, OPCOES_PADRAO, PADROES_NO_LOTE, arquivoEntraNaRegra,
 type Erro = { error: string };
 
 const ERRO_DA_SELECAO = "Escolha os arquivos de novo: a seleção não chegou inteira.";
+const SO_ARQUIVOS = "Esta ação vale só para arquivos: desmarque as pastas.";
 
 async function contexto(): Promise<AuthContext | Erro> {
   const ctx = await getAuthContext();
@@ -137,24 +141,58 @@ async function linhasDeRenomear(tenantId: string, pastaId: string, padrao: Padra
   return marcarRepetidos(linhas, await nomesOcupados(tenantId, pastaId, novos), "nesta pasta");
 }
 
+/**
+ * As pastas que vão junto (18/12/2026, MEL-1476, F1): só as de dentro da pasta
+ * aberta, fora do modelo, onde quem age pode mexer, que não vão para dentro de
+ * si mesmas e cujo nome não existe no destino. A que saiu daqui (outra pessoa
+ * moveu ou excluiu) não aparece: entra na conta das que sumiram.
+ */
+function linhasDePastas(ctx: AuthContext, alvo: Alvo, destinoId: string, ids: string[]): LinhaDoLote[] {
+  const noDestino = new Set(
+    [...alvo.mapa.values()].filter((p) => p.parentId === destinoId && p.deletedAt === null).map((p) => chaveDoNome(p.name))
+  );
+  const linhas: LinhaDoLote[] = [];
+  for (const id of ids) {
+    const p = alvo.mapa.get(id);
+    const caminho = p ? caminhoDaPasta(id, alvo.mapa) : null;
+    if (!p || !caminho || p.parentId !== alvo.pasta.id || caminhoNaLixeira(caminho) || !podeVerCaminho(ctx, caminho)) continue;
+    const linha = { arquivoId: p.id, nomeAntes: p.name, nomeDepois: null, pasta: true };
+    if (ehPastaDaCasa(p)) linhas.push({ ...linha, motivo: "As pastas do modelo e “Enviados pelo cliente” não mudam de lugar." });
+    else if (!podeMexerNoCaminho(ctx, caminho)) linhas.push({ ...linha, motivo: "Você não pode mexer nesta pasta." });
+    else if (moverCriaCiclo(p.id, destinoId, alvo.mapa)) linhas.push({ ...linha, motivo: "O destino fica dentro desta pasta." });
+    else if (noDestino.has(chaveDoNome(p.name))) linhas.push({ ...linha, motivo: `Já existe a pasta “${p.name}” na pasta de destino.` });
+    else {
+      noDestino.add(chaveDoNome(p.name));
+      linhas.push({ ...linha, motivo: null });
+    }
+  }
+  return linhas;
+}
+
 // ─── Prévia ──────────────────────────────────────────────────────────────────
 
-/** Mostra o que a ação faria com cada arquivo, sem mudar nada. */
-export async function verPreviaDoLote(pastaId: string, arquivoIds: string[], acao: AcaoDoLote): Promise<({ ok: true } & PreviaDoLote) | Erro> {
+/** Mostra o que a ação faria com cada arquivo (e pasta, ao mover), sem mudar nada. */
+export async function verPreviaDoLote(pastaId: string, arquivoIds: string[], acao: AcaoDoLote, pastaIds: string[] = []): Promise<({ ok: true } & PreviaDoLote) | Erro> {
   const ctx = await contexto();
   if ("error" in ctx) return ctx;
-  const ids = lerIds(arquivoIds);
-  if (!ids) return { error: ERRO_DA_SELECAO };
+  const sel = lerSelecao(arquivoIds, pastaIds);
+  if (!sel) return { error: ERRO_DA_SELECAO };
+  if (sel.pastas.length > 0 && acao?.tipo !== "mover") return { error: SO_ARQUIVOS };
+  const ids = sel.arquivos;
+  if (acao?.tipo !== "mover" && ids.length === 0) return { error: ERRO_DA_SELECAO };
   const alvo = await pastaParaMexer(ctx, pastaId);
   if ("error" in alvo) return alvo;
 
   const avisos: string[] = [];
   let linhas: LinhaDoLote[];
-  const arquivos = await arquivosDaPasta(ctx.tenantId, alvo.pasta.id, ids);
+  const arquivos = ids.length > 0 ? await arquivosDaPasta(ctx.tenantId, alvo.pasta.id, ids) : [];
+  let pastasQueSumiram = 0;
   if (acao?.tipo === "mover") {
     const destino = destinoNoAlvo(ctx, alvo, acao.destinoId);
     if ("error" in destino) return destino;
-    linhas = await linhasDeMover(ctx.tenantId, acao.destinoId, arquivos);
+    const dePastas = linhasDePastas(ctx, alvo, acao.destinoId, sel.pastas);
+    pastasQueSumiram = sel.pastas.length - dePastas.length;
+    linhas = [...dePastas, ...(await linhasDeMover(ctx.tenantId, acao.destinoId, arquivos))];
     const via = clienteVeCaminho(alvo.caminho);
     const vera = clienteVeCaminho(destino.caminho);
     if (vera && !via) avisos.push("O cliente vê a pasta de destino: os arquivos passam a aparecer no portal.");
@@ -170,6 +208,7 @@ export async function verPreviaDoLote(pastaId: string, arquivoIds: string[], aca
 
   const sumiram = ids.length - arquivos.length;
   if (sumiram > 0) avisos.push(sumiram === 1 ? "1 arquivo escolhido não está mais nesta pasta." : `${sumiram} arquivos escolhidos não estão mais nesta pasta.`);
+  if (pastasQueSumiram > 0) avisos.push(pastasQueSumiram === 1 ? "1 pasta escolhida não está mais aqui." : `${pastasQueSumiram} pastas escolhidas não estão mais aqui.`);
   return { ok: true, linhas, avisos };
 }
 
@@ -191,18 +230,25 @@ async function registrar(ctx: AuthContext, alvo: Alvo, action: string, metadata:
   revalidar(alvo.pasta.companyId);
 }
 
-export async function moverEmLote(pastaId: string, arquivoIds: string[], destinoId: string): Promise<ResultadoDoLote> {
+export async function moverEmLote(pastaId: string, arquivoIds: string[], destinoId: string, pastaIds: string[] = []): Promise<ResultadoDoLote> {
   const ctx = await contexto();
   if ("error" in ctx) return ctx;
-  const ids = lerIds(arquivoIds);
-  if (!ids) return { error: ERRO_DA_SELECAO };
+  const sel = lerSelecao(arquivoIds, pastaIds);
+  if (!sel) return { error: ERRO_DA_SELECAO };
+  const ids = sel.arquivos;
   const alvo = await pastaParaMexer(ctx, pastaId);
   if ("error" in alvo) return alvo;
   const destino = destinoNoAlvo(ctx, alvo, destinoId);
   if ("error" in destino) return destino;
 
   const prisma = getPrisma();
-  const linhas = await linhasDeMover(ctx.tenantId, destinoId, await arquivosDaPasta(ctx.tenantId, pastaId, ids));
+  // As pastas primeiro, uma por vez, com a pasta de antes no filtro: o "Desfazer" só traz de volta o que este lote levou.
+  const pastasMovidas: LinhaDoLote[] = [];
+  for (const l of linhasDePastas(ctx, alvo, destinoId, sel.pastas).filter((l) => !l.motivo)) {
+    const r = await prisma.driveFolder.updateMany({ where: { id: l.arquivoId, tenantId: ctx.tenantId, parentId: pastaId, deletedAt: null }, data: { parentId: destinoId } });
+    if (r.count > 0) pastasMovidas.push(l);
+  }
+  const linhas = ids.length > 0 ? await linhasDeMover(ctx.tenantId, destinoId, await arquivosDaPasta(ctx.tenantId, pastaId, ids)) : [];
   const vao = linhas.filter((l) => !l.motivo);
   const movidos: LinhaDoLote[] = [];
   // Um por vez, com a pasta de antes no filtro: o "Desfazer" só leva de volta o que este lote moveu.
@@ -210,14 +256,16 @@ export async function moverEmLote(pastaId: string, arquivoIds: string[], destino
     const r = await prisma.driveFile.updateMany({ where: { id: l.arquivoId, tenantId: ctx.tenantId, folderId: pastaId, deletedAt: null }, data: { folderId: destinoId } });
     if (r.count > 0) movidos.push(l);
   }
-  if (movidos.length === 0) return { error: NADA_A_FAZER };
+  if (movidos.length + pastasMovidas.length === 0) return { error: NADA_A_FAZER };
   await registrar(ctx, alvo, "drive.batch_move", {
-    total: movidos.length,
+    total: movidos.length + pastasMovidas.length,
     de: pastaId,
     para: destinoId,
     arquivos: movidos.map((l) => ({ id: l.arquivoId, nome: l.nomeAntes })),
+    ...(pastasMovidas.length ? { pastas: pastasMovidas.map((l) => ({ id: l.arquivoId, nome: l.nomeAntes })) } : {}),
   });
-  return { ok: true, feito: { tipo: "mover", pastaId, destinoId, ids: movidos.map((l) => l.arquivoId) } };
+  const pastas = pastasMovidas.map((l) => l.arquivoId);
+  return { ok: true, feito: { tipo: "mover", pastaId, destinoId, ids: movidos.map((l) => l.arquivoId), ...(pastas.length ? { pastas } : {}) } };
 }
 
 /** Grava os nomes que a prévia mostrou. Quem mudou de nome ou saiu da pasta depois dela fica como está. */
@@ -301,11 +349,20 @@ export async function desfazerLote(loteFeito: LoteFeito): Promise<{ ok: true; av
     // Tirar do destino também é mexer nele.
     const destino = destinoNoAlvo(ctx, alvo, feito.destinoId);
     if ("error" in destino) return destino;
-    const r = await prisma.driveFile.updateMany({
-      where: { tenantId, id: { in: feito.ids }, folderId: feito.destinoId, deletedAt: null },
-      data: { folderId: feito.pastaId },
-    });
-    voltaram = r.count;
+    if (feito.ids.length > 0) {
+      const r = await prisma.driveFile.updateMany({
+        where: { tenantId, id: { in: feito.ids }, folderId: feito.destinoId, deletedAt: null },
+        data: { folderId: feito.pastaId },
+      });
+      voltaram = r.count;
+    }
+    if (feito.pastas?.length) {
+      const r = await prisma.driveFolder.updateMany({
+        where: { tenantId, id: { in: feito.pastas }, parentId: feito.destinoId, deletedAt: null },
+        data: { parentId: feito.pastaId },
+      });
+      voltaram += r.count;
+    }
   } else if (feito.tipo === "renomear") {
     for (const n of feito.nomes) {
       const v = validarNomeDoArquivo(n.antes, n.depois);
@@ -325,6 +382,7 @@ export async function desfazerLote(loteFeito: LoteFeito): Promise<{ ok: true; av
     total: voltaram,
     desfez: { mover: "mover", renomear: "renomear", lixeira: "mandar para a lixeira" }[feito.tipo],
     arquivos: feito.tipo === "renomear" ? feito.nomes.map((n) => ({ id: n.id, nome: `${n.depois} → ${n.antes}` })) : feito.ids.map((id) => ({ id })),
+    ...(feito.tipo === "mover" && feito.pastas?.length ? { pastas: feito.pastas.map((id) => ({ id })) } : {}),
   });
   const ficaram = quantosNoLote(feito) - voltaram;
   return { ok: true, aviso: ficaram > 0 ? `${contarArquivos(ficaram)} ${ficaram === 1 ? "mudou depois do lote e ficou como está" : "mudaram depois do lote e ficaram como estão"}.` : null };

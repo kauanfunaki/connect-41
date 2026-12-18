@@ -38,6 +38,13 @@ vi.mock("@/lib/prisma", () => ({
         return { count: alvo.length };
       },
     },
+    driveFolder: {
+      updateMany: async ({ where, data }: { where: Record<string, unknown>; data: object }) => {
+        const alvo = (m.pastas as Record<string, unknown>[]).filter((p) => casa({ tenantId: "t", ...p }, where));
+        for (const p of alvo) Object.assign(p, data);
+        return { count: alvo.length };
+      },
+    },
   }),
 }));
 vi.mock("@/lib/auth/context", async () => ({ ...(await import("@/lib/auth/papeis")), getAuthContext: async () => m.ctx }));
@@ -123,6 +130,53 @@ describe("mover em lote", () => {
     expect(await excluirEmLote("origem", ["1"])).toEqual({ error: "Você não pode mexer nesta pasta." });
     expect(de("1")).toMatchObject({ folderId: "origem", deletedAt: null });
     expect(de("outra").folderId).toBe("doDp");
+  });
+});
+
+// As pastas no lote (18/12/2026, MEL-1476, F1).
+describe("mover pastas em lote", () => {
+  beforeEach(() => {
+    (m.pastas as PastaDoDrive[]).push(
+      pasta("sub", { parentId: "origem" }),
+      pasta("Fiscal", { parentId: "origem", systemKey: "modelo:x" }),
+      pasta("repetida", { parentId: "origem" }),
+      pasta("REPETIDA", { parentId: "destino", setores: ["fiscal"] }),
+      pasta("alheia", { parentId: "doDp" })
+    );
+  });
+
+  it("a prévia diz o que fica: pasta do modelo, nome repetido no destino; a de fora some", async () => {
+    const r = await verPreviaDoLote("origem", ["1"], { tipo: "mover", destinoId: "destino" }, ["sub", "Fiscal", "repetida", "alheia"]);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.linhas.map((l) => [l.arquivoId, !!l.pasta, l.motivo])).toEqual([
+      ["sub", true, null],
+      ["Fiscal", true, "As pastas do modelo e “Enviados pelo cliente” não mudam de lugar."],
+      ["repetida", true, "Já existe a pasta “repetida” na pasta de destino."],
+      ["1", false, null],
+    ]);
+    expect(r.avisos).toEqual(["1 pasta escolhida não está mais aqui."]);
+  });
+
+  it("não põe a pasta dentro dela mesma", async () => {
+    (m.pastas as PastaDoDrive[]).push(pasta("neta", { parentId: "sub" }));
+    const r = await verPreviaDoLote("origem", [], { tipo: "mover", destinoId: "neta" }, ["sub"]);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.linhas[0].motivo).toBe("O destino fica dentro desta pasta.");
+  });
+
+  it("move as pastas com os arquivos, registra e desfaz", async () => {
+    const r = await moverEmLote("origem", ["1"], "destino", ["sub", "Fiscal"]);
+    expect(r).toEqual({ ok: true, feito: { tipo: "mover", pastaId: "origem", destinoId: "destino", ids: ["1"], pastas: ["sub"] } });
+    const sub = (m.pastas as PastaDoDrive[]).find((p) => p.id === "sub")!;
+    expect(sub.parentId).toBe("destino");
+    expect(m.logAudit.mock.calls[0][0]).toMatchObject({ metadata: { total: 2, pastas: [{ id: "sub", nome: "sub" }] } });
+    if ("error" in r) throw new Error();
+    expect(await desfazerLote(r.feito)).toEqual({ ok: true, aviso: null });
+    expect([sub.parentId, de("1").folderId]).toEqual(["origem", "origem"]);
+  });
+
+  it("renomear e a lixeira não aceitam pastas", async () => {
+    expect(await verPreviaDoLote("origem", ["1"], { tipo: "lixeira" }, ["sub"])).toEqual({ error: "Esta ação vale só para arquivos: desmarque as pastas." });
   });
 });
 
