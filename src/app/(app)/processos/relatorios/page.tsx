@@ -11,7 +11,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { LinhasDeSituacao, BarrasRanqueadas, ColunasPareadas } from "@/components/shared/Graficos";
-import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, TabelaNoDesktop, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { getAuthContext, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
@@ -44,9 +44,7 @@ const numero = (n: number | null) => (n === null ? "—" : formatarNumero(n, 1))
 const faixaPrevista = (min: number | null, max: number | null) =>
   max === null ? "sem previsão" : min !== null && min !== max ? `${min}–${max}` : String(max);
 
-const TH = "py-2 pr-3 font-medium";
-const TD = "py-2 pr-3 tabular-nums";
-const CABECALHO = "text-fs-1 uppercase tracking-wide text-fg-muted border-b border-border";
+const TD = "tabular-nums";
 
 /** Quantas linhas a tela mostra nas listas de processos — a exportação leva todas. */
 const LINHAS_NA_TELA = 30;
@@ -227,25 +225,26 @@ function Sla({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio }) {
       />
     );
   }
+  if (d.sla.length === 0) return <VazioDeSecao>Nenhum processo no período.</VazioDeSecao>;
   return (
-    <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+    <TabelaPadrao>
       <table className="w-full min-w-[760px]">
         <thead>
-          <tr className={CABECALHO}>
-            <th className={TH}>Tipo</th>
-            <th className={TH}>Previsto</th>
-            <th className={TH}>Processos</th>
-            <th className={TH}>Dentro</th>
-            <th className={TH}>No limite</th>
-            <th className={TH}>Estourados</th>
-            <th className={TH}>Média de dias</th>
-            <th className={TH}>Média de voltas</th>
+          <tr>
+            <th>Tipo</th>
+            <th>Previsto</th>
+            <th>Processos</th>
+            <th>Dentro</th>
+            <th>No limite</th>
+            <th>Estourados</th>
+            <th>Média de dias</th>
+            <th>Média de voltas</th>
           </tr>
         </thead>
         <tbody>
           {d.sla.map((l) => (
-            <tr key={l.tipoId} className="border-b border-border-soft">
-              <td className="py-2 pr-3 font-medium">{l.tipoNome}</td>
+            <tr key={l.tipoId}>
+              <td className="font-medium">{l.tipoNome}</td>
               <td className={TD}>{faixaPrevista(l.previstoMin, l.previstoMax)}</td>
               <td className={TD}>
                 {l.total}
@@ -259,16 +258,9 @@ function Sla({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio }) {
               <td className={TD}>{numero(l.mediaDeVoltas)}</td>
             </tr>
           ))}
-          {d.sla.length === 0 && (
-            <tr>
-              <td colSpan={8} className="py-6 text-center text-fg-muted">
-                Nenhum processo no período.
-              </td>
-            </tr>
-          )}
         </tbody>
       </table>
-    </div>
+    </TabelaPadrao>
   );
 }
 
@@ -324,32 +316,32 @@ function Voltas({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio }
           </Cartao>
         ))}
       </CartoesNoCelular>
-      <div className="c41-tabela overflow-x-auto rounded-lg border border-border hidden md:block">
+      <TabelaNoDesktop padrao>
         <table className="w-full min-w-[560px]">
           <thead>
-            <tr className={CABECALHO}>
-              <th className={TH}>Processo</th>
-              <th className={TH}>Voltas</th>
-              <th className={TH}>Dias úteis</th>
-              <th className={TH}>Situação</th>
+            <tr>
+              <th>Processo</th>
+              <th>Voltas</th>
+              <th>Dias úteis</th>
+              <th>Situação</th>
             </tr>
           </thead>
           <tbody>
             {lista.map((p) => (
-              <tr key={p.id} className="border-b border-border-soft">
-                <td className="py-2 pr-3">
+              <tr key={p.id}>
+                <td>
                   <Link href={`/processos/${p.id}`} className="font-semibold text-fg hover:text-brand transition-colors">
                     {p.tipoNome} — {p.empresaNome}
                   </Link>
                 </td>
                 <td className={`${TD} text-danger font-medium`}>{p.voltas}</td>
                 <td className={TD}>{p.prazo.dias}</td>
-                <td className="py-2 pr-3">{p.concluidoEm ? <Selo tom="sucesso">Concluído</Selo> : <Selo tom="marca">Aberto</Selo>}</td>
+                <td>{p.concluidoEm ? <Selo tom="sucesso">Concluído</Selo> : <Selo tom="marca">Aberto</Selo>}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaNoDesktop>
       {nota}
     </>
   );
@@ -374,22 +366,22 @@ function Produtividade({ d, visao, periodo }: { d: DadosDosRelatorios; visao: Vi
     );
   }
   return (
-    <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+    <TabelaPadrao>
       <table className="w-full min-w-[680px]">
         <thead>
-          <tr className={CABECALHO}>
-            <th className={TH}>Responsável</th>
-            <th className={TH}>Concluídos</th>
-            <th className={TH}>Média de dias</th>
-            <th className={TH}>Voltas nos concluídos</th>
-            <th className={TH}>Abertos</th>
-            <th className={TH}>Abertos estourados</th>
+          <tr>
+            <th>Responsável</th>
+            <th>Concluídos</th>
+            <th>Média de dias</th>
+            <th>Voltas nos concluídos</th>
+            <th>Abertos</th>
+            <th>Abertos estourados</th>
           </tr>
         </thead>
         <tbody>
           {d.produtividade.map((l) => (
-            <tr key={l.responsavelId ?? "nenhum"} className="border-b border-border-soft">
-              <td className="py-2 pr-3 font-medium">{l.nome}</td>
+            <tr key={l.responsavelId ?? "nenhum"}>
+              <td className="font-medium">{l.nome}</td>
               <td className={TD}>{l.concluidosNoPeriodo}</td>
               <td className={TD}>{numero(l.mediaDeDiasDosConcluidos)}</td>
               <td className={TD}>{l.voltasDosConcluidos}</td>
@@ -399,7 +391,7 @@ function Produtividade({ d, visao, periodo }: { d: DadosDosRelatorios; visao: Vi
           ))}
         </tbody>
       </table>
-    </div>
+    </TabelaPadrao>
   );
 }
 
@@ -425,22 +417,22 @@ function TempoPorEtapa({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRela
     );
   }
   return (
-    <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+    <TabelaPadrao>
       <table className="w-full min-w-[640px]">
         <thead>
-          <tr className={CABECALHO}>
-            <th className={TH}>Tipo</th>
-            <th className={TH}>Etapa</th>
-            <th className={TH}>Concluídas</th>
-            <th className={TH}>Mediana (dias úteis)</th>
-            <th className={TH}>Mais longa</th>
+          <tr>
+            <th>Tipo</th>
+            <th>Etapa</th>
+            <th>Concluídas</th>
+            <th>Mediana (dias úteis)</th>
+            <th>Mais longa</th>
           </tr>
         </thead>
         <tbody>
           {linhas.map((l) => (
-            <tr key={l.chave} className="border-b border-border-soft">
-              <td className="py-2 pr-3 font-medium">{l.tipoNome}</td>
-              <td className="py-2 pr-3">{l.etapa}</td>
+            <tr key={l.chave}>
+              <td className="font-medium">{l.tipoNome}</td>
+              <td>{l.etapa}</td>
               <td className={TD}>{l.concluidas}</td>
               <td className={TD}>{formatarNumero(l.medianaDias, 1)}</td>
               <td className={TD}>{l.maximoDias}</td>
@@ -448,7 +440,7 @@ function TempoPorEtapa({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRela
           ))}
         </tbody>
       </table>
-    </div>
+    </TabelaPadrao>
   );
 }
 
@@ -516,21 +508,21 @@ function Custo({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio })
           </Cartao>
         ))}
       </CartoesNoCelular>
-      <div className="c41-tabela overflow-x-auto rounded-lg border border-border hidden md:block">
+      <TabelaNoDesktop padrao>
         <table className="w-full min-w-[680px]">
           <thead>
-            <tr className={CABECALHO}>
-              <th className={TH}>Processo</th>
-              <th className={TH}>Voltas</th>
-              <th className={TH}>Total</th>
-              <th className={TH}>Pago</th>
-              <th className={TH}>Das voltas</th>
+            <tr>
+              <th>Processo</th>
+              <th>Voltas</th>
+              <th>Total</th>
+              <th>Pago</th>
+              <th>Das voltas</th>
             </tr>
           </thead>
           <tbody>
             {lista.map((l) => (
-              <tr key={l.id} className="border-b border-border-soft">
-                <td className="py-2 pr-3">
+              <tr key={l.id}>
+                <td>
                   <Link href={`/processos/${l.id}`} className="font-semibold text-fg hover:text-brand transition-colors">
                     {l.tipoNome} — {l.empresaNome}
                   </Link>
@@ -543,7 +535,7 @@ function Custo({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio })
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaNoDesktop>
       {nota}
     </>
   );

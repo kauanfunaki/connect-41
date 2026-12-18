@@ -29,7 +29,7 @@ import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/sh
 import { saoPauloParts } from "@/lib/agenda";
 import { FaixaDeRenovacoes } from "@/components/societario/FaixaDeRenovacoes";
 import { renovacoesDaEmpresa } from "@/lib/societario/renovacoesServidor";
-import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, TabelaNoDesktop, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const MODULE = "societario_processos";
@@ -42,7 +42,6 @@ export const dynamic = "force-dynamic";
 /** Dia em ISO (AAAA-MM-DD) para o funil — no fuso de São Paulo, como o `formatInstantDate` mostra. */
 const dia = (d: Date | null) => (d ? saoPauloParts(d).dateKey : "");
 
-const TH = "py-2 pr-3 font-medium";
 // Cartão de seção: título de seção da ficha em 18px, como no detalhe do
 // processo (era 14px até 15/10/2026), e o respiro entre título e conteúdo pelo
 // `gap` — era `mb-1`, com a tabela colada no título.
@@ -222,31 +221,31 @@ export default async function VisaoSocietariaDoClientePage({
                 },
               }))}
             >
-            <div className="c41-tabela overflow-x-auto rounded-lg border border-border hidden md:block">
+            <TabelaNoDesktop padrao>
               <table className="w-full min-w-[560px]">
                 <thead>
-                  <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                    <th className={TH}><FiltroDaColuna rotulo="Licença" chave="licenca" /></th>
-                    <th className={TH}><FiltroDaColuna rotulo="Órgão" chave="orgao" /></th>
-                    <th className={TH}><FiltroDaColuna rotulo="Validade" chave="validade" tipo="data" align="right" /></th>
-                    <th className={TH}><FiltroDaColuna rotulo="Situação" chave="situacao" align="right" /></th>
+                  <tr>
+                    <th><FiltroDaColuna rotulo="Licença" chave="licenca" /></th>
+                    <th><FiltroDaColuna rotulo="Órgão" chave="orgao" /></th>
+                    <th><FiltroDaColuna rotulo="Validade" chave="validade" tipo="data" align="right" /></th>
+                    <th><FiltroDaColuna rotulo="Situação" chave="situacao" align="right" /></th>
                   </tr>
                 </thead>
                 <tbody>
                   {licencas.map((l, i) => (
-                    <LinhaFiltravel key={l.id} id={l.id} className="border-b border-border-soft">
-                      <td className="py-2 pr-3">
+                    <LinhaFiltravel key={l.id} id={l.id}>
+                      <td>
                         {l.kind}
                         {l.number && <span className="text-fg-muted"> nº {l.number}</span>}
                       </td>
-                      <td className="py-2 pr-3 text-fg-secondary">{l.orgaoNome ?? "—"}</td>
-                      <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
+                      <td className="text-fg-secondary">{l.orgaoNome ?? "—"}</td>
+                      <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>
                         {l.expiresAt ? formatInstantDate(l.expiresAt) : "sem validade"}
                         {l.expiresAt && !l.revokedAt && (situacoes[i] === "vencida" || situacoes[i] === "a_renovar") && (
                           <span className="block text-micro text-fg-muted">{textoDoPrazo(l.expiresAt, agora)}</span>
                         )}
                       </td>
-                      <td className="py-2 pr-3">
+                      <td>
                         <Selo tom={tomDaVariante(SITUACAO_DA_LICENCA_VARIANTE[situacoes[i]])}>
                           {SITUACAO_DA_LICENCA_LABEL[situacoes[i]]}
                         </Selo>
@@ -255,7 +254,7 @@ export default async function VisaoSocietariaDoClientePage({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaNoDesktop>
             </TabelaFiltravel>
             </>
           )}
@@ -293,12 +292,12 @@ export default async function VisaoSocietariaDoClientePage({
                 },
               }))}
             >
-            <div className="c41-tabela overflow-x-auto rounded-lg border border-border hidden md:block">
+            <TabelaNoDesktop padrao>
               <table className="w-full min-w-[640px]">
                 <thead>
-                  <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                    <th className={TH}>Exigência</th>
-                    <th className={TH}>
+                  <tr>
+                    <th>Exigência</th>
+                    <th>
                       {/* O órgão vem embaixo do processo, e filtra junto. */}
                       <FiltroDaColuna
                         rotulo="Processo"
@@ -308,15 +307,15 @@ export default async function VisaoSocietariaDoClientePage({
                         ]}
                       />
                     </th>
-                    <th className={TH}><FiltroDaColuna rotulo="Prazo do órgão" chave="prazo" tipo="data" align="right" /></th>
-                    <th className={TH}><FiltroDaColuna rotulo="Situação" chave="situacao" align="right" /></th>
+                    <th><FiltroDaColuna rotulo="Prazo do órgão" chave="prazo" tipo="data" align="right" /></th>
+                    <th><FiltroDaColuna rotulo="Situação" chave="situacao" align="right" /></th>
                   </tr>
                 </thead>
                 <tbody>
                   {visao.exigencias.map((e) => (
-                    <LinhaFiltravel key={e.id} id={e.id} className="border-b border-border-soft align-top">
-                      <td className={`py-2 pr-3 max-w-[340px] ${e.resolvedAt ? "text-fg-muted" : ""}`}>{e.descricao}</td>
-                      <td className="py-2 pr-3 whitespace-nowrap">
+                    <LinhaFiltravel key={e.id} id={e.id}>
+                      <td className={`max-w-sm ${e.resolvedAt ? "text-fg-muted" : ""}`.trim()}>{e.descricao}</td>
+                      <td className={COLUNA_PELO_CONTEUDO}>
                         <Link href={`/processos/${e.processoId}`} className={LINK}>
                           {e.tipoNome}
                         </Link>
@@ -325,17 +324,17 @@ export default async function VisaoSocietariaDoClientePage({
                           {e.orgaoNome} · {e.tentativa}ª apresentação
                         </span>
                       </td>
-                      <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+                      <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>
                         {e.dueAt ? formatInstantDate(e.dueAt) : <span className="text-fg-muted">sem prazo</span>}
                       </td>
-                      <td className="py-2 pr-3 whitespace-nowrap">
+                      <td className={COLUNA_PELO_CONTEUDO}>
                         {e.resolvedAt ? <Selo tom="sucesso">Cumprida</Selo> : <Selo tom="atencao">Aberta</Selo>}
                       </td>
                     </LinhaFiltravel>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaNoDesktop>
             </TabelaFiltravel>
             </>
           )}
@@ -394,27 +393,27 @@ export default async function VisaoSocietariaDoClientePage({
                 },
               }))}
             >
-            <div className="c41-tabela overflow-x-auto rounded-lg border border-border hidden md:block">
+            <TabelaNoDesktop padrao>
               <table className="w-full min-w-[600px]">
                 <thead>
-                  <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                    <th className={TH}><FiltroDaColuna rotulo="Taxa" chave="taxa" /></th>
-                    <th className={TH}><FiltroDaColuna rotulo="Processo" chave="processo" /></th>
-                    <th className={TH}>Valor</th>
-                    <th className={TH}><FiltroDaColuna rotulo="Vencimento" chave="vencimento" tipo="data" align="right" /></th>
-                    <th className={TH}><FiltroDaColuna rotulo="Situação" chave="situacao" align="right" /></th>
+                  <tr>
+                    <th><FiltroDaColuna rotulo="Taxa" chave="taxa" /></th>
+                    <th><FiltroDaColuna rotulo="Processo" chave="processo" /></th>
+                    <th>Valor</th>
+                    <th><FiltroDaColuna rotulo="Vencimento" chave="vencimento" tipo="data" align="right" /></th>
+                    <th><FiltroDaColuna rotulo="Situação" chave="situacao" align="right" /></th>
                   </tr>
                 </thead>
                 <tbody>
                   {visao.taxas.map((t) => (
-                    <LinhaFiltravel key={t.id} id={t.id} className="border-b border-border-soft">
-                      <td className="py-2 pr-3">
+                    <LinhaFiltravel key={t.id} id={t.id}>
+                      <td>
                         {t.descricao}
                         {t.attempt !== null && t.attempt >= 2 && (
                           <span className="block text-micro text-warning-fg">{t.attempt}ª apresentação</span>
                         )}
                       </td>
-                      <td className="py-2 pr-3 whitespace-nowrap">
+                      <td className={COLUNA_PELO_CONTEUDO}>
                         {t.processoId ? (
                           <Link href={`/processos/${t.processoId}`} className={LINK}>
                             {t.tipoNome}
@@ -423,18 +422,18 @@ export default async function VisaoSocietariaDoClientePage({
                           <span className="text-fg-muted">avulsa</span>
                         )}
                       </td>
-                      <td className="py-2 pr-3 tabular-nums">{formatarReaisDeCentavos(t.amountCents)}</td>
-                      <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
+                      <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{formatarReaisDeCentavos(t.amountCents)}</td>
+                      <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>
                         {t.dueDate ? formatInstantDate(t.dueDate) : "—"}
                       </td>
-                      <td className="py-2 pr-3 whitespace-nowrap">
+                      <td className={COLUNA_PELO_CONTEUDO}>
                         {t.paidAt ? <Selo tom="sucesso">Paga</Selo> : <Selo tom="atencao">Em aberto</Selo>}
                       </td>
                     </LinhaFiltravel>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaNoDesktop>
             </TabelaFiltravel>
             </>
           )}

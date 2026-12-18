@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/Select";
 import { AjudaDoCampo, CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { MetricCard } from "@/components/ui/MetricCard";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { salvarProposta } from "@/app/(app)/valora/actions";
 import {
   calcular,
@@ -224,35 +225,35 @@ export function Simulador({
           <Accordion titulo="Detalhamento por atividade" classeDoCabecalho="w-full text-label font-semibold text-fg">
             {/* Casco padrão dentro do cartão (30/09); a atividade, texto
                 corrido com o código na frente, fica à esquerda. */}
-            <div className="c41-tabela overflow-x-auto rounded-lg border border-border mt-3">
+            <TabelaPadrao className="mt-3">
               <table className="w-full min-w-[560px]">
                 <thead>
-                  <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
-                    <th className="px-3">Atividade</th>
-                    <th className="px-3">Vezes/mês</th>
-                    <th className="px-3">Min por vez</th>
-                    <th className="px-3">Min/mês</th>
+                  <tr>
+                    <th>Atividade</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Vezes/mês</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Min por vez</th>
+                    <th className={COLUNA_PELO_CONTEUDO}>Min/mês</th>
                   </tr>
                 </thead>
                 <tbody>
                   {r.setores.flatMap((s) =>
                     s.atividades.map((a) => (
-                      <tr key={`${s.codigo}-${a.id}`} className="border-b border-border">
-                        <td className="px-3">
+                      <tr key={`${s.codigo}-${a.id}`}>
+                        <td>
                           <span className="block text-left">
                             <span className="text-fg-muted tabular-nums mr-2">{a.id}</span>
                             {a.nome}
                           </span>
                         </td>
-                        <td className="px-3 tabular-nums">{num(a.vezesMes, 2)}</td>
-                        <td className="px-3 tabular-nums">{num(a.minutosExecucao)}</td>
-                        <td className="px-3 tabular-nums">{num(a.minutosMes)}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{num(a.vezesMes, 2)}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{num(a.minutosExecucao)}</td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{num(a.minutosMes)}</td>
                       </tr>
                     )),
                   )}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           </Accordion>
         </Card>
       </div>

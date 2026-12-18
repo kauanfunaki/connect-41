@@ -5,6 +5,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Card } from "@/components/ui/Card";
 import { Accordion } from "@/components/ui/Accordion";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { FormParametros } from "@/components/valora/FormParametros";
 import { acessoAoValora, configDoValora } from "@/lib/valora/servidor";
 import { REGIMES, ROTULO_REGIME } from "@/lib/valora/motor";
@@ -56,19 +57,19 @@ export default async function ParametrosDoValoraPage() {
                   valores: { frequencia: FREQUENCIA[a.frequencia], quando: quandoEntra(a) },
                 }))}
               >
-                <div className="c41-tabela overflow-x-auto rounded-lg border border-border mt-2">
+                <TabelaPadrao className="mt-2">
                   <table className="w-full min-w-[820px]">
                     <thead>
-                      <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
-                        <th className="px-3">Atividade</th>
-                        <th className="px-3">
+                      <tr>
+                        <th>Atividade</th>
+                        <th>
                           <FiltroDaColuna rotulo="Frequência" chave="frequencia" />
                         </th>
-                        <th className="px-3">
+                        <th>
                           <FiltroDaColuna rotulo="Quando entra" chave="quando" />
                         </th>
                         {REGIMES.map((r) => (
-                          <th key={r} className="px-3">
+                          <th key={r} className={COLUNA_PELO_CONTEUDO}>
                             {ROTULO_REGIME[r]}
                           </th>
                         ))}
@@ -76,8 +77,8 @@ export default async function ParametrosDoValoraPage() {
                     </thead>
                     <tbody>
                       {atividades.map((a) => (
-                        <LinhaFiltravel key={a.id} id={a.id} className="border-b border-border align-top">
-                          <td className="px-3">
+                        <LinhaFiltravel key={a.id} id={a.id}>
+                          <td>
                             <span className="block text-left">
                               <span className="text-fg-muted tabular-nums mr-2">{a.id}</span>
                               {a.nome}
@@ -85,8 +86,8 @@ export default async function ParametrosDoValoraPage() {
                               {a.avulso && <span className="text-fg-muted"> (avulso, por execução)</span>}
                             </span>
                           </td>
-                          <td className="px-3 text-fg-secondary">{FREQUENCIA[a.frequencia]}</td>
-                          <td className="px-3 text-fg-secondary">
+                          <td className="text-fg-secondary">{FREQUENCIA[a.frequencia]}</td>
+                          <td className="text-fg-secondary">
                             {quandoEntra(a)}
                             {a.quantidade.tipo === "volume" && (
                               <span className="block text-micro text-fg-muted">
@@ -96,7 +97,7 @@ export default async function ParametrosDoValoraPage() {
                             )}
                           </td>
                           {REGIMES.map((r) => (
-                            <td key={r} className="px-3 tabular-nums whitespace-nowrap">
+                            <td key={r} className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>
                               {a.tempoMin[r] ? `${num(a.tempoMin[r]!)} min` : "—"}
                             </td>
                           ))}
@@ -104,7 +105,7 @@ export default async function ParametrosDoValoraPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TabelaPadrao>
               </TabelaFiltravel>
             </Accordion>
           );
