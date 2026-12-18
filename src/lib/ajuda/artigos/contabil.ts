@@ -289,6 +289,15 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como mapear o plano referencial da Receita (para a ECD)",
+        passos: [
+          "Na aba “Plano de contas”, confira o “Plano referencial”: sem escolha, ele sai do regime da empresa (Lucro Real ou Lucro Presumido). Para trocar, escolha em “Tipo do plano” e clique em “Salvar tipo”.",
+          "Informe a conta referencial no “Editar” de cada analítica, ou marque várias linhas, digite o código em “Conta referencial” e clique em “Aplicar referencial”.",
+          "Para aproveitar o mapeamento de outra empresa, escolha-a em “Copiar de outra empresa” e clique em “Copiar referencial”. As contas casam pela classificação, e só as que estão sem referencial recebem o código.",
+          "Acompanhe “Analíticas com lançamento sem referencial”: elas saem na ECD sem o I051 e o PVA aponta.",
+        ],
+      },
+      {
         titulo: "Como lançar um lote",
         passos: [
           "Na aba “Lançamentos”, escolha o mês e clique em “Novo lote”.",
@@ -322,6 +331,15 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
           "Para mudar um mês fechado, quem gere o Contábil clica em “Reabrir” e informa o motivo, que fica na auditoria.",
           "No “Zeramento do resultado”, informe a data (o último dia do exercício), a conta de apuração e, se precisar, os grupos de resultado, e clique em “Ver prévia”.",
           "Confira as contas zeradas e o lucro ou prejuízo e clique em “Lançar zeramento”. O lote entra com o selo “Zeramento” e não vai no arquivo para a Domínio.",
+        ],
+      },
+      {
+        titulo: "Como apurar o CMV/CPV pelo inventário",
+        passos: [
+          "Na aba “Encerramento”, em “Apuração do CMV/CPV”, informe a data, o estoque final contado no inventário, a conta de estoque e a conta do custo.",
+          "Se as compras vão para contas de compras (e não direto para o estoque), escolha-as em “Contas de compras”: elas serão zeradas contra o custo.",
+          "Clique em “Ver prévia” e confira o estoque inicial, as compras, o estoque final e o custo apurado (estoque inicial + compras − estoque final).",
+          "Clique em “Lançar CMV/CPV”. O lote entra com o selo “CMV/CPV” e não vai no arquivo para a Domínio. Faça antes do zeramento: com zeramento na data ou depois, a apuração é recusada.",
         ],
       },
     ],

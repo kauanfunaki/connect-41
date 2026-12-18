@@ -12,7 +12,7 @@
 //   depois.
 // - Fechar o mês é de quem lança (nível "agir"); reabrir, só de quem gere o
 //   setor Contábil. A reabertura fica na auditoria.
-// - O CMV/CPV pelas contas de estoque ainda não entra (fatia seguinte).
+// - O CMV/CPV pelo inventário está em `cmv.ts` e vem antes do zeramento.
 
 import type { Natureza } from "./plano";
 

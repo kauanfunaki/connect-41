@@ -18,11 +18,12 @@ import { lerPlanoDeContas } from "@/lib/contabil/plano";
 import { linhasDaPlanilha } from "@/lib/contabil/planilhaLida";
 import { conferirClassificacao, mascaraValida, MASCARA_PADRAO } from "@/lib/contabil/razao/plano";
 import { conferirLote, type ContaParaLancar } from "@/lib/contabil/razao/partidas";
-import { dataDoKey, dataKeyDe, importarPlanoDaDominio, valorDeCentavos } from "@/lib/contabil/razao/servidor";
+import { dataDoKey, dataKeyDe, importarPlanoDaDominio, saldosAntes, valorDeCentavos } from "@/lib/contabil/razao/servidor";
 import { contaSchema, historicoSchema, loteSchema, padraoSchema, referencialSchema, situacaoSchema } from "@/lib/contabil/razao/esquemas";
 import { copiaDoReferencial, PLANOS_REFERENCIAIS } from "@/lib/contabil/razao/referencial";
 import { competenciaDaData, gruposDeResultado, mesFechadoNoLote, ORIGEM_DO_ZERAMENTO, previaDoZeramento as montarPrevia, type PreviaDoZeramento } from "@/lib/contabil/razao/encerramento";
 import { mesesFechados, saldosParaZerar } from "@/lib/contabil/razao/encerramentoServidor";
+import { conferirContasDoCmv, ORIGEM_DO_CMV, previaDoCmv as montarPreviaDoCmv, type PreviaDoCmv } from "@/lib/contabil/razao/cmv";
 import type { Prisma } from "@/generated/prisma/client";
 
 const MODULO = "contabil_lancamentos";
@@ -340,6 +341,7 @@ export async function salvarLote(entrada: unknown): Promise<ResultadoDoRazao> {
   const atual = e.data.id ? await prisma.contabilLote.findFirst({ where: { id: e.data.id, tenantId, companyId }, select: { id: true, numero: true, data: true, origem: true } }) : null;
   if (e.data.id && !atual) return falha("Lote não encontrado.");
   if (atual && atual.origem === ORIGEM_DO_ZERAMENTO) return falha("O lote do zeramento não se edita: exclua e gere de novo.");
+  if (atual && atual.origem === ORIGEM_DO_CMV) return falha("O lote do CMV/CPV não se edita: exclua e apure de novo.");
   // A trava do mês fechado (FUN-896): vale para a data nova e para a de antes.
   const competencias = [competenciaDaData(e.data.data), ...(atual ? [competenciaDaData(dataKeyDe(atual.data))] : [])];
   const fechado = mesFechadoNoLote(competencias, await mesesFechados(tenantId, companyId, competencias));
@@ -462,4 +464,78 @@ export async function gravarZeramento(entrada: unknown): Promise<ResultadoDoRaza
   });
   revalidar();
   return { ok: true, mensagem: `Zeramento lançado no lote ${lote.numero}.`, id: lote.id };
+}
+
+// ─── CMV/CPV pelo inventário (FUN-896) ──────────────────────────────────────
+
+const cmvSchema = z.object({
+  empresa: z.string(),
+  data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data da apuração."),
+  inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe o início do período."),
+  estoqueId: z.string().uuid("Escolha a conta de estoque."),
+  custoId: z.string().uuid("Escolha a conta do custo."),
+  comprasIds: z.array(z.string().uuid()).max(20).default([]),
+  estoqueFinal: z.number().int("Informe o estoque final em reais.").min(0, "O estoque final não pode ser negativo.").max(99_999_999_999_99),
+});
+
+type CmvPronto = { previa: PreviaDoCmv; data: string };
+async function montarCmv(a: Aberto, entrada: z.infer<typeof cmvSchema>): Promise<CmvPronto | ResultadoDoRazao> {
+  const { tenantId } = a.ctx;
+  const prisma = getPrisma();
+  if (entrada.inicio > entrada.data) return falha("O início do período vem depois da data da apuração.");
+  const ids = [...new Set([entrada.estoqueId, entrada.custoId, ...entrada.comprasIds])];
+  const contas = new Map((await prisma.contabilPlanoConta.findMany({ where: { tenantId, companyId: a.empresa.baseId, id: { in: ids } }, select: { id: true, classificacao: true, descricao: true, analitica: true, ativa: true } })).map((c) => [c.id, c]));
+  const compras = entrada.comprasIds.map((id) => contas.get(id)).filter((c): c is NonNullable<typeof c> => !!c);
+  if (compras.length !== new Set(entrada.comprasIds).size) return falha("Conta de compras não encontrada no plano.");
+  const recusa = conferirContasDoCmv(contas.get(entrada.estoqueId) ?? null, contas.get(entrada.custoId) ?? null, compras, { estoque: entrada.estoqueId, custo: entrada.custoId });
+  if (recusa) return falha(recusa);
+  const competencia = competenciaDaData(entrada.data);
+  const fechado = mesFechadoNoLote([competencia], await mesesFechados(tenantId, a.empresa.id, [competencia]));
+  if (fechado) return falha(fechado);
+  // O CMV vem antes do zeramento: com zeramento na data ou depois, o custo ficaria fora do resultado.
+  const zeramento = await prisma.contabilLote.findFirst({ where: { tenantId, companyId: a.empresa.id, origem: ORIGEM_DO_ZERAMENTO, data: { gte: dataDoKey(entrada.data) } }, select: { numero: true } });
+  if (zeramento) return falha(`Já há zeramento do resultado nesta data ou depois (lote ${zeramento.numero}). Exclua o zeramento, apure o CMV/CPV e zere de novo.`);
+  const [saldos, antes] = await Promise.all([
+    saldosParaZerar(tenantId, a.empresa.id, a.empresa.baseId, entrada.data),
+    saldosAntes(tenantId, a.empresa.id, dataDoKey(entrada.inicio), entrada.estoqueId),
+  ]);
+  const saldoDe = (id: string) => saldos.find((s) => s.contaId === id)?.saldo ?? 0;
+  const conta = (id: string) => { const c = contas.get(id)!; return { id: c.id, classificacao: c.classificacao, descricao: c.descricao }; };
+  const previa = montarPreviaDoCmv({
+    dataKey: entrada.data, estoque: conta(entrada.estoqueId), estoqueInicial: antes.get(entrada.estoqueId) ?? 0, estoqueNaData: saldoDe(entrada.estoqueId),
+    compras: compras.map((c) => ({ ...conta(c.id), saldo: saldoDe(c.id) })), custo: conta(entrada.custoId), estoqueFinal: entrada.estoqueFinal,
+  });
+  if (!previa.partidas.length) return falha("O estoque já está no valor do inventário e as compras estão zeradas: não há custo a apurar.");
+  return { previa, data: entrada.data };
+}
+
+/** A prévia do CMV/CPV, sem gravar. */
+export async function verPreviaDoCmv(entrada: unknown): Promise<{ ok: true; previa: PreviaDoCmv } | { ok: false; erro: string }> {
+  const e = cmvSchema.safeParse(entrada);
+  if (!e.success) return { ok: false, erro: e.error.issues[0]?.message ?? "Confira a apuração." };
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a as { ok: false; erro: string };
+  const pronto = await montarCmv(a, e.data);
+  if ("ok" in pronto) return pronto as { ok: false; erro: string };
+  return { ok: true, previa: pronto.previa };
+}
+
+/** Grava o CMV/CPV como lote de origem "cmv", recalculado aqui (não confia na prévia da tela). */
+export async function gravarCmv(entrada: unknown): Promise<ResultadoDoRazao> {
+  const e = cmvSchema.safeParse(entrada);
+  if (!e.success) return falha(e.error.issues[0]?.message ?? "Confira a apuração.");
+  const a = await abrir(e.data.empresa);
+  if (recusou(a)) return a;
+  const pronto = await montarCmv(a, e.data);
+  if ("ok" in pronto) return pronto;
+  const { tenantId, userId } = a.ctx;
+  const data = dataDoKey(pronto.data);
+  const partidas = pronto.previa.partidas.map((p, ordem) => ({ tenantId, contaId: p.contaId, ordem, natureza: p.natureza, valor: valorDeCentavos(p.centavos), data, historicoCodigo: null, historico: p.historico, centroCusto: null, filial: null }));
+  const lote = await gravarLote({ tenantId, companyId: a.empresa.id, userId, data, origem: ORIGEM_DO_CMV }, partidas, null);
+  await logAudit({
+    tenantId, userId, action: "contabil.razao.cmv", entityType: "ContabilLote", entityId: lote.id,
+    metadata: { nome: "Lote " + lote.numero, data: pronto.data, custo: valorDeCentavos(pronto.previa.custo), estoqueFinal: valorDeCentavos(pronto.previa.estoqueFinal) },
+  });
+  revalidar();
+  return { ok: true, mensagem: `CMV/CPV lançado no lote ${lote.numero}.`, id: lote.id };
 }

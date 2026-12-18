@@ -88,15 +88,15 @@ export function LotesDoMes({
               <tbody>
                 {lotes.map((l) => (
                   <tr key={l.id}>
-                    <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{l.numero}{l.origem === "zeramento" && <> <Selo tom="neutro">Zeramento</Selo></>}</td>
+                    <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{l.numero}{l.origem === "zeramento" && <> <Selo tom="neutro">Zeramento</Selo></>}{l.origem === "cmv" && <> <Selo tom="neutro">CMV/CPV</Selo></>}</td>
                     <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{dataBr(l.dataKey)}</td>
                     <td><TextoDaCelula linhas={2} largura="max-w-96">{resumoDasContas(l)}</TextoDaCelula></td>
                     <td><TextoDaCelula linhas={2} largura="max-w-96">{l.partidas[0]?.historico ?? "—"}</TextoDaCelula></td>
                     <td className={`${COLUNA_PELO_CONTEUDO} text-right tabular-nums`}>{reais(l.debitos)}</td>
                     <td className={COLUNA_PELO_CONTEUDO}>
-                      {podeAgir && l.origem === "zeramento" && permiteExcluir ? (
+                      {podeAgir && (l.origem === "zeramento" || l.origem === "cmv") && permiteExcluir ? (
                         <Button variant="secondary" size="xs" onClick={() => { setErro(null); setExcluir(l); }}><Trash2 size={11} aria-hidden /> Excluir</Button>
-                      ) : podeAgir && l.origem !== "zeramento" ? (
+                      ) : podeAgir && l.origem !== "zeramento" && l.origem !== "cmv" ? (
                         <span className="inline-flex items-center gap-1.5">
                           <Button variant="secondary" size="xs" onClick={() => setEdicao({ titulo: `Lote ${l.numero}`, inicial: doLote(l, true) })}><Pencil size={11} aria-hidden /> Editar</Button>
                           <MenuDeMaisAcoes>

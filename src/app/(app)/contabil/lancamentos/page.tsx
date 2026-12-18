@@ -137,6 +137,7 @@ async function Exportar({ tenantId, empresa, mes }: { tenantId: string; empresa:
         ]} />
         {total === 0 && <Aviso tom="info">Nenhum lote lançado neste mês.</Aviso>}
         {e.zeramentosFora > 0 && <Aviso tom="info">O zeramento do resultado ({contarItens(e.zeramentosFora, "lote", "lotes")}) não vai no arquivo: na Domínio, o zeramento segue pelo utilitário dela.</Aviso>}
+        {e.cmvFora > 0 && <Aviso tom="info">A apuração do CMV/CPV ({contarItens(e.cmvFora, "lote", "lotes")}) não vai no arquivo: na Domínio, ela segue pelo utilitário dela.</Aviso>}
       </SecaoDaTela>
       {e.semReduzido.length > 0 && (
         <SecaoDaTela id="exportar-sem-reduzido" titulo="Contas sem código reduzido" descricao="Os lotes com estas contas ficam fora do arquivo inteiros, para a Domínio não receber lote pela metade. Informe o código reduzido na aba Plano de contas e baixe de novo.">
