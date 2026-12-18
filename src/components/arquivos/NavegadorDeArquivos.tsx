@@ -351,7 +351,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
               count={escolhidos.size}
               alcance={totalDePaginas(dados.paginacao) > 1 ? "nesta página" : undefined}
               onClear={() => setEscolhidos(new Set())}
-              antes={<span className="max-md:hidden">{escolherTodos("arquivos-escolher-todos-barra", { "aria-label": nomeDaSelecao })}</span>}
+              antes={escolherTodos("arquivos-escolher-todos-barra", { "aria-label": nomeDaSelecao })}
             >
               <Button type="button" variant="secondary" size="sm" onClick={zipDaSelecao.baixar} loading={zipDaSelecao.conferindo} loadingLabel="Preparando…">
                 <Download size={14} aria-hidden /> Baixar (.zip)
