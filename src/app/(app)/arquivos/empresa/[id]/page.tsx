@@ -10,7 +10,9 @@ import { CabecalhoDaEmpresaNosArquivos, type EmpresaDoCabecalho } from "@/compon
 import { buscarNoDrive, destinosDaEmpresa, navegadorDaEquipe, pastaDeEnviados } from "@/lib/drive/servidor";
 import { anexosDoConnect } from "@/lib/drive/doConnect";
 import { NOME_DOS_ARQUIVOS } from "@/lib/drive/nome";
-import { COLUNAS_DA_PASTA, lerOrdem } from "@/lib/drive/ordem";
+import { COLUNAS_DA_PASTA } from "@/lib/drive/ordem";
+import { ordemLembrada } from "@/lib/drive/ordemServidor";
+import { CHAVES_DE_PREFERENCIA } from "@/lib/preferencias/servidor";
 import { enderecoDaPasta, paginaPedida } from "@/lib/drive/tela";
 import { nomeExibicao } from "@/lib/companyName";
 import { PastaDoConnect } from "@/components/arquivos/PastaDoConnect";
@@ -66,7 +68,7 @@ export default async function ArquivosDaEmpresaPage({
         <CabecalhoDaEmpresaNosArquivos empresa={cabecalho} uso={null} acao={ficha} />
         <Card className="mb-4 px-4 py-2.5">
           <BarraDeEndereco
-            voltar={{ href: base, para: cabecalho.nome }}
+            subir={{ href: base, para: cabecalho.nome }}
             itens={[{ label: NOME_DOS_ARQUIVOS, href: "/arquivos" }, { label: cabecalho.nome, href: enderecoDaPasta(base, null) }, { label: "Do Connect" }]}
           />
         </Card>
@@ -76,8 +78,10 @@ export default async function ArquivosDaEmpresaPage({
   }
 
   const pastaId = pasta === "enviados" ? await pastaDeEnviados(ctx.tenantId, id).catch(() => null) : pasta || null;
+  // A ordem de dentro das pastas é lembrada por pessoa (18/12/2026, MEL-1476, C1).
+  const ordemQueVale = await ordemLembrada(ctx, CHAVES_DE_PREFERENCIA.ordemDaPasta, COLUNAS_DA_PASTA, { ordem, sentido });
   const [dados, resultados, cabecalho] = await Promise.all([
-    navegadorDaEquipe(ctx, id, busca ? null : pastaId, paginaPedida(pagina), lerOrdem(COLUNAS_DA_PASTA, { ordem, sentido })),
+    navegadorDaEquipe(ctx, id, busca ? null : pastaId, paginaPedida(pagina), ordemQueVale),
     busca ? buscarNoDrive(ctx, id, busca) : Promise.resolve(null),
     empresaDoCabecalho(ctx.tenantId, id),
   ]);

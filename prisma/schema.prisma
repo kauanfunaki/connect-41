@@ -10472,6 +10472,32 @@ model UserLastCompany {
   @@map("user_last_companies")
 }
 
+/// Preferências de tela por pessoa e workspace (18/12/2026, MEL-1476): uma
+/// linha por chave, com o valor em JSON. Começou com a ordem das listas dos
+/// Arquivos ("arquivos.ordem.empresas", "arquivos.ordem.pasta"); as pastas
+/// fixadas, os recentes e o modo de exibição por pasta vêm depois, nas mesmas
+/// linhas, com chaves novas. Ver `src/lib/preferencias/`.
+///
+/// **Sem relação (FK) com usuário ou tenant, de propósito**, como
+/// `UserLastCompany`: é preferência, não dado. Quem lê confere o valor e cai no
+/// padrão quando ele não serve; a exclusão de usuário apaga as linhas dele.
+///
+/// Tabela própria, e não coluna em `UserPreference`, pela ordem do deploy: o
+/// Prisma lê todas as colunas do model, e uma coluna nova lida antes da
+/// migration derrubaria a Home. Sem a tabela, a tela só não lembra.
+model UsuarioPreferencia {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String
+  chave     String   @db.VarChar(100)
+  valor     Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, userId, chave])
+  @@index([userId])
+  @@map("usuario_preferencias")
+}
+
 /// De quem é a linha de `TutorialVisto`: conta da equipe ou cliente do portal.
 /// O mesmo desenho de `PasswordResetSubject` — sem ele, o id de um cliente do
 /// portal e o de uma conta da equipe cairiam na mesma coluna sem dizer de quem.

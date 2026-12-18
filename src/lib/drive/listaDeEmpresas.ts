@@ -61,15 +61,20 @@ export function ordenarEmpresas<T extends Pick<EmpresaNaLista, "nome" | "novos" 
   return [...lista].sort((a, b) => Number(b.novos > 0) - Number(a.novos > 0) || tempo(b.ultimoNovo) - tempo(a.ultimoNovo) || peloNome(a, b));
 }
 
-/** As colunas que ordenam a lista de empresas. */
-export const COLUNAS_DAS_EMPRESAS = ["nome", "data", "arquivos"] as const;
+/** As colunas que ordenam a lista de empresas (o CNPJ desde 18/12/2026, MEL-1476, C1). */
+export const COLUNAS_DAS_EMPRESAS = ["nome", "cnpj", "data", "arquivos"] as const;
 export type ColunaDasEmpresas = (typeof COLUNAS_DAS_EMPRESAS)[number];
 
-/** Pela coluna que a pessoa clicou; o nome desempata. */
-export function ordenarPelaColuna<T extends EmpresaNaLista>(lista: readonly T[], coluna: ColunaDasEmpresas, sentido: "asc" | "desc"): T[] {
+/** As colunas que pedem a conta dos arquivos de todas as empresas antes de paginar. */
+export const precisaDaConta = (coluna: ColunaDasEmpresas) => coluna === "data" || coluna === "arquivos";
+
+/** Pela coluna que a pessoa clicou; o nome desempata. A empresa sem CNPJ (pessoa física) fica no fim. */
+export function ordenarPelaColuna<T extends Pick<EmpresaNaLista, "nome" | "cnpj"> & Partial<EmpresaNaLista>>(lista: readonly T[], coluna: ColunaDasEmpresas, sentido: "asc" | "desc"): T[] {
   const sinal = sentido === "asc" ? 1 : -1;
-  const valor = (e: T) => (coluna === "arquivos" ? e.arquivos : tempo(e.ultimoMovimento));
-  return [...lista].sort((a, b) => (coluna === "nome" ? sinal * peloNome(a, b) : sinal * (valor(a) - valor(b)) || peloNome(a, b)));
+  if (coluna === "nome") return [...lista].sort((a, b) => sinal * peloNome(a, b));
+  if (coluna === "cnpj") return [...lista].sort((a, b) => (!a.cnpj || !b.cnpj ? Number(!a.cnpj) - Number(!b.cnpj) : sinal * a.cnpj.localeCompare(b.cnpj)) || peloNome(a, b));
+  const valor = (e: T) => (coluna === "arquivos" ? (e.arquivos ?? 0) : tempo(e.ultimoMovimento ?? null));
+  return [...lista].sort((a, b) => sinal * (valor(a) - valor(b)) || peloNome(a, b));
 }
 
 export function paginar<T>(lista: T[], pagina: number, porPagina = EMPRESAS_POR_PAGINA): { itens: T[]; pagina: number; paginas: number; total: number } {
