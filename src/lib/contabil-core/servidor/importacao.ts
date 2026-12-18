@@ -52,7 +52,12 @@ export type ResultadoDaImportacao = {
   identidadeConfirmada: boolean;
 };
 
-export type RecusaDaImportacao = { erro: string; precisaConfirmar?: boolean };
+export type RecusaDaImportacao = {
+  erro: string;
+  precisaConfirmar?: boolean;
+  /** O mesmo arquivo já tem importação viva na empresa (18/12/2026, FUN-1462): a tela diz "já importado". */
+  jaImportado?: boolean;
+};
 
 /** Decodifica como o original: UTF-8 estrito; se não for, latin-1 (cada byte é um caractere). */
 export function decodificar(bytes: Uint8Array): string {
@@ -189,6 +194,8 @@ export async function importarExtrato(
   nomeArquivo: string,
   bytes: Uint8Array,
   confirmarConta: boolean,
+  /** De onde veio, quando não foi do computador: o arquivo dos Arquivos (18/12/2026, FUN-1462). */
+  origem: { driveFileId?: string | null } = {},
 ): Promise<{ ok: true; valor: ResultadoDaImportacao } | ({ ok: false } & RecusaDaImportacao)> {
   if (!(await empresaDoTenant(tenantId, empresaId))) return { ok: false, erro: NAO_ENCONTRADA };
   const prisma = getPrisma();
@@ -199,7 +206,7 @@ export async function importarExtrato(
   // importado pedia a confirmação da conta e só depois dizia que ele já estava lá. Também não abre o arquivo.
   const hashArquivo = hashDoArquivo(bytes);
   const jaImportado = await arquivoJaImportado(empresaId, hashArquivo);
-  if (jaImportado) return { ok: false, erro: jaImportado };
+  if (jaImportado) return { ok: false, erro: jaImportado, jaImportado: true };
 
   // O tipo vem do conteúdo, não da extensão.
   const ehPdf = parecePdf(bytes);
@@ -246,7 +253,7 @@ export async function importarExtrato(
 
   // 3. O lote, antes da leitura: a tentativa fica registrada mesmo se o arquivo for recusado.
   const lote = await prisma.coreImportacao.create({
-    data: { tenantId, empresaId, agenciaId, nomeArquivo: corta(nomeArquivo || "sem-nome", 255), hashArquivo, criadoPorId: userId },
+    data: { tenantId, empresaId, agenciaId, nomeArquivo: corta(nomeArquivo || "sem-nome", 255), hashArquivo, criadoPorId: userId, driveFileId: origem.driveFileId ?? null },
     select: { id: true },
   });
 
@@ -452,7 +459,7 @@ export async function listarImportacoes(tenantId: string, empresaId: string) {
     where: { tenantId, empresaId, deletedAt: null },
     select: {
       id: true, nomeArquivo: true, createdAt: true, totalNoArquivo: true, importadas: true, duplicadas: true, rejeitadas: true,
-      canceladaEm: true, motivoCancelamento: true, alertaSaldo: true, saldoDeclarado: true, dataSaldoDeclarado: true, origem: true,
+      canceladaEm: true, motivoCancelamento: true, alertaSaldo: true, saldoDeclarado: true, dataSaldoDeclarado: true, origem: true, driveFileId: true,
       agencia: { select: { bancoSigla: true, agencia: true, numero: true, digito: true } },
       _count: { select: { transacoes: { where: { deletedAt: null } } } },
     },

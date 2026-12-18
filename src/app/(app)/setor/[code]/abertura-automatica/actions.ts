@@ -9,7 +9,7 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canManageSector } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { setorDoModulo } from "@/lib/modules";
-import { lerFormularioDaAbertura } from "@/lib/kanban/aberturaAutomatica";
+import { ROTULO_DA_ORIGEM_RECEBIDA, ehOrigemRecebida, lerFormularioDaAbertura, lerFormularioDaOrigemRecebida, type OrigemRecebida } from "@/lib/kanban/aberturaAutomatica";
 import { MODULO_DOS_PROCESSOS } from "@/lib/kanban/cartaoDoProcessoServidor";
 import { eventoDoGatilho, lerNovoGatilho } from "@/lib/kanban/gatilhos";
 import { EVENTO_POR_DATA, lerNovoGatilhoPorData, quandoDaRegra } from "@/lib/kanban/gatilhoPorData";
@@ -67,6 +67,62 @@ export async function salvarAberturaDosProcessos(sectorCode: string, _prev: Esta
       origem: "processos societários",
       antes: antes ? { ligada: antes.ativo, lista: antes.pipelineId ?? "padrão" } : { ligada: true, lista: "padrão" },
       depois: { ligada: lido.ativo, lista: lido.pipelineId ?? "padrão" },
+    },
+  });
+
+  revalidatePath(`/setor/${sectorCode}/abertura-automatica`);
+  revalidatePath(`/setor/${sectorCode}`);
+  return { ok: true };
+}
+
+// ─── Transferência e chamado recebidos (18/12/2026, FUN-1472) ────────────────
+
+/**
+ * Liga ou desliga a opção e escolhe a lista. Só a coordenação do setor. A lista
+ * tem de ser do setor e ativa (de qualquer tipo: a transferência pode ser de
+ * pessoa, e o chamado não tem empresa). Ligar vale para o que chegar daqui em
+ * diante; desligar não apaga tarefa nenhuma.
+ */
+export async function salvarAberturaDaOrigemRecebida(sectorCode: string, origem: OrigemRecebida, _prev: EstadoDaAbertura, form: FormData): Promise<EstadoDaAbertura> {
+  const ctx = await getAuthContext();
+  const { tenantId, userId } = ctx;
+  if (!tenantId || !userId) return { error: "Sua sessão expirou. Entre de novo para salvar." };
+  if (!ehOrigemRecebida(origem)) return { error: "Opção inválida." };
+  if (!canManageSector(ctx, sectorCode)) return { error: "Só a coordenação do setor muda a abertura automática." };
+
+  const lido = lerFormularioDaOrigemRecebida(form);
+  if (!lido.ok) return { error: lido.erro };
+
+  const prisma = getPrisma();
+  if (lido.pipelineId) {
+    const lista = await prisma.pipeline.findFirst({ where: { id: lido.pipelineId, tenantId, sectorCode, active: true }, select: { id: true } });
+    if (!lista) return { error: "Essa lista não é deste setor ou não existe mais. Escolha outra." };
+  }
+
+  const chave = { tenantId_sectorCode_origem: { tenantId, sectorCode, origem } };
+  const antes = await prisma.aberturaAutomatica.findUnique({ where: chave, select: { ativo: true, pipelineId: true } });
+  try {
+    await prisma.aberturaAutomatica.upsert({
+      where: chave,
+      create: { tenantId, sectorCode, origem, ativo: lido.ativo, pipelineId: lido.pipelineId, criadoPorId: userId, atualizadoPorId: userId },
+      update: { ativo: lido.ativo, pipelineId: lido.pipelineId, atualizadoPorId: userId },
+    });
+  } catch (err) {
+    console.error("[salvarAberturaDaOrigemRecebida]", err);
+    return { error: "Não deu para salvar. Tente de novo." };
+  }
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: "kanban.abertura_automatica",
+    entityType: "AberturaAutomatica",
+    entityId: `${sectorCode}:${origem}`,
+    metadata: {
+      setor: sectorCode,
+      origem: ROTULO_DA_ORIGEM_RECEBIDA[origem].toLowerCase(),
+      antes: antes ? { ligada: antes.ativo, lista: antes.pipelineId ?? "nenhuma" } : { ligada: false, lista: "nenhuma" },
+      depois: { ligada: lido.ativo, lista: lido.pipelineId ?? "nenhuma" },
     },
   });
 

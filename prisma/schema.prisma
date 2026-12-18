@@ -1108,6 +1108,8 @@ model HelpdeskTicket {
   checklist HelpdeskChecklistItem[]
   cycles HelpdeskSlaCycle[]
   events HelpdeskEvent[]
+  /// A tarefa do quadro aberta por este chamado (18/12/2026, FUN-1472).
+  tarefaDoQuadro PipelineItem?
   approvals HelpdeskApproval[]
   reopenRequests HelpdeskReopenRequest[]
   views HelpdeskTicketView[]
@@ -3173,6 +3175,8 @@ model Company {
   movimentosDaCarteira  CompanyMovement[]
   /// As validações da cobrança da Pro Frotas salvas (17/12/2026, FUN-1437).
   proFrotasValidacoes   ProFrotasValidacao[]
+  /// O balancete e o razão exportados da Domínio, por competência (18/12/2026, FUN-1463).
+  importacoesDaDominio  DominioImportacao[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -3554,6 +3558,11 @@ model PipelineStage {
 /// aparecem na mesma tela.
 enum OrigemDaAbertura {
   PROCESSO_SOCIETARIO
+  /// A parte de uma transferência que chega ao setor (18/12/2026, FUN-1472).
+  /// Sem linha = desligada.
+  TRANSFERENCIA_RECEBIDA
+  /// O chamado que chega ao setor que atende (18/12/2026, FUN-1472). Sem linha = desligada.
+  CHAMADO_RECEBIDO
 }
 
 /// A abertura automática de tarefas de um setor, por origem (27/11/2026,
@@ -3717,6 +3726,13 @@ model PipelineItem {
   /// prioridade (ver src/lib/kanban/cartaoDoProcesso.ts). Cartão com processo
   /// não conta na Gestão, no Meu dia nem nos alertas: o processo já conta.
   processId            String?             @unique
+  /// A parte da transferência que abriu esta tarefa (18/12/2026, FUN-1472).
+  /// Única: a mesma parte nunca vira duas tarefas, pela abertura automática ou
+  /// pelo gatilho do quadro. Finalizar a parte conclui a tarefa.
+  handoffSectorId      String?             @unique
+  /// O chamado que abriu esta tarefa (18/12/2026, FUN-1472). Único, como a
+  /// parte da transferência. Encerrar o chamado conclui a tarefa.
+  helpdeskTicketId     String?             @unique
   /// Quando a tarefa chegou à coluna concluída (17/12/2026, FUN-1430). Nula
   /// enquanto aberta; reabrir limpa. Antes a conclusão era lida do `updatedAt`,
   /// que muda a cada edição. Toda gravação de `stageId` grava esta data junto
@@ -3729,6 +3745,8 @@ model PipelineItem {
   pipeline    Pipeline               @relation(fields: [pipelineId], references: [id])
   serviceRequest ServiceRequest?     @relation(fields: [serviceRequestId], references: [id], onDelete: SetNull)
   processo    Process?               @relation(fields: [processId], references: [id], onDelete: SetNull)
+  parteDaTransferencia HandoffSector? @relation(fields: [handoffSectorId], references: [id], onDelete: SetNull)
+  chamado     HelpdeskTicket?        @relation(fields: [helpdeskTicketId], references: [id], onDelete: SetNull)
   stage       PipelineStage          @relation(fields: [stageId], references: [id])
   parent      PipelineItem?          @relation("SubTasks", fields: [parentItemId], references: [id], onDelete: Cascade)
   subtasks    PipelineItem[]         @relation("SubTasks")
@@ -9227,6 +9245,8 @@ model HandoffSector {
   assignees HandoffSectorAssignee[]
   tasks     HandoffSectorTask[]
   events    HandoffEvent[]
+  /// A tarefa do quadro aberta por esta parte (18/12/2026, FUN-1472).
+  tarefaDoQuadro PipelineItem?
 
   @@unique([handoffId, sectorCode])
   @@index([tenantId, sectorCode, status])
@@ -14771,6 +14791,11 @@ model CoreImportacao {
   alertaSaldo        String?   @db.VarChar(500)
   /// `arquivo` (o extrato do banco) ou `planilha_manual` (digitada pelo escritório no modelo, 09/12/2026).
   origem             String    @default("arquivo") @db.VarChar(20)
+  /// O arquivo dos Arquivos (DriveFile) de onde o extrato veio, sem baixar (18/12/2026, FUN-1462): o
+  /// "Importar dos Arquivos" e o extrato que o cliente mandou pelo portal. Diz "já importado" na lista
+  /// sem abrir o arquivo. Nulo no envio do computador. Sem chave estrangeira: o arquivo pode ir para a
+  /// lixeira e a importação continua.
+  driveFileId        String?   @db.VarChar(36)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
@@ -14781,6 +14806,7 @@ model CoreImportacao {
 
   @@index([empresaId, createdAt])
   @@index([empresaId, hashArquivo])
+  @@index([empresaId, driveFileId])
   @@index([agenciaId, dataSaldoDeclarado])
   @@index([tenantId])
   @@map("core_importacoes")
@@ -17149,4 +17175,106 @@ model Dp2BaseDeCalculo {
 
   @@unique([tenantId, codigo])
   @@map("dp2_bases_de_calculo")
+}
+
+/// Um arquivo exportado da Domínio e importado no Connect (18/12/2026, FUN-1463):
+/// o balancete ou o razão de uma empresa numa competência. A Domínio continua o
+/// livro oficial; aqui é só a consulta. Importar de novo a mesma competência e o
+/// mesmo tipo apaga a importação anterior e grava a nova, numa transação
+/// (`gravarImportacao`, src/lib/contabil/dominio/servidor.ts).
+model DominioImportacao {
+  id             String   @id @default(uuid())
+  tenantId       String
+  companyId      String
+  /// "AAAA-MM"
+  competencia    String   @db.VarChar(7)
+  /// balancete | razao
+  tipo           String   @db.VarChar(10)
+  arquivoNome    String   @db.VarChar(255)
+  /// pdf | xlsx | xls | csv | txt
+  formato        String   @db.VarChar(10)
+  /// O período escrito no arquivo, quando ele traz ("01/03/2026 a 31/03/2026").
+  periodo        String?  @db.VarChar(40)
+  /// Contas do balancete ou lançamentos do razão gravados.
+  linhasLidas    Int
+  /// O que não foi lido: [{ onde, motivo }]. Nulo = nada ficou de fora.
+  ignoradas      Json?
+  /// Avisos da leitura que não são linha (conta com leitura incompleta).
+  avisos         Json?
+  importadoPorId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company           Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contasDoBalancete DominioBalanceteConta[]
+  contasDoRazao     DominioRazaoConta[]
+  lancamentos       DominioRazaoLancamento[]
+
+  @@unique([tenantId, companyId, competencia, tipo])
+  @@index([companyId, competencia])
+  @@map("dominio_importacoes")
+}
+
+/// Uma linha do balancete importado. Saldos com sinal: positivo devedor, negativo credor.
+model DominioBalanceteConta {
+  id            String  @id @default(uuid())
+  importacaoId  String
+  /// A ordem do arquivo.
+  ordem         Int
+  /// Código reduzido da Domínio; nulo quando o arquivo não traz.
+  codigo        String? @db.VarChar(30)
+  classificacao String  @db.VarChar(60)
+  descricao     String  @db.VarChar(255)
+  saldoAnterior Decimal @db.Decimal(15, 2)
+  debito        Decimal @db.Decimal(15, 2)
+  credito       Decimal @db.Decimal(15, 2)
+  saldoAtual    Decimal @db.Decimal(15, 2)
+
+  importacao DominioImportacao @relation(fields: [importacaoId], references: [id], onDelete: Cascade)
+
+  @@index([importacaoId, ordem])
+  @@map("dominio_balancete_contas")
+}
+
+/// Uma conta do razão importado, com o saldo anterior e os totais do arquivo.
+model DominioRazaoConta {
+  id            String   @id @default(uuid())
+  importacaoId  String
+  ordem         Int
+  /// Código reduzido da Domínio.
+  codigo        String   @db.VarChar(30)
+  classificacao String?  @db.VarChar(60)
+  descricao     String   @db.VarChar(255)
+  /// Com sinal (positivo devedor); nulo quando o arquivo não traz.
+  saldoAnterior Decimal? @db.Decimal(15, 2)
+  totalDebito   Decimal  @db.Decimal(15, 2)
+  totalCredito  Decimal  @db.Decimal(15, 2)
+
+  importacao DominioImportacao @relation(fields: [importacaoId], references: [id], onDelete: Cascade)
+
+  @@unique([importacaoId, codigo])
+  @@map("dominio_razao_contas")
+}
+
+/// Um lançamento do razão importado.
+model DominioRazaoLancamento {
+  id            String   @id @default(uuid())
+  importacaoId  String
+  ordem         Int
+  /// Código reduzido da conta do razão.
+  contaCodigo   String   @db.VarChar(30)
+  data          DateTime @db.Date
+  lote          String?  @db.VarChar(30)
+  historico     String   @db.VarChar(1000)
+  /// Código reduzido da contrapartida, quando o arquivo traz.
+  contrapartida String?  @db.VarChar(30)
+  debito        Decimal  @db.Decimal(15, 2)
+  credito       Decimal  @db.Decimal(15, 2)
+  /// O saldo depois do lançamento, com sinal (positivo devedor); nulo sem saldo no arquivo.
+  saldo         Decimal? @db.Decimal(15, 2)
+
+  importacao DominioImportacao @relation(fields: [importacaoId], references: [id], onDelete: Cascade)
+
+  @@index([importacaoId, contaCodigo, ordem])
+  @@map("dominio_razao_lancamentos")
 }

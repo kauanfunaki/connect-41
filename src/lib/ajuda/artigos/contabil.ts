@@ -80,6 +80,8 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
         passos: [
           "Na aba “Configurações”, confira se a conta bancária está cadastrada e ligada à conta contábil do banco.",
           "Na aba “Importações”, escolha a conta bancária e o arquivo (OFX, PDF ou planilha) e clique em “Importar”.",
+          "Se o extrato já está nos Arquivos da empresa, clique em “Importar dos Arquivos”, escolha a conta e marque um ou mais arquivos: o Connect lê o arquivo de lá, sem baixar. Só aparecem os arquivos das pastas que você vê nos Arquivos, e o que já foi importado vem marcado.",
+          "O extrato que o cliente mandou pelo portal (OFX, ou PDF e planilha com “extrato” no nome do arquivo ou da pasta) aparece em “Enviados pelo cliente para importar”: escolha a conta, se houver mais de uma, e clique em “Importar” no arquivo.",
           "Se o arquivo for de outra conta, ele é recusado. Se não disser todos os dados da conta, confira e clique em “É desta conta: importar”.",
           "Confira o resultado: importadas, já existentes e recusadas por valor suspeito. O aviso de saldo aparece quando o fechamento não bate com o extrato anterior da conta.",
         ],
@@ -187,6 +189,57 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "Se a classificação do pagamento mudar no NEO depois da distribuição aplicada, desfazer pede para “preservar a classificação atual”: o controle da fatura é encerrado sem mexer no que o NEO tem.",
       "Na aba “Conciliação”, em “Razão de fornecedores” (o antigo ConcilPro), vai o Razão de fornecedores (Excel ou PDF). O processamento roda em segundo plano: cada fornecedor sai com o total de compras e de pagamentos, o valor a pagar e a conciliação FIFO (os pagamentos abatem as notas mais antigas). Prefira o Excel: a leitura é exata e não usa IA. No PDF, o bloco que a leitura pelas colunas não fecha vai à IA, que vem desligada (Configurações › “Leitura de documentos por IA”); desligada, ele fica de fora e a tela avisa.",
       "Enviar de novo o mesmo Razão que terminou com erro, ou que não trouxe nenhum fornecedor, processa de novo. O que já foi concluído com fornecedores é recusado.",
+    ],
+  },
+  // Balancete e razão da Domínio (18/12/2026, FUN-1463).
+  {
+    chave: "contabil_balancete",
+    titulo: "Balancete e razão",
+    caminhos: ["/balancete-razao"],
+    resumo:
+      "Consulta o saldo e o razão de cada conta sem abrir a Domínio. O balancete e o razão do mês são exportados da Domínio, que continua sendo o livro oficial, e importados aqui por empresa e competência.",
+    secoes: [
+      {
+        titulo: "Como importar da Domínio",
+        passos: [
+          "Na Domínio, exporte o balancete do mês em PDF, Excel (.xlsx ou .xls), CSV ou TXT, e o razão em PDF, Excel ou TXT.",
+          "No Connect, escolha a empresa na faixa do topo e o mês no filtro de período.",
+          "Clique em “Importar da Domínio”, escolha se o arquivo é o “Balancete” ou o “Razão” e arraste o arquivo para a área de envio.",
+          "Clique em “Importar balancete” ou “Importar razão”. A janela diz quantas contas ou lançamentos entraram e quantas linhas ficaram de fora.",
+          "Importar de novo a mesma competência substitui o balancete ou o razão que estava. Um arquivo de outro mês é recusado, com o período que está nele.",
+        ],
+      },
+      {
+        titulo: "O que fica de fora da importação",
+        passos: [
+          "Em “Importações”, abra “Linhas não lidas” para ver cada linha que não entrou e o motivo: total ou título sem código de conta, valor que não é número, cabeçalho repetido.",
+          "No razão, o débito ou crédito sai da variação do saldo. A linha em que o saldo não fecha com o anterior fica de fora, com o lugar no arquivo.",
+          "Se o razão exportado tem mais de um mês, só entram os lançamentos da competência escolhida, e o saldo anterior de cada conta é o saldo depois do último lançamento de antes.",
+        ],
+      },
+      {
+        titulo: "Como consultar uma conta",
+        passos: [
+          "A lista mostra as contas do balancete com saldo anterior, débito, crédito e saldo atual. Sem balancete importado, as contas vêm do razão.",
+          "Use a busca para achar a conta pela classificação, pelo código reduzido ou por parte da descrição.",
+          "Clique em “Ver razão” na conta para ver os lançamentos do mês: data, lote, histórico, contrapartida, débito, crédito e saldo.",
+          "Clique na contrapartida para abrir o razão dela. Se os débitos e créditos do razão não batem com os do balancete, a tela avisa.",
+        ],
+      },
+      // As demonstrações ao cliente (18/12/2026, FUN-1467).
+      {
+        titulo: "Balanço, DRE, DFC e DLPA",
+        passos: [
+          "Na aba “Balancete”, as contas sintéticas saem somadas pela classificação. A sintética que o arquivo não trouxe aparece como “Calculada”; a que veio com valor diferente da soma das analíticas aparece em “Sintéticas que não batem com a soma”.",
+          "As abas “Balanço”, “DRE” e “DFC e DLPA” montam as demonstrações do balancete importado na competência. Sem balancete, elas ficam desabilitadas: o razão sozinho não basta.",
+          "O período é o do balancete: o saldo anterior é o começo e o saldo atual é o fim. Para a DRE do ano, importe o balancete exportado do ano inteiro.",
+          "O Balanço segue o plano padrão da Domínio (1.1 e 1.2 no Ativo; 2.1, 2.2 e 2.3 no Passivo e PL), e o nome do grupo vence o código. A linha da DRE sai do nome da conta ou do grupo acima dela; a conta que nenhum nome classifica entra em “Contas sem classificação na DRE”, com aviso.",
+          "A AV é a análise vertical (sobre o total do ativo, do passivo e PL ou da receita líquida). A AH compara com o último balancete importado antes desta competência.",
+          "A DFC e a DLPA precisam do saldo anterior e, a DFC, do grupo das disponibilidades no Ativo circulante. Quando falta, a aba diz o motivo.",
+          "“Baixar PDF” gera o PDF com a marca do escritório, a empresa, o período e a assinatura do contador do cadastro da empresa (dados do SPED). Sem contador cadastrado, a linha sai em branco.",
+          "“Enviar ao cliente” guarda o PDF na pasta Contábil da empresa nos Arquivos e abre um envio em rascunho com ele anexo. Confira e publique o envio: só aí o cliente vê no portal e a leitura passa a ser registrada.",
+        ],
+      },
     ],
   },
   // O SPED do Contábil (17/11/2026, melhoria-707): as frases que explicavam a

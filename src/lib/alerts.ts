@@ -1207,6 +1207,15 @@ export function startAlertScheduler(): void {
         if (r.abertas > 0) console.log("[gatilhos] tarefas abertas", r);
       })
       .catch((err) => console.error("[gatilhos] falha na passada", err));
+    // Transferência e chamado recebidos viram tarefa (18/12/2026, FUN-1472): o
+    // que chegou desde a última passada abre a tarefa, e a origem que fechou por
+    // outro caminho conclui a dela. Sem opção ligada, três consultas.
+    import("@/lib/kanban/origensRecebidasServidor")
+      .then(async ({ abrirTarefasRecebidas, concluirTarefasDasOrigensFechadas }) => ({ abertas: await abrirTarefasRecebidas(), concluidas: await concluirTarefasDasOrigensFechadas() }))
+      .then((r) => {
+        if (r.abertas > 0 || r.concluidas > 0) console.log("[abertura automática] transferências e chamados", r);
+      })
+      .catch((err) => console.error("[abertura automática] falha na passada", err));
     // Os envios ao cliente (22/10/2026): o agendado sai na hora marcada, e o
     // lembrete de não lido sai quando o prazo vence — cada um travado antes do
     // e-mail, então duas passadas juntas não mandam em dobro. Sem nada

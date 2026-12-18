@@ -53,6 +53,9 @@ export async function depois(c: Contexto, id: string, action: string, extra: Rec
     // O chamado que chegou ao setor vira tarefa no quadro com gatilho (02/12/2026,
     // funcionalidade-955) logo, sem esperar a passada de 15 min do agendador.
     import("@/lib/kanban/gatilhosServidor").then(({ rodarGatilhosDosQuadros }) => rodarGatilhosDosQuadros({ tenantId: c.ctx.tenantId, evento: "chamado.no_setor" })),
+    // A abertura automática do setor (18/12/2026, FUN-1472): o chamado que chegou
+    // vira tarefa, e o que fechou conclui a tarefa dele.
+    import("@/lib/kanban/origensRecebidasServidor").then(({ sincronizarChamadoNoQuadro }) => sincronizarChamadoNoQuadro(c.ctx.tenantId, id, c.ctx.userId)),
   ]);
 }
 // Apaga rascunhos abertos da própria pessoa e, depois do banco, os arquivos
