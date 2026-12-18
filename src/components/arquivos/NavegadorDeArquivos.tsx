@@ -22,7 +22,8 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { formatarBytes } from "@/lib/fileSize";
 import { formatInstantDateTime } from "@/lib/format";
-import type { LoteFeito, TipoDaAcao } from "@/lib/drive/lote";
+import { fraseDoLote, quantosNoLote, type LoteFeito, type TipoDaAcao } from "@/lib/drive/lote";
+import { moverEmLote } from "@/app/(app)/arquivos/loteActions";
 import { DA_PASTA, DO_ARQUIVO, alcanceDaSelecao, type LinhaDaArvore, type RaizDaArvore } from "@/lib/drive/arvore";
 import { ORDEM_DE_SEMPRE, parametrosDaOrdem, proximaOrdem, type ColunaDaPasta } from "@/lib/drive/ordem";
 import {
@@ -73,6 +74,7 @@ import {
   type DeApoio,
 } from "./LinhasDoNavegador";
 import { useArvoreDaLista } from "./useArvoreDaLista";
+import { FaixaDeSoltar, useArrastarNaLista, type DestinoDeSoltar, type ItensArrastados } from "./ArrastarNaLista";
 import { EnvioDeArquivos } from "./EnvioDeArquivos";
 import { useBaixarPastaEmZip } from "./BaixarPastaEmZip";
 import { BuscaDaPasta } from "./BuscaDaPasta";
@@ -187,6 +189,13 @@ const ONDE_TROCAR = "Para trocar, use “⋯ › Compartilhar”.";
  * - F1: as pastas também se marcam (para mover e baixar em .zip), a barra do
  *   lote toma o lugar da barra do casco enquanto há seleção, e cada linha tem
  *   "Baixar" e "⋯" ao passar o mouse.
+ *
+ * Desde 18/12/2026 (MEL-1477, fase 2):
+ * - E1: a setinha ▸ abre a pasta na própria lista (./useArvoreDaLista.ts), e a
+ *   seleção junta itens de pastas diferentes;
+ * - G1: arrastar arquivos do computador para a lista (ou para uma pasta dela)
+ *   envia, e arrastar uma linha para uma pasta move, com "Desfazer"
+ *   (./ArrastarNaLista.tsx).
  */
 export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }: Props) {
   const router = useRouter();
@@ -195,7 +204,8 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
-  const [enviando, setEnviando] = useState(false);
+  // O envio numa janela: pelo botão (a pasta aberta) ou soltando arquivos na lista (G1), em qualquer pasta dela.
+  const [envio, setEnvio] = useState<(DestinoDeSoltar & { soltos?: File[]; vez: number }) | null>(null);
   const [subindo, setSubindo] = useState(false);
 
   const { pasta, podeMexer } = dados;
@@ -385,7 +395,8 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
       nivel: l.nivel,
       aberta: l.aberta,
       seta: l.expansivel ? <SetaDaPasta nome={p.nome} aberta={l.aberta} onAlternar={() => arvore.alternar(p.id)} /> : <SemSeta />,
-      linha: atributosDaLinha(l),
+      linha: comArrastar(l),
+      alvo: arrastar.alvoId === p.id,
       onRenomear: () => abrir({ tipo: "renomearPasta", pasta: p }),
       onMover: () => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: l.paiId } }),
       // A pasta aberta leva a subpasta ao portal quando ela mesma está lá, ou quando a de cima dela está.
@@ -404,7 +415,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
     mostrarCliente: naEmpresa && l.clienteVe,
     nivel: l.nivel,
     seta: <SemSeta />,
-    linha: atributosDaLinha(l),
+    linha: comArrastar(l),
     notaSigilosa,
     onNotaSigilosa: (modo: "ver" | "editar") => abrir({ tipo: "notaSigilosa", arquivo: a, modo }),
     onRenomear: () => abrir({ tipo: "renomearArquivo", arquivo: a }),
@@ -440,6 +451,34 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
     };
   };
   const doConnect = naEmpresa && !pasta ? enderecoDaPasta(base, "do-connect") : null;
+
+  // Arrastar e soltar (G1). Mover arrastando é o lote sem a prévia: o que não
+  // pode ir fica onde está (a frase conta), e a faixa do lote traz o "Desfazer".
+  function moverArrastando(destino: DestinoDeSoltar, itens: ItensArrastados) {
+    if (!pasta) return;
+    startTransition(async () => {
+      const r = await moverEmLote(pasta.id, itens.arquivos, destino.id, itens.pastas).catch(() => ({ error: "Não deu para falar com o Connect. Tente de novo." }));
+      if ("error" in r) {
+        toast.error(r.error);
+        return;
+      }
+      const ficaram = itens.arquivos.length + itens.pastas.length - quantosNoLote(r.feito);
+      const resto = ficaram > 0 ? ` ${ficaram === 1 ? "1 item ficou onde estava" : `${ficaram} itens ficaram onde estavam`}.` : "";
+      setEscolhidos(new Set());
+      setLote({ feito: r.feito, frase: fraseDoLote(r.feito, dados.destinos.find((d) => d.id === destino.id)?.rotulo ?? destino.nome) + resto });
+      router.refresh();
+    });
+  }
+  const arrastar = useArrastarNaLista({
+    pastaAberta: !busca && pasta && podeMexer ? { id: pasta.id, nome: pasta.nome, clienteVe: naEmpresa && (aPastaNoPortal || pasta.enviados) } : null,
+    moverLinhas: comSelecao,
+    escolhidos,
+    onde: arvore.onde,
+    aoSoltarArquivos: (destino, soltos) => setEnvio({ ...destino, clienteVe: naEmpresa && destino.clienteVe, soltos, vez: Date.now() }),
+    aoMover: moverArrastando,
+  });
+  const comArrastar = (l: LinhaDaArvore) => (l.tipo === "pasta" || l.tipo === "arquivo" ? { ...atributosDaLinha(l), ...arrastar.daLinha(l) } : atributosDaLinha(l));
+
   const alcance = totalDePaginas(dados.paginacao) > 1 ? "nesta página" : alcanceDaSelecao(escolhidos, arvore.onde) ?? undefined;
 
   return (
@@ -454,7 +493,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
           }}
         />
       )}
-      <section className="c41-casco" aria-label={pasta ? `Pasta ${pasta.nome}` : rotuloDaRaiz}>
+      <section className="c41-casco" aria-label={pasta ? `Pasta ${pasta.nome}` : rotuloDaRaiz} {...(busca ? {} : arrastar.daSecao)}>
         <BarraDoCasco className="flex-col justify-center">
           {escolhidos.size > 0 ? (
             <BulkActionBar
@@ -504,7 +543,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
               )}
               {novaPasta}
               {comPastaAberta && podeMexer && (
-                <Button type="button" size="sm" onClick={() => setEnviando(true)}>
+                <Button type="button" size="sm" onClick={() => setEnvio({ id: pasta.id, nome: pasta.nome, clienteVe: naEmpresa && aPastaNoPortal, vez: Date.now() })}>
                   <Upload size={14} aria-hidden /> Enviar arquivos
                 </Button>
               )}
@@ -605,6 +644,7 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
           </>
           )}
         </BarraDoCasco>
+        {!busca && <FaixaDeSoltar alvo={arrastar.alvo} />}
 
         {busca ? (
           <ResultadosDaBusca busca={busca} base={base} />
@@ -673,17 +713,18 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
 
       {/* Enviar arquivos numa janela no centro (06/12/2026, MEL-1139): era uma
           seção que abria entre a barra e a lista. Não fecha no meio do envio. */}
-      {pasta && podeMexer && (
+      {envio && (
         <Modal
-          open={enviando}
+          key={envio.vez}
+          open
           onClose={() => {
-            if (!subindo) setEnviando(false);
+            if (!subindo) setEnvio(null);
           }}
-          title={`Enviar arquivos para “${pasta.nome}”`}
+          title={`Enviar arquivos para “${envio.nome}”`}
           maxWidth="max-w-lg"
         >
           <div className="flex flex-col gap-3">
-            {aPastaNoPortal && (
+            {envio.clienteVe && (
               <span className="self-start">
                 <Selo tom="marca" icone={<Eye />}>
                   O cliente vê o que for enviado aqui
@@ -692,15 +733,16 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, antes, busca }:
             )}
             <EnvioDeArquivos
               url="/api/arquivos/enviar"
-              campos={{ pastaId: pasta.id }}
+              campos={{ pastaId: envio.id }}
               tamanhoMaximo={dados.tamanhoMaximo}
+              soltos={envio.soltos}
               rotuloDoCancelar="Cancelar"
               onEnviando={setSubindo}
-              onCancelar={() => setEnviando(false)}
+              onCancelar={() => setEnvio(null)}
               onTerminou={(ids, falhas) => {
-                if (ids.length > 0) toast.success(ids.length === 1 ? "Arquivo enviado." : `${ids.length} arquivos enviados.`);
+                if (ids.length > 0) toast.success(ids.length === 1 ? `Arquivo enviado para “${envio.nome}”.` : `${ids.length} arquivos enviados para “${envio.nome}”.`);
                 // Com falha, a janela fica aberta mostrando qual arquivo deu erro.
-                if (falhas === 0) setEnviando(false);
+                if (falhas === 0) setEnvio(null);
                 router.refresh();
               }}
             />

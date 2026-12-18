@@ -160,6 +160,21 @@ export function alcanceDaSelecao(escolhidos: Iterable<string>, onde: ReadonlyMap
   return pastas.size > 1 ? `em ${pastas.size} pastas` : null;
 }
 
+/**
+ * A pasta `destinoId` recebe o que está sendo arrastado da lista (18/12/2026,
+ * MEL-1477, G1)? Não quando é uma das pastas arrastadas, fica dentro de uma
+ * delas (subindo pelo `onde`) ou já tem todos os itens.
+ */
+export function podeReceberArrastados(destinoId: string, chaves: ReadonlySet<string>, onde: ReadonlyMap<string, string | null>): boolean {
+  if (chaves.size === 0) return false;
+  const vistas = new Set<string>();
+  for (let id: string | null | undefined = destinoId; id && !vistas.has(id); id = onde.get(DA_PASTA + id)) {
+    vistas.add(id);
+    if (chaves.has(DA_PASTA + id)) return false;
+  }
+  return ![...chaves].every((k) => onde.get(k) === destinoId);
+}
+
 /** Quantas pastas abertas a sessão guarda por empresa: o resto é esquecido, das mais antigas. */
 export const MAXIMO_DE_ABERTAS = 100;
 

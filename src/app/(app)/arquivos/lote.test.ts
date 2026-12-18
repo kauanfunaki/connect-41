@@ -203,6 +203,18 @@ describe("o lote com itens de pastas diferentes", () => {
     expect([de("1").folderId, de("n2").folderId, doze.parentId]).toEqual(["origem", "2026", "2026"]);
   });
 
+  // Arrastar para uma pasta (G1) é o mover do lote sem a prévia.
+  it("arrastar a seleção: o que não pode ir fica, o resto vai, e o desfazer volta", async () => {
+    (m.pastas as PastaDoDrive[]).push(pasta("Modelo", { parentId: "origem", systemKey: "modelo:y" }));
+    const r = await moverEmLote("origem", ["2", "n1"], "destino", ["Modelo"]);
+    if ("error" in r) throw new Error(r.error);
+    // O "b.pdf" já existe no destino; a pasta do modelo não muda de lugar.
+    expect(r.feito).toEqual({ tipo: "mover", pastaId: "origem", destinoId: "destino", ids: ["n1"], origens: { n1: "12" } });
+    expect(m.logAudit.mock.calls[0][0]).toMatchObject({ action: "drive.batch_move", metadata: { total: 1 } });
+    expect(await desfazerLote(r.feito)).toEqual({ ok: true, aviso: null });
+    expect([de("n1").folderId, de("2").folderId]).toEqual(["12", "origem"]);
+  });
+
   it("a prévia diz o que vai junto com a pasta marcada", async () => {
     const r = await verPreviaDoLote("origem", ["n1"], { tipo: "mover", destinoId: "destino" }, ["2026"]);
     if ("error" in r) throw new Error(r.error);

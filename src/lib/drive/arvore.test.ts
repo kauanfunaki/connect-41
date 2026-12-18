@@ -6,6 +6,7 @@ import {
   ondeEstaCadaItem,
   pastasCarregadas,
   pastasParaCarregar,
+  podeReceberArrastados,
   type EstadoDaPasta,
   type RaizDaArvore,
 } from "./arvore";
@@ -119,6 +120,28 @@ describe("a seleção entre pastas", () => {
     const onde = ondeEstaCadaItem(raiz, estados);
     expect(alcanceDaSelecao(["a:a", "a:solto"], onde)).toBe("em 2 pastas");
     expect(alcanceDaSelecao(["a:solto", "p:2026"], onde)).toBeNull();
+  });
+});
+
+// Arrastar uma linha para uma pasta (MEL-1477, G1).
+describe("podeReceberArrastados", () => {
+  const onde = new Map<string, string | null>([
+    ["p:2026", "fiscal"],
+    ["p:12", "2026"],
+    ["a:a", "12"],
+    ["p:2025", "fiscal"],
+    ["a:b", "fiscal"],
+  ]);
+  it("recebe numa pasta de fora do que se arrasta", () => {
+    expect(podeReceberArrastados("2025", new Set(["a:a", "p:12"]), onde)).toBe(true);
+  });
+  it("não põe a pasta nela mesma nem dentro de uma de dentro", () => {
+    expect(podeReceberArrastados("2026", new Set(["p:2026"]), onde)).toBe(false);
+    expect(podeReceberArrastados("12", new Set(["p:2026", "a:b"]), onde)).toBe(false);
+  });
+  it("não move para onde tudo já está, nem sem nada", () => {
+    expect(podeReceberArrastados("12", new Set(["a:a"]), onde)).toBe(false);
+    expect(podeReceberArrastados("12", new Set(), onde)).toBe(false);
   });
 });
 

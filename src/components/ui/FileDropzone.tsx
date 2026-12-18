@@ -52,6 +52,30 @@ const COR_POR_EXT: Record<string, string> = {
 };
 
 /**
+ * A conferência de formato e tamanho de quem escolhe arquivos: os aceitos e,
+ * para cada recusado, a frase do porquê. A mesma da área e de quem recebe
+ * arquivos soltos em outro lugar da tela (a lista dos Arquivos, 18/12/2026,
+ * MEL-1477, G1).
+ */
+export function peneirarArquivos(lista: FileList | readonly File[] | null, accept: string, maxSizeMb: number): { aceitos: File[]; problemas: string[] } {
+  const aceitos: File[] = [];
+  const problemas: string[] = [];
+  for (const file of Array.from(lista ?? [])) {
+    if (!aceitaArquivo(file.name, accept)) {
+      problemas.push(`${file.name}: formato não aceito`);
+      continue;
+    }
+    if (file.size > maxSizeMb * 1024 * 1024) {
+      // Dizer o tamanho do arquivo junto do limite evita a segunda pergunta.
+      problemas.push(`${file.name}: ${formatarBytes(file.size)}, acima do limite de ${maxSizeMb} MB`);
+      continue;
+    }
+    aceitos.push(file);
+  }
+  return { aceitos, problemas };
+}
+
+/**
  * Área de upload com arrastar-e-soltar, fila e progresso.
  *
  * Substitui o `<input type="file">` cru, que mostrava "Nenhum arquivo
@@ -83,22 +107,7 @@ export function FileDropzone({
 
   function peneirar(lista: FileList | File[] | null) {
     if (!lista) return;
-    const aceitos: File[] = [];
-    const problemas: string[] = [];
-
-    for (const file of Array.from(lista)) {
-      if (!aceitaArquivo(file.name, accept)) {
-        problemas.push(`${file.name}: formato não aceito`);
-        continue;
-      }
-      if (file.size > maxSizeMb * 1024 * 1024) {
-        // Dizer o tamanho do arquivo junto do limite evita a segunda pergunta.
-        problemas.push(`${file.name}: ${formatarBytes(file.size)}, acima do limite de ${maxSizeMb} MB`);
-        continue;
-      }
-      aceitos.push(file);
-    }
-
+    const { aceitos, problemas } = peneirarArquivos(lista, accept, maxSizeMb);
     setRecusados(problemas);
     if (aceitos.length > 0) onAdicionar(multiple ? aceitos : aceitos.slice(0, 1));
   }
