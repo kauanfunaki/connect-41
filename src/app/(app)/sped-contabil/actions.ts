@@ -5,7 +5,6 @@
 // enfileira no motor, que gera. Cada ação confere o módulo no nível `agir` e
 // que a empresa é do escritório — 404 de fora, nunca 403.
 
-import ExcelJS from "exceljs";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -14,11 +13,12 @@ import { getAuthContext, type AuthContext } from "@/lib/auth/context";
 import { podeExcluir, SO_ADMIN_EXCLUI } from "@/lib/auth/papeis";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { logAudit } from "@/lib/audit";
-import { parseCsv } from "@/lib/csv";
 import { empresaContabilVisivel, painelDoContabil, type EmpresaDoContabil } from "@/lib/contabil/servidor";
 import { regraContabilSchema, conferirImportacao, dadosPersistidosDaRegra, type PreviaDeRegras } from "@/lib/contabil/regras";
 import { sugestaoEmLote } from "@/lib/contabil/sugestoesEmLote";
 import { lerPlanoDeContas } from "@/lib/contabil/plano";
+import { linhasDoArquivo } from "@/lib/contabil/planilhaDoArquivo";
+import { importarPlanoDaDominio } from "@/lib/contabil/razao/servidor";
 import { chaveSchema, doErro, prepararEscrita, recusa, recusado, type ResultadoDoMotor } from "@/lib/fiscal/motor/acoes";
 import { estabelecimentosDaRaiz } from "@/lib/fiscal/motor/servidor";
 import { corpoDeExecucao } from "@/lib/fiscal/previa/doMotor";
@@ -246,30 +246,6 @@ export async function reativarRegra(entrada: unknown): Promise<ResultadoDoContab
   return { ok: true, mensagem: "Regra reativada." };
 }
 
-async function linhasDoArquivo(arquivo: File): Promise<string[][]> {
-  const bytes = Buffer.from(await arquivo.arrayBuffer());
-  if (/\.csv$|\.txt$/i.test(arquivo.name)) {
-    // A Domínio exporta em Windows-1252; UTF-8 inválido cai para Latin-1.
-    const utf8 = bytes.toString("utf8");
-    const { headers, rows } = parseCsv(utf8.includes("�") ? bytes.toString("latin1") : utf8);
-    return [headers, ...rows];
-  }
-  const livro = new ExcelJS.Workbook();
-  await livro.xlsx.load(bytes as unknown as ArrayBuffer);
-  const aba = livro.worksheets[0];
-  const linhas: string[][] = [];
-  aba?.eachRow({ includeEmpty: false }, (linha) => {
-    linhas.push((linha.values as unknown[]).slice(1).map((v) => {
-      if (v === null || v === undefined) return "";
-      if (v instanceof Date) return v.toISOString().slice(0, 10);
-      if (typeof v === "object" && "result" in (v as object)) return String((v as { result: unknown }).result ?? "");
-      if (typeof v === "object" && "richText" in (v as object)) return (v as { richText: { text: string }[] }).richText.map((r) => r.text).join("");
-      return String(v);
-    }));
-  });
-  return linhas;
-}
-
 /** Substitui o plano de contas da empresa base pelo da planilha exportada da Domínio. */
 export async function carregarPlano(formData: FormData): Promise<ResultadoDoContabil> {
   const a = await abrir(formData.get("empresa"));
@@ -289,15 +265,8 @@ export async function carregarPlano(formData: FormData): Promise<ResultadoDoCont
   const { tenantId, userId } = a.ctx;
   const companyId = a.empresa.baseId;
   const contas = leitura.contas;
-  await getPrisma().$transaction([
-    getPrisma().contabilConta.deleteMany({ where: { tenantId, companyId } }),
-    getPrisma().contabilConta.createMany({ data: contas.map((c) => ({ tenantId, companyId, ...c })) }),
-    getPrisma().contabilModelo.upsert({
-      where: { companyId },
-      create: { tenantId, companyId, planoCarregadoEm: new Date(), updatedById: userId },
-      update: { planoCarregadoEm: new Date(), updatedById: userId },
-    }),
-  ]);
+  // Desde 18/12/2026 (MEL-894) a carga vai também para o plano único do razão próprio.
+  await importarPlanoDaDominio(tenantId, companyId, userId, contas);
   await logAudit({ tenantId, userId, action: "contabil.plano.carregado", entityType: "ContabilModelo", entityId: companyId, metadata: { arquivo: arquivo.name, contas: contas.length, ignoradas: leitura.ignoradas } });
   revalidatePath(CAMINHO);
   return { ok: true, mensagem: `${contas.length} contas carregadas${leitura.ignoradas ? `; ${leitura.ignoradas} linhas sem código ficaram de fora` : ""}.` };

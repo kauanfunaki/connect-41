@@ -3073,6 +3073,11 @@ model Company {
   contabilRegras           ContabilRegra[]
   contabilContas           ContabilConta[]
   contabilModelo           ContabilModelo?
+  contabilPlano            ContabilPlano?
+  contabilPlanoContas      ContabilPlanoConta[]
+  contabilHistoricosPadrao ContabilHistoricoPadrao[]
+  contabilLancamentosPadrao ContabilLancamentoPadrao[]
+  contabilLotes            ContabilLote[]
   contabilContasSaida      ContabilContaSaida[]
   contabilCfopContas       ContabilCfopConta[]
   contabilDocumentosPagamento ContabilDocumentoPagamento[]
@@ -6829,6 +6834,141 @@ model ContabilModelo {
 
   @@index([tenantId])
   @@map("contabil_modelos")
+}
+
+// ─── Razão próprio do Contábil (18/12/2026, MEL-894 e FUN-893) ──────────────
+//
+// O plano de contas único da empresa base (a matriz, como o de-para) e o razão
+// lançado no Connect. Até o fim dos testes dos setores (janeiro/2027) a Domínio
+// segue recebendo tudo pela exportação do período (src/lib/contabil/razao).
+
+/// A máscara do plano da empresa base ("9.9.9.99.9999") e quando o plano veio da Domínio.
+model ContabilPlano {
+  id          String    @id @default(uuid())
+  tenantId    String
+  companyId   String    @unique
+  mascara     String    @default("9.9.9.99.9999") @db.VarChar(40)
+  importadoEm DateTime?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("contabil_planos")
+}
+
+/// Uma conta do plano único. Conta não se apaga: inativa (com a data "a partir de"),
+/// porque o razão aponta para ela.
+model ContabilPlanoConta {
+  id            String    @id @default(uuid())
+  tenantId      String
+  companyId     String
+  /// "1.1.1.01.0001", conferida contra a máscara.
+  classificacao String    @db.VarChar(40)
+  /// O código reduzido da Domínio; sem ele a conta não sai na exportação.
+  reduzido      String?   @db.VarChar(20)
+  descricao     String    @db.VarChar(200)
+  analitica     Boolean   @default(true)
+  /// "D" devedora, "C" credora.
+  natureza      String    @default("D") @db.Char(1)
+  ativa         Boolean   @default(true)
+  /// A data a partir de quando vale a situação (ativa ou inativa).
+  situacaoDesde DateTime? @db.Date
+  nivel         Int
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  partidas ContabilPartida[]
+
+  @@unique([companyId, classificacao])
+  @@index([tenantId, companyId, reduzido])
+  @@map("contabil_plano_contas")
+}
+
+/// Histórico padrão: código e texto com variáveis ({data}, {mes}, {documento}, {complemento}).
+model ContabilHistoricoPadrao {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  codigo      Int
+  texto       String   @db.VarChar(300)
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, codigo])
+  @@index([tenantId])
+  @@map("contabil_historicos_padrao")
+}
+
+/// Lançamento padrão: o modelo de um lote, com as partidas em JSON (conta, D/C, valor opcional, histórico).
+model ContabilLancamentoPadrao {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  nome        String   @db.VarChar(120)
+  partidas    Json
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, nome])
+  @@index([tenantId])
+  @@map("contabil_lancamentos_padrao")
+}
+
+/// Um lote do razão: a data e as partidas, com soma dos débitos igual à dos créditos.
+/// Mora na empresa lançada (não na base): cada filial tem o seu razão.
+model ContabilLote {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  /// Sequência por empresa, como o número do lote da Domínio.
+  numero      Int
+  data        DateTime @db.Date
+  origem      String   @default("manual") @db.VarChar(20)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  partidas ContabilPartida[]
+
+  @@unique([companyId, numero])
+  @@index([tenantId, companyId, data])
+  @@map("contabil_lotes")
+}
+
+model ContabilPartida {
+  id              String   @id @default(uuid())
+  tenantId        String
+  loteId          String
+  contaId         String
+  ordem           Int
+  /// "D" ou "C".
+  natureza        String   @db.Char(1)
+  valor           Decimal  @db.Decimal(15, 2)
+  /// A data do lote, repetida para a consulta do razão por conta e período.
+  data            DateTime @db.Date
+  historicoCodigo Int?
+  historico       String   @db.VarChar(500)
+  centroCusto     String?  @db.VarChar(40)
+  filial          String?  @db.VarChar(10)
+
+  lote  ContabilLote       @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  conta ContabilPlanoConta @relation(fields: [contaId], references: [id], onDelete: Cascade)
+
+  @@index([contaId, data])
+  @@index([loteId])
+  @@map("contabil_partidas")
 }
 
 // ─── Pagamentos sem nota (passo 5 do motor, 03/11/2026) ─────────────────────
