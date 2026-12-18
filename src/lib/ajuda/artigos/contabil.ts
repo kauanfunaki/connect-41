@@ -374,4 +374,36 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "Nenhum e-mail sai com o lote: o cliente vê a carta em Envios, no portal.",
     ],
   },
+  {
+    chave: "contabil_conciliacao_contas",
+    titulo: "Conciliação de contas",
+    caminhos: ["/conciliacao-de-contas"],
+    resumo:
+      "Concilia o Razão da conta de clientes, com o recebimento abatendo o título mais antigo em aberto, e as outras contas patrimoniais, com o saldo do Razão contra o valor do suporte.",
+    secoes: [
+      {
+        titulo: "Como conciliar os clientes",
+        passos: [
+          "Escolha a empresa na faixa “Trabalhando em” e fique na aba “Clientes”.",
+          "Arraste o Razão analítico das contas de clientes (PDF, .xlsx ou .xls, até 10 MB) para a área de envio.",
+          "Clique em “Conciliar”. Cada recebimento abate o título mais antigo em aberto do cliente; o que sobra aparece em “títulos em aberto”.",
+          "Confira as divergências em amarelo: total do Razão que não bate com os lançamentos, saldo da conta diferente da soma dos títulos em aberto e cliente com recebido a mais.",
+        ],
+      },
+      {
+        titulo: "Como conciliar as outras contas",
+        passos: [
+          "Abra a aba “Outras contas”, escolha a competência e clique em “Aplicar”.",
+          "Clique em “Incluir conta” e informe a conta, a descrição, o saldo do Razão, o valor do suporte e de onde ele vem (extrato, relatório, inventário).",
+          "A tabela mostra a diferença (Razão menos suporte) e marca “Conciliada” quando ela é zero.",
+        ],
+      },
+    ],
+    dicas: [
+      "A conciliação de clientes não fica gravada: é a conferência do arquivo enviado. Guarde o Razão para refazer.",
+      "O saldo anterior não vira título: se o saldo da conta não bate com os títulos em aberto, confira o saldo anterior e os recebimentos sem título.",
+      "Saldo credor vai com sinal de menos.",
+      "A leitura do Razão em PDF é só pelas colunas, sem IA.",
+    ],
+  },
 ];

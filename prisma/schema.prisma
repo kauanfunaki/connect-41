@@ -3160,6 +3160,8 @@ model Company {
   limitesDeLucro        DistribuicaoLucroLimite[]
   /// As cartas de responsabilidade da administração, uma por exercício (18/12/2026, FUN-1468).
   cartasDeResponsabilidade CartaResponsabilidade[]
+  /// A conciliação das contas patrimoniais: saldo do Razão × suporte (18/12/2026, FUN-1471).
+  conciliacoesDeConta   ConciliacaoConta[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -16830,4 +16832,32 @@ model CartaResponsabilidade {
   @@unique([companyId, exercicio])
   @@index([tenantId, exercicio])
   @@map("cartas_de_responsabilidade")
+}
+
+/// A conciliação de uma conta patrimonial numa competência (18/12/2026,
+/// FUN-1471): o saldo do Razão, o valor do suporte (extrato, relatório,
+/// inventário) e, na tela, a diferença.
+model ConciliacaoConta {
+  id              String   @id @default(uuid())
+  tenantId        String
+  companyId       String
+  /// "AAAA-MM"
+  competencia     String   @db.VarChar(7)
+  /// O código da conta (reduzido ou classificação).
+  conta           String   @db.VarChar(30)
+  descricao       String   @db.VarChar(180)
+  saldoRazao      Decimal  @db.Decimal(14, 2)
+  valorSuporte    Decimal  @db.Decimal(14, 2)
+  /// De onde vem o valor do suporte ("extrato do banco", "relatório de estoque").
+  suporte         String?  @db.VarChar(180)
+  observacao      String?  @db.VarChar(500)
+  atualizadoPorId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, competencia, conta])
+  @@index([tenantId, companyId, competencia])
+  @@map("conciliacoes_de_conta")
 }

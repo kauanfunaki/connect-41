@@ -416,6 +416,13 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "FileSignature", group: "Documentos", menuDireto: true,
   },
   {
+    // A conciliação de contas (18/12/2026, FUN-1471): clientes pelo Razão, com o
+    // motor FIFO do ConcilPro no sentido do cliente, e as outras contas patrimoniais.
+    code: "contabil_conciliacao_contas", label: "Conciliação de contas", sectorCode: "contabil",
+    description: "Concilia o Razão de clientes (o recebimento abate o título mais antigo) e as contas patrimoniais contra o suporte, com a diferença",
+    defaultEnabled: false, icon: "ArrowLeftRight", group: "Conferência", menuDireto: true,
+  },
+  {
     code: "tech_controle_interno", label: "Controle interno", sectorCode: "tech",
     description: "Lista, Kanban, histórico e resumo por pessoa dos bugs, melhorias e próximos passos da equipe Tech",
     defaultEnabled: false, icon: "ClipboardList", group: "Desenvolvimento", menuDireto: true, fixedSector: true,
@@ -1442,6 +1449,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   contabil_imobilizado: "/imobilizado",
   contabil_lucros: "/distribuicao-de-lucros",
   contabil_carta: "/carta-de-responsabilidade",
+  contabil_conciliacao_contas: "/conciliacao-de-contas",
   tech_controle_interno: "/controle-interno",
   tech_ceci: "/ceci",
   tech_github_contributions: "/produtividade",
