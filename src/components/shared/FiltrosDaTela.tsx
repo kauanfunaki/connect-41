@@ -7,6 +7,7 @@ import { EtiquetaRemovivel } from "@/components/ui/EtiquetaRemovivel";
 import { FilterButton } from "@/components/ui/FilterButton";
 import { Popover } from "@/components/ui/Popover";
 import { Input } from "@/components/ui/Input";
+import { CampoData } from "@/components/ui/CampoData";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useNavegarSemRecarregar } from "@/components/shared/NavegacaoSemRecarregar";
@@ -57,7 +58,38 @@ export type CampoDeFiltro = {
    * a raiz no motor do SPED tira o estabelecimento, que era da raiz anterior.
    */
   tambemTira?: string[];
+  /**
+   * O campo digitado (18/12/2026, MEL-1473, lote 4; era o MEL-1116): `"texto"`
+   * (emitente, CNPJ, chave de acesso, faixa de valor), `"data"` (de, até). No
+   * painel, à direita, vem o campo no lugar da lista de opções; a etiqueta mostra
+   * o que foi digitado (a data em dd/mm/aaaa). Na URL, aplica com Enter ou ao
+   * sair do campo; no modo `local`, a cada tecla, como a busca. `opcoes` vai vazio.
+   */
+  tipo?: "lista" | "texto" | "data";
+  /** O exemplo dentro do campo digitado ("Nome ou CNPJ", "0,00"). */
+  placeholder?: string;
 };
+
+/**
+ * O filtro em estado da tela, fora da URL (18/12/2026, MEL-1473, lote 4; era o
+ * MEL-1116): o quadro de tarefas, a conciliação do Contábil Core, o banco de
+ * questões da Academia. O painel, as etiquetas e o "Limpar filtros" são os
+ * mesmos; só muda quem guarda o valor. A chave de cada campo é a do objeto
+ * `valores` (o vazio é "sem filtro").
+ */
+export type FiltroLocal = {
+  valores: Record<string, string | undefined>;
+  aoMudar: (chave: string, valor: string) => void;
+};
+
+/** O valor digitado como sai na etiqueta: a data em dd/mm/aaaa, o resto como veio. */
+export function rotuloDoDigitado(tipo: CampoDeFiltro["tipo"], valor: string): string {
+  if (tipo === "data") {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  }
+  return valor;
+}
 
 /**
  * A situação da lista em abas no topo do painel (07/12/2026, Notion 07/12
@@ -156,6 +188,8 @@ type CampoDoPainel = {
   escolher: (valor: string) => void;
   /** Coluna da tabela: só no computador, como a tabela. */
   daColuna: boolean;
+  tipo: "lista" | "texto" | "data";
+  placeholder?: string;
 };
 
 type Carregado = { consulta: string; opcoes: OpcaoDeFiltro[] } | { consulta: string; erro: string };
@@ -191,6 +225,7 @@ export function FiltrosDaTela({
   maximoDeEtiquetas,
   recolherEtiquetas,
   seNaoHouverPainel = false,
+  local,
 }: {
   campos: CampoDeFiltro[];
   /** As abas de situação no topo do painel. Ver `SituacaoDaLista`. */
@@ -212,6 +247,8 @@ export function FiltrosDaTela({
   /** O painel que o casco põe sozinho, só com as colunas da tabela: some quando
    *  a tela já pôs o próprio `FiltrosDaTela` no mesmo casco. */
   seNaoHouverPainel?: boolean;
+  /** O filtro em estado da tela, sem URL. Ver `FiltroLocal`. */
+  local?: FiltroLocal;
 }) {
   const pathname = usePathname();
   const paramsDaUrl = useSearchParams();
@@ -277,11 +314,24 @@ export function FiltrosDaTela({
   }
 
   // O valor de cada campo, com o padrão escrito na URL lido como vazio.
-  const valor = (c: CampoDeFiltro) => valorDoCampo(c, params.get(c.chave));
+  const lido = (chave: string) => (local ? (local.valores[chave] ?? null) : params.get(chave));
+  const valor = (c: CampoDeFiltro) => valorDoCampo(c, lido(c.chave));
+  // Escolher um valor: no modo local, o estado da tela; senão, a URL.
+  const mudar = (c: Pick<CampoDeFiltro, "chave" | "tambemTira">, v: string) => {
+    if (!local) return aplicar(hrefCom(c.chave, v, c.tambemTira));
+    local.aoMudar(c.chave, v);
+    for (const k of c.tambemTira ?? []) local.aoMudar(k, "");
+  };
+  const tirarTodosDaTela = () => {
+    if (!local) return aplicar(hrefSemFiltros());
+    for (const c of campos) if (lido(c.chave)) mudar(c, "");
+    if (situacao && lido(situacao.chave)) local.aoMudar(situacao.chave, "");
+  };
 
   function rotuloDoValor(c: CampoDeFiltro, opcoes: OpcaoDeFiltro[]) {
     const v = valor(c);
     if (!v) return c.padrao !== undefined ? (opcoes.find((o) => o.value === c.padrao)?.label ?? c.vazioLabel ?? "Todos") : (c.vazioLabel ?? "Todos");
+    if (c.tipo === "texto" || c.tipo === "data") return rotuloDoDigitado(c.tipo, v);
     return opcoes.find((o) => o.value === v)?.label ?? c.rotuloDoValor ?? v;
   }
 
@@ -290,7 +340,7 @@ export function FiltrosDaTela({
     ...campos.map((c): CampoDoPainel => {
       const carregado = c.carregarOpcoes ? carregados[c.chave] : undefined;
       const atual = carregado && carregado.consulta === consulta ? carregado : undefined;
-      const opcoes = !c.carregarOpcoes ? c.opcoes : atual && "opcoes" in atual ? atual.opcoes : null;
+      const opcoes = !c.carregarOpcoes ? (c.opcoes ?? []) : atual && "opcoes" in atual ? atual.opcoes : null;
       return {
         chave: c.chave,
         rotulo: c.rotulo,
@@ -300,8 +350,10 @@ export function FiltrosDaTela({
         doPainel: (o) => opcoesDoPainel(c, o),
         valor: valor(c),
         rotuloDoValor: rotuloDoValor(c, opcoes ?? []),
-        escolher: (v) => aplicar(hrefCom(c.chave, v, c.tambemTira)),
+        escolher: (v) => mudar(c, v),
         daColuna: false,
+        tipo: c.tipo ?? "lista",
+        placeholder: c.placeholder,
       };
     }),
     ...(colunas?.campos ?? [])
@@ -320,6 +372,7 @@ export function FiltrosDaTela({
           rotuloDoValor: v ? (opcoes.find((o) => o.value === v)?.label ?? v) : "Todos",
           escolher: (novo) => colunas!.definir(c.chave, novo ? (novo === VAZIO_DA_COLUNA ? VAZIO : novo) : null),
           daColuna: true,
+          tipo: "lista",
         };
       }),
   ];
@@ -331,7 +384,7 @@ export function FiltrosDaTela({
   const opcoesVisiveis = !campo?.opcoes ? [] : termo ? campo.opcoes.filter((o) => o.label.toLowerCase().includes(termo)) : campo.opcoes;
 
   // A aba da situação: a de valor vazio é o padrão.
-  const valorDaSituacao = situacao ? (params.get(situacao.chave) ?? "") : "";
+  const valorDaSituacao = situacao ? (lido(situacao.chave) ?? "") : "";
   const abaDaSituacao = situacao?.abas.find((a) => a.value === valorDaSituacao) ?? situacao?.abas.find((a) => a.value === "");
   const situacaoLigada = !!situacao && !!abaDaSituacao && abaDaSituacao.value !== "";
 
@@ -354,9 +407,11 @@ export function FiltrosDaTela({
   ];
   const tirar = (chave: string) => {
     const c = campos.find((x) => x.chave === chave);
-    aplicar(hrefCom(chave, "", c?.tambemTira));
+    if (c) mudar(c, "");
+    else if (local) local.aoMudar(chave, "");
+    else aplicar(hrefCom(chave, ""));
   };
-  const recorte: RecorteDaBarra = { etiquetas: dados, query: queryVisivel, tirar, tirarTodos: () => aplicar(hrefSemFiltros()) };
+  const recorte: RecorteDaBarra = { etiquetas: dados, query: queryVisivel, tirar, tirarTodos: tirarTodosDaTela };
   const recolhidas = recolherEtiquetas?.(queryVisivel) ?? false;
   // Com teto (04/12/2026, MEL-1050), a barra tem tamanho máximo: as primeiras
   // ficam à vista e o resto vai para o "+N".
@@ -422,7 +477,7 @@ export function FiltrosDaTela({
                 items={situacao.abas.map((a) => ({ key: a.value || "__padrao", label: a.label, ...(a.n !== undefined ? { contagem: a.n } : {}) }))}
                 onChange={(k) => {
                   close();
-                  aplicar(hrefCom(situacao.chave, k === "__padrao" ? "" : k));
+                  mudar({ chave: situacao.chave }, k === "__padrao" ? "" : k);
                 }}
               />
             </div>
@@ -472,7 +527,17 @@ export function FiltrosDaTela({
                     ao lado para dar a altura, e a lista mantém o teto próprio. */}
                 <div className={`flex flex-col gap-1.5 ${umSo ? "" : "absolute inset-0 pl-2"}`}>
                   {umSo && <p className="px-1 c41-rotulo">{campo.rotulo}</p>}
-                  {campo.erro ? (
+                  {campo.tipo !== "lista" ? (
+                    <CampoDigitado
+                      key={campo.chave}
+                      rotulo={campo.rotulo}
+                      tipo={campo.tipo}
+                      placeholder={campo.placeholder}
+                      valor={campo.valor}
+                      aCadaTecla={!!local}
+                      aplicar={campo.escolher}
+                    />
+                  ) : campo.erro ? (
                     <div className="flex flex-col items-start gap-2 px-2 py-2 text-fs-2 text-danger" role="alert">
                       {campo.erro}
                       {campo.tentarDeNovo && (
@@ -551,7 +616,7 @@ export function FiltrosDaTela({
                 onClick={() => {
                   close();
                   colunas?.limpar();
-                  if (ativosDaUrl.length > 0 || situacaoLigada) aplicar(hrefSemFiltros());
+                  if (ativosDaUrl.length > 0 || situacaoLigada) tirarTodosDaTela();
                 }}
               >
                 Limpar filtros
@@ -587,4 +652,61 @@ function PedirAoAbrir({ pedir, chave }: { pedir: () => void; chave: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave]);
   return null;
+}
+
+/**
+ * O campo digitado do painel (`tipo: "texto" | "data"`, MEL-1473, lote 4). Na
+ * URL, o valor vai com Enter ou ao sair do campo, para não navegar a cada tecla;
+ * no modo local (`aCadaTecla`), filtra enquanto se digita, como a busca.
+ */
+function CampoDigitado({
+  rotulo,
+  tipo,
+  placeholder,
+  valor,
+  aCadaTecla,
+  aplicar,
+}: {
+  rotulo: string;
+  tipo: "texto" | "data";
+  placeholder?: string;
+  valor: string;
+  aCadaTecla: boolean;
+  aplicar: (valor: string) => void;
+}) {
+  const [texto, setTexto] = useState(valor);
+  // A data é escolha, não digitação: vai na hora, na URL ou no estado.
+  if (tipo === "data") {
+    return (
+      <div className="px-1">
+        <CampoData compact autoFocus aria-label={rotulo} placeholder={placeholder} value={valor} onChange={(v) => aplicar(v)} />
+      </div>
+    );
+  }
+  const enviar = () => {
+    if (texto.trim() !== valor) aplicar(texto.trim());
+  };
+  return (
+    <form
+      className="flex flex-col gap-1.5 px-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        enviar();
+      }}
+    >
+      <Input
+        compact
+        autoFocus
+        aria-label={rotulo}
+        placeholder={placeholder}
+        value={texto}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          if (aCadaTecla) aplicar(e.target.value);
+        }}
+        onBlur={aCadaTecla ? undefined : enviar}
+      />
+      {!aCadaTecla && <p className="text-fs-2 text-fg-muted">Enter para aplicar.</p>}
+    </form>
+  );
 }

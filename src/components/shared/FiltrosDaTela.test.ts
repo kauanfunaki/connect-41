@@ -186,3 +186,67 @@ describe("FiltrosDaTela — as abas de situação no topo do painel", () => {
     expect(html).toContain('aria-label="Tirar o filtro de situação"');
   });
 });
+
+// 18/12/2026, MEL-1473, lote 4 (era o MEL-1116): os sete FilterButton que
+// sobravam tinham filtro em estado da tela e campo digitado. O FiltrosDaTela
+// ganhou o modo `local` e o `tipo: "texto" | "data"`.
+describe("FiltrosDaTela — modo local e campo digitado", () => {
+  const LOCAIS: CampoDeFiltro[] = [
+    { chave: "nivel", rotulo: "Nível", opcoes: [{ value: "1", label: "Fácil" }, { value: "2", label: "Difícil" }] },
+    { chave: "emitente", rotulo: "Emitente", tipo: "texto", placeholder: "Nome ou CNPJ", opcoes: [] },
+    { chave: "de", rotulo: "De", tipo: "data", opcoes: [] },
+  ];
+  async function desenharLocal(valores: Record<string, string>, campos = LOCAIS) {
+    busca = new URLSearchParams("nivel=1&emitente=da-url");
+    const { FiltrosDaTela } = await import("./FiltrosDaTela");
+    return renderToStaticMarkup(React.createElement(FiltrosDaTela, { campos, naBarra: true, local: { valores, aoMudar: () => {} } }));
+  }
+
+  it("lê o valor do estado da tela, não da URL", async () => {
+    const vazio = await desenharLocal({});
+    expect(vazio).toContain('data-botao-filtros="0"');
+    expect(vazio).not.toContain("Tirar o filtro de");
+
+    const html = await desenharLocal({ nivel: "2", emitente: "Papelaria" });
+    expect(html).toContain('data-botao-filtros="2"');
+    expect(html).toContain('aria-label="Tirar o filtro de nível"');
+    expect(html).toContain("Difícil");
+    expect(html).toContain('aria-label="Tirar o filtro de emitente"');
+    expect(html).toContain("Papelaria");
+    expect(html).not.toContain("da-url");
+  });
+
+  it("a data digitada sai na etiqueta em dd/mm/aaaa", async () => {
+    const html = await desenharLocal({ de: "2026-12-01" });
+    expect(html).toContain('aria-label="Tirar o filtro de de"');
+    expect(html).toContain("01/12/2026");
+  });
+
+  it("o campo digitado aberto mostra a caixa de texto no lugar da lista de opções", async () => {
+    const html = await desenharLocal({ emitente: "Papelaria" }, [LOCAIS[1]!, LOCAIS[0]!]);
+    expect(html).toContain('aria-label="Emitente"');
+    expect(html).toContain('placeholder="Nome ou CNPJ"');
+    expect(html).toContain('value="Papelaria"');
+    expect(html).not.toContain('role="listbox"');
+    // No modo local filtra a cada tecla: sem o "Enter para aplicar".
+    expect(html).not.toContain("Enter para aplicar");
+  });
+
+  it("na URL, o campo digitado aplica com Enter", async () => {
+    busca = new URLSearchParams("emitente=Papelaria");
+    const { FiltrosDaTela } = await import("./FiltrosDaTela");
+    const html = renderToStaticMarkup(React.createElement(FiltrosDaTela, { campos: [LOCAIS[1]!], naBarra: true }));
+    expect(html).toContain('value="Papelaria"');
+    expect(html).toContain("Enter para aplicar");
+    expect(html).toContain('aria-label="Tirar o filtro de emitente"');
+  });
+});
+
+describe("rotuloDoDigitado", () => {
+  it("formata a data e deixa o texto como veio", async () => {
+    const { rotuloDoDigitado } = await import("./FiltrosDaTela");
+    expect(rotuloDoDigitado("data", "2026-03-09")).toBe("09/03/2026");
+    expect(rotuloDoDigitado("texto", "2026-03-09")).toBe("2026-03-09");
+    expect(rotuloDoDigitado("data", "")).toBe("");
+  });
+});
