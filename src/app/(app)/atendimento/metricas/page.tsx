@@ -10,7 +10,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { contextoDaTela } from "@/lib/atendimento/contexto";
 import { ehDaTriagem, veTudo } from "@/lib/atendimento/acesso";
 import { nomesDosContatos } from "@/lib/atendimento/dados";
-import { PERIODOS, duracaoLegivel, inicioDoPeriodo, metricasDoAtendimento, periodoValido, resumir, type LinhaDoGrupo } from "@/lib/atendimento/metricas";
+import { HISTORICO_POR_PAGINA, PERIODOS, duracaoLegivel, historicoDoAtendimento, inicioDoPeriodo, metricasDoAtendimento, periodoValido, resumir, type LinhaDoGrupo } from "@/lib/atendimento/metricas";
+import { Pagination } from "@/components/shared/Pagination";
 import { ROTULO_DA_SITUACAO, type Situacao } from "@/lib/atendimento/regras";
 import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
@@ -22,7 +23,6 @@ export const dynamic = "force-dynamic";
 
 /** O período sem `?dias=` na URL. */
 const PERIODO_PADRAO = periodoValido(undefined);
-const HISTORICO = 100;
 
 const UMA_CASA = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const nota = (n: number | null) => (n === null ? "—" : UMA_CASA.format(n));
@@ -36,25 +36,39 @@ const nota = (n: number | null) => (n === null ? "—" : UMA_CASA.format(n));
  * dada ao encerrar, que era a tela Conversas da Controladoria. Ela não segue o
  * período: são as últimas 1.000 notas, como era lá.
  */
-export default async function MetricasDoAtendimentoPage({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
+export default async function MetricasDoAtendimentoPage({ searchParams }: { searchParams: Promise<{ dias?: string; pagina?: string }> }) {
   const c = await contextoDaTela();
   if (!c || !(ehDaTriagem(c.ctx, c.cfg) || veTudo(c.ctx, c.cfg))) notFound();
   const tenantId = c.ctx.tenantId;
-  const dias = periodoValido((await searchParams).dias);
+  const params = await searchParams;
+  const dias = periodoValido(params.dias);
   const desde = inicioDoPeriodo(dias);
+  const paginaPedida = Number(params.pagina) >= 1 ? Math.trunc(Number(params.pagina)) : 1;
 
-  const [{ ciclos, cortado }, maps, agora] = await Promise.all([
+  // Os números contam todos os atendimentos do período (18/12/2026, MEL-1480:
+  // antes, só os 5.000 mais recentes); o histórico vem de 50 em 50, pela URL.
+  const [{ ciclos }, maps, agora] = await Promise.all([
     metricasDoAtendimento(tenantId, desde),
     getSectorMaps(tenantId),
     getPrisma().atendimentoCiclo.groupBy({ by: ["situacao"], where: { tenantId, situacao: { not: "ENCERRADO" } }, _count: { _all: true } }),
   ]);
   const r = resumir(ciclos);
+  const totalDePaginas = Math.max(1, Math.ceil(r.total / HISTORICO_POR_PAGINA));
+  const pagina = Math.min(paginaPedida, totalDePaginas);
+  const historico = r.total > 0 ? await historicoDoAtendimento(tenantId, desde, pagina) : [];
   const idsDeGente = new Set<string>();
   for (const x of ciclos) for (const id of [x.assignedToId, x.encerradoPorId]) if (id) idsDeGente.add(id);
   const [gente, nomeDe] = await Promise.all([
     getPrisma().user.findMany({ where: { tenantId, id: { in: [...idsDeGente] } }, select: { id: true, name: true } }),
-    nomesDosContatos(tenantId, ciclos.slice(0, HISTORICO).map((x) => x.conversa.contato)),
+    nomesDosContatos(tenantId, historico.map((x) => x.conversa.contato)),
   ]);
+  const hrefDaPagina = (p: number) => {
+    const q = new URLSearchParams();
+    if (dias !== PERIODO_PADRAO) q.set("dias", String(dias));
+    if (p > 1) q.set("pagina", String(p));
+    const texto = q.toString();
+    return `/atendimento/metricas${texto ? `?${texto}` : ""}#historico`;
+  };
   const pessoa = new Map(gente.map((u) => [u.id, u.name]));
   const setor = (code: string | null) => (code ? sectorLabel(maps.labels, code) : `Só a triagem (${sectorLabel(maps.labels, c.cfg.triagem)})`);
   const agoraEm = (s: Situacao) => agora.find((a) => a.situacao === s)?._count._all ?? 0;
@@ -117,7 +131,6 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
                 detalhe="Quantas de cada nota, da 1 à 5"
               />
             </div>
-            {cortado && <p className="text-micro text-fg-muted mt-2">O período tem atendimentos demais: os números contam os 5.000 mais recentes.</p>}
 
             <div className="grid gap-5 xl:grid-cols-2 mt-5">
               <Tabela titulo="Por setor" primeira="Setor" linhas={r.porSetor} nome={setor} />
@@ -152,11 +165,9 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
               </section>
             )}
 
-            <section className="mt-5">
+            <section id="historico" className="mt-5 scroll-mt-6">
               <h3 className="text-ui font-semibold text-fg mb-2">Histórico</h3>
-              <p className="text-micro text-fg-muted mb-2">
-                Os {Math.min(HISTORICO, ciclos.length)} atendimentos mais recentes do período.
-              </p>
+              <p className="text-micro text-fg-muted mb-2">Os atendimentos do período, do mais recente para trás.</p>
               <TabelaPadrao>
                 <table className="w-full min-w-[900px]">
                   <thead>
@@ -172,7 +183,7 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
                     </tr>
                   </thead>
                   <tbody>
-                    {ciclos.slice(0, HISTORICO).map((x) => {
+                    {historico.map((x) => {
                       const n = nomeDe(x.conversa.contato);
                       const quem = x.encerradoPorId ?? x.assignedToId;
                       const primeira = x.primeiraResposta ? (x.primeiraResposta.getTime() - x.abertoEm.getTime()) / 60_000 : null;
@@ -201,6 +212,14 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
                   </tbody>
                 </table>
               </TabelaPadrao>
+              <Pagination
+                page={pagina}
+                totalPages={totalDePaginas}
+                total={r.total}
+                rotulo={r.total === 1 ? "atendimento" : "atendimentos"}
+                rotuloDaNavegacao="Páginas do histórico"
+                buildHref={hrefDaPagina}
+              />
             </section>
           </>
         )}
