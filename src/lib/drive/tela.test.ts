@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoDosDeCima, enderecoDaPasta, estadoDeQuemVe, fraseDosAbertos, paginaPedida, paginaValida, totalDePaginas } from "./tela";
+import { avisoDosDeCima, dataRelativa, enderecoDaPasta, estadoDeQuemVe, fraseDosAbertos, paginaPedida, paginaValida, separarAtalhos, tipoCurto, totalDePaginas, type AtalhoDaPasta } from "./tela";
 
 // O botão "Quem vê" da pasta (04/12/2026, MEL-1065): o estado e a linha dos abertos.
 describe("quem vê a pasta", () => {
@@ -87,5 +87,46 @@ describe("enderecoDaPasta com página", () => {
   it("leva a pasta e a página; sem página, abre na primeira", () => {
     expect(enderecoDaPasta("/arquivos/internas", "p1", { pagina: "2" })).toBe("/arquivos/internas?pagina=2&pasta=p1");
     expect(enderecoDaPasta("/arquivos/internas", "p1")).toBe("/arquivos/internas?pasta=p1");
+  });
+});
+
+// A data relativa e o tipo curto das listas (18/12/2026, MEL-1476, A1 e F1).
+describe("dataRelativa", () => {
+  // 12:42 UTC é 09:42 em Brasília.
+  it("hoje, ontem, no ano e antes dele, no horário de Brasília", () => {
+    expect(dataRelativa("2026-12-18T12:42:00Z", "2026-12-18")).toEqual({ texto: "Hoje, 09:42", deHoje: true });
+    expect(dataRelativa("2026-12-17T19:02:00Z", "2026-12-18")).toEqual({ texto: "Ontem, 16:02", deHoje: false });
+    expect(dataRelativa("2026-12-12T14:30:00Z", "2026-12-18").texto).toBe("12/12, 11:30");
+    expect(dataRelativa("2025-03-05T14:30:00Z", "2026-12-18").texto).toBe("05/03/2025");
+  });
+  it("01h UTC ainda é o dia anterior em Brasília; a virada do ano conta como ontem", () => {
+    expect(dataRelativa("2026-12-19T01:00:00Z", "2026-12-18").texto).toBe("Hoje, 22:00");
+    expect(dataRelativa("2025-12-31T15:00:00Z", "2026-01-01").texto).toBe("Ontem, 12:00");
+  });
+});
+
+describe("tipoCurto", () => {
+  it("o nome curto do tipo, ou a extensão em maiúsculas", () => {
+    expect(tipoCurto("Apuração.pdf")).toBe("PDF");
+    expect(tipoCurto("nota.XML")).toBe("XML");
+    expect(tipoCurto("conferência.xlsx")).toBe("Planilha");
+    expect(tipoCurto("foto.jpeg")).toBe("Imagem");
+    expect(tipoCurto("declaracao.rec")).toBe("REC");
+    expect(tipoCurto("sem-extensao")).toBe("Arquivo");
+  });
+});
+
+describe("separarAtalhos (D3)", () => {
+  const atalho = (nome: string, daCasa = true, enviados = false): AtalhoDaPasta => ({ id: nome, nome, daCasa, enviados, novos: 0 });
+  it("à vista, as do modelo e Enviados pelo cliente; as da equipe vão para o Mais", () => {
+    const r = separarAtalhos([atalho("Fiscal"), atalho("DP"), atalho("Projetos 2019", false), atalho("Enviados pelo cliente", true, true)]);
+    expect(r.aVista.map((a) => a.nome)).toEqual(["Fiscal", "DP", "Enviados pelo cliente"]);
+    expect(r.mais.map((a) => a.nome)).toEqual(["Projetos 2019"]);
+  });
+  it("com o modelo grande, Enviados fica à vista e o excesso do modelo vai para o Mais", () => {
+    const modelo = ["A", "B", "C", "D", "E", "F", "G"].map((n) => atalho(n));
+    const r = separarAtalhos([...modelo, atalho("Enviados pelo cliente", true, true)], 6);
+    expect(r.aVista.map((a) => a.nome)).toEqual(["A", "B", "C", "D", "E", "Enviados pelo cliente"]);
+    expect(r.mais.map((a) => a.nome)).toEqual(["F", "G"]);
   });
 });

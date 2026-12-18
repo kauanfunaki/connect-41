@@ -17,7 +17,7 @@ import type { AuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { buscarNoConnect } from "@/lib/busca/buscaGeral";
 import { ROTULO_DA_ORIGEM, buscarNoDoConnect } from "@/lib/drive/doConnect";
-import { empresasDaPalavra, palavrasDaBusca } from "@/lib/drive/busca";
+import { empresasDaPalavra, enderecoDaProcura, palavrasDaBusca } from "@/lib/drive/busca";
 import { buscarEmTodasAsEmpresas } from "@/lib/drive/buscaServidor";
 import { NOME_DOS_ARQUIVOS } from "@/lib/drive/nome";
 import { MODULO_ARQUIVOS, caminhoDaPasta, equipeAlcancaCaminho, mapaDePastas } from "@/lib/drive/regras";
@@ -147,7 +147,7 @@ export const FERRAMENTAS_DO_CONNECT: Record<string, FerramentaRegistrada> = {
           modificadoEm: dia(a.modificadoEm),
           link: linkDaTela(`Abrir a pasta ${a.pastaRotulo.split(" › ").at(-1)}`, enderecoDoAchado(a)),
         })),
-        ...(achados.temMais ? { haMais: linkDaTela("Ver todos os arquivos achados", `/arquivos?q=${encodeURIComponent(procurado)}`) } : {}),
+        ...(achados.temMais ? { haMais: linkDaTela("Ver todos os arquivos achados", enderecoDaProcura(procurado)) } : {}),
         ...(anexos.length > 0
           ? {
               anexosNasTelas: anexos.map((i) => ({
