@@ -55,6 +55,11 @@ const nextConfig: NextConfig = {
   // sem isto o Next infere a raiz errada e o standalone sai aninhado/quebrado.
   outputFileTracingRoot: __dirname,
   turbopack: { root: __dirname },
+  // A miniatura da grade dos Arquivos (18/12/2026, MEL-1478) desenha a primeira
+  // página do PDF com o @napi-rs/canvas, que é binário nativo: fica fora do
+  // pacote do servidor e vai para o standalone pelo rastreio, com o binário de
+  // Linux que o `npm ci` da imagem instala. O sharp já está na lista do Next.
+  serverExternalPackages: ["@napi-rs/canvas"],
   experimental: {
     // Canal de debug do React (só no `next dev`; padrão ligado no 16.2). No
     // 16.2.7–16.2.x ele dá `location.reload()` quando acha que a página veio
@@ -210,6 +215,17 @@ const nextConfig: NextConfig = {
       },
       // O documento dos pagamentos sem nota ao lado da pendência (18/12/2026,
       // MIG-1085, desenho C): o PDF abre num quadro do Contábil, como o anexo do chamado.
+      // A prévia dos Arquivos (18/12/2026, MEL-1478, I3): o PDF aberto (`?ver=1`)
+      // aparece num quadro do painel ao lado da lista, como o anexo do chamado.
+      // Só com `?ver=1` — o download continua sem poder ser emoldurado.
+      {
+        source: "/api/arquivos/:id",
+        has: [{ type: "query", key: "ver", value: "1" }],
+        headers: [
+          { key: "Content-Security-Policy", value: "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
       {
         source: "/api/contabil/pagamentos/documento",
         headers: [
@@ -229,6 +245,9 @@ const nextConfig: NextConfig = {
         source: "/((?!_next/static|_next/image|favicon.ico|icons|brand|manifest.webmanifest|sw.js).*)",
         headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }],
       },
+      // A miniatura da grade dos Arquivos (MEL-1478) fica no cache do navegador
+      // de quem vê, por um dia: depois da regra geral, que a última chave igual vence.
+      { source: "/api/arquivos/:id/miniatura", headers: [{ key: "Cache-Control", value: "private, max-age=86400" }] },
     ];
   },
 };

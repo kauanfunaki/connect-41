@@ -55,6 +55,11 @@ export type ArquivoNaTela = {
    * quem vê as regras.
    */
   regra?: { situacao: string; motivo: string | null; execucaoId: string } | null;
+  /**
+   * Já tem miniatura guardada (18/12/2026, MEL-1478, I3): a grade mostra a
+   * primeira página do PDF ou a foto reduzida. Sem ela, o ícone grande do tipo.
+   */
+  miniatura?: boolean;
 };
 
 /** As regras da pasta aberta, para quem vê as regras (15/12/2026, FUN-1335). */

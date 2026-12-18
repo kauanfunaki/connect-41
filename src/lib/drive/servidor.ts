@@ -24,6 +24,7 @@ import { podeEditarNotaSigilosa, podeVerNotaSigilosa } from "./notaSigilosa";
 import { arquivosComNotaSigilosa, dadosDaNotaSigilosa } from "./notaSigilosaServidor";
 import { enfileirarRegraDoArquivo, pastasComRegra, regrasDaPastaNaTela, situacoesDosArquivos } from "./regrasDaPasta/servidor";
 import { seloNoArquivo, type OrigemDoEnvio } from "./regrasDaPasta/regras";
+import { agendarMiniatura } from "./miniaturaServidor";
 import {
   CHAVE_ENVIADOS,
   DIAS_NA_LIXEIRA,
@@ -268,6 +269,7 @@ const SELECT_ARQUIVO = {
   uploadedByPortalUserId: true,
   uploadedByUser: { select: { name: true } },
   uploadedByPortal: { select: { name: true } },
+  thumbnailKey: true,
 } as const;
 
 type ArquivoDoBanco = {
@@ -281,6 +283,8 @@ type ArquivoDoBanco = {
   uploadedByPortalUserId: string | null;
   uploadedByUser: { name: string } | null;
   uploadedByPortal: { name: string } | null;
+  /** Ausente nas consultas que não pedem a miniatura (o portal). */
+  thumbnailKey?: string | null;
 };
 
 type AcessosDoArquivo = { vezes: number; ultimo: Date | null };
@@ -325,6 +329,7 @@ function arquivoNaTela(a: ArquivoDoBanco, acessos: ReadonlyMap<string, AcessosDo
     acessosDoCliente: ac?.vezes ?? 0,
     ultimoAcessoDoCliente: ac?.ultimo?.toISOString() ?? null,
     venceEm: a.expiresAt ? a.expiresAt.toISOString().slice(0, 10) : null,
+    miniatura: !!a.thumbnailKey,
   };
 }
 
@@ -704,7 +709,7 @@ export async function pastaParaAEquipe(ctx: AuthContext, pastaId: string) {
 export async function arquivoParaAEquipe(ctx: AuthContext, arquivoId: string) {
   const arquivo = await getPrisma().driveFile.findFirst({
     where: { id: arquivoId, tenantId: ctx.tenantId, deletedAt: null },
-    select: { id: true, name: true, mimeType: true, storageKey: true, folderId: true },
+    select: { id: true, name: true, mimeType: true, storageKey: true, folderId: true, thumbnailKey: true },
   });
   if (!arquivo) return null;
   const alvo = await pastaParaAEquipe(ctx, arquivo.folderId);
@@ -780,6 +785,14 @@ export async function guardarArquivo(input: {
         origem: input.origem,
         loteId: input.loteId,
       });
+    }
+    // A miniatura da grade (18/12/2026, MEL-1478): entra numa fila e volta na
+    // hora. Se falhar, ou não couber na fila, a grade mostra o ícone — o envio
+    // não espera nem cai por ela.
+    try {
+      agendarMiniatura({ id, tenantId: input.tenantId, storageKey: g.fileUrl, mimeType: g.mimeType, sizeBytes: g.sizeBytes }, armazenamentoDoDrive);
+    } catch (err) {
+      console.error("[guardarArquivo] miniatura", err);
     }
     return { ok: true, arquivoId: id, nome: g.fileName };
   } catch (err) {

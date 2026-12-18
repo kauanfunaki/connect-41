@@ -1239,6 +1239,7 @@
   "src/app/api/admin/workspaces/[id]/logo/route.ts#POST": "revisado: o administrador só troca o logo do próprio escritório (conferido em memória, o id do caminho contra o da sessão); o Super Admin troca o de qualquer um por desenho (administração da plataforma)",
   "src/app/api/admissao/[token]/submit/route.ts#POST": "generico",
   "src/app/api/agenda/alertas/route.ts#GET": "generico",
+  "src/app/api/arquivos/[id]/miniatura/route.ts#GET": "generico",
   "src/app/api/arquivos/[id]/route.ts#GET": "generico",
   "src/app/api/arquivos/enviar/route.ts#POST": "generico",
   "src/app/api/arquivos/pasta/[id]/zip/route.ts#GET": "generico",

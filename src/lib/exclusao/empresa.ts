@@ -445,7 +445,7 @@ export async function arquivosDaEmpresa(tx: Tx, a: AlvoEmpresa, logoUrl: string 
       where: { tenantId: a.tenantId, documentUrl: { not: null }, OR: [{ companyId: a.id }, { process: { companyId: a.id } }] },
       select: { documentUrl: true },
     }),
-    () => tx.driveFile.findMany({ where: { tenantId: a.tenantId, folder: { companyId: a.id } }, select: { storageKey: true } }),
+    () => tx.driveFile.findMany({ where: { tenantId: a.tenantId, folder: { companyId: a.id } }, select: { storageKey: true, thumbnailKey: true } }),
     () => tx.candidatura.findMany({ where: { tenantId: a.tenantId, vaga: { companyId: a.id }, resumeUrl: { not: null } }, select: { resumeUrl: true } }),
     // Os anexos das contas (lote H2): a linha sai em cascata com o lançamento; o arquivo, por aqui.
     () => tx.financeEntryAttachment.findMany({ where: { tenantId: a.tenantId, entry: { companyId: a.id } }, select: { fileUrl: true } }),
@@ -468,7 +468,8 @@ export async function arquivosDaEmpresa(tx: Tx, a: AlvoEmpresa, logoUrl: string 
   anotar(arquivos, "company-messages", mensagens.map((d) => d.fileUrl));
   anotar(arquivos, "service-requests", solicitacoes.map((d) => d.fileUrl));
   anotar(arquivos, "societario-processos", processos.map((d) => d.fileUrl));
-  anotar(arquivos, "drive", [...drive.map((d) => d.storageKey), ...transferencias.map((d) => d.fileUrl)]);
+  // A miniatura da grade (MEL-1478) mora na mesma pasta do arquivo e sai junto.
+  anotar(arquivos, "drive", [...drive.flatMap((d) => (d.thumbnailKey ? [d.storageKey, d.thumbnailKey] : [d.storageKey])), ...transferencias.map((d) => d.fileUrl)]);
   anotar(arquivos, "finance-entries", anexosDasContas.map((d) => d.fileUrl));
   anotar(arquivos, "revisao-contabil", revisao.map((d) => d.arquivo));
   anotar(arquivos, "contabil-core/financeiro", financeiroCore.map((d) => d.storageKey));
