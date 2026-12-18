@@ -3155,6 +3155,9 @@ model Company {
   proFrotasValidacoes   ProFrotasValidacao[]
   /// Os bens do imobilizado da empresa (18/12/2026, FUN-1469).
   imobilizadoBens       ImobilizadoBem[]
+  /// A distribuição de lucros aos sócios e o limite isento informado por ano (18/12/2026, FUN-1470).
+  distribuicoesDeLucro  DistribuicaoLucro[]
+  limitesDeLucro        DistribuicaoLucroLimite[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -16717,4 +16720,70 @@ model ImobilizadoBem {
 
   @@index([tenantId, companyId])
   @@map("imobilizado_bens")
+}
+
+/// Um pagamento de lucros a um sócio (18/12/2026, FUN-1470). O sócio vem do
+/// quadro societário; o nome e o documento ficam gravados, porque o sócio que
+/// sai da sociedade (ou é apagado do cadastro) continua no informe do ano.
+model DistribuicaoLucro {
+  id             String    @id @default(uuid())
+  tenantId       String
+  companyId      String
+  /// O `CompanyPartner` de quando foi registrado; nulo se o sócio foi apagado.
+  partnerId      String?
+  socioNome      String    @db.VarChar(180)
+  /// Só dígitos: CPF (11) ou CNPJ (14). A retenção da Lei 15.270/2025 é só de pessoa física.
+  socioDocumento String?   @db.VarChar(14)
+  /// "AAAA-MM": o mês do pagamento, que é o que a retenção soma.
+  competencia    String    @db.VarChar(7)
+  dataPagamento  DateTime? @db.Date
+  valor          Decimal   @db.Decimal(14, 2)
+  /// Lucro de resultado até 2025 com a distribuição aprovada até 31/12/2025
+  /// (Lei 15.270/2025, art. 6º-A, § 3º): fora da retenção.
+  foraDaRetencao Boolean   @default(false)
+  observacao     String?   @db.VarChar(500)
+  criadoPorId    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, companyId, competencia])
+  @@map("distribuicoes_de_lucro")
+}
+
+/// O limite isento informado para o ano (18/12/2026, FUN-1470): lucro
+/// presumido menos os impostos, ou o lucro contábil. Só dá o aviso na tela.
+model DistribuicaoLucroLimite {
+  id            String   @id @default(uuid())
+  tenantId      String
+  companyId     String
+  ano           Int
+  /// "PRESUMIDO" ou "CONTABIL".
+  base          String   @db.VarChar(20)
+  valor         Decimal  @db.Decimal(14, 2)
+  observacao    String?  @db.VarChar(500)
+  atualizadoPorId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, ano])
+  @@index([tenantId, companyId])
+  @@map("distribuicao_lucro_limites")
+}
+
+/// Os parâmetros da retenção sobre lucros e dividendos do escritório
+/// (18/12/2026, FUN-1470): sem linha, valem os da Lei 15.270/2025 (R$ 50.000,00
+/// no mês, 10% sobre o total). Ficam aqui para quem configura ajustar se a lei mudar.
+model DistribuicaoLucroParametro {
+  id              String   @id @default(uuid())
+  tenantId        String   @unique
+  limiteMensal    Decimal  @db.Decimal(14, 2)
+  aliquota        Decimal  @db.Decimal(5, 2)
+  atualizadoPorId String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("distribuicao_lucro_parametros")
 }

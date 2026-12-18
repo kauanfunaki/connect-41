@@ -136,6 +136,7 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   controladoria_painel: "escritorio",
   contabil_core: "escritorio",
   contabil_imobilizado: "escritorio",
+  contabil_lucros: "escritorio",
   // Apoio do BPO (senhas e manual): ferramenta da equipe, não do cliente.
   bpo_senhas: "escritorio",
   bpo_manual: "escritorio",

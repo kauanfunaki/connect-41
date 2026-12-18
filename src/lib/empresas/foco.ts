@@ -112,6 +112,8 @@ export const TELAS_DO_FOCO = [
   "/contabil-core",
   // O Imobilizado do Contábil (18/12/2026, FUN-1469): uma empresa por vez.
   "/imobilizado",
+  // A Distribuição de lucros do Contábil (18/12/2026, FUN-1470): uma empresa por vez.
+  "/distribuicao-de-lucros",
 ] as const;
 
 /**
@@ -187,6 +189,7 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   // 01/12/2026: o Contábil Core também segue a faixa.
   "contabil_core",
   "contabil_imobilizado",
+  "contabil_lucros",
 ]);
 
 /**

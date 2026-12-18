@@ -290,4 +290,49 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "Excluir um bem tira a depreciação de todos os meses. Para o bem vendido ou perdido, dê baixa.",
     ],
   },
+  {
+    chave: "contabil_lucros",
+    titulo: "Distribuição de lucros",
+    caminhos: ["/distribuicao-de-lucros"],
+    resumo:
+      "Registra os lucros pagos a cada sócio da empresa, soma por mês e sócio, calcula a retenção de IRRF da Lei 15.270/2025, avisa quando o ano passa do limite isento informado e gera o informe anual em PDF.",
+    secoes: [
+      {
+        titulo: "Como registrar um pagamento",
+        passos: [
+          "Escolha a empresa na faixa “Trabalhando em” e clique em “Registrar pagamento”.",
+          "Escolha o sócio (vem do quadro societário da empresa), o mês, a data e o valor.",
+          "Marque “Lucro de resultado até 2025…” quando o lucro for de resultado apurado até 2025 e a distribuição tiver sido aprovada até 31/12/2025: ele fica fora da retenção.",
+          "Clique em “Registrar”.",
+        ],
+      },
+      {
+        titulo: "Como ler a retenção",
+        passos: [
+          "Em “Por mês e sócio”, cada linha soma o que o mesmo sócio recebeu no mês.",
+          "Quando a soma passa de R$ 50.000,00, o selo mostra “Passou” e a coluna IRRF traz 10% sobre o total do mês, não só sobre o que passou.",
+          "Sócio pessoa jurídica e pagamentos antes de 2026 não têm retenção.",
+        ],
+      },
+      {
+        titulo: "Como informar o limite isento",
+        passos: [
+          "Clique em “Informar limite isento”.",
+          "Escolha a base (lucro presumido menos os impostos, ou lucro contábil), informe o valor e como foi calculado e clique em “Gravar”.",
+          "Quando o distribuído no ano passa do limite, a tela mostra o aviso. O aviso é informativo.",
+        ],
+      },
+      {
+        titulo: "Como mandar o informe anual",
+        passos: [
+          "Escolha o ano e clique em “Aplicar”.",
+          "Em “Informes”, clique em “PDF” para baixar ou em “Enviar pelo portal” para mandar à empresa: o informe aparece em Envios, no portal.",
+        ],
+      },
+    ],
+    dicas: [
+      "O limite do mês e a alíquota são os da lei por padrão. Quem gere o módulo muda em “Parâmetros”, e vale para todas as empresas do escritório.",
+      "O nome e o documento do sócio ficam gravados no pagamento: o sócio que sai continua no informe do ano.",
+    ],
+  },
 ];

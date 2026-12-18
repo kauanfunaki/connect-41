@@ -175,6 +175,8 @@ const EMPRESA: Ligacao[] = [
   // O contrato do honorário (06/12/2026, MEL-1149) sai com a empresa, e as vigências com ele.
   { modelo: "ProFrotasValidacao", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["validação da Pro Frotas", "validações da Pro Frotas"], historico: true },
   { modelo: "ImobilizadoBem", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["bem do imobilizado", "bens do imobilizado"], historico: true },
+  { modelo: "DistribuicaoLucro", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["pagamento de lucros", "pagamentos de lucros"], historico: true },
+  { modelo: "DistribuicaoLucroLimite", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["limite isento de lucros", "limites isentos de lucros"] },
   { modelo: "CompanyMovement", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["registro de entrada ou saída", "registros de entrada e saída"] },
   { modelo: "HonorarioContrato", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["contrato do honorário", "contratos do honorário"], historico: true },
   // Portal por empresa (14/10/2026): sai a ligação da empresa com o acesso, e
@@ -674,6 +676,9 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "Guia", coluna: "emitidaPorId", tratamento: "manter", motivo: "quem emitiu a guia; a tela não expõe o id" },
   { modelo: "ProFrotasValidacao", coluna: "criadoPorId", tratamento: "manter", motivo: "quem salvou a validação; a tela mostra o nome de quem existe" },
   { modelo: "ImobilizadoBem", coluna: "criadoPorId", tratamento: "manter", motivo: "quem cadastrou o bem; a tela não mostra, e a auditoria guarda o nome" },
+  { modelo: "DistribuicaoLucro", coluna: "criadoPorId", tratamento: "manter", motivo: "quem registrou o pagamento; a tela não mostra, e a auditoria guarda o nome" },
+  { modelo: "DistribuicaoLucroLimite", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem informou o limite; a tela não mostra" },
+  { modelo: "DistribuicaoLucroParametro", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem mudou os parâmetros; a tela não mostra, e a auditoria guarda o nome" },
   { modelo: "CompanyMovement", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou a entrada ou a saída do cliente; a tela não mostra" },
   { modelo: "ControladoriaRelatorio", coluna: "enviadoPorId", tratamento: "manter", motivo: "quem enviou o relatório à diretoria; a tela não mostra" },
   { modelo: "ControladoriaRelatorio", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem escreveu o comentário do relatório; a tela não mostra" },

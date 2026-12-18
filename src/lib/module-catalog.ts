@@ -402,6 +402,13 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "Building2", group: "Operação", menuDireto: true,
   },
   {
+    // A distribuição de lucros (18/12/2026, FUN-1470): pagamentos por sócio e
+    // mês, a retenção da Lei 15.270/2025 e o informe anual pelo portal.
+    code: "contabil_lucros", label: "Distribuição de lucros", sectorCode: "contabil",
+    description: "Lucros pagos a cada sócio por mês, a retenção de IRRF acima de R$ 50 mil no mês, o aviso do limite isento e o informe anual",
+    defaultEnabled: false, icon: "HandCoins", group: "Apuração", menuDireto: true,
+  },
+  {
     code: "tech_controle_interno", label: "Controle interno", sectorCode: "tech",
     description: "Lista, Kanban, histórico e resumo por pessoa dos bugs, melhorias e próximos passos da equipe Tech",
     defaultEnabled: false, icon: "ClipboardList", group: "Desenvolvimento", menuDireto: true, fixedSector: true,
@@ -1426,6 +1433,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   contabil_revisao: "/revisao-contabil",
   contabil_core: "/contabil-core",
   contabil_imobilizado: "/imobilizado",
+  contabil_lucros: "/distribuicao-de-lucros",
   tech_controle_interno: "/controle-interno",
   tech_ceci: "/ceci",
   tech_github_contributions: "/produtividade",
