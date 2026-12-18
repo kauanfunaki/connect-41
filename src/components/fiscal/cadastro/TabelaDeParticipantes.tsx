@@ -10,6 +10,7 @@ import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatCnpj, formatCpf } from "@/lib/format";
 import { CONTRIBUINTE, REGIMES, ROTULO_DO_CONTRIBUINTE, ROTULO_DO_REGIME, type Regime } from "@/lib/fiscal/cadastro/regras";
 import { salvarParticipanteFiscal } from "@/app/(app)/documentos-fiscais/cadastro/actions";
@@ -92,32 +93,31 @@ export function TabelaDeParticipantes({ companyId, participantes, podeAgir = tru
   const [editando, setEditando] = useState<ParticipanteNaTela | null>(null);
   return (
     <>
-      <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+      <TabelaPadrao>
         <table className="w-full min-w-[880px]">
           <thead>
             <tr>
-              {["Nome", "CNPJ/CPF", "Papel", "UF", "IE", "Regime", "Notas", ...(podeAgir ? [""] : [])].map((c, i) => (
-                <th key={i} className="px-3 py-2">
-                  {c || <span className="sr-only">Ações</span>}
-                </th>
+              {["Nome", "CNPJ/CPF", "Papel", "UF", "IE", "Regime", "Notas"].map((c) => (
+                <th key={c}>{c}</th>
               ))}
+              {podeAgir && <CabecalhoDeAcoes />}
             </tr>
           </thead>
           <tbody>
             {participantes.map((p) => (
               <tr key={p.id}>
-                <td className="px-3 py-2 text-fg">{p.nome}</td>
-                <td className="px-3 py-2 tabular-nums">{doc(p.documento)}</td>
-                <td className="px-3 py-2">{PAPEL[p.papel]}</td>
-                <td className="px-3 py-2">{p.uf ?? "—"}</td>
-                <td className="px-3 py-2 tabular-nums">{p.inscricaoEstadual ?? "—"}</td>
-                <td className="px-3 py-2">{p.regime && p.regime in ROTULO_DO_REGIME ? ROTULO_DO_REGIME[p.regime as Regime] : "—"}</td>
-                <td className="px-3 py-2 tabular-nums">
+                <td className="text-fg">{p.nome}</td>
+                <td className="tabular-nums">{doc(p.documento)}</td>
+                <td>{PAPEL[p.papel]}</td>
+                <td>{p.uf ?? "—"}</td>
+                <td className="tabular-nums">{p.inscricaoEstadual ?? "—"}</td>
+                <td>{p.regime && p.regime in ROTULO_DO_REGIME ? ROTULO_DO_REGIME[p.regime as Regime] : "—"}</td>
+                <td className="tabular-nums">
                   {p.documentos}
                   {p.ultimaNota && <span className="block text-micro text-fg-muted">{p.ultimaNota}</span>}
                 </td>
                 {podeAgir && (
-                  <td className="px-3 py-2 text-right">
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <Button size="xs" variant="ghost" onClick={() => setEditando(p)} aria-label={`Editar ${p.nome}`}>
                       <Pencil size={12} aria-hidden />
                     </Button>
@@ -127,7 +127,7 @@ export function TabelaDeParticipantes({ companyId, participantes, podeAgir = tru
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       <Modal open={editando !== null} onClose={() => setEditando(null)} title="Editar fornecedor ou cliente" maxWidth="max-w-xl">
         {editando && <Formulario key={editando.id} companyId={companyId} p={editando} aoFechar={() => setEditando(null)} />}
       </Modal>

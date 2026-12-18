@@ -9,6 +9,7 @@ import { AcoesDeLinha } from "@/components/shared/AcoesDeLinha";
 import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Selo } from "@/components/ui/Selo";
@@ -49,7 +50,6 @@ type Props = {
 };
 
 const MOLDURA = "bg-surface border border-border rounded-lg overflow-hidden shadow-[var(--c41-shadow-xs)]";
-const TH = "px-4 py-3 text-micro font-semibold uppercase tracking-wide text-fg-muted";
 
 /**
  * A tabela de Colaboradores de clientes (14/10/2026, escolha 1C do Kauan):
@@ -187,22 +187,24 @@ export function ColaboradoresTable({ linhas, canCreate, mostrarEmpresa = false, 
         ))}
       </div>
 
-      <div className="c41-tabela scroll-x overflow-x-auto hidden md:block">
-        <table className="w-full min-w-[860px]">
+      {/* `TabelaNoDesktop padrao`: dentro do `CascoDaTabela`, no computador, o
+          casco é o cartão e a tabela perde borda, fundo e sombra (globals.css). */}
+      <TabelaNoDesktop padrao className="scroll-x">
+        <table className="w-full min-w-215">
           <thead>
             <tr className="border-b border-border bg-table-header-bg">
               {canCreate && (
-                <th className="w-10 px-4 py-3">
+                <th className="w-10">
                   <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Selecionar todos" />
                 </th>
               )}
-              <th className={TH}>Nome</th>
-              {mostrarEmpresa && <th className={TH}>Empresa</th>}
-              <th className={TH}>Cargo</th>
-              <th className={TH}>Situação</th>
-              <th className={TH}>Admissão</th>
-              <th className={TH}>CPF</th>
-              <th className="px-4 py-3" />
+              <th>Nome</th>
+              {mostrarEmpresa && <th>Empresa</th>}
+              <th>Cargo</th>
+              <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
+              <th className={COLUNA_PELO_CONTEUDO}>Admissão</th>
+              <th className={COLUNA_PELO_CONTEUDO}>CPF</th>
+              <CabecalhoDeAcoes />
             </tr>
           </thead>
           <tbody>
@@ -212,22 +214,22 @@ export function ColaboradoresTable({ linhas, canCreate, mostrarEmpresa = false, 
                 className={`border-b border-border last:border-0 transition-colors ${selected.has(p.id) ? "bg-selected-bg" : "hover:bg-surface-hover"}`}
               >
                 {canCreate && (
-                  <td className="px-4 py-3">
+                  <td>
                     <Checkbox checked={selected.has(p.id)} onChange={() => toggleOne(p.id)} aria-label={`Selecionar ${p.name}`} />
                   </td>
                 )}
-                <td className="px-4 py-3">{nome(p, 28)}</td>
-                {mostrarEmpresa && <td className="px-4 py-3 text-fg-secondary">{empresa(p)}</td>}
-                <td className="px-4 py-3 text-fg-secondary">{p.cargo ?? <span className="text-fg-muted">—</span>}</td>
-                <td className="px-4 py-3">{situacao(p)}</td>
-                <td className="px-4 py-3 text-fg-secondary tnum">{p.admissao ?? <span className="text-fg-muted">—</span>}</td>
-                <td className="px-4 py-3 text-fg-secondary tnum">{maskCpf(p.cpf)}</td>
-                <td className="px-4 py-3 text-right">{acoes(p)}</td>
+                <td>{nome(p, 28)}</td>
+                {mostrarEmpresa && <td className="text-fg-secondary">{empresa(p)}</td>}
+                <td className="text-fg-secondary">{p.cargo ?? <span className="text-fg-muted">—</span>}</td>
+                <td className={COLUNA_PELO_CONTEUDO}>{situacao(p)}</td>
+                <td className={`text-fg-secondary tnum ${COLUNA_PELO_CONTEUDO}`}>{p.admissao ?? <span className="text-fg-muted">—</span>}</td>
+                <td className={`text-fg-secondary tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(p.cpf)}</td>
+                <td className={COLUNA_PELO_CONTEUDO}>{acoes(p)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaNoDesktop>
 
       <BulkActionBar count={selected.size} onClear={() => setSelected(new Set())}>
         <Button variant="danger" size="sm" onClick={() => setConfirmAlvo({ tipo: "massa" })}>

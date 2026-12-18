@@ -89,6 +89,26 @@ export const PERMITIDOS: { regra: Regra | "todas"; arquivos: RegExp; motivo: str
     arquivos: /^components\/(ui|shared)\//,
     motivo: "São os componentes do casco.",
   },
+  // As exceções escritas em docs/DESIGN-SYSTEM-TABELAS.md ("Exceções"), que
+  // ficavam no congelado sem motivo à vista; saíram dele no lote 4 (18/12/2026,
+  // MEL-1473). Arquivo novo de planilha, gráfico ou conteúdo entra aqui pelo PR.
+  {
+    regra: "tabela-fora-do-casco",
+    arquivos:
+      /^components\/(dre\/(TabelaDaDre|RelatorioAnual|RelatorioOrcadoRealizado|orcamento\/GradeDoOrcamento|analises\/(AbasDeAnalise|SimuladorDeCenarios))|financeiro\/(GradeDoPrevisto|CenarioDoFluxo)|contabil-core\/Relatorios|relatorios\/TabelaDinamica)\.tsx$/,
+    motivo:
+      "Planilha: rótulo à esquerda com recuo de hierarquia e número à direita, lido lado a lado (DRE e relatórios, grades de orçamento e de previsto, análises da DRE, relatórios do Contábil Core, tabela dinâmica). Centralizar desmancha a leitura.",
+  },
+  {
+    regra: "tabela-fora-do-casco",
+    arquivos: /^components\/(produtividade\/PontosPorSemana|academia\/ColunaDoEu)\.tsx$/,
+    motivo: "Tabela `sr-only` de um gráfico: só o leitor de tela a lê, não há lista à vista.",
+  },
+  {
+    regra: "tabela-fora-do-casco",
+    arquivos: /^components\/(ia\/RespostaDaCeci|carreiras\/41\/DescricaoDaVaga|anexos\/VisualizadorDeAnexo)\.tsx$/,
+    motivo: "Conteúdo, não lista: a tabela dentro da resposta da Ceci, da descrição da vaga e da prévia da planilha anexada.",
+  },
   {
     regra: "cor-fixa",
     arquivos: /^lib\//,

@@ -27,6 +27,7 @@ import {
 import { baixarDocx } from "./baixarDocx";
 import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 export type ModeloNaTela = {
   id: string;
@@ -204,30 +205,29 @@ export function ModelosDeDocumento({ modelos }: { modelos: ModeloNaTela[] }) {
           description="Envie o .docx do contrato social, da alteração ou do distrato com os campos entre chaves. Ele aparece em todo processo, em “Gerar documento”."
         />
       ) : (
-        <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+        <TabelaPadrao>
           <table className="w-full min-w-[720px]">
             <thead>
               <tr>
-                {["Modelo", "Tipo", "Arquivo", "Gerados", "Atualizado", ""].map((c, i) => (
-                  <th key={i} className="px-3 py-2">
-                    {c || <span className="sr-only">Ações</span>}
-                  </th>
+                {["Modelo", "Tipo", "Arquivo", "Gerados", "Atualizado"].map((c) => (
+                  <th key={c}>{c}</th>
                 ))}
+                <CabecalhoDeAcoes />
               </tr>
             </thead>
             <tbody>
               {modelos.map((m) => (
                 <tr key={m.id} className={m.ativo ? undefined : "text-fg-muted"}>
-                  <td className="px-3 py-2">
+                  <td>
                     <span className="font-medium">{m.nome}</span> {!m.ativo && <Selo tom="neutro">Desativado</Selo>}
                   </td>
-                  <td className="px-3 py-2">{ROTULO_DO_TIPO[m.tipo]}</td>
-                  <td className="px-3 py-2 break-all">{m.nomeArquivo}</td>
-                  <td className="px-3 py-2 tabular-nums">{m.gerados}</td>
-                  <td className="px-3 py-2">
+                  <td>{ROTULO_DO_TIPO[m.tipo]}</td>
+                  <td className="break-all">{m.nomeArquivo}</td>
+                  <td className="tabular-nums">{m.gerados}</td>
+                  <td>
                     {m.atualizadoEm} · {m.enviadoPor}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <MenuDeMaisAcoes rotulo={`Ações do modelo ${m.nome}`} width={220}>
                       <ItemDoMenu icone={<Download />} onClick={() => baixar(() => baixarModeloDeDocumento(m.id))}>
                         Baixar o .docx
@@ -247,7 +247,7 @@ export function ModelosDeDocumento({ modelos }: { modelos: ModeloNaTela[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
 
       <Modal open={editando !== null} onClose={() => setEditando(null)} title={editando === "novo" ? "Enviar modelo de documento" : "Editar modelo"} maxWidth="max-w-xl">

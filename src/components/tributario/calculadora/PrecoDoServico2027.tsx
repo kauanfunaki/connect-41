@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/Input";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Aviso } from "@/components/ui/Aviso";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatarReais } from "@/lib/format";
 import { percentual } from "@/lib/tributario/calculadora/regras";
 import { citarFonte, type FonteDaAliquota } from "@/lib/tributario/calculadora/cronograma";
@@ -137,34 +138,36 @@ export function PrecoDoServico2027({ portal = false }: { portal?: boolean }) {
 
       {r.situacao === "calculado" && (
         <>
-          <div className="c41-tabela scroll-x overflow-x-auto rounded-lg border border-border" aria-live="polite">
-            <table className="w-full min-w-140">
-              <caption className="sr-only">Preço do serviço hoje, em {ANO} sem ajuste e em {ANO} com o ajuste</caption>
-              <thead>
-                <tr>
-                  <th className="c41-a-esquerda" scope="col">
-                    <span className="sr-only">Valor</span>
-                  </th>
-                  <th scope="col">Hoje</th>
-                  <th scope="col">{ANO} sem ajuste</th>
-                  <th scope="col" className="bg-selected-bg">
-                    {nomeDaColunaAjustada}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {LINHAS.map((l) => (
-                  <tr key={l.rotulo} className="border-b border-border">
-                    <th scope="row" className={`c41-a-esquerda text-ui ${l.destaque ? "font-semibold text-fg" : "font-normal text-fg-secondary"}`}>
-                      {l.rotulo}
+          <div aria-live="polite">
+            <TabelaPadrao>
+              <table className="w-full min-w-140">
+                <caption className="sr-only">Preço do serviço hoje, em {ANO} sem ajuste e em {ANO} com o ajuste</caption>
+                <thead>
+                  <tr>
+                    <th className="c41-a-esquerda" scope="col">
+                      <span className="sr-only">Valor</span>
                     </th>
-                    <td className={`tabular-nums ${l.destaque ? "font-semibold" : ""}`}>{l.valor(r.hoje, true)}</td>
-                    <td className={`tabular-nums ${l.destaque ? "font-semibold" : ""}`}>{l.valor(r.semAjuste, false)}</td>
-                    <td className={`bg-selected-bg tabular-nums ${l.destaque ? "font-semibold text-brand" : ""}`}>{l.valor(r.comAjuste, false)}</td>
+                    <th scope="col">Hoje</th>
+                    <th scope="col">{ANO} sem ajuste</th>
+                    <th scope="col" className="bg-selected-bg">
+                      {nomeDaColunaAjustada}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {LINHAS.map((l) => (
+                    <tr key={l.rotulo} className="border-b border-border">
+                      <th scope="row" className={`c41-a-esquerda text-ui ${l.destaque ? "font-semibold text-fg" : "font-normal text-fg-secondary"}`}>
+                        {l.rotulo}
+                      </th>
+                      <td className={`tabular-nums ${l.destaque ? "font-semibold" : ""}`}>{l.valor(r.hoje, true)}</td>
+                      <td className={`tabular-nums ${l.destaque ? "font-semibold" : ""}`}>{l.valor(r.semAjuste, false)}</td>
+                      <td className={`bg-selected-bg tabular-nums ${l.destaque ? "font-semibold text-brand" : ""}`}>{l.valor(r.comAjuste, false)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TabelaPadrao>
           </div>
 
           <Aviso tom={r.diferencaParaOCliente > 0.01 ? "atencao" : "info"}>

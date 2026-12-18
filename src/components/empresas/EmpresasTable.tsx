@@ -8,6 +8,7 @@ import { AcoesDeLinha } from "@/components/shared/AcoesDeLinha";
 import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { AvatarImage } from "@/components/shared/AvatarImage";
@@ -399,17 +400,15 @@ export function EmpresasTable({
 
   return (
     <>
-      {/* `c41-tabela`: dentro do `CascoDaTabela`, no computador, o casco é o
-          cartão e este perde borda, fundo e sombra (globals.css). */}
-      <div className="c41-tabela bg-surface border border-border rounded-lg overflow-hidden shadow-[var(--c41-shadow-xs)]">
-        {companies.length === 0 ? (
+      {companies.length === 0 ? (
           <EmptyState icon={<Building2 />} title="Nenhuma empresa encontrada" />
         ) : (
           <>
           {/* Abaixo de md, cartões; de md para cima, a tabela. As duas
               desenham a mesma árvore e compartilham seleção e expansão —
-              o que muda é a forma. */}
-          <div className="md:hidden">
+              o que muda é a forma. No celular o casco não desenha nada, então
+              a pilha leva a moldura dela. */}
+          <div className="md:hidden bg-surface border border-border rounded-lg overflow-hidden shadow-xs">
             {canCreate && (
               <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-border bg-table-header-bg">
                 <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Selecionar todas" />
@@ -427,15 +426,16 @@ export function EmpresasTable({
             ))}
           </div>
 
-          <div className="scroll-x overflow-x-auto hidden md:block">
+          {/* `TabelaNoDesktop padrao`: dentro do `CascoDaTabela`, no computador, o
+              casco é o cartão e a tabela perde borda, fundo e sombra (globals.css). */}
+          <TabelaNoDesktop padrao className="scroll-x">
           {/* `table-fixed` + <colgroup>: com layout automático o navegador recalcula
               TODAS as larguras quando o conteúdo muda, então expandir uma matriz
               deslocava as colunas da tabela inteira. Larguras declaradas uma vez
               deixam o expandir e o recolher inertes.
-              Corpo em 13px, como toda tabela (escolha 3A do Kauan, 08/10/2026);
-              era 15px. Esta rola num contêiner próprio e não é filha direta da
-              `.c41-tabela`, então o tamanho vai aqui na <table>. */}
-          <table className="w-full table-fixed min-w-256 text-ui">
+              Corpo em 13px, como toda tabela (escolha 3A do Kauan, 08/10/2026),
+              pelo casco. */}
+          <table className="w-full table-fixed min-w-256">
             <colgroup>
               {canCreate && <col className="w-11" />}
               {/* Nome não declara largura: fica com o espaço que sobrar. Em
@@ -459,18 +459,13 @@ export function EmpresasTable({
                   Regime em 768px, e o nome cortava com espaço sobrando nela. */}
               <col className="w-36" />
             </colgroup>
-            {/* `c41-cabecalho-dividido`: o cabeçalho padrão que a `.c41-tabela`
-                dá às tabelas filhas diretas dela — esta rola num contêiner
-                próprio (globals.css). Dá o fio entre as colunas e, desde a
-                tarde de 14/10/2026, o funil de Regime e Localização na borda
-                direita da coluna, com o rótulo no centro: antes o funil ia
-                colado ao rótulo e centralizava junto com ele. */}
-            <thead className="c41-cabecalho-dividido">
-              {/* Letra azul do cabeçalho, como nas outras tabelas (15/10/2026):
-                  esta copiava o estilo à mão com o cinza antigo. */}
-              <tr className="border-b border-border bg-table-header-bg">
+            {/* O cabeçalho (caixa alta, letra azul, fio entre as colunas) vem
+                do casco; o `px-4` fica porque as larguras do <colgroup> foram
+                medidas com ele. */}
+            <thead>
+              <tr>
                 {canCreate && (
-                  <th className="px-4 py-3">
+                  <th className="px-4">
                     <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Selecionar todas" />
                   </th>
                 )}
@@ -479,19 +474,19 @@ export function EmpresasTable({
                     data de cadastro não decide nada numa lista operacional). O
                     ID do Acessórias, que tinha descido para a segunda linha do
                     nome, voltou a ter coluna estreita em 05/10. */}
-                <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">Nome</th>
-                <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">ID</th>
-                <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">CNPJ</th>
-                <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">Status</th>
-                <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">
+                <th className="px-4">Nome</th>
+                <th className="px-4">ID</th>
+                <th className="px-4">CNPJ</th>
+                <th className="px-4">Status</th>
+                <th className="px-4">
                   Regime
                 </th>
-                <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">
+                <th className="px-4">
                   Localização
                 </th>
                 {/* "Ações" só para o leitor de tela (padrão de Tabelas, MEL-1067;
                     pente fino de 05/12/2026): era a única lista com o rótulo escrito. */}
-                <th className="px-4 py-3 sticky right-0 z-10 bg-table-header-bg">
+                <th className="px-4 sticky right-0 z-10 bg-table-header-bg">
                   <span className="sr-only">Ações</span>
                 </th>
               </tr>
@@ -506,10 +501,9 @@ export function EmpresasTable({
               ))}
             </tbody>
           </table>
-          </div>
+          </TabelaNoDesktop>
           </>
         )}
-      </div>
 
       <BulkActionBar count={selected.size} onClear={() => setSelected(new Set())}>
         {/* Atalho para o caso comum. O seletor ao lado continua, para os outros status. */}

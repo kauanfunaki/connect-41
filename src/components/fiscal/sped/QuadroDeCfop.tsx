@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { GRUPOS_DA_APURACAO, type GrupoDaApuracao, type LinhaCfop } from "@/lib/fiscal/sped/arquivoIcms";
 import { aliquotaDeCentesimos, contagem, reaisDeCentavos } from "@/lib/fiscal/sped/formato";
 
@@ -18,40 +20,43 @@ export function QuadroDeCfop({ grupos }: { grupos: Record<GrupoDaApuracao, Linha
   return <div className="space-y-3">
     <SegmentedControl<GrupoDaApuracao> label="Grupo de operações" active={grupo} onChange={setGrupo}
       items={GRUPOS_DA_APURACAO.map((g) => ({ key: g.chave, label: g.rotulo, contagem: grupos[g.chave].length }))} />
-    <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
+    {linhas.length === 0 ? <EmptyState title="Nenhuma operação neste grupo" /> : <TabelaPadrao>
       <table className="w-full">
         <thead>
           <tr>
-            <th className="px-3">CFOP</th>
-            <th className="px-3">CST</th>
-            <th className="px-3">Alíquota</th>
-            <th className="px-3">Registros</th>
-            <th className="px-3">Valor da operação</th>
-            <th className="px-3">Base de cálculo</th>
-            <th className="px-3">ICMS</th>
+            <th>CFOP</th>
+            <th>CST</th>
+            <th>Alíquota</th>
+            <th>Registros</th>
+            <th>Valor da operação</th>
+            <th>Base de cálculo</th>
+            <th>ICMS</th>
           </tr>
         </thead>
         <tbody className="tabular-nums">
-          {linhas.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-fg-muted">Nenhuma operação neste grupo.</td></tr>}
           {linhas.map((l) => <tr key={`${l.cfop}-${l.cst}-${l.aliquota}`} className="border-b border-border-soft">
-            <td className="px-3 font-medium text-fg">{l.cfop}</td>
-            <td className="px-3 text-fg-secondary">{l.cst || "—"}</td>
-            <td className="px-3">{aliquotaDeCentesimos(l.aliquota)}</td>
-            <td className="px-3">{contagem(l.qtd)}</td>
-            <td className="px-3">{reaisDeCentavos(l.valorOperacao)}</td>
-            <td className="px-3">{reaisDeCentavos(l.valorBc)}</td>
-            <td className="px-3">{reaisDeCentavos(l.valorIcms)}</td>
+            <td className="font-medium text-fg">{l.cfop}</td>
+            <td className="text-fg-secondary">{l.cst || "—"}</td>
+            <td>{aliquotaDeCentesimos(l.aliquota)}</td>
+            <td>{contagem(l.qtd)}</td>
+            <td>{reaisDeCentavos(l.valorOperacao)}</td>
+            <td>{reaisDeCentavos(l.valorBc)}</td>
+            <td>{reaisDeCentavos(l.valorIcms)}</td>
           </tr>)}
         </tbody>
-        {linhas.length > 0 && <tfoot className="tabular-nums">
+        <tfoot className="tabular-nums">
+          {/* Uma célula por coluna também no total: o "Total" na do CFOP. */}
           <tr className="border-t border-border-strong font-semibold text-fg">
-            <td className="px-3 py-3" colSpan={4}>Total</td>
-            <td className="px-3">{reaisDeCentavos(total.op)}</td>
-            <td className="px-3">{reaisDeCentavos(total.bc)}</td>
-            <td className="px-3">{reaisDeCentavos(total.icms)}</td>
+            <td className="py-3">Total</td>
+            <td />
+            <td />
+            <td />
+            <td>{reaisDeCentavos(total.op)}</td>
+            <td>{reaisDeCentavos(total.bc)}</td>
+            <td>{reaisDeCentavos(total.icms)}</td>
           </tr>
-        </tfoot>}
+        </tfoot>
       </table>
-    </div>
+    </TabelaPadrao>}
   </div>;
 }

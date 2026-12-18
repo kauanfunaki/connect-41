@@ -8,7 +8,7 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { FileDropzone } from "@/components/ui/FileDropzone";
 import { Selo } from "@/components/ui/Selo";
-import { TabelaPadrao, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
+import { TabelaPadrao, COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { REGRAS_MOVEIS, UFS, lerPlanilhaDeFeriados } from "@/lib/dp2/feriados";
 
 // Os campos da aba Locais de Configurações › Feriados (09/12/2026, MEL-1280,
@@ -136,6 +136,7 @@ export function ImportarFeriados() {
               <thead>
                 <tr>
                   <th className={COLUNA_PELO_CONTEUDO}>Linha</th>
+                  <th className={COLUNA_PELO_CONTEUDO}>Situação</th>
                   <th className={COLUNA_PELO_CONTEUDO}>UF</th>
                   <th>Município</th>
                   <th>Quando</th>
@@ -146,17 +147,33 @@ export function ImportarFeriados() {
                 {linhas.map((l) => (
                   <tr key={l.linha} className="border-b border-border-soft">
                     <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{l.linha}</td>
+                    {/* A situação numa coluna própria (regra `linha-na-largura-toda`):
+                        a linha com erro mantém as colunas, com "—" no que não tem. */}
                     {l.feriado ? (
                       <>
+                        <td className={COLUNA_PELO_CONTEUDO}>
+                          <Selo tom="sucesso">Entra</Selo>
+                        </td>
                         <td className={COLUNA_PELO_CONTEUDO}>{l.feriado.uf}</td>
                         <td>{l.feriado.codMunicipioIbge ? `${l.feriado.municipio ?? ""} (${l.feriado.codMunicipioIbge})` : "Estadual"}</td>
                         <td className="tabular-nums">{quando(l.feriado)}</td>
                         <td>{l.feriado.nome}</td>
                       </>
                     ) : (
-                      <td colSpan={4}>
-                        <Selo tom="perigo">Fica de fora</Selo> <span className="text-helper text-fg-muted">{l.erro}</span>
-                      </td>
+                      <>
+                        <td className={COLUNA_PELO_CONTEUDO}>
+                          <span className="inline-flex items-center gap-2">
+                            <Selo tom="perigo">Fica de fora</Selo>
+                            <TextoDaCelula largura="max-w-56" className="text-helper text-danger-fg" title={l.erro}>
+                              {l.erro}
+                            </TextoDaCelula>
+                          </span>
+                        </td>
+                        <td className={`${COLUNA_PELO_CONTEUDO} text-fg-muted`}>—</td>
+                        <td className="text-fg-muted">—</td>
+                        <td className="text-fg-muted">—</td>
+                        <td className="text-fg-muted">—</td>
+                      </>
                     )}
                   </tr>
                 ))}

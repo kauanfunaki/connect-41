@@ -8,7 +8,7 @@ import { EnviarTaxaAoCliente } from "./EnviarTaxaAoCliente";
 import { NovaTaxa, type ApresentacaoParaTaxa } from "./NovaTaxa";
 import { AcoesDaTaxa } from "./AcoesDaTaxa";
 import { Aviso } from "@/components/ui/Aviso";
-import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, TabelaNoDesktop, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 
@@ -108,24 +108,20 @@ export function TaxasDoProcesso({ taxas, custo, edicao }: Props) {
           },
         }))}
       >
-      <div className="c41-tabela overflow-x-auto rounded-lg border border-border hidden md:block">
+      <TabelaNoDesktop padrao>
         <table className="w-full min-w-[20rem] text-ui">
           <thead>
-            <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-              <th className="py-2 pr-3 font-medium"><FiltroDaColuna rotulo="Taxa" chave="taxa" /></th>
-              <th className="py-2 pr-3 font-medium">Valor</th>
-              <th className="py-2 font-medium"><FiltroDaColuna rotulo="Situação" chave="situacao" align="right" /></th>
-              {edicao && (
-                <th className="py-2 font-medium">
-                  <span className="sr-only">Ações</span>
-                </th>
-              )}
+            <tr>
+              <th><FiltroDaColuna rotulo="Taxa" chave="taxa" /></th>
+              <th className={COLUNA_PELO_CONTEUDO}>Valor</th>
+              <th className={COLUNA_PELO_CONTEUDO}><FiltroDaColuna rotulo="Situação" chave="situacao" align="right" /></th>
+              {edicao && <CabecalhoDeAcoes />}
             </tr>
           </thead>
           <tbody>
             {taxas.map((t) => (
               <LinhaFiltravel key={t.id} id={t.id} className="border-b border-border-soft">
-                <td className="py-2.5 pr-3">
+                <td>
                   <span className="text-fg break-words">{t.description}</span>
                   {(t.orgaoNome || t.dueDate) && (
                     <span className="block text-micro text-fg-muted tabular-nums">
@@ -143,11 +139,11 @@ export function TaxasDoProcesso({ taxas, custo, edicao }: Props) {
                     </div>
                   )}
                 </td>
-                <td className="py-2.5 pr-3 tabular-nums whitespace-nowrap">{formatarReaisDeCentavos(t.amountCents)}</td>
+                <td className={`tabular-nums ${COLUNA_PELO_CONTEUDO}`}>{formatarReaisDeCentavos(t.amountCents)}</td>
                 {/* A mesma leitura da visão societária (07/10/2026): Selo "Paga" /
                     "Em aberto", e o dia do pagamento embaixo. Era texto colorido
                     em minúscula aqui e Badge lá. */}
-                <td className="py-2.5">
+                <td className={COLUNA_PELO_CONTEUDO}>
                   {t.paidAt ? (
                     <>
                       <Selo tom="sucesso">Paga</Selo>
@@ -158,7 +154,7 @@ export function TaxasDoProcesso({ taxas, custo, edicao }: Props) {
                   )}
                 </td>
                 {edicao && (
-                  <td className="py-2.5 pl-2 text-right">
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <AcoesDaTaxa taxaId={t.id} descricao={t.description} paga={t.paidAt !== null} podeExcluir={edicao.podeExcluir} />
                   </td>
                 )}
@@ -166,7 +162,7 @@ export function TaxasDoProcesso({ taxas, custo, edicao }: Props) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaNoDesktop>
       </TabelaFiltravel>
       </>
       )}

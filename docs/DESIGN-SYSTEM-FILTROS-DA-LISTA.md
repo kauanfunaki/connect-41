@@ -241,7 +241,7 @@ dias recentes (Auditoria) fica com os atalhos de dia.
   (`BotaoDeTema`), configurar tarefas, visão dos quadros, gatilhos do quadro. O
   rótulo em caixa alta é o modelo de todo painel; o botão "Filtros" não.
 
-## O que ainda usa o `FilterButton` (04/12/2026)
+## O que ainda usa o `FilterButton` (04/12/2026; lote 4, 18/12/2026)
 
 O teste-guarda (`filtro-a-mao`, `src/components/designSystem/varredura.ts`)
 acusa `<FilterButton>` fora de `ui/` e `shared/`. O que existia está congelado
@@ -249,11 +249,33 @@ acusa `<FilterButton>` fora de `ui/` e `shared/`. O que existia está congelado
 
 | Arquivo | Por que ainda não foi |
 |---|---|
-| `contabil-core/Filtros.tsx`, `contabil-core/Notas.tsx`, `relatorios/ConfiguracaoDaTabela.tsx` | Painel com campo digitado (faixa de valor, emitente, CNPJ, chave, CFOP) ou caixa de marcar: o `FiltrosDaTela` só tem escolha numa lista. O período em datas e a competência do Contábil Core saíram do painel em 08/12/2026 (as pílulas, acima). |
-| `contabil-core/ConcilPro.tsx` | Filtro em estado da tela, fora da URL: levar para o `FiltrosDaTela` mudaria o comportamento (o filtro passaria a ficar no endereço). |
-| `portal/ListaDeContasDoPortal.tsx` | Portal: alvo de toque de 44 px; a etiqueta do `FiltrosDaTela` tem 28 px. |
-| `kanban/BoardView.tsx` | Quadro de tarefas, refeito no #875; filtro em estado da tela. |
-| `academia/admin/FiltrosDoBanco.tsx` | Banco de questões da Academia: filtro em estado da tela, fora da URL. Entrou na lista em 05/12/2026, saindo do temporário. |
+| `relatorios/ConfiguracaoDaTabela.tsx` | O período da tabela dinâmica: De e Até por mês (`CampoMes`), com intervalo aberto ("Desde X", "Até Y"), um "Sem período" que é outro estado que não o padrão e uma etiqueta só para os dois campos, que volta ao período padrão. O `FiltrosDaTela` não tem campo de mês nem três estados (padrão, vazio, sem período). Saídas: estender o componente (`tipo: "mes"` e o "sem período") ou levar o período à `PilulaDeCompetencia` com `vazio="Todo o histórico"`, perdendo o intervalo aberto. Decisão do Kauan. |
+
+Saíram da lista no lote 4 (18/12/2026, MEL-1473; era o MEL-1116), com o
+`FiltrosDaTela` estendido (abaixo): os filtros do Contábil Core (`Filtros`, pela
+URL, com a faixa de valor em dois campos digitados, "Valor de" e "Valor até"; o
+"Linhas por página", que não é filtro, virou um seletor ao lado), as notas do
+Contábil Core (emitente, CNPJ e chave digitados, em estado da tela), a
+conciliação do Contábil Core, o banco de questões da Academia, o quadro de
+tarefas e as contas do portal. No portal, as etiquetas de 28 px ficam
+recolhidas (`recolherEtiquetas`) e as do próprio portal, de 44 px no celular,
+entram pelo `aoLado`.
+
+### Filtro em estado da tela e campo digitado (18/12/2026, MEL-1473, lote 4)
+
+- **`local`** (`{ valores, aoMudar }`): o filtro mora no estado da tela, fora
+  da URL — o mesmo painel, as mesmas etiquetas e o mesmo "Limpar filtros". Use
+  quando o filtro já era de estado (quadro de tarefas, banco de questões,
+  conciliação). Não leve para a URL o que era estado, nem o contrário. O
+  "Limpar filtros" chama `aoMudar` uma vez por campo, em seguida: a tela
+  atualiza o estado por função (`setFiltro((f) => …)`), senão a segunda chamada
+  desfaz a primeira.
+- **`tipo: "texto"`**: o campo digitado no lugar da lista de opções (emitente,
+  CNPJ, chave, valor). Na URL aplica com Enter ou ao sair do campo; no modo
+  local, a cada tecla. A faixa é dois campos ("Valor de", "Valor até").
+- **`tipo: "data"`**: o `CampoData` no painel, aplicado na hora; a etiqueta sai
+  em dd/mm/aaaa. Período de lista continua sendo a pílula de Período (acima);
+  o campo de data é para a data solta de um filtro.
 
 Os Chamados saíram do `PERMITIDOS` em 05/12/2026 (MEL-1083), depois do BUG-726:
 o "Atribuídos a mim" do `ControlesBuscaChamados` é um campo do `FiltrosDaTela`,
@@ -270,9 +292,8 @@ local).
 
 Saiu da lista em 04/12/2026 (MIG-1056, fase 2 do SPED): `fiscal/sped/EstacaoSped.tsx`. Os produtos de entrada da Classificação (`ClassificacaoDoSped.tsx`) recortam a situação no segmento do casco (A decidir, Decididos, Todos, Simples Nacional), e o CFOP entra na busca, como no SPED Generator.
 
-Para tirar um arquivo da lista: o `FiltrosDaTela` precisa de um campo digitado
-(data, valor, texto) e de um modo em estado local, sem URL. Componente e regra
-mudam juntos, no mesmo PR.
+Para tirar o último arquivo da lista: a decisão do período da tabela dinâmica,
+acima. Componente e regra mudam juntos, no mesmo PR.
 
 ## A etiqueta do filtro ligado — `EtiquetaRemovivel` (06/12/2026, D5, MEL-1083)
 

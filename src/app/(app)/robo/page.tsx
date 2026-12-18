@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { CancelarTarefaDoRobo } from "@/components/societario/CancelarTarefaDoRobo";
 import { AtualizacaoDaTelaDoRobo } from "@/components/robo/AtualizacaoDaTelaDoRobo";
@@ -42,8 +43,6 @@ const POR_PAGINA = 50;
 /** Quantas tarefas recentes dizem de que máquina mostrar o sinal — o recorte de antes da paginação. */
 const TAREFAS_DO_SINAL = 100;
 
-const TH = "py-2 pr-3 font-medium";
-const TD = "py-2.5 pr-3 align-top";
 
 /**
  * O robô do Societário (30/10/2026): a máquina do TI, a fila e o que parou
@@ -171,28 +170,26 @@ export default async function RoboDoSocietarioPage({ searchParams }: { searchPar
           />
         </Card>
       ) : (
-        <div className="c41-tabela overflow-x-auto bg-surface border border-border rounded-lg shadow-xs">
-          <table className="w-full min-w-[820px] text-ui">
+        <TabelaPadrao className="shadow-xs">
+          <table className="w-full min-w-[820px]">
             <thead>
               <tr>
-                <th className={TH}>Pedida em</th>
-                <th className={TH}>Tarefa</th>
-                <th className={TH}>Empresa</th>
-                <th className={TH}>Situação</th>
-                <th className={TH}>Detalhe</th>
-                <th className="py-2 font-medium">
-                  <span className="sr-only">Ações</span>
-                </th>
+                <th>Pedida em</th>
+                <th>Tarefa</th>
+                <th>Empresa</th>
+                <th>Situação</th>
+                <th>Detalhe</th>
+                <CabecalhoDeAcoes />
               </tr>
             </thead>
             <tbody>
               {tarefas.map((t) => {
                 const status = (t.status in ROTULO_DO_STATUS ? t.status : "PENDENTE") as StatusDaTarefa;
                 return (
-                  <tr key={t.id} className="border-b border-border-soft last:border-0">
-                    <td className={`${TD} whitespace-nowrap tabular-nums text-fg-secondary`}>{formatInstantDateTime(t.createdAt)}</td>
-                    <td className={TD}>{ehTipoDeTarefa(t.kind) ? TIPOS_DE_TAREFA[t.kind].rotulo : t.kind}</td>
-                    <td className={TD}>
+                  <tr key={t.id}>
+                    <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums text-fg-secondary`}>{formatInstantDateTime(t.createdAt)}</td>
+                    <td>{ehTipoDeTarefa(t.kind) ? TIPOS_DE_TAREFA[t.kind].rotulo : t.kind}</td>
+                    <td>
                       {t.companyId ? (
                         <Link href={`/empresas/${t.companyId}`} className="font-semibold text-fg hover:text-brand transition-colors">
                           {nomeDaEmpresa.get(t.companyId) ?? "—"}
@@ -201,11 +198,11 @@ export default async function RoboDoSocietarioPage({ searchParams }: { searchPar
                         "—"
                       )}
                     </td>
-                    <td className={TD}>
+                    <td>
                       <Selo tom={TOM[status]}>{ROTULO_DO_STATUS[status]}</Selo>
                       {t.attempts > 1 && <span className="block text-micro text-fg-muted mt-1">{t.attempts} tentativas</span>}
                     </td>
-                    <td className={`${TD} text-fg-secondary max-w-[44ch]`}>
+                    <td className="text-fg-secondary max-w-[44ch]">
                       {pedindoAjuda.has(t.id) ? (
                         <span className="flex flex-wrap items-center gap-2">
                           <span>Parou no &quot;Não sou um robô&quot; e espera alguém marcar.</span>
@@ -241,13 +238,13 @@ export default async function RoboDoSocietarioPage({ searchParams }: { searchPar
                         (motivoParaPessoa(t.reason) ?? (status === "EM_EXECUCAO" && t.machineSlug ? `Com a máquina ${t.machineSlug}.` : "—"))
                       )}
                     </td>
-                    <td className="py-2.5 text-right">{podeAgir && status === "PENDENTE" && <CancelarTarefaDoRobo id={t.id} />}</td>
+                    <td className={COLUNA_PELO_CONTEUDO}>{podeAgir && status === "PENDENTE" && <CancelarTarefaDoRobo id={t.id} />}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
       <Pagination
         page={pagina}

@@ -5,9 +5,8 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { TaskListView, type SubtaskRow, type TaskRow, type StageOption } from "@/components/kanban/TaskListView";
-import { Select } from "@/components/ui/Select";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
-import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
+import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { nivelDaTarefa, rotuloDaPrioridade } from "@/lib/prioridade";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -155,6 +154,29 @@ export function BoardView({ pipelineId, basePath, visao, stages, items, concluid
     });
   }, [items, search, assigneeFilter, creatorFilter, tagFilter, priorityFilter, dueFilter]);
 
+  // Os campos do painel: responsável, criador e etiqueta só quando há algum.
+  const camposDoFiltro: CampoDeFiltro[] = [
+    ...(allAssignees.length > 0
+      ? [{ chave: "responsavel", rotulo: "Responsável", vazioLabel: "Todo responsável", opcoes: [{ value: NO_ASSIGNEE, label: "Sem responsável" }, ...allAssignees.map((a) => ({ value: a.id, label: a.name }))] }]
+      : []),
+    ...(allCreators.length > 0 ? [{ chave: "criador", rotulo: "Criador", vazioLabel: "Todo criador", opcoes: allCreators.map((c) => ({ value: c.id, label: c.name })) }] : []),
+    ...(allTags.length > 0 ? [{ chave: "etiqueta", rotulo: "Etiqueta", vazioLabel: "Toda etiqueta", opcoes: allTags.map((t) => ({ value: t.id, label: t.name })) }] : []),
+    {
+      chave: "prioridade",
+      rotulo: "Prioridade",
+      vazioLabel: PRIORITY_LABEL[""],
+      opcoes: Object.entries(PRIORITY_LABEL).filter(([value]) => value).map(([value, label]) => ({ value, label })),
+    },
+    { chave: "prazo", rotulo: "Prazo", vazioLabel: DUE_FILTERS[0].label, opcoes: DUE_FILTERS.filter((f) => f.value) },
+  ];
+  const filtroPorChave: Record<string, (valor: string) => void> = {
+    responsavel: setAssigneeFilter,
+    criador: setCreatorFilter,
+    etiqueta: setTagFilter,
+    prioridade: setPriorityFilter,
+    prazo: setDueFilter,
+  };
+
   const activeFilterCount = [search, assigneeFilter, creatorFilter, tagFilter, priorityFilter, dueFilter].filter(Boolean).length;
 
   // O pé de cada coluna concluída: mais um passo de concluídas pela URL.
@@ -185,64 +207,17 @@ export function BoardView({ pipelineId, basePath, visao, stages, items, concluid
             className="w-56 max-w-full"
           />
 
-          {/* Painel ancorado compartilhado (o mesmo de /empresas e /conversas).
-              Antes era um botão próprio abrindo um Modal com as categorias em
-              duas etapas — escolher "Responsável", só então ver o campo. Aqui os
-              filtros são estado de cliente e aplicam na hora, então não há
-              "Aplicar": mostrar todos de uma vez é estritamente melhor. */}
-          <FilterButton activeCount={activeFilterCount - (search ? 1 : 0)} align="right" width={240}>
-            <div className="space-y-3">
-              {allAssignees.length > 0 && (
-                <FilterButtonSection label="Responsável">
-                  <Select compact aria-label="Responsável" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)}>
-                    <option value="">Todo responsável</option>
-                    <option value={NO_ASSIGNEE}>Sem responsável</option>
-                    {allAssignees.map((a) => (
-                      <option key={a.id} value={a.id}>{a.name}</option>
-                    ))}
-                  </Select>
-                </FilterButtonSection>
-              )}
-
-              {allCreators.length > 0 && (
-                <FilterButtonSection label="Criador">
-                  <Select compact aria-label="Criador" value={creatorFilter} onChange={(e) => setCreatorFilter(e.target.value)}>
-                    <option value="">Todo criador</option>
-                    {allCreators.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </Select>
-                </FilterButtonSection>
-              )}
-
-              {allTags.length > 0 && (
-                <FilterButtonSection label="Etiqueta">
-                  <Select compact aria-label="Etiqueta" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
-                    <option value="">Toda etiqueta</option>
-                    {allTags.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
-                  </Select>
-                </FilterButtonSection>
-              )}
-
-              <FilterButtonSection label="Prioridade">
-                <Select compact aria-label="Prioridade" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
-                  {Object.entries(PRIORITY_LABEL).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </Select>
-              </FilterButtonSection>
-
-              <FilterButtonSection label="Prazo">
-                <Select compact aria-label="Prazo" value={dueFilter} onChange={(e) => setDueFilter(e.target.value)}>
-                  {DUE_FILTERS.map((f) => (
-                    <option key={f.value} value={f.value}>{f.label}</option>
-                  ))}
-                </Select>
-              </FilterButtonSection>
-            </div>
-          </FilterButton>
+          {/* O painel comum dos Filtros, em estado da tela (18/12/2026, MEL-1473,
+              lote 4): os filtros continuam estado de cliente e aplicam na hora,
+              sem "Aplicar"; o que está ligado fica à vista em etiquetas com "×".
+              A busca fica fora do painel, à vista. */}
+          <FiltrosDaTela
+            campos={camposDoFiltro}
+            local={{
+              valores: { responsavel: assigneeFilter, criador: creatorFilter, etiqueta: tagFilter, prioridade: priorityFilter, prazo: dueFilter },
+              aoMudar: (chave, valor) => filtroPorChave[chave]?.(valor),
+            }}
+          />
 
           {/* Era texto solto (30/09): ação é botão, no desenho do "Limpar filtros
               das colunas" das tabelas. */}

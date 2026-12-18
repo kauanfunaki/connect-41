@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { CabecalhoDeAcoes, CASCO_DA_TABELA, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/Button";
@@ -286,7 +287,9 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
     </section>}
 
     {noHistorico && painel && <section aria-labelledby="ops-historico">
-      <Card className="overflow-hidden">
+      {/* `c41-casco`: o cartão é o casco da lista — no computador a tabela de
+          dentro perde borda, fundo e sombra (globals.css), como no `CascoDaTabela`. */}
+      <Card className="c41-casco overflow-hidden">
         <h2 id="ops-historico" className="sr-only">Histórico de processamento</h2>
         <div className="grid gap-4 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
           <CampoForm label="Automação" htmlFor="ops-filtro-automacao"><Select id="ops-filtro-automacao" compact value={watcher} onChange={e => { setWatcher(e.target.value); setPagina(1); }}><option value="">Todas as automações</option>{painel.watchers.map(w => <option key={w.slug} value={w.slug}>{w.name}</option>)}</Select></CampoForm>
@@ -294,13 +297,15 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
           <CampoForm label="Data do processamento" htmlFor="ops-filtro-data"><CampoData id="ops-filtro-data" compact value={dia} onChange={value => { setDia(value); setPagina(1); }} /></CampoForm>
           <div className="flex items-end gap-2">{botaoMinhas}<Button variant="ghost" size="sm" onClick={() => { setWatcher(""); setStatus(""); setDia(""); setPagina(1); setMinhas(false); }}>Limpar filtros</Button></div>
         </div>
-        {/* Na tabela padrão do app (`.c41-tabela`: cabeçalho, centro, fio azul
+        {/* Na tabela padrão do app (`CASCO_DA_TABELA`: cabeçalho, centro, fio azul
             na linha), e "Ver detalhes" como botão — era uma tabela própria
-            alinhada à esquerda e um link de texto (auditoria de UX, 30/10/2026). */}
-        <div className="c41-tabela hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label="Eventos de processamento"><table className="w-full text-ui">
-          <thead><tr>{["Data e hora", "Automação", "Arquivo", "Resultado", "Cliente", "Ações"].map(t => <th key={t} scope="col" className="whitespace-nowrap">{t}</th>)}</tr></thead>
-          <tbody>{painel.events.map(e => <tr key={e.id} className="border-b border-border-soft"><td className="whitespace-nowrap text-fg-secondary tabular-nums">{data(e.processedAt)}</td><td className="text-fg">{e.watcherName}</td><td className="max-w-72"><span className="flex min-w-0 items-center gap-1"><span className="min-w-0 truncate text-fg" title={caminhoDoEvento(e, painel.watchers.find(w => w.slug === e.watcherSlug))}>{nomeArquivo(e.filenameRenamed || e.filename)}</span>{copiarCaminho(e)}</span></td><td><Selo tom={COR[e.status]}>{ROTULOS_OPS[e.status]}</Selo></td><td className="text-fg-secondary">{e.client || "—"}</td><td><Button variant="secondary" size="xs" onClick={() => setDetalhe(e)}>Ver detalhes</Button></td></tr>)}</tbody>
-        </table></div>
+            alinhada à esquerda e um link de texto (auditoria de UX, 30/10/2026).
+            O casco pela constante, e não pelo `TabelaNoDesktop`, para a rolagem
+            seguir sendo uma região com nome e foco de teclado. */}
+        {painel.events.length > 0 && <div className={`${CASCO_DA_TABELA} hidden md:block`} tabIndex={0} role="region" aria-label="Eventos de processamento"><table className="w-full">
+          <thead><tr>{["Data e hora", "Automação", "Arquivo", "Resultado", "Cliente"].map(t => <th key={t} scope="col">{t}</th>)}<CabecalhoDeAcoes /></tr></thead>
+          <tbody>{painel.events.map(e => <tr key={e.id} className="border-b border-border-soft"><td className="whitespace-nowrap text-fg-secondary tabular-nums">{data(e.processedAt)}</td><td className="text-fg">{e.watcherName}</td><td className="max-w-72"><span className="flex min-w-0 items-center gap-1"><span className="min-w-0 truncate text-fg" title={caminhoDoEvento(e, painel.watchers.find(w => w.slug === e.watcherSlug))}>{nomeArquivo(e.filenameRenamed || e.filename)}</span>{copiarCaminho(e)}</span></td><td><Selo tom={COR[e.status]}>{ROTULOS_OPS[e.status]}</Selo></td><td className="text-fg-secondary">{e.client || "—"}</td><td className={COLUNA_PELO_CONTEUDO}><Button variant="secondary" size="xs" onClick={() => setDetalhe(e)}>Ver detalhes</Button></td></tr>)}</tbody>
+        </table></div>}
         <div className="divide-y divide-border md:hidden">{painel.events.map(e => <article key={e.id} className="min-w-0 p-4">
           <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words text-ui font-semibold text-fg">{e.watcherName}</h3><p className="mt-1 text-helper text-fg-muted">{data(e.processedAt)}</p></div><Selo tom={COR[e.status]}>{ROTULOS_OPS[e.status]}</Selo></div>
           <div className="mt-3 flex w-full min-w-0 items-center gap-2 rounded-md bg-surface-2 py-1 pl-2.5 pr-1 text-ui text-fg" title={caminhoDoEvento(e, painel.watchers.find(w => w.slug === e.watcherSlug))}><FileText size={14} className="shrink-0 text-fg-muted" /><span className="min-w-0 flex-1 truncate">{nomeArquivo(e.filenameRenamed || e.filename)}</span>{copiarCaminho(e)}</div>

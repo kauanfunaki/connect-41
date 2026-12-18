@@ -8,6 +8,7 @@
 
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { CRONOGRAMA_DA_REFORMA, FONTES_DO_CRONOGRAMA, citarFonte, type AliquotaPrevista } from "@/lib/tributario/calculadora/cronograma";
 import { percentual } from "@/lib/tributario/calculadora/regras";
 
@@ -23,7 +24,7 @@ function Aliquota({ a }: { a: AliquotaPrevista }) {
 export function CronogramaDaReforma({ anoEscolhido }: { anoEscolhido: number | null }) {
   return (
     <BlocoRecolhivel titulo="Alíquotas da reforma por ano" resumo="2026 a 2033, com a fonte" className="bg-surface shadow-xs" classeDoConteudo="px-4 pb-4">
-      <div className="c41-tabela scroll-x overflow-x-auto rounded-lg border border-border">
+      <TabelaPadrao>
         <table className="w-full min-w-180">
           <caption className="sr-only">Alíquotas de CBS e IBS por ano e o que acontece com os tributos antigos</caption>
           <thead>
@@ -57,7 +58,7 @@ export function CronogramaDaReforma({ anoEscolhido }: { anoEscolhido: number | n
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       <NotaDeFonte>
         Alíquotas-padrão, antes das reduções da classificação (60%, 30% ou zero). Passe o mouse no número para ver a norma. Fontes:{" "}
         {FONTES_DO_CRONOGRAMA.map((f, i) => (

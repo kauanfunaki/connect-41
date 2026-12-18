@@ -20,6 +20,7 @@ import { ROTULO_DO_PAPEL, type PapelDoParticipante } from "@/lib/societario/mode
 import { ativarParticipanteDoSocietario, excluirParticipanteDoSocietario, salvarParticipanteDoSocietario } from "@/app/(app)/processos/modelos/actions";
 import { RodapeDaJanela } from "@/components/ui/RodapeDaJanela";
 import { SecaoDaTela } from "@/components/ui/SecaoDaTela";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 export type ParticipanteNaTela = {
   id: string;
@@ -159,27 +160,26 @@ export function AdvogadosETestemunhas({ pessoas }: { pessoas: ParticipanteNaTela
       {pessoas.length === 0 ? (
         <EmptyState icon={<Users />} title="Ninguém cadastrado" description="Cadastre o advogado e as testemunhas que costumam assinar os contratos e alterações." />
       ) : (
-        <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
+        <TabelaPadrao>
           <table className="w-full min-w-[640px]">
             <thead>
               <tr>
-                {["Nome", "Assina como", "CPF", "OAB", ""].map((c, i) => (
-                  <th key={i} className="px-3 py-2">
-                    {c || <span className="sr-only">Ações</span>}
-                  </th>
+                {["Nome", "Assina como", "CPF", "OAB"].map((c) => (
+                  <th key={c}>{c}</th>
                 ))}
+                <CabecalhoDeAcoes />
               </tr>
             </thead>
             <tbody>
               {pessoas.map((p) => (
                 <tr key={p.id} className={p.ativo ? undefined : "text-fg-muted"}>
-                  <td className="px-3 py-2">
+                  <td>
                     <span className="font-medium">{p.nome}</span> {!p.ativo && <Selo tom="neutro">Desativado</Selo>}
                   </td>
-                  <td className="px-3 py-2">{ROTULO_DO_PAPEL[p.papel]}</td>
-                  <td className="px-3 py-2 tabular-nums">{p.cpf ? formatCpf(p.cpf) : "—"}</td>
-                  <td className="px-3 py-2">{p.oab ?? "—"}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td>{ROTULO_DO_PAPEL[p.papel]}</td>
+                  <td className="tabular-nums">{p.cpf ? formatCpf(p.cpf) : "—"}</td>
+                  <td>{p.oab ?? "—"}</td>
+                  <td className={COLUNA_PELO_CONTEUDO}>
                     <MenuDeMaisAcoes rotulo={`Ações de ${p.nome}`} width={200}>
                       <ItemDoMenu icone={<Pencil />} onClick={() => setEditando(p)}>
                         Editar
@@ -196,7 +196,7 @@ export function AdvogadosETestemunhas({ pessoas }: { pessoas: ParticipanteNaTela
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
       <Modal open={editando !== null} onClose={() => setEditando(null)} title={editando === "novo" ? "Cadastrar advogado ou testemunha" : "Editar cadastro"} maxWidth="max-w-xl">
         {editando !== null && <Formulario key={editando === "novo" ? "novo" : editando.id} pessoa={editando === "novo" ? null : editando} aoFechar={() => setEditando(null)} />}

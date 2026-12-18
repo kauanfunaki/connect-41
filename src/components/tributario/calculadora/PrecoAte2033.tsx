@@ -20,7 +20,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { useToast } from "@/components/ui/Toast";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
-import { CabecalhoDeAcoes, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { CabecalhoDeAcoes, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { formatarReais } from "@/lib/format";
 import { percentual } from "@/lib/tributario/calculadora/regras";
 import {
@@ -256,7 +256,7 @@ export function PrecoAte2033({ inicial, baixar, ler, guardar, portal = false }: 
             description="Adicione um produto ou serviço, com o preço e o custo de hoje. Para vários de uma vez, baixe o modelo, preencha e importe."
           />
         ) : (
-          <div className="c41-tabela overflow-x-auto">
+          <TabelaPadrao className="rounded-t-none border-0">
             <table className="w-full min-w-160">
               <thead>
                 <tr>
@@ -309,7 +309,7 @@ export function PrecoAte2033({ inicial, baixar, ler, guardar, portal = false }: 
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
       </ListaComTitulo>
 
