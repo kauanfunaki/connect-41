@@ -56,6 +56,8 @@ export type Regra = {
   codigoHistorico: string;
   historico: string;
   desconsiderar: boolean;
+  /** Por que ficou de fora (18/12/2026, MIG-1085). */
+  motivoDesconsiderar?: string;
 };
 
 export type Modelos = {

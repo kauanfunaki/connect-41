@@ -188,7 +188,7 @@ export async function painelDoContabil(tenantId: string, empresa: EmpresaDoConta
     pendencias: relatorio.pendencias.map((p) => ({ ...p, sugestao: sugerir(p.nomeFornecedor) })),
     regras: regras.map((r) => ({
       id: r.id, cnpjFornecedor: r.cnpjFornecedor, cfop: r.cfop, nomeFornecedor: r.nomeFornecedor, contaDebito: r.contaDebito, contaCredito: r.contaCredito,
-      codigoHistorico: r.codigoHistorico, historico: r.historico, desconsiderar: r.desconsiderar,
+      codigoHistorico: r.codigoHistorico, historico: r.historico, desconsiderar: r.desconsiderar, motivoDesconsiderar: r.motivoDesconsiderar,
       observacao: r.observacao, dataLancamento: r.dataLancamento, valorCentavos: r.valorCentavos,
       iniciaLote: r.iniciaLote, codigoFilial: r.codigoFilial, centroCustoDebito: r.centroCustoDebito, centroCustoCredito: r.centroCustoCredito,
       debitoNome: nomeDa(r.contaDebito), creditoNome: nomeDa(r.contaCredito),

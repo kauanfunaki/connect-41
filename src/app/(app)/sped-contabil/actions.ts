@@ -76,6 +76,9 @@ const foraSchema = z.object({
   cnpjFornecedor: z.string().regex(/^(\d{11}|\d{14})?$/),
   cfop: z.string().regex(/^(\d{4})?$/),
   nomeFornecedor: z.string().trim().max(180).default(""),
+  /** "fornecedor": só este par; "cfop": o CFOP inteiro, de qualquer fornecedor (18/12/2026, MIG-1085). */
+  escopo: z.enum(["fornecedor", "cfop"]).optional(),
+  motivo: z.string().trim().max(500).default(""),
 });
 
 /** Tira um fornecedor (ou um CFOP de todos) da contabilidade: as notas saem contadas, sem lançamento. */
@@ -84,12 +87,19 @@ export async function deixarDeFora(entrada: unknown): Promise<ResultadoDoContabi
   if (!e.success) return falha("Confira o fornecedor e o CFOP.");
   const a = await abrir(e.data.empresa);
   if (recusou(a)) return a;
-  const { cnpjFornecedor, cfop, nomeFornecedor } = e.data;
+  const { motivo, escopo } = e.data;
+  // "Todo o CFOP" vale para qualquer fornecedor: a regra fica sem fornecedor.
+  const todoOCfop = escopo === "cfop";
+  if (todoOCfop && !e.data.cfop) return falha("Sem CFOP não dá para tirar o CFOP inteiro. Tire só este fornecedor.");
+  if (escopo === "fornecedor" && !e.data.cnpjFornecedor) return falha("Este fornecedor não tem CPF/CNPJ. Tire o CFOP inteiro.");
+  const cnpjFornecedor = todoOCfop ? "" : e.data.cnpjFornecedor;
+  const nomeFornecedor = todoOCfop ? "" : e.data.nomeFornecedor;
+  const cfop = e.data.cfop;
   if (!cnpjFornecedor && !cfop) return falha("Escolha o fornecedor ou o CFOP.");
   const regra = await getPrisma().contabilRegra.upsert({
     where: { companyId_cnpjFornecedor_cfop: { companyId: a.empresa.baseId, cnpjFornecedor, cfop } },
-    create: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId, cnpjFornecedor, cfop, nomeFornecedor, desconsiderar: true, updatedById: a.ctx.userId },
-    update: { desconsiderar: true, updatedById: a.ctx.userId },
+    create: { tenantId: a.ctx.tenantId, companyId: a.empresa.baseId, cnpjFornecedor, cfop, nomeFornecedor, desconsiderar: true, motivoDesconsiderar: motivo, updatedById: a.ctx.userId },
+    update: { desconsiderar: true, motivoDesconsiderar: motivo, updatedById: a.ctx.userId },
   });
   await logAudit({
     tenantId: a.ctx.tenantId,
@@ -97,10 +107,10 @@ export async function deixarDeFora(entrada: unknown): Promise<ResultadoDoContabi
     action: "contabil.regra.desconsiderada",
     entityType: "ContabilRegra",
     entityId: regra.id,
-    metadata: { nome: nomeFornecedor || cnpjFornecedor || `CFOP ${cfop}`, cnpjFornecedor, cfop },
+    metadata: { nome: nomeFornecedor || cnpjFornecedor || `CFOP ${cfop}`, cnpjFornecedor, cfop, motivo: motivo || null },
   });
   revalidatePath(CAMINHO);
-  return { ok: true, mensagem: "Deixado de fora da contabilidade." };
+  return { ok: true, mensagem: todoOCfop ? `O CFOP ${cfop} inteiro ficou fora da contabilidade.` : "Deixado de fora da contabilidade." };
 }
 
 /** Desfaz uma regra — volta a pendência, ou volta a lançar o que estava de fora. */
