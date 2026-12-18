@@ -409,6 +409,13 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "HandCoins", group: "Apuração", menuDireto: true,
   },
   {
+    // A carta de responsabilidade (18/12/2026, FUN-1468): o modelo do escritório,
+    // o lote da carteira do Contábil e o aceite pelo portal.
+    code: "contabil_carta", label: "Carta de responsabilidade", sectorCode: "contabil",
+    description: "Gera em lote a carta de responsabilidade da administração do exercício, manda pelo portal pedindo o aceite e guarda a aceita nos Arquivos",
+    defaultEnabled: false, icon: "FileSignature", group: "Documentos", menuDireto: true,
+  },
+  {
     code: "tech_controle_interno", label: "Controle interno", sectorCode: "tech",
     description: "Lista, Kanban, histórico e resumo por pessoa dos bugs, melhorias e próximos passos da equipe Tech",
     defaultEnabled: false, icon: "ClipboardList", group: "Desenvolvimento", menuDireto: true, fixedSector: true,
@@ -1434,6 +1441,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   contabil_core: "/contabil-core",
   contabil_imobilizado: "/imobilizado",
   contabil_lucros: "/distribuicao-de-lucros",
+  contabil_carta: "/carta-de-responsabilidade",
   tech_controle_interno: "/controle-interno",
   tech_ceci: "/ceci",
   tech_github_contributions: "/produtividade",

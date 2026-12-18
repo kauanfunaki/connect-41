@@ -335,4 +335,43 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "O nome e o documento do sócio ficam gravados no pagamento: o sócio que sai continua no informe do ano.",
     ],
   },
+  {
+    chave: "contabil_carta",
+    titulo: "Carta de responsabilidade",
+    caminhos: ["/carta-de-responsabilidade"],
+    resumo:
+      "Gera em lote a carta de responsabilidade da administração das empresas da carteira do Contábil num exercício, publica no portal pedindo o aceite e guarda a carta aceita na pasta Contábil dos Arquivos.",
+    secoes: [
+      {
+        titulo: "Como ajustar o modelo",
+        passos: [
+          "Clique em “Modelo da carta”.",
+          "Mude o título e o texto. Os campos {empresa}, {cnpj}, {exercicio}, {data} e {responsavel} são preenchidos em cada carta. Deixe uma linha em branco entre os parágrafos.",
+          "Clique em “Gravar modelo”. Para voltar ao texto do Connect, clique em “Voltar ao texto padrão”.",
+        ],
+      },
+      {
+        titulo: "Como gerar as cartas",
+        passos: [
+          "Escolha o exercício e clique em “Aplicar”.",
+          "Clique em “Gerar cartas” e confirme. Cada empresa da carteira sem carta recebe o PDF na pasta Contábil dos Arquivos e um envio no portal pedindo o aceite.",
+          "O lote vai até 40 empresas por vez: se faltar alguma, clique de novo.",
+        ],
+      },
+      {
+        titulo: "Como acompanhar o aceite",
+        passos: [
+          "A coluna “Situação” mostra quem já aceitou, com o nome e a data.",
+          "Clique em “Abrir envio” para ver o envio e o comprovante de leitura.",
+          "Clique em “Guardar as aceitas”: cada carta aceita vira um PDF com o registro do aceite, guardado na pasta Contábil da empresa.",
+        ],
+      },
+    ],
+    dicas: [
+      "A carteira do Contábil são as empresas ativas com o serviço Contábil ativo no cadastro.",
+      "Quem assina é o sócio administrador do quadro societário; sem ele, o primeiro sócio.",
+      "O aceite é o aceite eletrônico do portal (nome, data e IP), não uma assinatura digital com certificado.",
+      "Nenhum e-mail sai com o lote: o cliente vê a carta em Envios, no portal.",
+    ],
+  },
 ];

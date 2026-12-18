@@ -3158,6 +3158,8 @@ model Company {
   /// A distribuição de lucros aos sócios e o limite isento informado por ano (18/12/2026, FUN-1470).
   distribuicoesDeLucro  DistribuicaoLucro[]
   limitesDeLucro        DistribuicaoLucroLimite[]
+  /// As cartas de responsabilidade da administração, uma por exercício (18/12/2026, FUN-1468).
+  cartasDeResponsabilidade CartaResponsabilidade[]
   @@unique([tenantId, cnpj])
   // Mesmo desenho do CNPJ, para o cliente pessoa física. Dois índices únicos
   // separados, e não um sobre um campo só de documento: o par (tenant, CPF) e
@@ -16786,4 +16788,46 @@ model DistribuicaoLucroParametro {
   updatedAt       DateTime @updatedAt
 
   @@map("distribuicao_lucro_parametros")
+}
+
+/// O modelo da carta de responsabilidade da administração do escritório
+/// (18/12/2026, FUN-1468). Sem linha, vale o texto padrão do código
+/// (src/lib/contabil/carta/regras.ts). Campos: {empresa}, {cnpj}, {exercicio},
+/// {data}, {responsavel}.
+model CartaResponsabilidadeModelo {
+  id              String   @id @default(uuid())
+  tenantId        String   @unique
+  titulo          String   @db.VarChar(180)
+  texto           String   @db.Text
+  atualizadoPorId String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("carta_responsabilidade_modelos")
+}
+
+/// A carta de responsabilidade de uma empresa num exercício (18/12/2026,
+/// FUN-1468): o PDF gerado nos Arquivos da empresa, o envio ao portal que pede
+/// o aceite (`ClientDocument`) e, depois do aceite, o PDF com o registro do
+/// aceite guardado também nos Arquivos.
+model CartaResponsabilidade {
+  id                String   @id @default(uuid())
+  tenantId          String
+  companyId         String
+  exercicio         Int
+  /// Quem assina pela empresa, como foi escrito na carta.
+  responsavel       String   @db.VarChar(180)
+  /// O envio publicado no portal (`ClientDocument.id`).
+  clientDocumentId  String?  @unique
+  /// O PDF gerado e o PDF com o aceite, nos Arquivos (`DriveFile.id`).
+  arquivoId         String?
+  arquivoAssinadoId String?
+  geradaPorId       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, exercicio])
+  @@index([tenantId, exercicio])
+  @@map("cartas_de_responsabilidade")
 }

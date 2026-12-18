@@ -177,6 +177,7 @@ const EMPRESA: Ligacao[] = [
   { modelo: "ImobilizadoBem", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["bem do imobilizado", "bens do imobilizado"], historico: true },
   { modelo: "DistribuicaoLucro", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["pagamento de lucros", "pagamentos de lucros"], historico: true },
   { modelo: "DistribuicaoLucroLimite", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["limite isento de lucros", "limites isentos de lucros"] },
+  { modelo: "CartaResponsabilidade", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["carta de responsabilidade", "cartas de responsabilidade"], historico: true },
   { modelo: "CompanyMovement", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["registro de entrada ou saída", "registros de entrada e saída"] },
   { modelo: "HonorarioContrato", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["contrato do honorário", "contratos do honorário"], historico: true },
   // Portal por empresa (14/10/2026): sai a ligação da empresa com o acesso, e
@@ -679,6 +680,8 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "DistribuicaoLucro", coluna: "criadoPorId", tratamento: "manter", motivo: "quem registrou o pagamento; a tela não mostra, e a auditoria guarda o nome" },
   { modelo: "DistribuicaoLucroLimite", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem informou o limite; a tela não mostra" },
   { modelo: "DistribuicaoLucroParametro", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem mudou os parâmetros; a tela não mostra, e a auditoria guarda o nome" },
+  { modelo: "CartaResponsabilidade", coluna: "geradaPorId", tratamento: "manter", motivo: "quem gerou a carta; a tela não mostra, e a auditoria guarda o nome" },
+  { modelo: "CartaResponsabilidadeModelo", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem mudou o modelo da carta; a tela não mostra" },
   { modelo: "CompanyMovement", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou a entrada ou a saída do cliente; a tela não mostra" },
   { modelo: "ControladoriaRelatorio", coluna: "enviadoPorId", tratamento: "manter", motivo: "quem enviou o relatório à diretoria; a tela não mostra" },
   { modelo: "ControladoriaRelatorio", coluna: "atualizadoPorId", tratamento: "manter", motivo: "quem escreveu o comentário do relatório; a tela não mostra" },

@@ -356,6 +356,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.lucros.limite": e("informou o limite isento de lucros da empresa"),
   "contabil.lucros.parametros": e("mudou os parâmetros da retenção sobre lucros", { comNome: false }),
   "contabil.lucros.informe": o("enviou pelo portal o informe de lucros do sócio"),
+  "contabil.carta.modelo": e("mudou o modelo da carta de responsabilidade", { comNome: false }),
+  "contabil.carta.gerada": c("gerou as cartas de responsabilidade do exercício", { comNome: false }),
+  "contabil.carta.guardada": o("guardou nos Arquivos as cartas de responsabilidade aceitas", { comNome: false }),
   "contabil.revisao.analise.executada": c("executou a análise da revisão do fechamento"),
   "contabil.revisao.achado.acompanhado": e("atualizou o acompanhamento do achado"),
   // Contábil Core (09/11/2026).
@@ -1116,6 +1119,8 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   ImobilizadoBem: "bem do imobilizado",
   DistribuicaoLucro: "pagamento de lucros",
   DistribuicaoLucroParametro: "parâmetros da retenção sobre lucros",
+  CartaResponsabilidade: "carta de responsabilidade",
+  CartaResponsabilidadeModelo: "modelo da carta de responsabilidade",
   HelpdeskTicket: "chamado",
   AtendimentoCiclo: "atendimento",
   AtendimentoPedido: "pedido de encaminhamento",
